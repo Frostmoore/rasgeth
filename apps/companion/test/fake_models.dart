@@ -76,6 +76,7 @@ class FakeModels {
         {'id': 'speculative', 'available': true, 'draft': false},
         {'id': 'noRepack', 'available': true},
         {'id': 'longContext', 'available': false, 'reason': 'needSlidingWindow'},
+        {'id': 'selectiveReading', 'available': false, 'reason': 'needSlidingWindow'},
       ],
       'tested': [
         {
@@ -147,6 +148,7 @@ class FakeModels {
         {'id': 'speculative', 'available': true, 'draft': false, 'mtp': true},
         {'id': 'noRepack', 'available': true},
         {'id': 'longContext', 'available': true},
+        {'id': 'selectiveReading', 'available': true},
       ],
       'tested': [
         {
@@ -159,6 +161,11 @@ class FakeModels {
           'improvement': 'longContext',
           'hardware': 'NVIDIA RTX 4080 SUPER',
           'write': {'before': 4.7, 'after': 44.8},
+        },
+        {
+          'improvement': 'selectiveReading',
+          'hardware': 'NVIDIA RTX 4080 SUPER',
+          'write': {'before': 19.8, 'after': 42.8},
         },
       ],
     },

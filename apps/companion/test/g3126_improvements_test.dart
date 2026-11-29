@@ -34,6 +34,17 @@ void main() {
       'model': 'm.gguf',
       'longContext': true,
     });
+    // Selective reading (p3.14.0) counts only next to Long context.
+    expect(const EngineChoices(selectiveReading: true).body('cuda', 'm.gguf'), {
+      'variant': 'cuda',
+      'model': 'm.gguf',
+    });
+    expect(const EngineChoices(longContext: true, selectiveReading: true).body('cuda', 'm.gguf'), {
+      'variant': 'cuda',
+      'model': 'm.gguf',
+      'longContext': true,
+      'selectiveReading': true,
+    });
     expect(long.body('cuda', 'm.gguf', stream: true), {
       'variant': 'cuda',
       'model': 'm.gguf',
@@ -135,7 +146,14 @@ void main() {
       await tap(tester, 'lm-card-qwen3-30b');
       expect(find.byKey(const Key('impr-section')), findsOneWidget);
       expect(find.text('Miglioramenti'), findsOneWidget);
-      for (final id in ['prefetch', 'bigChunks', 'speculative', 'noRepack', 'longContext']) {
+      for (final id in [
+        'prefetch',
+        'bigChunks',
+        'speculative',
+        'noRepack',
+        'longContext',
+        'selectiveReading',
+      ]) {
         expect(find.byKey(Key('impr-$id')), findsOneWidget, reason: id);
       }
       expect(find.text('Speculative Decoding'), findsOneWidget);
@@ -269,7 +287,7 @@ void main() {
       expect(find.byKey(const Key('impr-lock-longContext')), findsOneWidget);
       expect(
         find.textContaining('Spento: funziona solo con i modelli che hanno strati'),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       await tap(tester, 'impr-switch-longContext');
       await tap(tester, 'impr-switch-noRepack');
@@ -348,6 +366,33 @@ void main() {
         await done(tester);
       },
     );
+
+    testWidgets('p3.14.0: Selective reading is locked until Long context is on, then it is sent', (
+      tester,
+    ) async {
+      fm.files.add({'file': 'Qwen3.8-27B-Q4_K_M.gguf', 'bytes': 16500000000, 'partial': false});
+      await open(tester);
+      await tap(tester, 'lm-tab-slow');
+      await tap(tester, 'lm-card-qwen3.8-27b');
+      expect(find.text('Lettura selettiva (sperimentale)'), findsOneWidget);
+      expect(find.byKey(const Key('impr-lock-selectiveReading')), findsOneWidget);
+      expect(find.text('Spento: serve Contesto lungo acceso.'), findsOneWidget);
+      expect(find.byKey(const Key('impr-tested-selectiveReading')), findsOneWidget);
+      await tap(tester, 'impr-switch-selectiveReading');
+      await tap(tester, 'impr-switch-longContext');
+      expect(find.byKey(const Key('impr-lock-selectiveReading')), findsNothing);
+      await tap(tester, 'impr-switch-selectiveReading');
+      await tap(tester, 'lm-start');
+      expect(fm.bodies['PUT /api/setup/engine'], {
+        'engine': {
+          'variant': 'cuda',
+          'model': 'Qwen3.8-27B-Q4_K_M.gguf',
+          'longContext': true,
+          'selectiveReading': true,
+        },
+      });
+      await done(tester);
+    });
 
     testWidgets('the measure button needs the model on disk', (tester) async {
       await open(tester);

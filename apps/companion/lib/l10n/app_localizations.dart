@@ -34860,6 +34860,12 @@ abstract class AppLocalizations {
   /// **'Keeps the conversation memory of the full-context layers in RAM and only the most used part in the card: a very long context (up to the model\'s own) can be booked without the model leaving the card. It uses Rasgeth\'s changed engine, the same as Prefetch, downloaded the first time. Only NVIDIA cards, only models with sliding-window layers (Inkling, Gemma).'**
   String get moLmImprHelp_longContext;
 
+  /// No description provided for @moLmImprHelp_selectiveReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental. While it writes, the model does not re-read the whole very long conversation at every word, only the parts most useful for what it is saying (plus the beginning and the end). In a conversation of about 100,000 tokens it writes more than twice as fast. It is approximate: it may miss a detail, and with a smaller budget the quality breaks. Reading your message stays exact. It needs Long context.'**
+  String get moLmImprHelp_selectiveReading;
+
   /// No description provided for @moLmImprIntegratedOnly.
   ///
   /// In en, this message translates to:
@@ -34895,6 +34901,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the context booked in RAM, the recent part in the card'**
   String get moLmImprSub_longContext;
+
+  /// No description provided for @moLmImprSub_selectiveReading.
+  ///
+  /// In en, this message translates to:
+  /// **'while writing it reads only the parts of the conversation that matter'**
+  String get moLmImprSub_selectiveReading;
 
   /// No description provided for @moLmImprSub_prefetch.
   ///
@@ -35004,6 +35016,12 @@ abstract class AppLocalizations {
   /// **'Off: it only works with mixture-of-experts models, and this one is not.'**
   String get moLmImprWhy_needMoe;
 
+  /// No description provided for @moLmImprWhy_needLongContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: it needs Long context switched on.'**
+  String get moLmImprWhy_needLongContext;
+
   /// No description provided for @moLmImprWhy_needNvidia.
   ///
   /// In en, this message translates to:
@@ -35039,6 +35057,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Long context'**
   String get moLmImpr_longContext;
+
+  /// No description provided for @moLmImpr_selectiveReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Selective reading (experimental)'**
+  String get moLmImpr_selectiveReading;
 
   /// No description provided for @moLmImpr_prefetch.
   ///
