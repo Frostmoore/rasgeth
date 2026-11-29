@@ -41,7 +41,7 @@ import {
   IconTrash,
   IconUpload,
 } from "../icons.js";
-import { agents, citationNote, getApi, openCitation, projects } from "../state.js";
+import { agents, citationNote, getApi, openCitation, projects, wikiAsk } from "../state.js";
 import {
   chooseFiles,
   DropHint,
@@ -51,6 +51,7 @@ import {
   uploadToCollection,
   useDropFiles,
 } from "./KnowledgeFiles.js";
+import { WikiBrowser, WikiSection } from "./KnowledgeWiki.js";
 import {
   Acts,
   Box,
@@ -163,6 +164,14 @@ export function Knowledge() {
   const [open, setOpen] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
+  // A collection's wiki opened to browse (from its window, or from a search hit that is a page).
+  const [wikiAt, setWikiAt] = useState<{ id: string; slug?: string }>();
+  const asked = wikiAsk.value;
+  useEffect(() => {
+    if (!asked) return;
+    setWikiAt({ id: asked.collectionId, ...(asked.slug && { slug: asked.slug }) });
+    wikiAsk.value = null;
+  }, [asked]);
   const jobs = useDownloads();
   const load = async () => {
     try {
@@ -224,6 +233,13 @@ export function Knowledge() {
                 void load();
               }}
               onChanged={load}
+            />
+          )}
+          {wikiAt && cols.find((c) => c.id === wikiAt.id) && (
+            <WikiBrowser
+              c={cols.find((c) => c.id === wikiAt.id) as KnowledgeCollection}
+              slug={wikiAt.slug}
+              onClose={() => setWikiAt(undefined)}
             />
           )}
           {making && (
@@ -831,6 +847,14 @@ function CollectionWindow({
           </>
         )}
 
+        <WikiSection
+          c={c}
+          onChanged={onChanged}
+          onOpen={() => {
+            wikiAsk.value = { collectionId: c.id };
+          }}
+        />
+
         <h3 class="kb-h3">{t("kbForWhom")}</h3>
         <ScopePick scope={scope} onChange={setScope} label={false} />
         {!sameScope && (
@@ -1202,9 +1226,17 @@ function Hit({ h }: { h: KnowledgeHit }) {
   const place = placeWords(c);
   return (
     <li class="kb-hit">
-      <button type="button" class="kb-hit-btn" onClick={() => void openCitation(c.chunkId)}>
+      <button
+        type="button"
+        class="kb-hit-btn"
+        onClick={() => {
+          if (h.wiki) wikiAsk.value = { collectionId: c.collectionId, slug: h.wiki.slug };
+          else void openCitation(c.chunkId);
+        }}
+      >
         <span class="kb-hit-title">
           <b>{c.title}</b>
+          {h.wiki && <span class="kb-pill">{t("wkHitLabel")}</span>}
           {place && <span class="kb-pill">{place}</span>}
         </span>
         {c.heading && <small class="kb-dim">{c.heading}</small>}

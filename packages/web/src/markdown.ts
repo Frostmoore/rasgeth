@@ -379,3 +379,67 @@ export function renderStreamingMarkdown(md: string): string {
   }
   return box.innerHTML;
 }
+
+/**
+ * A wiki page's body ready to draw (3.14.0): `[[Title]]` and `[[Title|words]]` and the relative
+ * `other-page.md` links become `#wiki:<slug>` links (the page opens them in the wiki), then it is
+ * rendered like any Markdown. `#kb:<piece>` citations are left as they are: the page already opens
+ * them at their source.
+ */
+export function renderWikiPage(body: string): string {
+  const slug = (title: string) => {
+    const s = title
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60)
+      .replace(/-+$/g, "");
+    return s === "index" || s === "log" ? `${s}-page` : s || "page";
+  };
+  const linked = body
+    .replace(/\[\[([^\]|\n]+?)(?:\|([^\]\n]*))?\]\]/g, (_m, title: string, label?: string) => {
+      const words = (label?.trim() || title.trim()).replace(/[[\]]/g, "");
+      return `[${words}](#wiki:${slug(title)})`;
+    })
+    .replace(/\]\(([^)\s#:]+?)\.md(?:#[^)\s]*)?\)/g, (_m, target: string) => {
+      const last = target.split("/").pop() ?? target;
+      return `](#wiki:${slug(last.replace(/-/g, " "))})`;
+    });
+  return renderMarkdown(linked);
+}
+
+export interface DiffLine {
+  kind: "same" | "add" | "del";
+  text: string;
+}
+
+/** The lines of two texts, side by side as one list: what stays, what goes, what is new. */
+export function lineDiff(before: string, after: string): DiffLine[] {
+  const a = before.split("\n");
+  const b = after.split("\n");
+  const w = b.length + 1;
+  const lcs = new Uint32Array((a.length + 1) * w);
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      lcs[i * w + j] =
+        a[i] === b[j]
+          ? (lcs[(i + 1) * w + j + 1] ?? 0) + 1
+          : Math.max(lcs[(i + 1) * w + j] ?? 0, lcs[i * w + j + 1] ?? 0);
+  const out: DiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      out.push({ kind: "same", text: a[i] ?? "" });
+      i++;
+      j++;
+    } else if ((lcs[(i + 1) * w + j] ?? 0) >= (lcs[i * w + j + 1] ?? 0))
+      out.push({ kind: "del", text: a[i++] ?? "" });
+    else out.push({ kind: "add", text: b[j++] ?? "" });
+  }
+  while (i < a.length) out.push({ kind: "del", text: a[i++] ?? "" });
+  while (j < b.length) out.push({ kind: "add", text: b[j++] ?? "" });
+  return out;
+}

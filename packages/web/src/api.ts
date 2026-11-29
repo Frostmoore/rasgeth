@@ -115,6 +115,12 @@ import {
   type VaultView,
   type WhatsAppBusinessInput,
   type WifiState,
+  type WikiHistoryEntry,
+  type WikiPageFull,
+  type WikiPageView,
+  type WikiProposalView,
+  type WikiReportView,
+  type WikiStatus,
 } from "@redgiant/protocol";
 
 /** What the «Knowledge» page can choose (`GET /api/knowledge/models`). */
@@ -2496,6 +2502,45 @@ export class Api {
       `/api/knowledge/collections/${encodeURIComponent(id)}`,
       c,
     );
+  // ---- The collection's wiki (3.14.0) ----
+  private wikiUrl = (id: string, rest = "") =>
+    `/api/knowledge/collections/${encodeURIComponent(id)}/wiki${rest}`;
+  wikiStatus = (id: string) => this.call<WikiStatus>("GET", this.wikiUrl(id));
+  wikiPages = (id: string) =>
+    this.call<{ pages: WikiPageView[] }>("GET", this.wikiUrl(id, "/pages"));
+  wikiPage = (id: string, slug: string) =>
+    this.call<WikiPageFull>("GET", this.wikiUrl(id, `/pages/${encodeURIComponent(slug)}`));
+  wikiEditPage = (
+    id: string,
+    slug: string,
+    page: { title?: string; summary?: string; body: string },
+  ) => this.call<WikiPageFull>("PUT", this.wikiUrl(id, `/pages/${encodeURIComponent(slug)}`), page);
+  wikiHistory = (id: string, slug?: string) =>
+    this.call<{ history: WikiHistoryEntry[] }>(
+      "GET",
+      this.wikiUrl(id, `/history${slug ? `?slug=${encodeURIComponent(slug)}` : ""}`),
+    );
+  wikiUndo = (id: string, seq: number) =>
+    this.call<{ ok: true }>("POST", this.wikiUrl(id, "/undo"), { seq });
+  wikiProposals = (id: string) =>
+    this.call<{ proposals: WikiProposalView[] }>("GET", this.wikiUrl(id, "/proposals"));
+  wikiDecide = (id: string, proposal: string, decision: "approved" | "rejected") =>
+    this.call<{ ok: true }>(
+      "POST",
+      this.wikiUrl(id, `/proposals/${encodeURIComponent(proposal)}`),
+      {
+        decision,
+      },
+    );
+  wikiReports = (id: string) =>
+    this.call<{ reports: WikiReportView[] }>("GET", this.wikiUrl(id, "/reports"));
+  wikiSchema = (id: string) => this.call<{ text: string }>("GET", this.wikiUrl(id, "/schema"));
+  setWikiSchema = (id: string, text: string) =>
+    this.call<{ text: string }>("PUT", this.wikiUrl(id, "/schema"), { text });
+  wikiGenerated = (id: string) =>
+    this.call<{ index: string; log: string }>("GET", this.wikiUrl(id, "/generated"));
+  wikiRun = (id: string) => this.call<{ queued: number }>("POST", this.wikiUrl(id, "/run"));
+  wikiLint = (id: string) => this.call<{ ok: true }>("POST", this.wikiUrl(id, "/lint"));
   removeKnowledgeCollection = (id: string) =>
     this.call<{ ok: true }>("DELETE", `/api/knowledge/collections/${encodeURIComponent(id)}`);
   knowledgeSources = (id: string) =>

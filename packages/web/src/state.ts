@@ -1898,6 +1898,12 @@ export async function openCitation(chunkId: string): Promise<void> {
   else openCanvas(r.title, r.target);
 }
 
+/**
+ * Asks the Knowledge page to open a collection's wiki (3.14.0): from a search hit that is a wiki
+ * page (at that page) or from the collection's window.
+ */
+export const wikiAsk = signal<{ collectionId: string; slug?: string } | null>(null);
+
 /** A cited mail's text (G36.6): it lives in the mailbox, so it is shown in a window. */
 export const citationNote = signal<{ title: string; text: string } | null>(null);
 
