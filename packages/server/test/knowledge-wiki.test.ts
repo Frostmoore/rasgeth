@@ -655,3 +655,24 @@ describe("the periodic check (3.14.0)", () => {
     expect((await x.wiki.status("me", x.c.id)).lastError).toMatch(/budget/);
   });
 });
+
+describe("the data folder stays closed except a collection's own wiki (3.14.0)", () => {
+  it("only the same collection's wiki folder can be a source", async () => {
+    const x = await setup({ script: writer() });
+    const other = await x.k.createCollection("me", { name: "Other", wiki: { on: true } });
+    const root = join(dir, "data", "knowledge");
+    const folder = (path: string) => ({ kind: "folder" as const, path });
+    // Its own wiki folder (made when the wiki was turned on) is a source already, and can be asked again.
+    expect(await x.k.sourceRootOfFolder(x.wiki.dir(x.c.id), x.c.id)).toBeTruthy();
+    // Another collection's wiki, the knowledge folder, and the collection's folder outside wiki: refused.
+    await expect(x.k.addSource("me", x.c.id, folder(x.wiki.dir(other.id)))).rejects.toThrow(
+      /own data/,
+    );
+    await expect(x.k.addSource("me", x.c.id, folder(root))).rejects.toThrow(/own data/);
+    await expect(x.k.addSource("me", x.c.id, folder(join(root, x.c.id)))).rejects.toThrow(
+      /own data/,
+    );
+    await expect(x.k.sourceRootOfFolder(x.wiki.dir(x.c.id), other.id)).rejects.toThrow(/own data/);
+    await expect(x.k.sourceRootOfFolder(dir + "/data", x.c.id)).rejects.toThrow(/own data/);
+  });
+});

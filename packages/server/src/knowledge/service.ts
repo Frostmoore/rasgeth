@@ -818,7 +818,7 @@ export class KnowledgeService {
   // ---- Sources ----
 
   /** Refuses folders RedGiant keeps for itself (data, keychain, database). */
-  private async checkFolder(path: string): Promise<string> {
+  private async checkFolder(path: string, collectionId?: string): Promise<string> {
     if (!isAbsolute(path))
       throw new KnowledgeError(
         "bad_source",
@@ -827,8 +827,13 @@ export class KnowledgeService {
     const real = await realpath(resolve(path)).catch(() => undefined);
     if (!real) throw new KnowledgeError("bad_source", `No such folder or file: ${path}`);
     // A collection's wiki pages (3.14.0) live in the data folder, and are a source of it.
-    const wikis = await realpath(join(this.deps.dataDir, "knowledge")).catch(() => undefined);
-    if (wikis && within(wikis, real)) return real;
+    // Only the wiki folder of the SAME collection (never another one's, nor its parents).
+    if (collectionId) {
+      const wikis = await realpath(
+        join(this.deps.dataDir, "knowledge", collectionId, "wiki"),
+      ).catch(() => undefined);
+      if (wikis && within(wikis, real)) return real;
+    }
     for (const f of [this.deps.dataDir, ...(this.deps.forbidden ?? [])]) {
       const keep = await realpath(resolve(f)).catch(() => resolve(f));
       if (within(keep, real) || within(real, keep))
@@ -843,13 +848,17 @@ export class KnowledgeService {
   }
 
   /** A folder as a source holds it (real path), after the same checks. */
-  sourceRootOfFolder(path: string): Promise<string> {
-    return this.checkFolder(path);
+  sourceRootOfFolder(path: string, collectionId: string): Promise<string> {
+    return this.checkFolder(path, collectionId);
   }
 
   /** The folder (or file) a source reads, on disk. */
-  async sourceRoot(owner: string, spec: KnowledgeSource["spec"]): Promise<string> {
-    if (spec.kind === "folder") return this.checkFolder(spec.path);
+  async sourceRoot(
+    owner: string,
+    spec: KnowledgeSource["spec"],
+    collectionId?: string,
+  ): Promise<string> {
+    if (spec.kind === "folder") return this.checkFolder(spec.path, collectionId);
     if (spec.kind === "workspace") {
       const root = await this.deps.scopeRoot(owner, spec.scope);
       const abs = normalize(join(root, spec.path));
@@ -865,7 +874,7 @@ export class KnowledgeService {
           throw new KnowledgeError("bad_source", "Outside the workspace");
         return abs;
       }
-      return this.checkFolder(spec.path);
+      return this.checkFolder(spec.path, collectionId);
     }
     // Mail and conversations are not on disk: their «root» names them (G36.6).
     if (spec.kind === "mail") {
@@ -942,7 +951,7 @@ export class KnowledgeService {
   async addSource(owner: string, collectionId: string, raw: unknown, by = "human") {
     await this.collection(owner, collectionId);
     let spec = await this.normalizeSource(owner, KnowledgeSourceInput.parse(raw));
-    let root = await this.sourceRoot(owner, spec);
+    let root = await this.sourceRoot(owner, spec, collectionId);
     if (spec.kind === "folder" || spec.kind === "workspace") {
       const st = await stat(root).catch(() => undefined);
       // A project's or a folder's path naming one file (p3.5.6: «Not a folder» for a project's
@@ -952,7 +961,7 @@ export class KnowledgeService {
           spec.kind === "workspace"
             ? { kind: "file", scope: spec.scope, path: spec.path }
             : { kind: "file", path: spec.path };
-        root = await this.sourceRoot(owner, spec);
+        root = await this.sourceRoot(owner, spec, collectionId);
       } else if (!st?.isDirectory())
         throw new KnowledgeError(
           "bad_source",

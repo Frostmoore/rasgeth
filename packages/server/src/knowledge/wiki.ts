@@ -283,7 +283,7 @@ export class WikiCurator {
     const dir = this.dir(collectionId);
     await mkdir(dir, { recursive: true });
     const sources = await this.o.k.sources(owner, collectionId);
-    const real = await this.o.k.sourceRootOfFolder(dir);
+    const real = await this.o.k.sourceRootOfFolder(dir, collectionId);
     if (!sources.some((s) => s.spec.kind === "folder" && s.spec.path === real))
       await this.o.k.addSource(
         owner,
@@ -644,7 +644,9 @@ export class WikiCurator {
 
   private async isWikiSource(d: Doc): Promise<boolean> {
     if (d.spec.kind !== "folder" || !d.spec.path) return false;
-    return d.spec.path === (await this.o.k.sourceRootOfFolder(this.dir(d.collectionId)));
+    return (
+      d.spec.path === (await this.o.k.sourceRootOfFolder(this.dir(d.collectionId), d.collectionId))
+    );
   }
 
   /**
@@ -713,7 +715,7 @@ export class WikiCurator {
         WHERE d.collection_num = $1 AND d.state = 'indexed' AND d.chunks > 0 ORDER BY d.id`,
       [c.num],
     );
-    const wikiDir = await this.o.k.sourceRootOfFolder(this.dir(collectionId));
+    const wikiDir = await this.o.k.sourceRootOfFolder(this.dir(collectionId), collectionId);
     const ids = rows
       .filter((r) => {
         const spec = typeof r.spec === "string" ? JSON.parse(r.spec) : r.spec;
