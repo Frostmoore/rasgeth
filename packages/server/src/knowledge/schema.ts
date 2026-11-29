@@ -40,6 +40,8 @@ export async function migrateKnowledge(db: SqlClient): Promise<VectorState> {
   await db.query(
     "CREATE INDEX IF NOT EXISTS rg_kb_collections_owner ON rg_kb_collections (owner_id)",
   );
+  // The wiki's settings (3.14.0): a small table, so a column added later is cheap.
+  await db.query("ALTER TABLE rg_kb_collections ADD COLUMN IF NOT EXISTS wiki jsonb");
   await db.query(`
     CREATE TABLE IF NOT EXISTS rg_kb_sources (
       id            text PRIMARY KEY,

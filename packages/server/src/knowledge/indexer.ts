@@ -677,6 +677,8 @@ export class Indexer {
         ],
       );
     });
+    // The wiki's curator reads what just became indexed (3.14.0); it never blocks the indexing.
+    void this.k.wiki?.documentIndexed(d.id).catch(() => {});
   }
 
   // ---- Embedding ----

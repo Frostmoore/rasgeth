@@ -267,6 +267,121 @@ export function knowledgeRoutes<E extends { Variables: any }>(
       ),
     ),
   );
+  // ---- The collection's wiki (3.14.0) ----
+  // Every route acts on `:id`, a collection with its wiki turned on (settings: PUT the collection
+  // with `wiki: {on, model?, askFirst?, budgetUsd?, lintEvery?}`).
+  const wiki = (s: KnowledgeService) => {
+    if (!s.wiki) throw new KnowledgeError("no_vector", "The wiki is not running");
+    return s.wiki;
+  };
+  const W = "/api/knowledge/collections/:id/wiki";
+  const cid = (c: Context<E>) => c.req.param("id") as string;
+  /** Status: settings, pages, pending proposals, queue, last run and check, cost, WIKI.md. */
+  app.get(
+    W,
+    route(async (c, s) => c.json(await wiki(s).status(owner(c), cid(c)), 200)),
+  );
+  /** The pages (no bodies) with their links and backlinks, by title. */
+  app.get(
+    `${W}/pages`,
+    route(async (c, s) => c.json({ pages: await wiki(s).pages(owner(c), cid(c)) }, 200)),
+  );
+  app.get(
+    `${W}/pages/:slug`,
+    route(async (c, s) =>
+      c.json(await wiki(s).page(owner(c), cid(c), c.req.param("slug") as string), 200),
+    ),
+  );
+  /** The person writes or edits a page: it becomes theirs and the curator will only propose. */
+  app.put(
+    `${W}/pages/:slug`,
+    route(async (c, s) => {
+      const b = z
+        .object({
+          title: z.string().max(120).optional(),
+          summary: z.string().max(200).optional(),
+          body: z.string().min(1),
+        })
+        .parse(await body(c));
+      return c.json(
+        await wiki(s).humanEdit(owner(c), cid(c), {
+          slug: c.req.param("slug") as string,
+          ...(b.title !== undefined && { title: b.title }),
+          ...(b.summary !== undefined && { summary: b.summary }),
+          body: b.body,
+        }),
+        200,
+      );
+    }),
+  );
+  /** The changes, newest first (`?slug=` for one page): `seq` is what `undo` takes. */
+  app.get(
+    `${W}/history`,
+    route(async (c, s) =>
+      c.json({ history: await wiki(s).history(owner(c), cid(c), c.req.query("slug")) }, 200),
+    ),
+  );
+  /** Undoes the latest change of a page (`seq`): a new event restoring what it replaced. */
+  app.post(
+    `${W}/undo`,
+    route(async (c, s) => {
+      const b = z.object({ seq: z.number().int() }).parse(await body(c));
+      const page = await wiki(s).undo(owner(c), cid(c), b.seq);
+      return c.json({ ok: true, page: page ?? null }, 200);
+    }),
+  );
+  app.get(
+    `${W}/proposals`,
+    route(async (c, s) => c.json({ proposals: await wiki(s).proposals(owner(c), cid(c)) }, 200)),
+  );
+  app.post(
+    `${W}/proposals/:proposal`,
+    route(async (c, s) => {
+      const b = z.object({ decision: z.enum(["approved", "rejected"]) }).parse(await body(c));
+      await wiki(s).decide(owner(c), cid(c), c.req.param("proposal") as string, b.decision);
+      return c.json({ ok: true }, 200);
+    }),
+  );
+  app.get(
+    `${W}/reports`,
+    route(async (c, s) => c.json({ reports: await wiki(s).reports(owner(c), cid(c)) }, 200)),
+  );
+  /** WIKI.md: the rules (the default when the person has none; `text: ""` goes back to it). */
+  app.get(
+    `${W}/schema`,
+    route(async (c, s) => c.json({ text: await wiki(s).schema(owner(c), cid(c)) }, 200)),
+  );
+  app.put(
+    `${W}/schema`,
+    route(async (c, s) => {
+      const b = z.object({ text: z.string() }).parse(await body(c));
+      return c.json({ text: await wiki(s).setSchema(owner(c), cid(c), b.text) }, 200);
+    }),
+  );
+  /** The generated `index.md` and `log.md`. */
+  app.get(
+    `${W}/generated`,
+    route(async (c, s) => c.json(await wiki(s).generated(owner(c), cid(c)), 200)),
+  );
+  /** Reads every document of the sources now (202: it runs in the background). */
+  app.post(
+    `${W}/run`,
+    route(async (c, s) => c.json({ queued: await wiki(s).runNow(owner(c), cid(c)) }, 202)),
+  );
+  /** The periodic check now (202). */
+  app.post(
+    `${W}/lint`,
+    route(async (c, s) => {
+      await wiki(s).lintNow(owner(c), cid(c));
+      return c.json({ ok: true }, 202);
+    }),
+  );
+  /** Rewrites the page files from the events. */
+  app.post(
+    `${W}/rebuild`,
+    route(async (c, s) => c.json({ pages: await wiki(s).rebuildFiles(owner(c), cid(c)) }, 200)),
+  );
+
   /** Where a citation opens: a Canvas target with its page or line, or a web address. */
   app.get(
     "/api/knowledge/open/:chunk",

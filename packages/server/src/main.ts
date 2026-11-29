@@ -503,6 +503,14 @@ const knowledge = new KnowledgeService({
 });
 await knowledge.start();
 core.knowledge = knowledge;
+// The wiki of the collections (3.14.0): the curator, and the periodic check once an hour.
+const wiki = core.attachKnowledgeWiki(knowledge);
+const wikiTimer = setInterval(() => void wiki.tick().catch(() => {}), 3600_000);
+wikiTimer.unref();
+shutdownHooks.push(async () => {
+  clearInterval(wikiTimer);
+  await wiki.idle();
+});
 shutdownHooks.push(() => knowledge.stop());
 // From the sources (Linux, development) pgvector is not in a package: it comes down once.
 if (embedded && !embedded.pgvector)
