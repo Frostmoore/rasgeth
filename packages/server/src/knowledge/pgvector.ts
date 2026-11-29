@@ -28,7 +28,17 @@ const RELEASE_BASE = "https://github.com/Frostmoore/rasgeth/releases/download/pg
  * published them (assets there are never replaced: a hash here stays true). A system missing
  * here gets no download: `pgvector_unavailable`.
  */
-export const PGVECTOR_SHA256: Readonly<Record<string, string>> = {};
+export const PGVECTOR_SHA256: Readonly<Record<string, string>> = {
+  // From the `pgvector-cache` pre-release (pgvector 0.8.7, PG 18.6), cross-checked by downloading.
+  "linux-x64": "8b53f4576aae5a52fcdff07df5da1fc31510b9a5126b6f190eb7f2fcd40e2c6d",
+  "linux-arm64": "b9b4998af89689de29a2e1bdf5e3a804fbf32f03958754ae4220ea04426f15ed",
+  "win32-x64": "01bbe4256cc3ec785414283f186433e1e05c5f712256b1c3fb5cddd7b4e7b304",
+  "darwin-universal": "b143092b4114bc20deeb0af4c2e71433a54a70da4ae4e3caf6091ab1d2a04525",
+};
+
+/** The key of a system in `PGVECTOR_SHA256` (`<process.platform>-<arch>`, one universal on the Mac). */
+export const pgvectorKey = (platform: string = process.platform, arch: string = process.arch) =>
+  `${platform}-${platform === "darwin" ? "universal" : arch}`;
 
 const LIB: Record<string, string> = { win32: "vector.dll", darwin: "vector.dylib" };
 const libName = (platform: string) => LIB[platform] ?? "vector.so";
@@ -192,12 +202,12 @@ export async function downloadPgvector(
   const platform = o.platform ?? process.platform;
   const arch = o.arch ?? process.arch;
   const asset = pgvectorAsset(platform, arch);
-  const key = `${platform}-${platform === "darwin" ? "universal" : arch}`;
+  const key = pgvectorKey(platform, arch);
   const want = (o.sha256 ?? PGVECTOR_SHA256)[key];
   if (!asset || !want)
     throw new JobFailure(
       "pgvector_unavailable",
-      `There is no published pgvector ${PGVECTOR_VERSION} for ${platform} ${arch} yet`,
+      `There is no published pgvector ${PGVECTOR_VERSION} for ${platform} ${arch} (no sha256 for "${key}")`,
     );
   const base = o.base ?? process.env.REDGIANT_PGVECTOR_RELEASES ?? RELEASE_BASE;
   const r = await fetch(`${base}/${asset}`, { signal });

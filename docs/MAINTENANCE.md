@@ -89,7 +89,7 @@ On Rig, same prompts: short chat and long prompt at 32k / 1M booked (stock vs Lo
 | Node | engines >=22; Docker `node:24-trixie-slim`; CI 22/24; Windows and macOS bundle the runner's Node | root `package.json`, `docker/` Dockerfile, `release.yml`, `packaging/mac/build.sh` | The bundled node.exe has no checksum (§8) |
 | pnpm | 12.16.1 | `packageManager` | `corepack` reads it |
 | Embedded Postgres | embedded-postgres 18.6.0-beta.19 (a beta) | `packages/server/package.json`; `PG_VERSION` in `engine/pgvector/versions.env`; `PGVECTOR_PG_MAJOR` 18 | Move to a non-beta when there is one; the three must agree; a major change needs a data migration test |
-| pgvector | 0.8.7 | `versions.env`, `knowledge/pgvector.ts`, `docker/postgres.Dockerfile` | Rebuild with `pgvector.yml`; fill `PGVECTOR_SHA256` (empty today: §8) |
+| pgvector | 0.8.7 | `versions.env`, `knowledge/pgvector.ts`, `docker/postgres.Dockerfile` | Rebuild with `pgvector.yml`; fill `PGVECTOR_SHA256` for the four built systems (done 0.8.7; a new version needs new hashes) |
 | Docker Postgres | postgres:17-alpine (stays on 17 on purpose) | `docker/postgres.Dockerfile`, `compose.yaml` | — |
 | PGlite | ^0.5.13, pgvector 0.0.14 | server package.json | tests only |
 | Flutter / Dart | 3.47.3 stable; sdk ^3.13.0 | `companion.yml`, `apps/companion/pubspec.yaml` | `flutter analyze`, the app suite, a build per platform |
@@ -142,7 +142,7 @@ To fix in a coming version (each one: add the checksum or pin, and a test that a
    `native-launcher.ts`), our patched Windows zip in the launcher, the chat GGUF models (`hf.ts`: no revision either),
    whisper program and model, the wake models, LibreOffice, Scribus, Blender, 7-Zip, Git for Windows, uv, SearXNG, the
    bundled node.exe, the subscriptions' native builds. The embedding/rerank sha256 is skipped if the lookup fails.
-2. **`PGVECTOR_SHA256` is empty**: no system can take pgvector from `pgvector-cache` at run time until it is filled.
+2. **`PGVECTOR_SHA256`** is filled for 0.8.7 (linux x64/arm64, windows x64, macOS universal). Windows arm64 is not built: it gets `pgvector_unavailable`. A new pgvector version needs the workflow with `publish`, then new hashes.
 3. **The default speech model closes on 2027-01-06** (gpt-4o-mini-tts, `media.ts`): move the default before then.
 4. **Floating tags**: ggml-org `:server*` engine images, searxng, whisper-asr, cloudflared (`:latest`), tailscale
    (`:stable`), `releases/latest` (Git for Windows), `@latest` (Shopify MCP), `zetaoffice_latest`, LibreOffice "still",

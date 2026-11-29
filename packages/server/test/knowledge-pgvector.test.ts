@@ -13,10 +13,12 @@ import {
   enableVector,
   indexBuildSettings,
   indexBuildSql,
+  PGVECTOR_SHA256,
   PGVECTOR_VERSION,
   pgvectorAsset,
   pgvectorConf,
   pgvectorDir,
+  pgvectorKey,
   writePgvectorConf,
 } from "../src/knowledge/pgvector.js";
 import { memoryDb } from "./pglite.js";
@@ -134,6 +136,42 @@ describe("pgvectorAsset", () => {
     ["freebsd", "x64", undefined],
   ])("%s %s → %s", (platform, arch, want) => {
     expect(pgvectorAsset(platform, arch)).toBe(want);
+  });
+});
+
+describe("PGVECTOR_SHA256", () => {
+  // The systems the pgvector workflow builds (.github/workflows/pgvector.yml matrix).
+  const built = [
+    ["linux", "x64"],
+    ["linux", "arm64"],
+    ["win32", "x64"],
+    ["darwin", "arm64"],
+    ["darwin", "x64"],
+  ] as const;
+  // Systems the downloader names an asset for but the workflow does not build.
+  const notBuilt = [["win32", "arm64"]] as const;
+
+  it.each(built)("%s %s has a table entry with a sha256", (platform, arch) => {
+    expect(pgvectorAsset(platform, arch)).toBeDefined();
+    expect(PGVECTOR_SHA256[pgvectorKey(platform, arch)]).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("has no entry that no system can ask for", () => {
+    const asked = new Set(built.map(([p, a]) => pgvectorKey(p, a)));
+    expect(Object.keys(PGVECTOR_SHA256).sort()).toEqual([...asked].sort());
+  });
+
+  it.each(notBuilt)("%s %s gets a clear pgvector_unavailable", async (platform, arch) => {
+    expect(PGVECTOR_SHA256[pgvectorKey(platform, arch)]).toBeUndefined();
+    await expect(
+      downloadPgvector(join(tmp, "nb"), () => {}, new AbortController().signal, {
+        platform,
+        arch,
+      }),
+    ).rejects.toMatchObject({
+      code: "pgvector_unavailable",
+      message: expect.stringContaining(`no sha256 for "${pgvectorKey(platform, arch)}"`),
+    });
   });
 });
 
