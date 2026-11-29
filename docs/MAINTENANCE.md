@@ -73,7 +73,7 @@ On Rig, same prompts: short chat and long prompt at 32k / 1M booked (stock vs Lo
 | Anthropic | SDK ^1.3.0, beta `server-side-fallback-2026-07-01` | `providers/src/anthropic.ts` (`FALLBACK_BETA`) | Anthropic API release notes | Betas that went GA or changed; model ids; context windows |
 | OpenAI | Responses API for `openai`, Chat Completions for compatibles | `openai-responses.ts`, `openai-compat.ts` | OpenAI changelog | Item formats (`store:false`, encrypted reasoning, ids not replayed) |
 | Other key providers | base URLs and assumed windows | `KEY_PROVIDERS` (`protocol/src/providers.ts`) | each provider | URLs, window sizes |
-| Subscriptions | claude-agent-sdk ^0.3.316, @openai/codex ^0.166.0 | `packages/subscriptions/package.json`, `subscriptions/src/tools.ts` | npm | Login flow (`claude auth login --claudeai`), native builds (no integrity check: §8), limit headers (`subscription.ts`) |
+| Subscriptions | claude-agent-sdk ^0.3.316, @openai/codex ^0.166.0 | `packages/subscriptions/package.json`, `subscriptions/src/tools.ts` | npm | Login flow (`claude auth login --claudeai`), native builds (npm `dist.integrity` sha512 checked before unpacking; sha1 `shasum` only if no integrity; refused and removed on mismatch or unreadable metadata), limit headers (`subscription.ts`) |
 | Media models (image, video, music, speech) | "checked 2026-11-02" | `protocol/src/media.ts`, `server/src/images.ts` (`IMAGE_MODEL`), endpoints in `server/src/media.ts` | providers | **Shutdown dates in code**: gpt-4o-mini-tts closes 2027-01-06 and is the default speech model (§8) |
 | Voice STT/TTS | "checked 2026-11-14" | `protocol/src/voice.ts`; copies in the app's generated `voice_catalog.g.dart`, `general_words.g.dart` | providers | `closes:` dates 2027-01-06 and 2027-02-26; regenerate the app copies |
 | Cloud embeddings | 9 models | `CLOUD_EMBEDDING_MODELS`, `EMBEDDING_API_URLS` | providers | dims, names |
@@ -86,7 +86,7 @@ On Rig, same prompts: short chat and long prompt at 32k / 1M booked (stock vs Lo
 
 | Item | Pinned | Where | Updating means |
 | --- | --- | --- | --- |
-| Node | engines >=22; Docker `node:24-trixie-slim`; CI 22/24; Windows and macOS bundle the runner's Node | root `package.json`, `docker/` Dockerfile, `release.yml`, `packaging/mac/build.sh` | The bundled node.exe has no checksum (§8) |
+| Node | engines >=22; Docker `node:24-trixie-slim`; CI 22/24; Windows and macOS bundle the runner's Node | root `package.json`, `docker/` Dockerfile, `release.yml`, `packaging/mac/build.sh` | The bundled node.exe is checked against nodejs.org `SHASUMS256.txt` in `release.yml` and `ci.yml` (job fails on mismatch) |
 | pnpm | 12.16.1 | `packageManager` | `corepack` reads it |
 | Embedded Postgres | embedded-postgres 18.6.0-beta.19 (a beta) | `packages/server/package.json`; `PG_VERSION` in `engine/pgvector/versions.env`; `PGVECTOR_PG_MAJOR` 18 | Move to a non-beta when there is one; the three must agree; a major change needs a data migration test |
 | pgvector | 0.8.7 | `versions.env`, `knowledge/pgvector.ts`, `docker/postgres.Dockerfile` | Rebuild with `pgvector.yml`; fill `PGVECTOR_SHA256` (empty today: §8) |
@@ -141,7 +141,7 @@ To fix in a coming version (each one: add the checksum or pin, and a test that a
 1. **Downloads without a checksum**: the llama.cpp chat engines for Windows and macOS (`Rasgeth.cs` Fetch,
    `native-launcher.ts`), our patched Windows zip in the launcher, the chat GGUF models (`hf.ts`: no revision either),
    whisper program and model, the wake models, LibreOffice, Scribus, Blender, 7-Zip, Git for Windows, uv, SearXNG, the
-   bundled node.exe, the subscriptions' native builds. The embedding/rerank sha256 is skipped if the lookup fails.
+   (the bundled node.exe and the subscriptions' native builds are done). The embedding/rerank sha256 is skipped if the lookup fails.
 2. **`PGVECTOR_SHA256` is empty**: no system can take pgvector from `pgvector-cache` at run time until it is filled.
 3. **The default speech model closes on 2027-01-06** (gpt-4o-mini-tts, `media.ts`): move the default before then.
 4. **Floating tags**: ggml-org `:server*` engine images, searxng, whisper-asr, cloudflared (`:latest`), tailscale

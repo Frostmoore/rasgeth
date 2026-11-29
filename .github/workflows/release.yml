@@ -538,6 +538,10 @@ jobs:
           $v = node -p "process.version"
           New-Item -ItemType Directory -Force packaging/windows/node | Out-Null
           Invoke-WebRequest "https://nodejs.org/dist/$v/node-$v-win-x64.zip" -OutFile node.zip -MaximumRetryCount 4 -RetryIntervalSec 15
+          $sums = (Invoke-WebRequest "https://nodejs.org/dist/$v/SHASUMS256.txt" -MaximumRetryCount 4 -RetryIntervalSec 15).Content
+          $want = ($sums -split "`n" | Where-Object { $_ -match "\s+node-$([regex]::Escape($v))-win-x64\.zip\s*$" } | Select-Object -First 1) -split "\s+" | Select-Object -First 1
+          if (-not $want) { throw "no checksum for node-$v-win-x64.zip in SHASUMS256.txt" }
+          if ((Get-FileHash node.zip -Algorithm SHA256).Hash.ToLower() -ne $want.ToLower()) { throw "node-$v-win-x64.zip does not match nodejs.org SHASUMS256.txt" }
           Expand-Archive node.zip -DestinationPath node-x
           Copy-Item "node-x/node-$v-win-x64/node.exe" packaging/windows/node/node.exe
           "{0:N0} MB staged" -f ((Get-ChildItem -Recurse packaging/windows/server, packaging/windows/web, packaging/windows/node | Measure-Object Length -Sum).Sum / 1MB)
