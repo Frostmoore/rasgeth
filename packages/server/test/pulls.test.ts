@@ -21,6 +21,11 @@ describe("downloads with a true bar (decision 2026-11-02)", () => {
       repo: "searxng/searxng",
       tag: "latest",
     });
+    expect(splitImage("searxng/searxng:2026.11.29-abc@sha256:00ff")).toEqual({
+      registry: "registry-1.docker.io",
+      repo: "searxng/searxng",
+      tag: "sha256:00ff",
+    });
     expect(splitImage("localhost:5000/x/y:1")).toEqual({
       registry: "localhost:5000",
       repo: "x/y",
