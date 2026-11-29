@@ -2659,6 +2659,15 @@ const en = {
   renameText:
     "Only the name changes: your projects, conversations, agents and keys stay as they are. Say it «RAHS-get», with a hard g.",
   renameOk: "Got it",
+  news3140Wiki: "A wiki that writes itself in Knowledge",
+  news3140WikiText:
+    "A Knowledge collection can now have a wiki: switch on «Write a wiki» and {product} reads its documents and writes short pages from them, one topic a page, with links between the pages and, for every fact, the document it comes from. Agents find these pages first when they search. Pages you change stay yours ({product} only proposes changes to them), every change it makes can be undone, and «Ask me before changing the pages» makes it wait for your yes. A periodic check looks for pages that contradict each other or are out of date.",
+  news3140Reader: "Scans and photos read with a model",
+  news3140ReaderText:
+    "When you add scans or photos of documents, {product} tells you they need a reader and offers to download one: the document reader with a model (LightOnOCR-2, 1.1 GB) reads tables, filled-in forms and crooked photos and writes them out as text with the tables, or the simple reader (about 15 MB) for clean printed pages. In our test on Italian documents the model read 44 facts out of 44, the simple reader 29 and none of the invoice's amounts.",
+  news3140Long: "Long context: more of the conversation in the card, and a faster reading to try",
+  news3140LongText:
+    "With Long context on, {product} now keeps more of the conversation in the graphics card (about 47,000 tokens instead of 38,000 on a 16 GB card), measured on what each piece really costs. Under Long context there is a new experimental switch, «Selective reading»: while writing, the model reads only the parts of a long conversation that matter, about twice as fast at 100,000 tokens; it can miss a detail, so it stays off unless you choose it.",
   news3130LongContext: "Long context for local models",
   news3130LongContextText:
     "A new improvement on a local model's card, Long context: the conversation's memory of the layers that see everything stays in RAM, and the model stays whole in the graphics card. Models with sliding-window layers (Inkling 2 Mini, Gemma 4) can book a context of up to a million tokens without slowing down: on an RTX 4080 SUPER Inkling writes at about 50 tokens a second with 1M booked, against about 8 before, and keeps working on conversations of 100k tokens and more. NVIDIA cards only; it uses Rasgeth's own engine, downloaded the first time.",
@@ -6394,7 +6403,8 @@ const en = {
   kbOcrLead:
     "Reads photos of documents and scanned PDFs on this computer, with the reader you choose below. It comes down the first time.",
   kbOcrOn: "Read the text in pictures and scans",
-  kbOcrOnHelp: "Slower than text: from a second to a few minutes a page, depending on the reader and the computer.",
+  kbOcrOnHelp:
+    "Slower than text: from a second to a few minutes a page, depending on the reader and the computer.",
   kbOcrLanguages: "Languages of your documents",
   kbOcrReady: "Ready on this computer.",
   kbOcrToDownload: "To download: about {size} MB.",
@@ -11555,6 +11565,16 @@ const it: Record<Key, string> = {
   renameText:
     "Cambia solo il nome: progetti, conversazioni, agenti e chiavi restano come sono. Si legge «ràs-ghet», con la g dura.",
   renameOk: "Ho capito",
+  news3140Wiki: "Una wiki che si scrive da sola nella Conoscenza",
+  news3140WikiText:
+    "Una raccolta della Conoscenza ora può avere una wiki: accendi «Scrivi una wiki» e {product} legge i suoi documenti e ne ricava pagine brevi, un argomento per pagina, con i rimandi tra le pagine e, per ogni cosa, il documento da cui viene. Quando cercano, gli agenti trovano prima queste pagine. Le pagine che cambi tu restano tue ({product} ti propone solo le modifiche), ogni sua modifica si può annullare, e con «Chiedimi prima di cambiare le pagine» aspetta il tuo sì. Un controllo periodico cerca le pagine che si contraddicono o sono superate.",
+  news3140Reader: "Scansioni e foto lette con un modello",
+  news3140ReaderText:
+    "Quando aggiungi scansioni o foto di documenti, {product} ti dice che serve un lettore e ti propone di scaricarlo: il lettore di documenti con un modello (LightOnOCR-2, 1,1 GB) legge tabelle, moduli compilati e foto storte e li scrive come testo con le tabelle; il lettore semplice (circa 15 MB) va bene per pagine stampate pulite. Nella nostra prova su documenti italiani il modello ha letto giusti 44 dati su 44, il lettore semplice 29 e nessun importo della fattura.",
+  news3140Long:
+    "Contesto lungo: più conversazione nella scheda, e una lettura più veloce da provare",
+  news3140LongText:
+    "Con il Contesto lungo acceso, {product} ora tiene nella scheda video una parte più grande della conversazione (circa 47.000 token invece di 38.000 su una scheda da 16 GB), calcolata su quanto costa davvero ogni pezzo. Sotto il Contesto lungo c'è un nuovo interruttore sperimentale, «Lettura selettiva»: mentre scrive, il modello legge solo le parti di una conversazione lunga che contano, circa il doppio più veloce a 100.000 token; può perdere un dettaglio, per questo resta spento finché non lo scegli tu.",
   news3130LongContext: "Contesto lungo per i modelli locali",
   news3130LongContextText:
     "Nella scheda di un modello locale c'è un nuovo miglioramento, Contesto lungo: la memoria della conversazione degli strati che guardano tutto sta nella RAM, e il modello resta intero nella scheda video. I modelli con strati a finestra (Inkling 2 Mini, Gemma 4) possono prenotare un contesto fino a un milione di token senza rallentare: su una RTX 4080 SUPER Inkling scrive a circa 50 token al secondo con 1M prenotato, contro circa 8 di prima, e continua a lavorare su conversazioni da 100k token e oltre. Solo schede NVIDIA; usa il motore di Rasgeth, scaricato la prima volta.",
@@ -15323,7 +15343,8 @@ const it: Record<Key, string> = {
   kbOcrLead:
     "Legge foto di documenti e PDF scansionati su questo computer, con il lettore che scegli qui sotto. Si scarica la prima volta.",
   kbOcrOn: "Leggi il testo nelle immagini e nelle scansioni",
-  kbOcrOnHelp: "Più lento del testo: da un secondo a qualche minuto a pagina, secondo il lettore e il computer.",
+  kbOcrOnHelp:
+    "Più lento del testo: da un secondo a qualche minuto a pagina, secondo il lettore e il computer.",
   kbOcrLanguages: "Lingue dei tuoi documenti",
   kbOcrReady: "Pronto su questo computer.",
   kbOcrToDownload: "Da scaricare: circa {size} MB.",

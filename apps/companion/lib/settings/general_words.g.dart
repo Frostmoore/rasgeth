@@ -4,10 +4,13 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.13.0';
+const newsVersion = '3.14.0';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.14.0', 'news3140Wiki', 'news3140WikiText'),
+  NewsRow('3.14.0', 'news3140Reader', 'news3140ReaderText'),
+  NewsRow('3.14.0', 'news3140Long', 'news3140LongText'),
   NewsRow('3.13.0', 'news3130LongContext', 'news3130LongContextText'),
   NewsRow('3.13.0', 'news3130OpenAI', 'news3130OpenAIText'),
   NewsRow('3.12.10', 'news31210Models', 'news31210ModelsText'),
@@ -487,6 +490,12 @@ const generalWords = <String, Map<String, String>>{
     'news3128ProjectsText': 'Impostazioni › Importa ora trova i progetti che Claude Code conosce su questo computer, oppure li clona da un indirizzo di repository che incolli. Ognuno arriva intero: la cartella lasciata dov\'è, copiata o clonata; il suo CLAUDE.md come istruzioni dell\'orchestratore; le note e la memoria di Claude nella Conoscenza. I file segreti restano fuori, e le righe legate al vecchio computer sono segnate perché l\'orchestratore le adatti con te. Ogni importazione si annulla.',
     'news3128Working': 'Vedi sempre quando un agente lavora',
     'news3128WorkingText': 'Mentre un agente lavora senza scrivere (legge, aspetta uno strumento), una riga in fondo alla conversazione lo dice, con i secondi e lo strumento che usa. Nell\'app la conversazione scorre fluida mentre l\'agente scrive, e il pulsante per fermarlo è uno solo. Le anteprime impaginate dei documenti tornano a funzionare su Linux quando il sito solito di LibreOffice non risponde.',
+    'news3140Wiki': 'Una wiki che si scrive da sola nella Conoscenza',
+    'news3140WikiText': 'Una raccolta della Conoscenza ora può avere una wiki: accendi «Scrivi una wiki» e Rasgeth legge i suoi documenti e ne ricava pagine brevi, un argomento per pagina, con i rimandi tra le pagine e, per ogni cosa, il documento da cui viene. Quando cercano, gli agenti trovano prima queste pagine. Le pagine che cambi tu restano tue (Rasgeth ti propone solo le modifiche), ogni sua modifica si può annullare, e con «Chiedimi prima di cambiare le pagine» aspetta il tuo sì. Un controllo periodico cerca le pagine che si contraddicono o sono superate.',
+    'news3140Reader': 'Scansioni e foto lette con un modello',
+    'news3140ReaderText': 'Quando aggiungi scansioni o foto di documenti, Rasgeth ti dice che serve un lettore e ti propone di scaricarlo: il lettore di documenti con un modello (LightOnOCR-2, 1,1 GB) legge tabelle, moduli compilati e foto storte e li scrive come testo con le tabelle; il lettore semplice (circa 15 MB) va bene per pagine stampate pulite. Nella nostra prova su documenti italiani il modello ha letto giusti 44 dati su 44, il lettore semplice 29 e nessun importo della fattura.',
+    'news3140Long': 'Contesto lungo: più conversazione nella scheda, e una lettura più veloce da provare',
+    'news3140LongText': 'Con il Contesto lungo acceso, Rasgeth ora tiene nella scheda video una parte più grande della conversazione (circa 47.000 token invece di 38.000 su una scheda da 16 GB), calcolata su quanto costa davvero ogni pezzo. Sotto il Contesto lungo c\'è un nuovo interruttore sperimentale, «Lettura selettiva»: mentre scrive, il modello legge solo le parti di una conversazione lunga che contano, circa il doppio più veloce a 100.000 token; può perdere un dettaglio, per questo resta spento finché non lo scegli tu.',
     'news3130LongContext': 'Contesto lungo per i modelli locali',
     'news3130LongContextText': 'Nella scheda di un modello locale c\'è un nuovo miglioramento, Contesto lungo: la memoria della conversazione degli strati che guardano tutto sta nella RAM, e il modello resta intero nella scheda video. I modelli con strati a finestra (Inkling 2 Mini, Gemma 4) possono prenotare un contesto fino a un milione di token senza rallentare: su una RTX 4080 SUPER Inkling scrive a circa 50 token al secondo con 1M prenotato, contro circa 8 di prima, e continua a lavorare su conversazioni da 100k token e oltre. Solo schede NVIDIA; usa il motore di Rasgeth, scaricato la prima volta.',
     'news3130OpenAI': 'I modelli nuovi di OpenAI funzionano con gli strumenti',
@@ -880,6 +889,12 @@ const generalWords = <String, Map<String, String>>{
     'news3128ProjectsText': 'Settings › Import now finds the projects Claude Code knows on this computer, or clones them from a repository address you paste. Each comes whole: its folder left where it is, copied or cloned; its CLAUDE.md as the orchestrator\'s instructions; its notes and Claude\'s memory in the Knowledge. Secret files stay out, and the lines tied to the old computer are marked for the orchestrator to adapt with you. Every import can be undone.',
     'news3128Working': 'You always see when an agent works',
     'news3128WorkingText': 'While an agent works without writing (reading, waiting for a tool), a line at the bottom of the conversation says so, with the seconds and the tool it uses. In the app the conversation scrolls smoothly while an agent writes, and the stop button is only one. Paged previews of documents work again on Linux when LibreOffice\'s usual site fails.',
+    'news3140Wiki': 'A wiki that writes itself in Knowledge',
+    'news3140WikiText': 'A Knowledge collection can now have a wiki: switch on «Write a wiki» and Rasgeth reads its documents and writes short pages from them, one topic a page, with links between the pages and, for every fact, the document it comes from. Agents find these pages first when they search. Pages you change stay yours (Rasgeth only proposes changes to them), every change it makes can be undone, and «Ask me before changing the pages» makes it wait for your yes. A periodic check looks for pages that contradict each other or are out of date.',
+    'news3140Reader': 'Scans and photos read with a model',
+    'news3140ReaderText': 'When you add scans or photos of documents, Rasgeth tells you they need a reader and offers to download one: the document reader with a model (LightOnOCR-2, 1.1 GB) reads tables, filled-in forms and crooked photos and writes them out as text with the tables, or the simple reader (about 15 MB) for clean printed pages. In our test on Italian documents the model read 44 facts out of 44, the simple reader 29 and none of the invoice\'s amounts.',
+    'news3140Long': 'Long context: more of the conversation in the card, and a faster reading to try',
+    'news3140LongText': 'With Long context on, Rasgeth now keeps more of the conversation in the graphics card (about 47,000 tokens instead of 38,000 on a 16 GB card), measured on what each piece really costs. Under Long context there is a new experimental switch, «Selective reading»: while writing, the model reads only the parts of a long conversation that matter, about twice as fast at 100,000 tokens; it can miss a detail, so it stays off unless you choose it.',
     'news3130LongContext': 'Long context for local models',
     'news3130LongContextText': 'A new improvement on a local model\'s card, Long context: the conversation\'s memory of the layers that see everything stays in RAM, and the model stays whole in the graphics card. Models with sliding-window layers (Inkling 2 Mini, Gemma 4) can book a context of up to a million tokens without slowing down: on an RTX 4080 SUPER Inkling writes at about 50 tokens a second with 1M booked, against about 8 before, and keeps working on conversations of 100k tokens and more. NVIDIA cards only; it uses Rasgeth\'s own engine, downloaded the first time.',
     'news3130OpenAI': 'OpenAI\'s newest models work with tools',

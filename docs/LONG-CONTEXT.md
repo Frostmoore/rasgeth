@@ -101,13 +101,17 @@ layers.
 
 One machine, Windows. Linux and other cards are untested. The VRAM copy and our CPU kernels need Q8_0 or Q4_0 KV and
 heads of 128 (Gemma 4's full-context layers have 256: there only the cache in RAM applies). Selective reading was
-checked with one needle in one conversation, and its page summaries are not invalidated if the cold cells are reused
-by another conversation. One stream (`--kv-unified`).
+checked with a few needles in two conversations: since Rasgeth 3.14.0 its page summaries follow cells written again
+(another conversation in the same cells, a restored slot, a shift), and with a second conversation in the same slot it
+answers like exact reading at almost twice the speed (38.3 against 20.3 t/s at 101k); how well it recalls still
+depends on how the question is put, so it stays experimental. One stream (`--kv-unified`).
 
 ## 9. How to try it
 
 - **In Rasgeth:** Settings › Models › a local model's card › Improvements › **Long context** (NVIDIA cards, models
-  with sliding-window layers). Rasgeth computes how many cells stay in VRAM from the model, the card and a margin.
+  with sliding-window layers). Rasgeth computes how many cells stay in VRAM from the model, the card and a margin
+  (since 3.14.0 from what a cell measured on Rig: about 47.6k cells for Inkling on a 16 GB card). Under it, the
+  experimental **Selective reading** switch sets `LLAMA_KV_SELECT=32`.
 - **llama.cpp by hand:** apply the three patches of `engine/llama-patches` (`apply.sh` / `apply.ps1`) on b12679, then
   `LLAMA_KV_FULL_HOST=2 LLAMA_KV_HOT_CELLS=32768 llama-server -m <model> -ctk q8_0 -ctv q8_0 -c 1048576 --kv-unified ...`
   (`LLAMA_KV_SELECT=32` for the experimental selective reading).

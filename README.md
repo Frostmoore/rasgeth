@@ -432,6 +432,10 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.13.0 — Long context**: local models with sliding-window layers book up to a million tokens with the model kept
   in the graphics card (the conversation's memory in RAM, its recent part in the card, our own attention on the
   processor); OpenAI through its Responses API.
+- **3.14.0 — A wiki in Knowledge**: a collection's documents become short linked pages written by a curator
+  that cannot do anything else, every fact with its source, your pages protected and every change undoable; scans
+  and photos read by a local model (tables and forms included); Long context keeps more in the card and gets an
+  experimental selective reading.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
