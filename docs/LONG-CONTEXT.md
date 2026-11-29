@@ -2,7 +2,7 @@
 
 How Rasgeth runs local models with sliding-window layers (Inkling 2 Mini, Gemma 4) with a context of up to a
 million tokens on a 16 GB graphics card, what we measured, and what did not work. Rasgeth 3.13.0, engine patch
-[`engine/llama-patches/0003-redgiant-kv-host.patch`](../engine/llama-patches/0003-redgiant-kv-host.patch) on
+patch 0003 (kv-host) in [`engine/llama-patches`](../engine/llama-patches/) on
 llama.cpp b12679 (applied after 0001 and 0002). Measured on one machine on 2026-11-27/28: NVIDIA RTX 4080 SUPER
 16 GB, AMD Ryzen 9 9900X (12 cores), 64 GB DDR5, Windows; model Inkling 2 Mini UD-IQ3_XXS (26B MoE, 3.4B active,
 11.7 GB). Speeds in tokens per second: _generation_ is the answer, _prompt_ is reading the message.

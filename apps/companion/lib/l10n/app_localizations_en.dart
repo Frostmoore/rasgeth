@@ -8677,7 +8677,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbOcrOn => 'Read the text in pictures and scans';
 
   @override
-  String get knKbOcrOnHelp => 'Slower than text: from a second to a few minutes a page, depending on the reader and the computer.';
+  String get knKbOcrOnHelp =>
+      'Slower than text: from a second to a few minutes a page, depending on the reader and the computer.';
 
   @override
   String get knKbOcrReady => 'Ready on this computer.';
@@ -8994,8 +8995,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbWhy_needs_libreoffice => 'An old Office file: it needs LibreOffice.';
 
   @override
-  String get knKbWhy_needs_ocr =>
-      'A picture or a scan: it waits for a document reader.';
+  String get knKbWhy_needs_ocr => 'A picture or a scan: it waits for a document reader.';
 
   @override
   String get knKbWhy_too_big => 'Too big to read';
@@ -20409,8 +20409,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiModel => 'Model that writes the pages';
 
   @override
-  String get wikiModelHelp =>
-      'Writing pages costs a little each time a document is read.';
+  String get wikiModelHelp => 'Writing pages costs a little each time a document is read.';
 
   @override
   String get wikiModelDefault => 'The one Rasgeth uses for its own notes';
@@ -20525,6 +20524,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiTabProposals => 'Proposals';
 
   @override
+  String get wikiProposalsTitle => 'Proposals to approve';
+
+  @override
   String get wikiTabChecks => 'Checks';
 
   @override
@@ -20534,8 +20536,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiFilter => 'Search the pages';
 
   @override
-  String get wikiNoPages =>
-      'No pages yet. They appear as Rasgeth reads the documents.';
+  String get wikiNoPages => 'No pages yet. They appear as Rasgeth reads the documents.';
 
   @override
   String get wikiNoMatch => 'No page matches.';
@@ -20643,15 +20644,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get wikiUndoText =>
-      'The page goes back to how it was before this change.';
+  String get wikiUndoText => 'The page goes back to how it was before this change.';
 
   @override
   String get wikiSources => 'Where it comes from';
 
   @override
-  String get wikiSourcesHelp =>
-      'The documents this page is written from. Each opens at its point.';
+  String get wikiSourcesHelp => 'The documents this page is written from. Each opens at its point.';
 
   @override
   String wikiSource(String n) {
@@ -20678,9 +20677,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiHitLabel => 'Wiki page';
 
   @override
-  String get wikiProposalsTitle => 'Proposals to approve';
-
-  @override
   String knJob_download_ocr_model(String model, String size) {
     return 'Downloading the document reader ($model, $size), only once';
   }
@@ -20700,7 +20696,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knOcAskGoing => 'Downloading. When it is ready the documents are read by themselves.';
 
   @override
-  String get knOcAskText => 'These documents are pictures of pages, not text. To read them Rasgeth needs a document reader. Choose one: it downloads once, and then the documents are read by themselves.';
+  String get knOcAskText =>
+      'These documents are pictures of pages, not text. To read them Rasgeth needs a document reader. Choose one: it downloads once, and then the documents are read by themselves.';
 
   @override
   String knOcAskTitle(String n) {
@@ -20718,10 +20715,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get knOcModelDoes => 'Reads scans and photos, tables and filled-in forms, and writes them out as text with tables.';
+  String get knOcModelDoes =>
+      'Reads scans and photos, tables and filled-in forms, and writes them out as text with tables.';
 
   @override
-  String get knOcModelSlow => 'Works without a graphics card too, but slower: a few seconds a page with one; without, from ten seconds to a few minutes, depending on the computer.';
+  String get knOcModelSlow =>
+      'Works without a graphics card too, but slower: a few seconds a page with one; without, from ten seconds to a few minutes, depending on the computer.';
 
   @override
   String get knOcModelTitle => 'Document reader with a model';

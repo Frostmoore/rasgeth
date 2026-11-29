@@ -35391,7 +35391,7 @@ abstract class AppLocalizations {
   /// No description provided for @wikiQueued.
   ///
   /// In en, this message translates to:
-  /// **'{n} documents waiting'**
+  /// **'Documents waiting: {n}'**
   String wikiQueued(String n);
 
   /// No description provided for @wikiLastRun.
@@ -35409,13 +35409,13 @@ abstract class AppLocalizations {
   /// No description provided for @wikiPagesCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} pages'**
+  /// **'Pages: {n}'**
   String wikiPagesCount(String n);
 
   /// No description provided for @wikiPendingCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} proposals to approve'**
+  /// **'To approve: {n}'**
   String wikiPendingCount(String n);
 
   /// No description provided for @wikiSpent.
@@ -35445,8 +35445,14 @@ abstract class AppLocalizations {
   /// No description provided for @wikiTabProposals.
   ///
   /// In en, this message translates to:
-  /// **'Proposals to approve'**
+  /// **'Proposals'**
   String get wikiTabProposals;
+
+  /// No description provided for @wikiProposalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposals to approve'**
+  String get wikiProposalsTitle;
 
   /// No description provided for @wikiTabChecks.
   ///
@@ -35718,12 +35724,6 @@ abstract class AppLocalizations {
   /// **'Wiki page'**
   String get wikiHitLabel;
 
-  /// No description provided for @wikiProposalsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Proposals to approve'**
-  String get wikiProposalsTitle;
-
   /// No description provided for @knJob_download_ocr_model.
   ///
   /// In en, this message translates to:
@@ -35775,7 +35775,7 @@ abstract class AppLocalizations {
   /// No description provided for @knOcLicense.
   ///
   /// In en, this message translates to:
-  /// **'The model's license: {license}. Free to use, also at work.'**
+  /// **'The model\'s license: {license}. Free to use, also at work.'**
   String knOcLicense(String license);
 
   /// No description provided for @knOcModelDoes.

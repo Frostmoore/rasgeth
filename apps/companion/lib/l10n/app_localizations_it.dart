@@ -8704,7 +8704,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get knKbOcrOn => 'Leggi il testo nelle immagini e nelle scansioni';
 
   @override
-  String get knKbOcrOnHelp => 'Più lento del testo: da un secondo a qualche minuto a pagina, secondo il lettore e il computer.';
+  String get knKbOcrOnHelp =>
+      'Più lento del testo: da un secondo a qualche minuto a pagina, secondo il lettore e il computer.';
 
   @override
   String get knKbOcrReady => 'Pronto su questo computer.';
@@ -9023,8 +9024,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get knKbWhy_needs_libreoffice => 'Un vecchio file di Office: serve LibreOffice.';
 
   @override
-  String get knKbWhy_needs_ocr =>
-      'Un\'immagine o una scansione: aspetta un lettore di documenti.';
+  String get knKbWhy_needs_ocr => 'Un\'immagine o una scansione: aspetta un lettore di documenti.';
 
   @override
   String get knKbWhy_too_big => 'Troppo grande da leggere';
@@ -20584,6 +20584,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get wikiTabProposals => 'Proposte';
 
   @override
+  String get wikiProposalsTitle => 'Proposte da approvare';
+
+  @override
   String get wikiTabChecks => 'Controlli';
 
   @override
@@ -20702,8 +20705,7 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get wikiUndoText =>
-      'La pagina torna com\'era prima di questa modifica.';
+  String get wikiUndoText => 'La pagina torna com\'era prima di questa modifica.';
 
   @override
   String get wikiSources => 'Da dove viene';
@@ -20737,9 +20739,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get wikiHitLabel => 'Pagina della wiki';
 
   @override
-  String get wikiProposalsTitle => 'Proposte da approvare';
-
-  @override
   String knJob_download_ocr_model(String model, String size) {
     return 'Scarico il lettore di documenti ($model, $size), una volta sola';
   }
@@ -20759,7 +20758,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get knOcAskGoing => 'Sto scaricando. Quando è pronto i documenti si leggono da soli.';
 
   @override
-  String get knOcAskText => 'Questi documenti sono immagini di pagine, non testo. Per leggerli Rasgeth ha bisogno di un lettore di documenti. Scegline uno: si scarica una volta sola, poi i documenti si leggono da soli.';
+  String get knOcAskText =>
+      'Questi documenti sono immagini di pagine, non testo. Per leggerli Rasgeth ha bisogno di un lettore di documenti. Scegline uno: si scarica una volta sola, poi i documenti si leggono da soli.';
 
   @override
   String knOcAskTitle(String n) {
@@ -20777,10 +20777,12 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get knOcModelDoes => 'Legge scansioni e foto, tabelle e moduli compilati, e li scrive come testo con le tabelle.';
+  String get knOcModelDoes =>
+      'Legge scansioni e foto, tabelle e moduli compilati, e li scrive come testo con le tabelle.';
 
   @override
-  String get knOcModelSlow => 'Funziona anche senza scheda grafica, ma più lento: pochi secondi a pagina con la scheda; senza, da una decina di secondi a qualche minuto, secondo il computer.';
+  String get knOcModelSlow =>
+      'Funziona anche senza scheda grafica, ma più lento: pochi secondi a pagina con la scheda; senza, da una decina di secondi a qualche minuto, secondo il computer.';
 
   @override
   String get knOcModelTitle => 'Lettore di documenti con un modello';
