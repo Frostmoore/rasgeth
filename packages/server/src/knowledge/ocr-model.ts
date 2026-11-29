@@ -6,6 +6,7 @@
 import { OCR_MODEL } from "@redgiant/protocol";
 import type { LocalEmbedServers } from "./local-embed.js";
 import type { OcrEngine } from "./service.js";
+import { readableByLlama } from "./webp.js";
 
 /** The reader could not read a page: the document waits (`needs_ocr`) and the person is told why. */
 export class OcrFailure extends Error {
@@ -63,6 +64,8 @@ export class ModelOcr implements OcrEngine {
   private async read(image: Uint8Array, signal?: AbortSignal): Promise<string> {
     if (signal?.aborted) throw signal.reason ?? new Error("aborted");
     try {
+      // llama.cpp does not read WebP: such a page goes over as a PNG.
+      const picture = await readableByLlama(image);
       const base = await this.local.url("ocr", OCR_MODEL.id, this.gpu);
       const r = await fetch(`${base}/chat/completions`, {
         method: "POST",
@@ -76,7 +79,7 @@ export class ModelOcr implements OcrEngine {
                 {
                   type: "image_url",
                   image_url: {
-                    url: `data:${imageMime(image)};base64,${Buffer.from(image).toString("base64")}`,
+                    url: `data:${imageMime(picture)};base64,${Buffer.from(picture).toString("base64")}`,
                   },
                 },
               ],

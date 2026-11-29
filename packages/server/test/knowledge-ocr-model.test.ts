@@ -2,16 +2,21 @@
 // the download job with its sha256 (a fake fetch), and `ModelOcr` against a fake llama server.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { KnowledgeOcr, OCR_MODEL, ocrModelUrl } from "@redgiant/protocol";
+import { decode as decodePng } from "fast-png";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Jobs } from "../src/jobs.js";
 import { LocalEmbedServers, llamaArgs } from "../src/knowledge/local-embed.js";
 import { imageMime, ModelOcr, OcrFailure } from "../src/knowledge/ocr-model.js";
+import { isWebp, readableByLlama } from "../src/knowledge/webp.js";
+
+const fixtures = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "knowledge");
 
 let dir: string;
 beforeEach(async () => {
@@ -170,6 +175,27 @@ describe("ModelOcr", () => {
     );
     expect(body.temperature).toBe(0);
     expect(body.max_tokens).toBe(2048);
+  });
+
+  it("turns a WebP page into a PNG first: llama.cpp does not read WebP", async () => {
+    const webp = new Uint8Array(await readFile(join(fixtures, "pixels-6x4.webp")));
+    expect(isWebp(webp)).toBe(true);
+    const { seen, ocr } = await fakeLlama(() => ({
+      status: 200,
+      json: { choices: [{ message: { content: "testo" } }] },
+    }));
+    expect(await ocr.recognize(webp, ["ita"])).toBe("testo");
+    const url = (seen[0] as { messages: { content: { image_url: { url: string } }[] }[] })
+      .messages[0]?.content[0]?.image_url.url as string;
+    expect(url.startsWith("data:image/png;base64,")).toBe(true);
+    const png = decodePng(Buffer.from(url.split(",")[1] as string, "base64"));
+    expect([png.width, png.height]).toEqual([6, 4]);
+    // lossless: every pixel as it was made (pixel i = [10i, 255-10i, 37i mod 256, 255])
+    const rgba = Array.from(png.data as Uint8Array);
+    for (let i = 0; i < 24; i++)
+      expect(rgba.slice(i * 4, i * 4 + 4)).toEqual([i * 10, 255 - i * 10, (i * 37) % 256, 255]);
+    // anything else goes as it is
+    expect(await readableByLlama(png.data as Uint8Array)).toBe(png.data);
   });
 
   it("fails loudly, never with an empty text, when the server answers an error", async () => {
