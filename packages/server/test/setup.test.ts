@@ -39,7 +39,11 @@ function fakePathsInfo(init: RequestInit | undefined, files: Record<string, Uint
       .filter((p) => files[p])
       .map((path) => ({
         path,
-        lfs: { oid: createHash("sha256").update(files[path] as Uint8Array).digest("hex") },
+        lfs: {
+          oid: createHash("sha256")
+            .update(files[path] as Uint8Array)
+            .digest("hex"),
+        },
       })),
   );
 }

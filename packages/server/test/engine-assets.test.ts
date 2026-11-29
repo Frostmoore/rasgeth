@@ -28,7 +28,8 @@ describe("the Windows launcher's engine checksums", () => {
   });
 
   it("are for the build the server asks for", () => {
-    for (const [file] of rows) if (!file.startsWith("cudart-")) expect(file).toContain(WIN_ENGINE_BUILD);
+    for (const [file] of rows)
+      if (!file.startsWith("cudart-")) expect(file).toContain(WIN_ENGINE_BUILD);
   });
 
   it("refuses a download whose sha256 differs, and one that has none", () => {

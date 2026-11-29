@@ -84,3 +84,26 @@ export async function hfLfsSha256(
     `Could not get the checksum of ${repo}/${file} from Hugging Face (${why}): the file was not downloaded, because it could not be checked`,
   );
 }
+
+/**
+ * An npm tarball against the registry's `dist.integrity` ("sha512-<base64>", also "sha256-"/"sha384-"). A mismatch
+ * removes the file and throws `JobFailure("checksum")`; anything but a well-formed value is a refusal too.
+ */
+export async function verifyIntegrity(
+  path: string,
+  integrity: string,
+  label: string,
+): Promise<void> {
+  const m = /^(sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})$/.exec(integrity.trim());
+  if (!m) {
+    await rm(path, { force: true });
+    throw new JobFailure("checksum", `${label}: no valid integrity to check it against`);
+  }
+  const h = createHash(m[1] as string);
+  await pipeline(createReadStream(path), h);
+  const got = h.digest("base64");
+  if (got !== m[2]) {
+    await rm(path, { force: true });
+    throw new JobFailure("checksum", `${label}: ${m[1]}-${got}, expected ${integrity}`);
+  }
+}

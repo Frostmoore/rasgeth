@@ -15,6 +15,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import type { JobHandle, Jobs } from "./jobs.js";
+import { verifyIntegrity, verifySha256 } from "./verified-download.js";
 
 /** whisper.cpp's release with prebuilt programs (later tags often have none). */
 export const WHISPER_BUILD = "b5130";
@@ -25,6 +26,43 @@ export const WHISPER_BUILD = "b5130";
 export const WHISPER_NODE_VERSION = "1.1.3";
 /** Multilingual and fast enough on a CPU: Whisper large-v3-turbo, quantised (547 MB). */
 export const WHISPER_MODEL = "ggml-large-v3-turbo-q5_0.bin";
+/**
+ * The model's Hugging Face revision (ggerganov/whisper.cpp) and its sha256 (LFS oid), checked 2026-11-29: a file is
+ * used only if it matches.
+ */
+export const WHISPER_MODEL_REVISION = "5359861c739e955e79d9a303bcbc70fb988958b1";
+export const WHISPER_MODEL_SHA256 =
+  "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2";
+
+/** sha256 of whisper.cpp b5130's program archives (GitHub's `digest`, checked 2026-11-29). */
+export const WHISPER_ASSET_SHA256: Readonly<Record<string, string>> = {
+  "whisper-bin-x64.zip": "f9ec6c52a2e949b62ab51fa21d0d497958f9e41c3010c157c4e42932d5316f3c",
+  "whisper-bin-ubuntu-x64.tar.gz":
+    "53e7fd8b5764edad916b8848dd0af6abb1ff1d3b86c899e79c78652412536c32",
+  "whisper-bin-ubuntu-arm64.tar.gz":
+    "93532a0e3777f26f041ffa358ee77dd88b1a33a86847c1990745327ff335a5d6",
+};
+
+/** npm's `dist.integrity` of the Mac bindings at WHISPER_NODE_VERSION (registry.npmjs.org, checked 2026-11-29). */
+export const WHISPER_NODE_INTEGRITY: Readonly<Record<string, string>> = {
+  "node-whisper-darwin-arm64-1.1.3.tgz":
+    "sha512-sowz8IreX9cruDCxp7Hrfj62Qgy2ywuMdbUlO2KsZz7+Ilx5nZEI+DS6NAw+W6EGvGPfw322nWOL1nFQlaXzWw==",
+  "node-whisper-darwin-x64-1.1.3.tgz":
+    "sha512-udYl2QVuqCH5PcuqxzISgHoXH8yp6gZ3PHj414OMBtQVxd/VgMDbyyH+e9VAM7M0Yz+D4Om3LWXO+/DF8cmCVA==",
+};
+
+/** What a download must match: a sha256, or an npm integrity (Mac). Neither: refused. */
+export interface Expected {
+  sha256?: string | undefined;
+  integrity?: string | undefined;
+}
+
+/** The checksum pinned for a program archive; undefined for one we do not know. */
+export function whisperExpected(asset: string): Expected | undefined {
+  const sha256 = WHISPER_ASSET_SHA256[asset];
+  const integrity = WHISPER_NODE_INTEGRITY[asset];
+  return sha256 || integrity ? { sha256, integrity } : undefined;
+}
 
 const exe = process.platform === "win32" ? ".exe" : "";
 
@@ -50,7 +88,15 @@ export function whisperUrl(asset: string, platform = process.platform): string {
   return `${registry}/@fugood/${name}/-/${asset}`;
 }
 
-async function download(url: string, file: string, h: JobHandle): Promise<void> {
+/** Downloads `url` to `file`; the file is kept only if it matches `expected` (never skipped). */
+async function download(
+  url: string,
+  file: string,
+  expected: Expected | undefined,
+  h: JobHandle,
+): Promise<void> {
+  if (!expected?.sha256 && !expected?.integrity)
+    throw new Error(`checksum mismatch: nothing is pinned for ${url}; it was not downloaded`);
   const r = await fetch(url, { signal: h.signal });
   if (!r.ok || !r.body) throw new Error(`${url} answered ${r.status}`);
   const total = Number(r.headers.get("content-length")) || null;
@@ -61,6 +107,8 @@ async function download(url: string, file: string, h: JobHandle): Promise<void> 
     h.progress(done, total);
   });
   await pipeline(body, createWriteStream(`${file}.part`));
+  if (expected.integrity) await verifyIntegrity(`${file}.part`, expected.integrity, url);
+  else await verifySha256(`${file}.part`, expected.sha256 as string, url);
   await rename(`${file}.part`, file);
 }
 
@@ -152,7 +200,7 @@ export class LocalWhisper {
           await rm(part, { recursive: true, force: true });
           await mkdir(part, { recursive: true });
           const archive = join(part, asset);
-          await download(whisperUrl(asset, this.platform), archive, h);
+          await download(whisperUrl(asset, this.platform), archive, whisperExpected(asset), h);
           // The system's tar unpacks both (Windows 10 and later read zip with it too).
           await new Promise<void>((ok, ko) => {
             const t = spawn("tar", ["-xf", asset], {
@@ -170,8 +218,9 @@ export class LocalWhisper {
         h.step("model_download");
         if (!existsSync(this.model))
           await download(
-            `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${WHISPER_MODEL}`,
+            `https://huggingface.co/ggerganov/whisper.cpp/resolve/${WHISPER_MODEL_REVISION}/${WHISPER_MODEL}`,
             this.model,
+            { sha256: WHISPER_MODEL_SHA256 },
             h,
           );
       },

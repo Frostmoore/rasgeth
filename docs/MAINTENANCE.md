@@ -31,9 +31,9 @@ person knows how old the information is. Record what changed in §9.
 
 | Item | Pinned | Where | Check upstream | Updating means |
 | --- | --- | --- | --- | --- |
-| Chat engine (Windows, macOS) | b12679 | `WIN_ENGINE_BUILD` in `packages/server/src/win-engine.ts`; CI reads it with a regex (`ci.yml`) | github.com/ggml-org/llama.cpp/releases | Check that asset names did not change (`-bin-win-vulkan-x64.zip`, `-bin-win-cuda-12.4-x64.zip`, `cudart-…`, `-bin-macos-<arch>.tar.gz`; the CUDA one is hard-coded in `Rasgeth.cs`). Check the flags we pass (`stream.ts`: speculative/MTP, `--swa-full` choices, `--fit`, `--ctx-checkpoints`, `--slot-save-path`). Rebase the patches (next row). Re-measure §2.3 |
+| Chat engine (Windows, macOS) | b12679 | `WIN_ENGINE_BUILD` in `packages/server/src/win-engine.ts`; CI reads it with a regex (`ci.yml`) | github.com/ggml-org/llama.cpp/releases | Check that asset names did not change (`-bin-win-vulkan-x64.zip`, `-bin-win-cuda-12.4-x64.zip`, `cudart-…`, `-bin-macos-<arch>.tar.gz`; the CUDA one is hard-coded in `Rasgeth.cs`). **Fill the sha256 of every asset** (GitHub's `digest`: `api.github.com/repos/ggml-org/llama.cpp/releases/tags/<build>`) in both `WIN_ENGINE_ASSETS` (`server/src/engine-assets.ts`, also the Mac's) and `EngineSha256` in `Rasgeth.cs`; `engine-assets.test.ts` compares them, and a build without a row is refused before any download. Check the flags we pass (`stream.ts`: speculative/MTP, `--swa-full` choices, `--fit`, `--ctx-checkpoints`, `--slot-save-path`). Rebase the patches (next row). Re-measure §2.3 |
 | Our engine patches | 0001 teal, 0002 moe-prefetch, 0003 kv-host on b12679 | `engine/llama-patches/` (`apply.sh`, `apply.ps1`) | — | Apply on the new tag in a scratch tree (`rg-test/c4/stack`: base = tag + 0001 + 0002 committed), fix conflicts, regenerate with `git diff`. Run the C++ tests `rg-test/c4/test-rg-attn.cpp` (96 cases) and `test-rg-select.cpp`, on Severino (plain kernel, `build-test.sh`, `build-select.sh`) and on Rig (AVX-512, `build-rgtest.bat`, `build-rgselect.bat`); then the long-context runs (`inkrig14`/`20.py`) |
-| Patched build inputs | `LLAMA_BUILD` b12679, `CUDA_VERSION` 12.8.1, `CUDA_ARCHS` 75–120 | `release.yml` env, `docker/engine-prefetch.Dockerfile`, `engine/fingerprint.sh` example | developer.download.nvidia.com/compute/cuda/redist | Keep the three in step; the fingerprint decides the rebuild (CUDA job ~4 h without cache). The zip name carries `cuda12.8` in three places (`release.yml` ZIP, `Rasgeth.cs` PrefetchZip, `MOE_PREFETCH_ASSET`) |
+| Patched build inputs | `LLAMA_BUILD` b12679, `CUDA_VERSION` 12.8.1, `CUDA_ARCHS` 75–120 | `release.yml` env, `docker/engine-prefetch.Dockerfile`, `engine/fingerprint.sh` example | developer.download.nvidia.com/compute/cuda/redist | Keep the three in step; the fingerprint decides the rebuild (CUDA job ~4 h without cache). The zip name carries `cuda12.8` in three places (`release.yml` ZIP, `Rasgeth.cs` PrefetchZip, `MOE_PREFETCH_ASSET`). `release.yml` publishes `<zip>.sha256` next to the zip (both the build and the reuse job) and the launcher checks the zip against it; a release without that file is refused |
 | CUDA redist for the Windows build | 12.8.1 | `engine/llama-patches/cuda-redist.ps1` | NVIDIA redist manifest | Component list (nvcc, cudart, cccl, cublas, profiler_api, nvtx, nvml_dev); sha256 come from NVIDIA's manifest |
 | Knowledge engine (embeddings, rerank, OCR) | b12034, older than the chat one | `LLAMA_EMBED_BUILD`, `LLAMA_ASSETS` (10 sha256) in `knowledge/local-embed.ts` | same releases | Move it towards the chat build when convenient; fill every asset's sha256 from GitHub's digest; check the OCR model still loads (`rg-test/ocr/voto.py`, 44/44) |
 | Docker engine images | `ghcr.io/ggml-org/llama.cpp:server*` floating | `docker/engine.Dockerfile`, `images.yml` | — | Floating: not tied to b12679 (see §8) |
@@ -44,14 +44,14 @@ person knows how old the information is. Record what changed in §9.
 
 | Item | Pinned | Where | Check | Updating means |
 | --- | --- | --- | --- | --- |
-| Chat models (GGUF, unsloth) | 25 repos, no revision | `LOCAL_MODELS` in `packages/protocol/src/local-models.ts` ("checked 2026-11-03") | Hugging Face trending / the families' announcements | New families or sizes; drop the outdated; sliding-window and MTP flags right; header fields the context fit reads |
+| Chat models (GGUF, unsloth) | 25 repos, no revision; sha256 (HF's LFS oid, `paths-info`) read at download time, retried, the download refused if it cannot be had or does not match (`hf.ts`, `verified-download.ts`) | `LOCAL_MODELS` in `packages/protocol/src/local-models.ts` ("checked 2026-11-03") | Hugging Face trending / the families' announcements | New families or sizes; drop the outdated; sliding-window and MTP flags right; header fields the context fit reads |
 | Draft model | Qwen3.5-0.8B Q8_0 | same file | — | A smaller or newer draft of the same tokenizer family |
-| Embedding models | 6 entries | `LOCAL_EMBEDDING_MODELS` in `protocol/src/knowledge.ts` ("checked 2026-11-07") | MTEB, the families | sha256 is read from HF at run time (skipped if the lookup fails: §8) |
+| Embedding models | 6 entries | `LOCAL_EMBEDDING_MODELS` in `protocol/src/knowledge.ts` ("checked 2026-11-07") | MTEB, the families | sha256 is read from HF at download time (retried; if the lookup fails nothing is downloaded) |
 | Rerank models | 2 entries | `LOCAL_RERANK_MODELS`, same file | — | same |
 | Document reader (OCR) | LightOnOCR-2-1B Q8_0 @ 7d4daf70, sha256 and sizes | `OCR_MODEL` in `protocol/src/knowledge.ts` | ggml-org/ocr-models collection; OmniDocBench | Re-run `rg-test/ocr` (`ocrrig.py`, `voto.py`) on the same three Italian scans: facts read (44), table, form pairs and ticks, s/page with and without a card. Pin the new revision and both sha256 |
 | Tesseract core and languages | tesseract.js-core 7.0.0; data 4.0.0_best_int | `OCR_CORE` (`knowledge/ocr.ts`), `OCR_LANGUAGES` ("checked 2026-11-08") | jsDelivr | Keep `OCR_CORE` and npm `tesseract.js` on the same version |
-| Whisper program, binding, model | b5130; @fugood/node-whisper 1.1.3; large-v3-turbo q5_0 | `WHISPER_BUILD`, `WHISPER_NODE_VERSION`, `WHISPER_MODEL` in `local-voice.ts` | whisper.cpp releases (later tags often lack binaries) | Add sha256 (§8) |
-| Wake word | vosk small it 0.22, en-us 0.15 | `WAKE_MODELS` (`wake-models.ts`), mirrored in `apps/companion/lib/voice/hands_free/wake.dart` | alphacephei.com/vosk/models | Add sha256 (§8); Vosk libraries: desktop 0.3.45 (sha256), Android 0.3.47, web vosk-browser 0.0.8 |
+| Whisper program, binding, model | b5130 (3 sha256, GitHub digest); @fugood/node-whisper 1.1.3 (npm sha512 integrity of the two Mac builds); large-v3-turbo q5_0 @ 5359861c, sha256 394221709c… (checked 2026-11-29) | `WHISPER_BUILD`, `WHISPER_ASSET_SHA256`, `WHISPER_NODE_INTEGRITY`, `WHISPER_MODEL_REVISION`, `WHISPER_MODEL_SHA256` in `local-voice.ts` | whisper.cpp releases (later tags often lack binaries) | Fill every checksum with the new pin: a file with none is refused |
+| Wake word | vosk small it 0.22, en-us 0.15 (zip sha256, computed by downloading each once, checked 2026-11-29) | `WAKE_MODELS`, `WAKE_MODEL_SHA256` (`wake-models.ts`); the app's `wake.dart` only asks Rasgeth for the file | alphacephei.com/vosk/models (publishes no checksum) | Download the new zip once, put its sha256 in; Vosk libraries: desktop 0.3.45 (sha256), Android 0.3.47, web vosk-browser 0.0.8 |
 
 ### 2.2 Measured tunings
 
@@ -138,10 +138,13 @@ first. Every few weeks delete the `ci-…` and `…-dryrun` images on ghcr.
 
 To fix in a coming version (each one: add the checksum or pin, and a test that a wrong checksum is refused):
 
-1. **Downloads without a checksum**: the llama.cpp chat engines for Windows and macOS (`Rasgeth.cs` Fetch,
-   `native-launcher.ts`), our patched Windows zip in the launcher, the chat GGUF models (`hf.ts`: no revision either),
-   whisper program and model, the wake models, LibreOffice, Scribus, Blender, 7-Zip, Git for Windows, uv, SearXNG, the
-   bundled node.exe, the subscriptions' native builds. The embedding/rerank sha256 is skipped if the lookup fails.
+1. **Downloads without a checksum**: LibreOffice, Scribus, Blender, 7-Zip, Git for Windows, uv, SearXNG, the
+   bundled node.exe, the subscriptions' native builds. (Done 2026-11-29: the llama.cpp chat engines and our patched
+   zip, the chat GGUF and embedding/rerank models, whisper, the wake models.) Left over from those: the chat GGUF
+   models still follow `main` of their repositories (the digest is read from the same revision at download time, so
+   a repository that changes between the lookup and the download fails the check rather than slipping through; no
+   revision is pinned), and the patched zip's `.sha256` comes from the same release as the zip, so it protects
+   against a damaged or swapped download, not against someone who can write the release itself.
 2. **`PGVECTOR_SHA256` is empty**: no system can take pgvector from `pgvector-cache` at run time until it is filled.
 3. **The default speech model closes on 2027-01-06** (gpt-4o-mini-tts, `media.ts`): move the default before then.
 4. **Floating tags**: ggml-org `:server*` engine images, searxng, whisper-asr, cloudflared (`:latest`), tailscale

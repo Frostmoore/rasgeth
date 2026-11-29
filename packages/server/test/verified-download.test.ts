@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { HuggingFace } from "../src/hf.js";
 import { Jobs } from "../src/jobs.js";
-import { hfLfsSha256, verifySha256 } from "../src/verified-download.js";
+import { hfLfsSha256, verifyIntegrity, verifySha256 } from "../src/verified-download.js";
 
 const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 const dirs: string[] = [];
@@ -43,9 +43,12 @@ describe("verifySha256", () => {
 });
 
 describe("hfLfsSha256", () => {
-  const ok = (oid: string) => (async () => Response.json([{ path: "m.gguf", lfs: { oid } }])) as never;
+  const ok = (oid: string) =>
+    (async () => Response.json([{ path: "m.gguf", lfs: { oid } }])) as never;
   it("reads the LFS oid", async () => {
-    expect(await hfLfsSha256("a/b", "m.gguf", { fetchImpl: ok("c".repeat(64)) })).toBe("c".repeat(64));
+    expect(await hfLfsSha256("a/b", "m.gguf", { fetchImpl: ok("c".repeat(64)) })).toBe(
+      "c".repeat(64),
+    );
   });
   it("retries a failure, then gives up with an error (never undefined)", async () => {
     let calls = 0;
@@ -65,11 +68,15 @@ describe("hfLfsSha256", () => {
       if (calls < 3) throw new Error("reset");
       return Response.json([{ path: "m.gguf", lfs: { oid: "d".repeat(64) } }]);
     }) as never;
-    expect(await hfLfsSha256("a/b", "m.gguf", { fetchImpl: flaky, delayMs: 0 })).toBe("d".repeat(64));
+    expect(await hfLfsSha256("a/b", "m.gguf", { fetchImpl: flaky, delayMs: 0 })).toBe(
+      "d".repeat(64),
+    );
   });
   it("refuses an answer with no digest for the file", async () => {
     const none = (async () => Response.json([{ path: "m.gguf" }])) as never;
-    await expect(hfLfsSha256("a/b", "m.gguf", { fetchImpl: none, delayMs: 0 })).rejects.toMatchObject({
+    await expect(
+      hfLfsSha256("a/b", "m.gguf", { fetchImpl: none, delayMs: 0 }),
+    ).rejects.toMatchObject({
       code: "unreachable",
     });
   });
@@ -118,5 +125,25 @@ describe("HuggingFace.download verifies the file", () => {
     expect(end?.error?.code).toBe("unreachable");
     expect(existsSync(join(dir, "m-Q4_K_M.gguf.part"))).toBe(false);
     expect(existsSync(join(dir, "m-Q4_K_M.gguf"))).toBe(false);
+  });
+});
+
+describe("verifyIntegrity (npm)", () => {
+  const sri = (b: string) => `sha512-${createHash("sha512").update(b).digest("base64")}`;
+  it("accepts the registry's integrity and refuses another, deleting the file", async () => {
+    const f = join(await tmp(), "pkg.tgz");
+    await writeFile(f, "tarball");
+    await verifyIntegrity(f, sri("tarball"), "pkg");
+    expect(existsSync(f)).toBe(true);
+    await expect(verifyIntegrity(f, sri("other"), "pkg")).rejects.toMatchObject({
+      code: "checksum",
+    });
+    expect(existsSync(f)).toBe(false);
+  });
+  it("refuses a missing integrity", async () => {
+    const f = join(await tmp(), "pkg.tgz");
+    await writeFile(f, "tarball");
+    await expect(verifyIntegrity(f, "", "pkg")).rejects.toMatchObject({ code: "checksum" });
+    expect(existsSync(f)).toBe(false);
   });
 });

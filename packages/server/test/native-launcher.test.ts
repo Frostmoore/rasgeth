@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
+import { WIN_ENGINE_ASSETS } from "../src/engine-assets.js";
 import { appleGpu, detectHardware } from "../src/hardware.js";
 import {
   engineArgs,
@@ -15,7 +16,6 @@ import {
   parseVmStat,
   safeArgs,
 } from "../src/native-launcher.js";
-import { WIN_ENGINE_ASSETS } from "../src/engine-assets.js";
 import { WIN_ENGINE_BUILD, WinEngine } from "../src/win-engine.js";
 
 /** A tar.gz with these files (path → content, mode). */
@@ -285,7 +285,9 @@ require("node:http").createServer((q, r) => r.end("ok")).listen(port, "127.0.0.1
         let st: { state?: string; error?: string; log?: string } = {};
         for (let i = 0; i < 100 && st.state !== "failed"; i++) {
           await new Promise((r) => setTimeout(r, 50));
-          st = JSON.parse(await readFile(join(dir, "engine-status.json"), "utf8").catch(() => "{}"));
+          st = JSON.parse(
+            await readFile(join(dir, "engine-status.json"), "utf8").catch(() => "{}"),
+          );
         }
         return { st, dir, served };
       } finally {
@@ -325,7 +327,11 @@ require("node:http").createServer((q, r) => r.end("ok")).listen(port, "127.0.0.1
       if (!file.startsWith("cudart-")) expect(file).toContain(WIN_ENGINE_BUILD);
     }
     expect(engineAsset(WIN_ENGINE_BUILD, "darwin", "arm64")).toBeDefined();
-    expect(WIN_ENGINE_ASSETS[engineAsset(WIN_ENGINE_BUILD, "darwin", "arm64") as string]).toBeDefined();
-    expect(WIN_ENGINE_ASSETS[engineAsset(WIN_ENGINE_BUILD, "darwin", "x64") as string]).toBeDefined();
+    expect(
+      WIN_ENGINE_ASSETS[engineAsset(WIN_ENGINE_BUILD, "darwin", "arm64") as string],
+    ).toBeDefined();
+    expect(
+      WIN_ENGINE_ASSETS[engineAsset(WIN_ENGINE_BUILD, "darwin", "x64") as string],
+    ).toBeDefined();
   });
 });

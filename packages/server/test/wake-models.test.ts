@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,7 +8,15 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { zipSync } from "fflate";
 import { afterEach, describe, expect, it } from "vitest";
 import { Jobs } from "../src/jobs.js";
-import { fstWords, tar, tarEntry, WakeModels, wakeFile, zipToTarGz } from "../src/wake-models.js";
+import {
+  fstWords,
+  tar,
+  tarEntry,
+  WAKE_MODEL_SHA256,
+  WakeModels,
+  wakeFile,
+  zipToTarGz,
+} from "../src/wake-models.js";
 import { startServer, TOKEN } from "./helpers.js";
 
 const run = promisify(execFile);
@@ -114,6 +123,7 @@ describe("wake-word models (G38.4)", () => {
     const asked: string[] = [];
     const models = new WakeModels(dir, {
       baseUrl: "https://models.example/vosk/",
+      sha256: { en: createHash("sha256").update(zip).digest("hex") },
       fetch: (async (url: string) => {
         asked.push(String(url));
         return new Response(zip, { headers: { "content-length": String(zip.length) } });
@@ -134,6 +144,24 @@ describe("wake-word models (G38.4)", () => {
     expect(asked).toEqual(["https://models.example/vosk/vosk-model-small-en-us-0.15.zip"]);
     expect(await models.state("en")).toMatchObject({ ready: true, file: wakeFile("en") });
     expect(models.ensure(jobs, "me", "en")).toBeUndefined();
+  });
+
+  it("refuses a zip whose sha256 differs, and keeps nothing", async () => {
+    const dir = await temp();
+    const zip = fakeModel("vosk-model-small-en-us-0.15");
+    const models = new WakeModels(dir, {
+      fetch: (async () => new Response(zip)) as typeof fetch,
+    });
+    // The real pinned digest does not match this fake zip.
+    const jobs = new Jobs();
+    const end = await jobs.settled(models.ensure(jobs, "me", "en")?.id ?? "");
+    expect(end?.state).toBe("failed");
+    expect(end?.error?.code).toBe("checksum");
+    expect((await models.state("en")).ready).toBe(false);
+  });
+
+  it("pins a sha256 for every language", () => {
+    for (const l of ["it", "en"] as const) expect(WAKE_MODEL_SHA256[l]).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("serves the prepared file without the sign-in, and nothing else", async () => {
