@@ -1450,6 +1450,7 @@ describe("Hugging Face models", () => {
       ["speculative", true, undefined],
       ["noRepack", true, undefined],
       ["longContext", false, "needSlidingWindow"],
+      ["selectiveReading", false, "needSlidingWindow"],
     ]);
     // Long context (p3.13.0): NVIDIA, patched engine, no Deep Field and a sliding-window model.
     const longOf = (list: typeof ok, id: string) =>

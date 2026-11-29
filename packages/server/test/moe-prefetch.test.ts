@@ -134,6 +134,16 @@ describe("«next layer ahead»: the patched llama.cpp (G32.2)", () => {
     const lc = JSON.parse(await readFile(join(dir, "engine.json"), "utf8")) as WinEngineRequest;
     expect(lc).toMatchObject({ flavor: "cuda", release: "3.2.0", kvhost: "1", hot: "32768" });
     expect(lc.prefetch).toBeUndefined();
+    expect(lc.select).toBeUndefined();
+    await engine
+      .start("m.gguf", undefined, plan, false, {}, "cuda", undefined, "3.2.0", {
+        hot: 32768,
+        prefetch: false,
+        select: 32,
+      })
+      .catch(() => {});
+    const sel = JSON.parse(await readFile(join(dir, "engine.json"), "utf8")) as WinEngineRequest;
+    expect(sel).toMatchObject({ kvhost: "1", hot: "32768", select: "32" });
   });
 
   it("switches the patch on in llama-server's environment, and only then", () => {
@@ -173,6 +183,12 @@ describe("«next layer ahead»: the patched llama.cpp (G32.2)", () => {
     });
     expect(engineEnv({ ...r, hot: "1; calc" }, {})).toEqual({ LLAMA_KV_FULL_HOST: "2" });
     expect(engineEnv({ ...r, prefetch: "1" }, {}).LLAMA_MOE_PREFETCH).toBe("1");
+    // Selective reading (p3.14.0): digits only, only next to Long context, never inherited.
+    expect(engineEnv({ ...r, select: "32" }, {}).LLAMA_KV_SELECT).toBe("32");
+    expect(engineEnv({ ...r, select: "3 2;x" }, {})).not.toHaveProperty("LLAMA_KV_SELECT");
+    expect(engineEnv(r, { LLAMA_KV_SELECT: "8" })).not.toHaveProperty("LLAMA_KV_SELECT");
+    const { kvhost: _k2, ...noKv } = { ...r, select: "32" };
+    expect(engineEnv(noKv, { LLAMA_KV_SELECT: "8" })).toEqual({});
     // Never inherited from RedGiant's own environment.
     const { kvhost: _k, hot: _h, ...plain } = r;
     expect(engineEnv(plain, { LLAMA_KV_FULL_HOST: "2", LLAMA_KV_HOT_CELLS: "9" })).toEqual({});
@@ -273,6 +289,14 @@ describe("«next layer ahead»: the patched llama.cpp (G32.2)", () => {
       "LLAMA_KV_FULL_HOST=2",
       "LLAMA_KV_HOT_CELLS=4096",
     ]);
+    // Selective reading (p3.14.0): only next to the Long context variables.
+    expect(engineContainerEnv({ prefetch: false, hotCells: 32768, select: 32 })).toEqual([
+      ...plain,
+      "LLAMA_KV_FULL_HOST=2",
+      "LLAMA_KV_HOT_CELLS=32768",
+      "LLAMA_KV_SELECT=32",
+    ]);
+    expect(engineContainerEnv({ prefetch: false, select: 32 })).toEqual(plain);
   });
 
   it("Long context asks for the patched engine without SSD stream, Prefetch needs it (p3.13.0)", () => {

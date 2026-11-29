@@ -160,6 +160,8 @@ export function engineContainerEnv(patch: {
   prefetch: boolean;
   /** Long context: the cells the card keeps (LLAMA_KV_HOT_CELLS), the rest of the full-context cache in RAM. */
   hotCells?: number | undefined;
+  /** Selective reading (experimental): pages read while writing (LLAMA_KV_SELECT), only next to Long context. */
+  select?: number | undefined;
 }): string[] {
   return [
     "CUDA_CACHE_PATH=/kv/cuda-cache",
@@ -170,7 +172,11 @@ export function engineContainerEnv(patch: {
     "LLAMA_ARG_CTX_CHECKPOINTS=8",
     ...(patch.prefetch ? ["LLAMA_MOE_PREFETCH=1"] : []),
     ...(patch.hotCells !== undefined
-      ? ["LLAMA_KV_FULL_HOST=2", `LLAMA_KV_HOT_CELLS=${patch.hotCells}`]
+      ? [
+          "LLAMA_KV_FULL_HOST=2",
+          `LLAMA_KV_HOT_CELLS=${patch.hotCells}`,
+          ...(patch.select !== undefined ? [`LLAMA_KV_SELECT=${patch.select}`] : []),
+        ]
       : []),
   ];
 }

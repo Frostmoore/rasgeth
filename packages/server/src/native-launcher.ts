@@ -112,7 +112,8 @@ export function engineArgs(dir: string, r: WinEngineRequest, port: number): stri
 /**
  * llama-server's environment for a request: «next layer ahead» (G32.2) is switched on by
  * LLAMA_MOE_PREFETCH=1, which only RedGiant's patched build reads (the Windows launcher's rule); Long context
- * (p3.13.0) by LLAMA_KV_FULL_HOST=2 and LLAMA_KV_HOT_CELLS (digits only), likewise.
+ * (p3.13.0) by LLAMA_KV_FULL_HOST=2 and LLAMA_KV_HOT_CELLS (digits only), likewise; Selective reading by LLAMA_KV_SELECT
+ * (digits only, only next to Long context).
  */
 export function engineEnv(
   r: WinEngineRequest,
@@ -122,10 +123,12 @@ export function engineEnv(
   delete env.LLAMA_MOE_PREFETCH;
   delete env.LLAMA_KV_FULL_HOST;
   delete env.LLAMA_KV_HOT_CELLS;
+  delete env.LLAMA_KV_SELECT;
   if (r.prefetch === "1" && r.flavor === "cuda") env.LLAMA_MOE_PREFETCH = "1";
   if (r.kvhost === "1" && r.flavor === "cuda") {
     env.LLAMA_KV_FULL_HOST = "2";
     if (r.hot && /^\d{1,9}$/.test(r.hot)) env.LLAMA_KV_HOT_CELLS = r.hot;
+    if (r.select && /^\d{1,5}$/.test(r.select)) env.LLAMA_KV_SELECT = r.select;
   }
   return env;
 }

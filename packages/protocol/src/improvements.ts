@@ -8,7 +8,14 @@ export const IMPROVEMENT_IDS = [
   "speculative",
   "noRepack",
   "longContext",
+  "selectiveReading",
 ] as const;
+/**
+ * Selective reading's budget (p3.14.0): pages of 64 cells read while writing (plus the first and the last two).
+ * Measured on Rig (RTX 4080 SUPER, Inkling 2 Mini, 100k-token conversation): writing 19.8 -> 42.8 t/s with 32 pages, a
+ * detail hidden mid-conversation still recalled; with 8 pages the quality broke. Fixed, not a choice.
+ */
+export const SELECTIVE_READING_PAGES = 32;
 export type ImprovementId = (typeof IMPROVEMENT_IDS)[number];
 
 /** Why an improvement is off (and locked), in a code each page explains in its words. */
@@ -101,6 +108,14 @@ export function improvementsFor(input: ImprovementInput): Improvement[] {
     if (input.prefetchEngine !== "available") return off("longContext", "missingEngine");
     return { id: "longContext", available: true };
   };
+  // Selective reading (p3.14.0, experimental): while writing, the engine reads only the most relevant pages of the
+  // long context. Available where Long context is; it works only with Long context switched on (the page says so).
+  const selectiveReading = (): Improvement => {
+    const lc = longContext();
+    return lc.available
+      ? { id: "selectiveReading", available: true }
+      : { ...lc, id: "selectiveReading" };
+  };
   return [
     prefetch(),
     bigChunks(),
@@ -112,5 +127,6 @@ export function improvementsFor(input: ImprovementInput): Improvement[] {
     },
     { id: "noRepack", available: true },
     longContext(),
+    selectiveReading(),
   ];
 }

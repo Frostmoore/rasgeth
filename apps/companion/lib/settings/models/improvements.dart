@@ -71,6 +71,7 @@ String improvementName(AppLocalizations l, String id) => switch (id) {
   'bigChunks' => l.moLmImpr_bigChunks,
   'speculative' => l.moLmImpr_speculative,
   'longContext' => l.moLmImpr_longContext,
+  'selectiveReading' => l.moLmImpr_selectiveReading,
   _ => l.moLmImpr_noRepack,
 };
 
@@ -80,6 +81,7 @@ String _sub(AppLocalizations l, String id) => switch (id) {
   'bigChunks' => l.moLmImprSub_bigChunks,
   'speculative' => l.moLmImprSub_speculative,
   'longContext' => l.moLmImprSub_longContext,
+  'selectiveReading' => l.moLmImprSub_selectiveReading,
   _ => l.moLmImprSub_noRepack,
 };
 
@@ -956,6 +958,16 @@ class _ImprovementsSectionState extends State<ImprovementsSection> {
           can('longContext') && ch.longContext,
           l.moLmImprHelp_longContext,
           (v) => ch.copy(longContext: v),
+        ),
+        // Selective reading (p3.14.0, experimental): locked while Long context is off.
+        ImprovementCard(
+          id: 'selectiveReading',
+          available: can('selectiveReading') && _longOn(widget),
+          why: why('selectiveReading') ?? (_longOn(widget) ? null : l.moLmImprWhy_needLongContext),
+          on: ch.selectiveReading,
+          onChanged: (v) => widget.onChoices(ch.copy(selectiveReading: v)),
+          help: l.moLmImprHelp_selectiveReading,
+          tested: tested('selectiveReading'),
         ),
         if (_error != null) KbLine(_error!, error: true),
       ],

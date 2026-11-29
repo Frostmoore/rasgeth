@@ -225,6 +225,8 @@ export interface SetupState {
       noRepack?: boolean;
       /** Long context (p3.13.0): the full-context layers' cache in RAM, the patched engine. */
       longContext?: boolean;
+      /** Selective reading (p3.14.0, experimental): only with Long context. */
+      selectiveReading?: boolean;
       /** The context booked (3.12.10) and the engine we recommend, when on. */
       ctx?: number;
       recommended?: string;
@@ -1247,6 +1249,8 @@ export class Api {
       noRepack?: boolean;
       /** Long context (p3.13.0). */
       longContext?: boolean;
+      /** Selective reading (p3.14.0). */
+      selectiveReading?: boolean;
       /** The context chosen on the bar and the engine we recommend (3.12.10). */
       ctx?: number;
       recommended?: string;
@@ -1687,6 +1691,7 @@ export class Api {
       moePrefetch?: boolean;
       noRepack?: boolean;
       longContext?: boolean;
+      selectiveReading?: boolean;
       ctx?: number;
       recommended?: string;
       threads?: number;

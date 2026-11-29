@@ -20169,6 +20169,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keeps the conversation memory of the full-context layers in RAM and only the most used part in the card: a very long context (up to the model\'s own) can be booked without the model leaving the card. It uses Rasgeth\'s changed engine, the same as Prefetch, downloaded the first time. Only NVIDIA cards, only models with sliding-window layers (Inkling, Gemma).';
 
   @override
+  String get moLmImprHelp_selectiveReading =>
+      'Experimental. While it writes, the model does not re-read the whole very long conversation at every word, only the parts most useful for what it is saying (plus the beginning and the end). In a conversation of about 100,000 tokens it writes more than twice as fast. It is approximate: it may miss a detail, and with a smaller budget the quality breaks. Reading your message stays exact. It needs Long context.';
+
+  @override
   String get moLmImprIntegratedOnly => 'only the integrated graphics';
 
   @override
@@ -20188,6 +20192,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moLmImprSub_longContext => 'the context booked in RAM, the recent part in the card';
+
+  @override
+  String get moLmImprSub_selectiveReading =>
+      'while writing it reads only the parts of the conversation that matter';
 
   @override
   String get moLmImprSub_prefetch => 'the next layer\'s experts arrive ahead of time';
@@ -20257,6 +20265,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off: it only works with mixture-of-experts models, and this one is not.';
 
   @override
+  String get moLmImprWhy_needLongContext => 'Off: it needs Long context switched on.';
+
+  @override
   String moLmImprWhy_needNvidia(String gpu) {
     return 'Off: it needs an NVIDIA graphics card. This computer has $gpu.';
   }
@@ -20275,6 +20286,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moLmImpr_longContext => 'Long context';
+
+  @override
+  String get moLmImpr_selectiveReading => 'Selective reading (experimental)';
 
   @override
   String get moLmImpr_prefetch => 'Prefetch';

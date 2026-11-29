@@ -13920,6 +13920,7 @@
   "moLmImprAskYes": "Start the measurement",
   "moLmImprHelp_noRepack": "llama.cpp normally re-arranges the model's weights for the processor when it loads them. For writing one token at a time this was slower on an Intel i5-12500H: with No Repack 3.21 tokens/s instead of 2.88 (+11%), while reading the message stayed the same. On other processors it may give nothing, or be slower.",
   "moLmImprHelp_longContext": "Keeps the conversation memory of the full-context layers in RAM and only the most used part in the card: a very long context (up to the model's own) can be booked without the model leaving the card. It uses Rasgeth's changed engine, the same as Prefetch, downloaded the first time. Only NVIDIA cards, only models with sliding-window layers (Inkling, Gemma).",
+  "moLmImprHelp_selectiveReading": "Experimental. While it writes, the model does not re-read the whole very long conversation at every word, only the parts most useful for what it is saying (plus the beginning and the end). In a conversation of about 100,000 tokens it writes more than twice as fast. It is approximate: it may miss a detail, and with a smaller budget the quality breaks. Reading your message stays exact. It needs Long context.",
   "moLmImprIntegratedOnly": "only the integrated graphics",
   "moLmImprMeasure": "Measure on this computer",
   "moLmImprMeasured": "Measured on this computer: reading {rb} → {ra}, writing {wb} → {wa} tokens/s.",
@@ -13942,6 +13943,7 @@
   "moLmImprSub_bigChunks": "the message is read in big blocks",
   "moLmImprSub_noRepack": "the weights as they are in the file, without re-arranging them",
   "moLmImprSub_longContext": "the context booked in RAM, the recent part in the card",
+  "moLmImprSub_selectiveReading": "while writing it reads only the parts of the conversation that matter",
   "moLmImprSub_prefetch": "the next layer's experts arrive ahead of time",
   "moLmImprSub_speculative": "more tokens at each pass",
   "moLmImprTestDone": "The engine is back as it was. The result stays on the card.",
@@ -13993,6 +13995,7 @@
   "moLmImprWhy_needNoDeepField": "Off: it does not work with Deep Field, which is on. Turn Deep Field off in the computer's box.",
   "moLmImprWhy_needGpu": "Off: it needs a graphics card with its own memory. This computer has only the integrated graphics.",
   "moLmImprWhy_needMoe": "Off: it only works with mixture-of-experts models, and this one is not.",
+  "moLmImprWhy_needLongContext": "Off: it needs Long context switched on.",
   "moLmImprWhy_needNvidia": "Off: it needs an NVIDIA graphics card. This computer has {gpu}.",
   "@moLmImprWhy_needNvidia": {
     "placeholders": {
@@ -14006,6 +14009,7 @@
   "moLmImpr_bigChunks": "Big Chunks",
   "moLmImpr_noRepack": "No Repack",
   "moLmImpr_longContext": "Long context",
+  "moLmImpr_selectiveReading": "Selective reading (experimental)",
   "moLmImpr_prefetch": "Prefetch",
   "moLmImpr_speculative": "Speculative Decoding",
   "moSysDeepFieldWhat": "Rasgeth's SSD streaming",

@@ -41,6 +41,14 @@ export const TESTED_IMPROVEMENTS: Readonly<Record<string, readonly TestedResult[
       hardware: "NVIDIA RTX 4080 SUPER",
       write: { before: 4.7, after: 44.8 },
     },
+    // Selective reading, Rig (2026-11-29): a 100k-token conversation, Long context on, 32 pages of 64 cells read
+    // while writing (plus the first and the last two): writing 19.8 -> 42.8 t/s; a detail hidden mid-conversation was
+    // still recalled (with 8 pages the quality broke). Reading the message stays exact. Approximate, so experimental.
+    {
+      improvement: "selectiveReading",
+      hardware: "NVIDIA RTX 4080 SUPER",
+      write: { before: 19.8, after: 42.8 },
+    },
   ],
 };
 

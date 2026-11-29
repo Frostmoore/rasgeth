@@ -13,6 +13,7 @@ import {
   OWN_SERVER_ID,
   PRODUCT_NAME,
   projectorFile,
+  SELECTIVE_READING_PAGES,
 } from "@redgiant/protocol";
 import {
   AnthropicProvider,
@@ -559,6 +560,9 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
       const prefetchOn = patched && Boolean(cfg.moePrefetch && cfg.stream);
       // Long context: the cells the card keeps; none (and the usual engine path) where it cannot work.
       const kvHot = patched && cfg.longContext && !cfg.stream ? await kvHotFor(cfg) : undefined;
+      // Selective reading (experimental): only together with Long context working.
+      const kvSelect =
+        kvHot !== undefined && cfg.selectiveReading ? SELECTIVE_READING_PAGES : undefined;
       // Long context alone that cannot work (no room, no sliding window): the official engine, not the patched one.
       const usePatch = prefetchOn || kvHot !== undefined;
       const prefetch = usePatch ? prefetchAsked : undefined;
@@ -574,6 +578,7 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
         speculative: cfg.speculative ?? null,
         noRepack: cfg.noRepack ?? false,
         longContext: cfg.longContext ? (kvHot ?? "off") : false,
+        selectiveReading: kvSelect ?? false,
         draftModel: cfg.draftModel ?? null,
         tuning: cfg.tuning ?? null,
         plan: plan ?? null,
@@ -618,7 +623,9 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
             flavor,
             template,
             prefetch,
-            kvHot !== undefined ? { hot: kvHot, prefetch: prefetchOn } : undefined,
+            kvHot !== undefined
+              ? { hot: kvHot, prefetch: prefetchOn, select: kvSelect }
+              : undefined,
           );
           const provider = new LocalEngineProvider({
             id: "local",
@@ -712,7 +719,7 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
           ],
           Labels: { "io.redgiant.engine": "1" },
           // CUDA's kernel cache in the KV volume; LLAMA_MOE_PREFETCH=1 and Long context's variables for the patched image.
-          Env: engineContainerEnv({ prefetch: prefetchOn, hotCells: kvHot }),
+          Env: engineContainerEnv({ prefetch: prefetchOn, hotCells: kvHot, select: kvSelect }),
           HostConfig: {
             RestartPolicy: { Name: "unless-stopped" },
             NetworkMode: e.network,

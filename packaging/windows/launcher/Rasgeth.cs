@@ -810,10 +810,13 @@ static class WinEngine
         // Long context: the full-context layers' cache in RAM, and how many cells stay in the card (digits only).
         string hot = Field(json, "hot");
         if (hot != null && !Regex.IsMatch(hot, @"^\d{1,9}$")) hot = null;
+        // Selective reading (experimental): pages read while writing, digits only.
+        string select = Field(json, "select");
+        if (select != null && !Regex.IsMatch(select, @"^\d{1,5}$")) select = null;
         var t = new Thread(() => Handle(gen, id, Field(json, "model"), Field(json, "build"),
             Field(json, "ctx") ?? "65536", Field(json, "parallel") ?? "4", Field(json, "args"),
             Field(json, "fit"), Field(json, "preload"), Field(json, "draft"), wanted,
-            Field(json, "template"), release, Field(json, "prefetch") == "1", Field(json, "kvhost") == "1", hot)) { IsBackground = true };
+            Field(json, "template"), release, Field(json, "prefetch") == "1", Field(json, "kvhost") == "1", hot, select)) { IsBackground = true };
         t.Start();
     }
 
@@ -935,7 +938,7 @@ static class WinEngine
         return File.Exists(path) ? " --mmproj \"" + path + "\"" : "";
     }
 
-    static void Handle(int gen, string id, string model, string build, string ctx, string parallel, string args, string fit, string preload, string draft, string wanted, string template, string release, bool prefetch, bool kvhost, string hot)
+    static void Handle(int gen, string id, string model, string build, string ctx, string parallel, string args, string fit, string preload, string draft, string wanted, string template, string release, bool prefetch, bool kvhost, string hot, string select)
     {
         lock (gate) { if (gen != generation) return; Kill(); flavor = wanted; }
         if (model == null) { Status(gen, id, "stopped", null); Diag.Log("engine", "stop asked"); return; }
@@ -978,6 +981,7 @@ static class WinEngine
             {
                 info.EnvironmentVariables["LLAMA_KV_FULL_HOST"] = "2";
                 if (hot != null) info.EnvironmentVariables["LLAMA_KV_HOT_CELLS"] = hot;
+                if (select != null) info.EnvironmentVariables["LLAMA_KV_SELECT"] = select;
             }
             var p = new Process { StartInfo = info };
             DataReceivedEventHandler keep = (s, e) =>
