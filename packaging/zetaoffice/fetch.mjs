@@ -20,6 +20,7 @@ const ZETA_TS = join(
   dirname(fileURLToPath(import.meta.url)),
   "../../packages/server/src/editor/zeta.ts",
 );
+// No versioned folder exists upstream (checked 2026-11-29); the sha256 of each file is the pin.
 const CDN = "https://cdn.zetaoffice.net/zetaoffice_latest";
 
 /** The files as zeta.ts lists them (ZETA_FILES), with the name they are stored under. */

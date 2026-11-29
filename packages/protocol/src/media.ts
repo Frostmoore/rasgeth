@@ -11,6 +11,8 @@ export interface MediaModel {
   id: string;
   /** How people call it. */
   label: string;
+  /** The provider closes it on this day (yyyy-mm-dd). */
+  closes?: string;
 }
 
 export interface MediaProvider {
@@ -104,7 +106,11 @@ export const MEDIA_PROVIDERS: readonly MediaProvider[] = [
         { id: "gpt-image-2.5-sunburst", label: "GPT Image 2.5 Sunburst" },
         { id: "gpt-image-2", label: "GPT Image 2" },
       ],
-      speech: [{ id: "gpt-4o-mini-tts", label: "GPT-4o mini TTS (closes 2027-01-06)" }],
+      // OpenAI's /v1/audio/speech models all close on 2027-01-06 and its replacement
+      // (gpt-realtime-2.1-mini) is Realtime-only: this list stays until then, the page offers
+      // the providers that stay open first (`providersByDefault`). checked 2026-11-29,
+      // developers.openai.com/api/docs/deprecations
+      speech: [{ id: "gpt-4o-mini-tts", label: "GPT-4o mini TTS", closes: "2027-01-06" }],
     },
     voices: OPENAI_VOICES,
   },

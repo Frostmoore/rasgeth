@@ -4,6 +4,8 @@ import { PRODUCT_NAME } from "./brand.js";
  * MCP servers people can add with a click (G24.9): the services' own servers first, then
  * community ones, marked as such. Each says how it signs in: nothing, the service's sign-in
  * page (OAuth), or a key pasted once (kept in a private file, never in the database).
+ * The stdio servers are pinned to an exact version (checked 2026-11-29: @automattic/mcp-wordpress-remote
+ * 0.5.5, @shopify/dev-mcp 1.19.1, postgres-mcp 0.3.0); moving one is a commit, never `latest`.
  */
 export type McpCategory = "code" | "docs" | "web" | "data" | "work" | "design" | "cloud" | "home";
 
@@ -879,7 +881,11 @@ export const MCP_CATALOG: readonly McpCatalogEntry[] = [
       it: "Il tuo sito WordPress: articoli, pagine, media (e WooCommerce, se c'è).",
       en: "Your WordPress site: posts, pages, media (and WooCommerce, if present).",
     },
-    transport: { type: "stdio", command: "npx", args: ["-y", "@automattic/mcp-wordpress-remote"] },
+    transport: {
+      type: "stdio",
+      command: "npx",
+      args: ["-y", "@automattic/mcp-wordpress-remote@0.5.5"],
+    },
     auth: {
       type: "fields",
       fields: [
@@ -940,7 +946,7 @@ export const MCP_CATALOG: readonly McpCatalogEntry[] = [
       it: "La documentazione di Shopify e la verifica di GraphQL e Liquid, per chi sviluppa app e temi (non i dati del negozio).",
       en: "Shopify's documentation and GraphQL/Liquid checks, for building apps and themes (not your store's data).",
     },
-    transport: { type: "stdio", command: "npx", args: ["-y", "@shopify/dev-mcp@latest"] },
+    transport: { type: "stdio", command: "npx", args: ["-y", "@shopify/dev-mcp@1.19.1"] },
     auth: { type: "none" },
     homepage: "https://shopify.dev/docs/apps/build/devmcp",
   },
@@ -956,7 +962,7 @@ export const MCP_CATALOG: readonly McpCatalogEntry[] = [
     transport: {
       type: "stdio",
       command: "uvx",
-      args: ["postgres-mcp", "--access-mode=restricted"],
+      args: ["postgres-mcp@0.3.0", "--access-mode=restricted"],
     },
     auth: {
       type: "env",

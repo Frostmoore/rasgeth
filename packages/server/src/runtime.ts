@@ -135,7 +135,9 @@ const ENGINE = "redgiant-engine";
 const PIHOLE = "redgiant-pihole";
 const SEARXNG = "redgiant-searxng";
 /** The search engine RedGiant runs for models that cannot search themselves (2026-11-03). */
-export const SEARXNG_IMAGE = "searxng/searxng:latest";
+// Pinned by tag and digest, checked 2026-11-29 (docker.io/searxng/searxng, `latest` that day).
+export const SEARXNG_IMAGE =
+  "searxng/searxng:2026.11.29-254cb8159@sha256:ed612bcab7f48e67f0bb70c8aa0b9a8741cc2fa5d3b1ec21ad220441d7187c3f";
 
 /** A tar archive with one file: what Docker takes to put a file into a container. */
 export function tarFile(name: string, content: string): Buffer {
@@ -1159,11 +1161,13 @@ async function engineLogs(container: Docker.Container): Promise<string> {
 }
 
 /** Registry, repository and tag of an image reference. */
-export function splitImage(ref: string): { registry: string; repo: string; tag: string } {
+export function splitImage(full: string): { registry: string; repo: string; tag: string } {
+  // `repo:tag@sha256:…` names the image by its digest: the registry is asked for the digest.
+  const [ref = full, digest] = full.split("@");
   const at = ref.lastIndexOf(":");
   const tagged = at > ref.lastIndexOf("/");
   const name = tagged ? ref.slice(0, at) : ref;
-  const tag = tagged ? ref.slice(at + 1) : "latest";
+  const tag = digest ?? (tagged ? ref.slice(at + 1) : "latest");
   const first = name.split("/")[0] ?? "";
   if (name.includes("/") && (first.includes(".") || first.includes(":")))
     return { registry: first, repo: name.slice(first.length + 1), tag };

@@ -157,7 +157,8 @@ services:
 
   searxng:
     profiles: [search]
-    image: searxng/searxng:latest
+    # Pinned, checked 2026-11-29 (same as SEARXNG_IMAGE in packages/server/src/runtime.ts).
+    image: searxng/searxng:2026.11.29-254cb8159@sha256:ed612bcab7f48e67f0bb70c8aa0b9a8741cc2fa5d3b1ec21ad220441d7187c3f
     restart: unless-stopped
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET:-change-me}
@@ -168,7 +169,8 @@ services:
   # REDGIANT_WHISPER_URL. Models download on first use into their own volume.
   whisper-asr:
     profiles: [voice]
-    image: onerahmet/openai-whisper-asr-webservice:latest
+    # Pinned, checked 2026-11-29 (v2.0.0).
+    image: onerahmet/openai-whisper-asr-webservice:v2.0.0@sha256:f68b19f7a3e1ef156dd1a8ca8b4029f4614cd6a7bb8f199362bdf6dd5db99b03
     restart: unless-stopped
     environment:
       ASR_ENGINE: faster_whisper

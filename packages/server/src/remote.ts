@@ -39,9 +39,12 @@ export interface RemoteOptions {
   pollMs?: number;
 }
 
+// Pinned by tag and digest, checked 2026-11-29 (`stable` was v1.104.7, `latest` was 2026.11.2).
 const IMAGES: Record<RemoteRequest["way"], string> = {
-  tailscale: "tailscale/tailscale:stable",
-  cloudflare: "cloudflare/cloudflared:latest",
+  tailscale:
+    "tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4",
+  cloudflare:
+    "cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6",
   caddy: "caddy:2",
 };
 

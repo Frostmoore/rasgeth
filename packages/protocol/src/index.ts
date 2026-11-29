@@ -12,6 +12,7 @@ export * from "./calendars.js";
 export * from "./canvas.js";
 export * from "./capabilities.js";
 export * from "./chat-tools.js";
+export * from "./closing.js";
 export * from "./connections.js";
 export * from "./context-fit.js";
 export * from "./critical.js";

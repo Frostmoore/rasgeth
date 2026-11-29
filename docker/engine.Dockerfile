@@ -2,7 +2,11 @@
 #   docker build --build-arg VARIANT=server-cuda -t redgiant/engine:cuda -f docker/engine.Dockerfile docker
 # VARIANT: server (CPU) | server-cuda | server-rocm | server-vulkan  (official llama.cpp images)
 ARG VARIANT=server
-FROM ghcr.io/ggml-org/llama.cpp:${VARIANT}
+# Pinned to the build the engine is measured on (checked 2026-11-29: ggml-org publishes
+# server-b12679, server-cuda-b12679, server-vulkan-b12679, server-rocm-b12679). Keep it equal to
+# WIN_ENGINE_BUILD (packages/server/src/win-engine.ts).
+ARG LLAMA_BUILD=b12679
+FROM ghcr.io/ggml-org/llama.cpp:${VARIANT}-${LLAMA_BUILD}
 
 # Defaults RedGiant relies on:
 #  --slot-save-path /kv   KV caches saved to the SSD (shared with the RedGiant server)

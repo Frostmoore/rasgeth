@@ -75,6 +75,9 @@ export interface ZetaSource {
 /** Our own copy: the pre-release `zetaoffice-cache` (workflow zetaoffice.yml), files never replaced. */
 export const ZETA_RELEASE =
   "https://github.com/Frostmoore/rasgeth/releases/download/zetaoffice-cache";
+// The CDN has no versioned folder for this wasm build (checked 2026-11-29: only `zetaoffice_latest`
+// serves it), so the address cannot be pinned; every file is checked against the sha256 above, and
+// a build that moved is skipped. Our own pre-release (first) holds the pinned bytes.
 export const ZETA_CDN = "https://cdn.zetaoffice.net/zetaoffice_latest";
 
 /** The order: the administrator's mirror if set, our pre-release, then ZetaOffice's own CDN. */
