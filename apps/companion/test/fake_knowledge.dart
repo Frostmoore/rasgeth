@@ -24,6 +24,7 @@ class FakeKnowledge {
   Json? rerank;
   int threads = 0;
   bool ocrOn = false;
+  String ocrEngine = 'simple';
   List<String> ocrLanguages = ['ita', 'eng'];
   bool backupVectors = false;
   bool paused = false;
@@ -218,7 +219,7 @@ class FakeKnowledge {
       'rerank': rerank,
       'threads': threads,
       'agents': {},
-      'ocr': {'on': ocrOn, 'languages': ocrLanguages},
+      'ocr': {'on': ocrOn, 'engine': ocrEngine, 'languages': ocrLanguages},
       'backupVectors': backupVectors,
     },
     'indexes': [
@@ -247,8 +248,51 @@ class FakeKnowledge {
     },
     'collections': collections.length,
     'chunks': total,
-    'ocr': {'on': ocrOn, 'languages': ocrLanguages, 'ready': false, 'waiting': 1},
+    'ocr': {
+      'on': ocrOn,
+      'engine': ocrEngine,
+      'languages': ocrLanguages,
+      'ready': false,
+      'downloading': jobs.any(
+        (j) => j['state'] == 'running' && '${j['kind']}'.startsWith('download_ocr'),
+      ),
+      'waiting': 1,
+    },
   };
+
+  /// The download the server starts for the reader chosen (`ocrEngine`).
+  Json _ocrJob() => ocrEngine == 'model'
+      ? {
+          'id': _id('j'),
+          'kind': 'download_ocr_model',
+          'vars': {'model': 'LightOnOCR-2-1B', 'size': '1089 MB'},
+          'state': 'running',
+          'steps': [
+            {'id': 'tool_download', 'state': 'done'},
+            {
+              'id': 'model_download',
+              'state': 'running',
+              'progress': {
+                'done': 300000000,
+                'total': 1088895872,
+                'rate': 20000000,
+                'secondsLeft': 40,
+              },
+            },
+          ],
+          'startedAt': DateTime.now().toUtc().toIso8601String(),
+        }
+      : {
+          'id': _id('j'),
+          'kind': 'download_ocr',
+          'vars': {'languages': ocrLanguages.join(', '), 'size': '8 MB'},
+          'state': 'running',
+          'steps': [
+            {'id': 'ocr_program', 'state': 'running'},
+            {'id': 'ocr_languages', 'state': 'waiting'},
+          ],
+          'startedAt': DateTime.now().toUtc().toIso8601String(),
+        };
 
   Json models() => {
     'providers': ['local', 'openai'],
@@ -357,6 +401,9 @@ class FakeKnowledge {
       if (b['ocr'] case {'on': final bool on, 'languages': final List<dynamic> langs}) {
         ocrOn = on;
         ocrLanguages = [for (final x in langs) '$x'];
+        final engine = (b['ocr'] as Map)['engine'];
+        if (engine == 'model' || engine == 'simple') ocrEngine = '$engine';
+        if (on) jobs.add(_ocrJob());
       }
       return ok(status()['settings'] as Object);
     }
@@ -394,17 +441,8 @@ class FakeKnowledge {
     if (m == 'POST' && path == '/api/knowledge/ocr/download') {
       final langs = b['languages'];
       if (langs is! List || langs.isEmpty) return zod('languages: Too small');
-      jobs.add({
-        'id': _id('j'),
-        'kind': 'download_ocr',
-        'vars': {'languages': langs.join(', '), 'size': '8 MB'},
-        'state': 'running',
-        'steps': [
-          {'id': 'ocr_program', 'state': 'running'},
-          {'id': 'ocr_languages', 'state': 'waiting'},
-        ],
-        'startedAt': DateTime.now().toUtc().toIso8601String(),
-      });
+      ocrEngine = b['engine'] == 'model' ? 'model' : 'simple';
+      jobs.add(_ocrJob());
       return ok({'ok': true}, 202);
     }
     if (m == 'POST' && path == '/api/knowledge/rebuild') {

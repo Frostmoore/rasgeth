@@ -238,6 +238,10 @@ class KbJobView extends StatelessWidget {
       job.vars['size'] ?? '',
     ),
     'download_ocr' => l.knJob_download_ocr(job.vars['languages'] ?? '', job.vars['size'] ?? ''),
+    'download_ocr_model' => l.knJob_download_ocr_model(
+      job.vars['model'] ?? '',
+      job.vars['size'] ?? '',
+    ),
     'download_pgvector' => l.knJob_download_pgvector,
     _ => job.kind,
   };

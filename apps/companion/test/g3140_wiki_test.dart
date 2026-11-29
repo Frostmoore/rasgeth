@@ -132,6 +132,31 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('the collection\'s window asks which document reader when scans wait', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(tester, const KnowledgeScreen(poll: false));
+      await tap(tester, 'kb-col-c1');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('wiki-section')),
+          matching: find.byKey(const Key('kb-ocr-ask')),
+        ),
+        findsOneWidget,
+      );
+      final go = find.descendant(
+        of: find.byKey(const Key('wiki-section')),
+        matching: find.byKey(const Key('kb-ocr-ask-go')),
+      );
+      await tester.ensureVisible(go);
+      await tester.pump();
+      await tester.tap(go);
+      await _settle(tester);
+      expect(kb.ocrEngine, 'model');
+      await done(tester);
+    });
+
     testWidgets('the switch turns the wiki on for a collection that has none', (tester) async {
       kb.collections.first.remove('wiki');
       await start(tester);

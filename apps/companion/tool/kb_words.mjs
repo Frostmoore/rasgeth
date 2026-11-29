@@ -33,6 +33,7 @@ for (const [lang, text] of Object.entries(parts))
 const files = [
   "Knowledge.tsx",
   "KnowledgeFiles.tsx",
+  "KnowledgeOcrAsk.tsx",
   "AgentKnowledge.tsx",
   "SharedMemory.tsx",
   "AgentMemory.tsx",
@@ -68,6 +69,7 @@ for (const k of [
   "kbChat",
   "job_download_knowledge_model",
   "job_download_ocr",
+  "job_download_ocr_model",
   "job_download_pgvector",
   "job_step_tool_download",
   "job_step_model_download",

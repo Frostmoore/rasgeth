@@ -117,19 +117,29 @@ class KbSource {
 
 /// A document left out (skipped or failed), with its reason.
 class KbDocument {
-  const KbDocument({required this.id, required this.path, required this.state, this.reason});
+  const KbDocument({
+    required this.id,
+    required this.path,
+    required this.state,
+    this.reason,
+    this.note,
+  });
 
   factory KbDocument.fromJson(Map<String, dynamic> j) => KbDocument(
     id: _s(j['id']) ?? '',
     path: _s(j['path']) ?? '',
     state: _s(j['state']) ?? 'skipped',
     reason: _s(j['reason']),
+    note: _s(j['note']),
   );
 
   final String id;
   final String path;
   final String state;
   final String? reason;
+
+  /// Why the document reader failed on it (a document left waiting, 3.14.0).
+  final String? note;
 }
 
 class KbIndex {
@@ -168,6 +178,8 @@ class KbStatus {
     this.rerank,
     this.threads = 0,
     this.ocrOn = false,
+    this.ocrEngine = 'simple',
+    this.ocrDownloading = false,
     this.ocrLanguages = const ['eng'],
     this.backupVectors = false,
     this.indexes = const [],
@@ -202,6 +214,8 @@ class KbStatus {
       rerank: st['rerank'] is Map<String, dynamic> ? st['rerank'] as Map<String, dynamic> : null,
       threads: _i(st['threads']),
       ocrOn: so['on'] == true,
+      ocrEngine: _s(so['engine']) == 'model' ? 'model' : 'simple',
+      ocrDownloading: o['downloading'] == true,
       ocrLanguages: _strings(so['languages']).isEmpty ? const ['eng'] : _strings(so['languages']),
       backupVectors: st['backupVectors'] == true,
       indexes: [for (final x in _list(j['indexes'])) KbIndex.fromJson(x)],
@@ -229,6 +243,10 @@ class KbStatus {
   final Map<String, dynamic>? rerank;
   final int threads;
   final bool ocrOn;
+
+  /// `simple` (Tesseract) or `model` (the document reader with a model, 3.14.0).
+  final String ocrEngine;
+  final bool ocrDownloading;
   final List<String> ocrLanguages;
   final bool backupVectors;
   final List<KbIndex> indexes;
@@ -459,7 +477,19 @@ class KbJob {
 }
 
 /// The kinds of jobs the knowledge page follows.
-const kbJobKinds = {'download_knowledge_model', 'download_ocr', 'download_pgvector'};
+const kbJobKinds = {
+  'download_knowledge_model',
+  'download_ocr',
+  'download_ocr_model',
+  'download_pgvector',
+};
+
+/// The jobs of a document reader's download (the simple one's and the model's).
+bool kbIsOcrJob(KbJob j) => j.kind == 'download_ocr' || j.kind == 'download_ocr_model';
+
+/// What the reader with a model weighs, MB, and the simple one (as `OCR_MODEL` in the protocol).
+const kbOcrModelMb = 1089;
+const kbOcrSimpleMb = 15;
 
 // ---- Shared memory (`SharedMemoryView`) ----
 
@@ -583,8 +613,8 @@ extension KnowledgeApi on RedGiantClient {
   Future<void> downloadKnowledgeModel(String role, String id, {bool gpu = false}) =>
       callJson('POST', '/api/knowledge/models/download', {'role': role, 'id': id, 'gpu': gpu});
 
-  Future<void> downloadOcr(List<String> languages) =>
-      callJson('POST', '/api/knowledge/ocr/download', {'languages': languages});
+  Future<void> downloadOcr(List<String> languages, {String engine = 'simple'}) =>
+      callJson('POST', '/api/knowledge/ocr/download', {'languages': languages, 'engine': engine});
 
   Future<void> rebuildKnowledge() => callJson('POST', '/api/knowledge/rebuild', const {});
 

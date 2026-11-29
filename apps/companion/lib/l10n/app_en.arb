@@ -6992,7 +6992,7 @@
   "knKbWhy_empty": "There is no text in it",
   "knKbWhy_encrypted": "Protected by a password",
   "knKbWhy_needs_libreoffice": "An old Office file: it needs LibreOffice.",
-  "knKbWhy_needs_ocr": "A picture or a scan: turn on reading the text in pictures, below.",
+  "knKbWhy_needs_ocr": "A picture or a scan: it waits for a document reader.",
   "knKbWhy_too_big": "Too big to read",
   "knKbWhy_unsupported": "A kind of file it cannot read",
   "knMemAdd": "Add",
@@ -14270,5 +14270,77 @@
   "wikiFieldTitle": "Title",
   "wikiFieldSummary": "One line about the page",
   "wikiFieldBody": "Text of the page",
-  "wikiHitLabel": "Wiki page"
+  "wikiHitLabel": "Wiki page",
+  "knJob_download_ocr_model": "Downloading the document reader ({model}, {size}), only once",
+  "@knJob_download_ocr_model": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "knOcAskChoose": "Choose a document reader",
+  "knOcAskGoModel": "Download the reader ({size} GB) and read them",
+  "@knOcAskGoModel": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "knOcAskGoSimple": "Download the simple reader and read them",
+  "knOcAskGoing": "Downloading. When it is ready the documents are read by themselves.",
+  "knOcAskText": "These documents are pictures of pages, not text. To read them Rasgeth needs a document reader. Choose one: it downloads once, and then the documents are read by themselves.",
+  "knOcAskTitle": "Scans and photos waiting: {n}",
+  "@knOcAskTitle": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "knOcFailedOn": "The reader could not read it: {error}",
+  "@knOcFailedOn": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "knOcLicense": "The model's license: {license}. Free to use, also at work.",
+  "@knOcLicense": {
+    "placeholders": {
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "knOcModelDoes": "Reads scans and photos, tables and filled-in forms, and writes them out as text with tables.",
+  "knOcModelSlow": "Works without a graphics card too, only slower: a few seconds a page with one, about ten without.",
+  "knOcModelTitle": "Document reader with a model",
+  "knOcModelWhat": "LightOnOCR-2, {size} GB, Apache 2.0 license (free to use).",
+  "@knOcModelWhat": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "knOcRecommended": "Recommended",
+  "knOcSimpleDoes": "Fine for clean printed pages. It often misses tables.",
+  "knOcSimpleTitle": "Simple reader",
+  "knOcSimpleWhat": "About {size} MB.",
+  "@knOcSimpleWhat": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "knOcSmall": "Small",
+  "knOcWhich": "Which reader",
+  "knWkHitLabel": "Wiki page"
 }

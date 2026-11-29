@@ -8995,7 +8995,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get knKbWhy_needs_ocr =>
-      'A picture or a scan: turn on reading the text in pictures, below.';
+      'A picture or a scan: it waits for a document reader.';
 
   @override
   String get knKbWhy_too_big => 'Too big to read';
@@ -20679,4 +20679,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wikiProposalsTitle => 'Proposals to approve';
+
+  @override
+  String knJob_download_ocr_model(String model, String size) {
+    return 'Downloading the document reader ($model, $size), only once';
+  }
+
+  @override
+  String get knOcAskChoose => 'Choose a document reader';
+
+  @override
+  String knOcAskGoModel(String size) {
+    return 'Download the reader ($size GB) and read them';
+  }
+
+  @override
+  String get knOcAskGoSimple => 'Download the simple reader and read them';
+
+  @override
+  String get knOcAskGoing => 'Downloading. When it is ready the documents are read by themselves.';
+
+  @override
+  String get knOcAskText => 'These documents are pictures of pages, not text. To read them Rasgeth needs a document reader. Choose one: it downloads once, and then the documents are read by themselves.';
+
+  @override
+  String knOcAskTitle(String n) {
+    return 'Scans and photos waiting: $n';
+  }
+
+  @override
+  String knOcFailedOn(String error) {
+    return 'The reader could not read it: $error';
+  }
+
+  @override
+  String knOcLicense(String license) {
+    return 'The model\'s license: $license. Free to use, also at work.';
+  }
+
+  @override
+  String get knOcModelDoes => 'Reads scans and photos, tables and filled-in forms, and writes them out as text with tables.';
+
+  @override
+  String get knOcModelSlow => 'Works without a graphics card too, only slower: a few seconds a page with one, about ten without.';
+
+  @override
+  String get knOcModelTitle => 'Document reader with a model';
+
+  @override
+  String knOcModelWhat(String size) {
+    return 'LightOnOCR-2, $size GB, Apache 2.0 license (free to use).';
+  }
+
+  @override
+  String get knOcRecommended => 'Recommended';
+
+  @override
+  String get knOcSimpleDoes => 'Fine for clean printed pages. It often misses tables.';
+
+  @override
+  String get knOcSimpleTitle => 'Simple reader';
+
+  @override
+  String knOcSimpleWhat(String size) {
+    return 'About $size MB.';
+  }
+
+  @override
+  String get knOcSmall => 'Small';
+
+  @override
+  String get knOcWhich => 'Which reader';
+
+  @override
+  String get knWkHitLabel => 'Wiki page';
 }

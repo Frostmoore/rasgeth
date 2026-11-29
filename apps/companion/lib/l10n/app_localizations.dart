@@ -15420,7 +15420,7 @@ abstract class AppLocalizations {
   /// No description provided for @knKbWhy_needs_ocr.
   ///
   /// In en, this message translates to:
-  /// **'A picture or a scan: turn on reading the text in pictures, below.'**
+  /// **'A picture or a scan: it waits for a document reader.'**
   String get knKbWhy_needs_ocr;
 
   /// No description provided for @knKbWhy_too_big.
@@ -35723,6 +35723,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Proposals to approve'**
   String get wikiProposalsTitle;
+
+  /// No description provided for @knJob_download_ocr_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the document reader ({model}, {size}), only once'**
+  String knJob_download_ocr_model(String model, String size);
+
+  /// No description provided for @knOcAskChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a document reader'**
+  String get knOcAskChoose;
+
+  /// No description provided for @knOcAskGoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the reader ({size} GB) and read them'**
+  String knOcAskGoModel(String size);
+
+  /// No description provided for @knOcAskGoSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the simple reader and read them'**
+  String get knOcAskGoSimple;
+
+  /// No description provided for @knOcAskGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading. When it is ready the documents are read by themselves.'**
+  String get knOcAskGoing;
+
+  /// No description provided for @knOcAskText.
+  ///
+  /// In en, this message translates to:
+  /// **'These documents are pictures of pages, not text. To read them Rasgeth needs a document reader. Choose one: it downloads once, and then the documents are read by themselves.'**
+  String get knOcAskText;
+
+  /// No description provided for @knOcAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scans and photos waiting: {n}'**
+  String knOcAskTitle(String n);
+
+  /// No description provided for @knOcFailedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The reader could not read it: {error}'**
+  String knOcFailedOn(String error);
+
+  /// No description provided for @knOcLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'The model's license: {license}. Free to use, also at work.'**
+  String knOcLicense(String license);
+
+  /// No description provided for @knOcModelDoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads scans and photos, tables and filled-in forms, and writes them out as text with tables.'**
+  String get knOcModelDoes;
+
+  /// No description provided for @knOcModelSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Works without a graphics card too, only slower: a few seconds a page with one, about ten without.'**
+  String get knOcModelSlow;
+
+  /// No description provided for @knOcModelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document reader with a model'**
+  String get knOcModelTitle;
+
+  /// No description provided for @knOcModelWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'LightOnOCR-2, {size} GB, Apache 2.0 license (free to use).'**
+  String knOcModelWhat(String size);
+
+  /// No description provided for @knOcRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get knOcRecommended;
+
+  /// No description provided for @knOcSimpleDoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine for clean printed pages. It often misses tables.'**
+  String get knOcSimpleDoes;
+
+  /// No description provided for @knOcSimpleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple reader'**
+  String get knOcSimpleTitle;
+
+  /// No description provided for @knOcSimpleWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'About {size} MB.'**
+  String knOcSimpleWhat(String size);
+
+  /// No description provided for @knOcSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get knOcSmall;
+
+  /// No description provided for @knOcWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Which reader'**
+  String get knOcWhich;
+
+  /// No description provided for @knWkHitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiki page'**
+  String get knWkHitLabel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

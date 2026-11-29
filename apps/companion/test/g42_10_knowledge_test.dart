@@ -307,12 +307,74 @@ void main() {
       await tap(tester, 'kb-ocr-download');
       expect(kb.bodies['POST /api/knowledge/ocr/download'], {
         'languages': ['ita', 'eng', 'fra'],
+        'engine': 'simple',
       });
       await tap(tester, 'kb-backup-vectors');
       expect(kb.backupVectors, isTrue);
       await tap(tester, 'kb-rebuild');
       await tap(tester, 'kb-rebuild-yes');
       expect(kb.calls, contains('POST /api/knowledge/rebuild'));
+      await done(tester);
+    });
+
+    testWidgets('scans waiting and no reader: the card asks, the model is the first choice', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(tester, const KnowledgeScreen(poll: false));
+      expect(find.byKey(const Key('kb-ocr-ask')), findsOneWidget);
+      expect(find.text('Scansioni e foto in attesa: 1'), findsOneWidget);
+      expect(find.textContaining('ha bisogno di un lettore di documenti'), findsOneWidget);
+      expect(find.text('Lettore di documenti con un modello'), findsWidgets);
+      expect(find.textContaining('LightOnOCR-2, 1,1 GB, licenza Apache 2.0'), findsWidgets);
+      expect(find.textContaining('tabelle e moduli compilati'), findsWidgets);
+      expect(find.textContaining('Circa 15 MB'), findsWidgets);
+      expect(find.text('Scarica il lettore (1,1 GB) e leggili'), findsOneWidget);
+      await tap(tester, 'kb-ocr-ask-go');
+      expect(kb.bodies['PUT /api/knowledge/settings'], {
+        'ocr': {
+          'on': true,
+          'engine': 'model',
+          'languages': ['ita', 'eng'],
+        },
+      });
+      expect(kb.ocrEngine, 'model');
+      // Downloading: the choice gives way to the bar of the model's download.
+      expect(find.textContaining('Scarico il lettore di documenti'), findsWidgets);
+      expect(find.byKey(const Key('kb-ocr-ask-go')), findsNothing);
+      expect(find.textContaining('i documenti si leggono da soli'), findsWidgets);
+      await done(tester);
+    });
+
+    testWidgets('the card can take the simple reader, and Settings shows the same choice', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(tester, const KnowledgeScreen(poll: false));
+      await tap(tester, 'kb-ocr-ask-engine-simple');
+      expect(find.text('Scarica il lettore semplice e leggili'), findsOneWidget);
+      await tap(tester, 'kb-ocr-ask-go');
+      expect(kb.bodies['PUT /api/knowledge/settings'], {
+        'ocr': {
+          'on': true,
+          'engine': 'simple',
+          'languages': ['ita', 'eng'],
+        },
+      });
+      await done(tester);
+    });
+
+    testWidgets('Settings: the reader choice, with the languages only for the simple one', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(tester, const KnowledgeScreen(poll: false));
+      expect(find.text('Quale lettore'), findsOneWidget);
+      expect(find.byKey(const Key('kb-ocr-lang-fra')), findsOneWidget);
+      await tap(tester, 'kb-ocr-engine-model');
+      expect(kb.ocrEngine, 'model');
+      expect(find.byKey(const Key('kb-ocr-lang-fra')), findsNothing);
+      expect(find.textContaining('Licenza del modello: Apache-2.0'), findsOneWidget);
       await done(tester);
     });
 

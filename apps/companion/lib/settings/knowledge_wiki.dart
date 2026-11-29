@@ -23,6 +23,7 @@ import 'api/knowledge_api.dart';
 import 'api/wiki_api.dart';
 import 'knowledge_cite.dart';
 import 'knowledge_kit.dart';
+import 'knowledge_ocr.dart';
 import 'knowledge_screen.dart' show KbChips;
 
 /// A page's file name without `.md`: lowercase ASCII words joined by `-` (the protocol's `wikiSlug`).
@@ -295,6 +296,7 @@ class _WikiSectionState extends State<WikiSection> {
       key: const Key('wiki-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        KbOcrAsk(poll: widget.poll, onChanged: widget.onChanged),
         Padding(
           padding: const EdgeInsets.only(top: 14, bottom: 4),
           child: Text(

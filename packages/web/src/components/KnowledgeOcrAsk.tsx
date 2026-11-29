@@ -47,7 +47,7 @@ export function OcrChoice({
         onClick={() => onChange("model")}
       >
         <span class="sb-box-p">
-          {t("ocModelWhat", { size: gb(OCR_MODEL.sizeMb), license: "Apache 2.0" })}
+          {t("ocModelWhat", { size: gb(OCR_MODEL.sizeMb) })}
         </span>
         <span class="sb-box-p">{t("ocModelDoes")}</span>
         <span class="sb-box-p kb-dim">{t("ocModelSlow")}</span>

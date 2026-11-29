@@ -9024,7 +9024,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get knKbWhy_needs_ocr =>
-      'Un\'immagine o una scansione: accendi la lettura del testo nelle immagini, più sotto.';
+      'Un\'immagine o una scansione: aspetta un lettore di documenti.';
 
   @override
   String get knKbWhy_too_big => 'Troppo grande da leggere';
@@ -20738,4 +20738,78 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get wikiProposalsTitle => 'Proposte da approvare';
+
+  @override
+  String knJob_download_ocr_model(String model, String size) {
+    return 'Scarico il lettore di documenti ($model, $size), una volta sola';
+  }
+
+  @override
+  String get knOcAskChoose => 'Scegli un lettore di documenti';
+
+  @override
+  String knOcAskGoModel(String size) {
+    return 'Scarica il lettore ($size GB) e leggili';
+  }
+
+  @override
+  String get knOcAskGoSimple => 'Scarica il lettore semplice e leggili';
+
+  @override
+  String get knOcAskGoing => 'Sto scaricando. Quando è pronto i documenti si leggono da soli.';
+
+  @override
+  String get knOcAskText => 'Questi documenti sono immagini di pagine, non testo. Per leggerli Rasgeth ha bisogno di un lettore di documenti. Scegline uno: si scarica una volta sola, poi i documenti si leggono da soli.';
+
+  @override
+  String knOcAskTitle(String n) {
+    return 'Scansioni e foto in attesa: $n';
+  }
+
+  @override
+  String knOcFailedOn(String error) {
+    return 'Il lettore non è riuscito a leggerlo: $error';
+  }
+
+  @override
+  String knOcLicense(String license) {
+    return 'Licenza del modello: $license. Libero da usare, anche al lavoro.';
+  }
+
+  @override
+  String get knOcModelDoes => 'Legge scansioni e foto, tabelle e moduli compilati, e li scrive come testo con le tabelle.';
+
+  @override
+  String get knOcModelSlow => 'Funziona anche senza scheda grafica, solo più lento: pochi secondi a pagina con la scheda, una decina senza.';
+
+  @override
+  String get knOcModelTitle => 'Lettore di documenti con un modello';
+
+  @override
+  String knOcModelWhat(String size) {
+    return 'LightOnOCR-2, $size GB, licenza Apache 2.0 (libero da usare).';
+  }
+
+  @override
+  String get knOcRecommended => 'Consigliato';
+
+  @override
+  String get knOcSimpleDoes => 'Va bene per pagine stampate pulite. Spesso salta le tabelle.';
+
+  @override
+  String get knOcSimpleTitle => 'Lettore semplice';
+
+  @override
+  String knOcSimpleWhat(String size) {
+    return 'Circa $size MB.';
+  }
+
+  @override
+  String get knOcSmall => 'Piccolo';
+
+  @override
+  String get knOcWhich => 'Quale lettore';
+
+  @override
+  String get knWkHitLabel => 'Pagina della wiki';
 }

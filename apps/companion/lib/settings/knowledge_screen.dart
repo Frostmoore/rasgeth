@@ -23,6 +23,7 @@ import '../ui/icons.dart';
 import 'api/knowledge_api.dart';
 import 'knowledge_cite.dart';
 import 'knowledge_kit.dart';
+import 'knowledge_ocr.dart';
 import 'knowledge_wiki.dart';
 import 'rules_kit.dart';
 
@@ -258,6 +259,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
           if (_error != null) KbLine(_error!, error: true, key: const Key('kb-error')),
           _StatusPart(st: st, jobs: _jobs, onPause: (p) => _run((c) => c.pauseKnowledge(p))),
           _MeaningNote(st: st, models: models, jobs: _jobs, run: _run),
+          KbOcrAsk(poll: widget.poll, onChanged: _load),
           RulesSub(title: l.knKbColsTitle, lead: l.knKbColsLead),
           KbTiles(
             minWidth: 200,
@@ -418,7 +420,7 @@ class _StatusPartState extends State<_StatusPart> {
         : busy
         ? l.knKbStateWorking
         : l.knKbStateReady(kbNum(l, st.chunks));
-    final downloads = widget.jobs.where((j) => j.kind != 'download_ocr');
+    final downloads = widget.jobs.where((j) => !kbIsOcrJob(j));
     return KbBox(
       key: const Key('kb-status'),
       tone: busy ? c.accent : null,
@@ -567,7 +569,7 @@ class _MeaningNote extends StatelessWidget {
     final local = models?.local ?? const <KbLocalModel>[];
     final best = local.where((m) => m.recommended).firstOrNull ?? local.firstOrNull;
     final off = st.meaningOff ?? 'failed';
-    final downloading = jobs.any((j) => j.running && j.kind != 'download_ocr');
+    final downloading = jobs.any((j) => j.running && !kbIsOcrJob(j));
     final chosen = local.where((m) => m.id == st.embeddingModel).firstOrNull;
     return KbBox(
       key: const Key('kb-meaning'),
@@ -996,7 +998,8 @@ String _stateWords(AppLocalizations l, String s) => switch (s) {
 String _reasonWords(AppLocalizations l, KbDocument d) {
   if (d.state == 'failed') return l.knKbWhyFailed(d.reason ?? '');
   return switch (d.reason) {
-    'needs_ocr' => l.knKbWhy_needs_ocr,
+    'needs_ocr' =>
+      d.note == null ? l.knKbWhy_needs_ocr : '${l.knKbWhy_needs_ocr} ${l.knOcFailedOn(d.note!)}',
     'needs_libreoffice' => l.knKbWhy_needs_libreoffice,
     'binary' => l.knKbWhy_binary,
     'too_big' => l.knKbWhy_too_big,
@@ -2298,11 +2301,11 @@ class _OcrPart extends StatelessWidget {
     final c = RgColors.of(context);
     final langs = st.ocrLanguages;
     final missing = models.ocr.where((x) => langs.contains(x.id) && !x.here);
-    final ocrJobs = jobs.where((j) => j.kind == 'download_ocr').toList();
-    final size = ((3808 + missing.fold(0, (n, x) => n + x.sizeKb)) / 1024).round().clamp(
-      1,
-      1 << 30,
-    );
+    final ocrJobs = jobs.where(kbIsOcrJob).toList();
+    final model = st.ocrEngine == 'model';
+    final size = model
+        ? kbOcrModelMb
+        : ((3808 + missing.fold(0, (n, x) => n + x.sizeKb)) / 1024).round().clamp(1, 1 << 30);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -2316,24 +2319,46 @@ class _OcrPart extends StatelessWidget {
               on: st.ocrOn,
               onChanged: (on) => run(
                 (c) => c.setKnowledgeSettings({
-                  'ocr': {'on': on, 'languages': langs},
+                  'ocr': {'on': on, 'engine': st.ocrEngine, 'languages': langs},
                 }),
               ),
             ),
-            _Label(l.knKbOcrLanguages),
-            KbChips(
-              keyPrefix: 'kb-ocr-lang',
-              multiple: true,
-              options: [for (final x in models.ocr) (x.id, x.name)],
-              value: langs,
-              onChanged: (next) => next.isEmpty || next.length > 6
+            _Label(l.knOcWhich),
+            KbOcrChoice(
+              value: st.ocrEngine,
+              onChanged: (engine) => engine == st.ocrEngine
                   ? null
                   : run(
                       (c) => c.setKnowledgeSettings({
-                        'ocr': {'on': st.ocrOn, 'languages': next},
+                        'ocr': {
+                          'on': st.ocrOn,
+                          'engine': engine,
+                          'languages': engine == 'simple' ? kbSimpleLanguages(langs) : langs,
+                        },
                       }),
                     ),
             ),
+            if (model)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: KbLine(l.knOcLicense('Apache-2.0'), dim: true),
+              ),
+            if (!model) ...[
+              _Label(l.knKbOcrLanguages),
+              KbChips(
+                keyPrefix: 'kb-ocr-lang',
+                multiple: true,
+                options: [for (final x in models.ocr) (x.id, x.name)],
+                value: langs,
+                onChanged: (next) => next.isEmpty || next.length > 6
+                    ? null
+                    : run(
+                        (c) => c.setKnowledgeSettings({
+                          'ocr': {'on': st.ocrOn, 'engine': st.ocrEngine, 'languages': next},
+                        }),
+                      ),
+              ),
+            ],
             const SizedBox(height: 10),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2359,7 +2384,7 @@ class _OcrPart extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(
                     key: const Key('kb-ocr-download'),
-                    onPressed: () => run((c) => c.downloadOcr(langs)),
+                    onPressed: () => run((c) => c.downloadOcr(langs, engine: st.ocrEngine)),
                     icon: RgIcon(RgIcons.download, size: 16, color: c.text),
                     label: Text(l.knKbOcrDownload),
                   ),
