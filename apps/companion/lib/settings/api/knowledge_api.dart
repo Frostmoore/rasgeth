@@ -4,6 +4,7 @@
 // `memory.ts` read leniently (a field the server does not send yet is its empty value).
 import '../../api/client.dart';
 import '../../api/code.dart' show JobStepView;
+import 'wiki_api.dart';
 
 String? _s(Object? o) => o is String ? o : null;
 int _i(Object? o) => o is num ? o.toInt() : 0;
@@ -61,6 +62,7 @@ class KbCollection {
     this.description,
     this.documents = 0,
     this.chunks = 0,
+    this.wiki,
   });
 
   factory KbCollection.fromJson(Map<String, dynamic> j) => KbCollection(
@@ -70,6 +72,7 @@ class KbCollection {
     description: _s(j['description']),
     documents: _i(j['documents']),
     chunks: _i(j['chunks']),
+    wiki: j['wiki'] is Map<String, dynamic> ? WikiSettings.fromJson(j['wiki']) : null,
   );
 
   final String id;
@@ -78,6 +81,9 @@ class KbCollection {
   final String? description;
   final int documents;
   final int chunks;
+
+  /// The wiki's settings (3.14.0); null: the collection has none.
+  final WikiSettings? wiki;
 }
 
 /// One source of a collection: its `spec` as the server keeps it (`KnowledgeSourceInput`).
@@ -308,6 +314,7 @@ typedef KbDisk = ({int texts, int vectors, int models, int ocr});
 /// Where a piece is (`KnowledgeCitation`).
 class KbCitation {
   const KbCitation({
+    this.collectionId = '',
     required this.chunkId,
     required this.source,
     required this.path,
@@ -319,6 +326,7 @@ class KbCitation {
   });
 
   factory KbCitation.fromJson(Map<String, dynamic> j) => KbCitation(
+    collectionId: _s(j['collectionId']) ?? '',
     chunkId: _s(j['chunkId']) ?? '',
     source: _s(j['source']) ?? 'file',
     path: _s(j['path']) ?? '',
@@ -329,6 +337,7 @@ class KbCitation {
     lineEnd: j['lineEnd'] is num ? _i(j['lineEnd']) : null,
   );
 
+  final String collectionId;
   final String chunkId;
   final String source;
   final String path;
@@ -339,7 +348,8 @@ class KbCitation {
   final int? lineEnd;
 }
 
-typedef KbHit = ({KbCitation citation, String text});
+/// A hit; [wikiSlug] is set when the piece is part of a wiki page (3.14.0).
+typedef KbHit = ({KbCitation citation, String text, String? wikiSlug});
 
 /// `POST /api/knowledge/search`.
 class KbSearchResult {
@@ -348,7 +358,11 @@ class KbSearchResult {
   factory KbSearchResult.fromJson(Map<String, dynamic> j) => KbSearchResult(
     hits: [
       for (final h in _list(j['hits']))
-        (citation: KbCitation.fromJson(_map(h['citation'])), text: _s(h['text']) ?? ''),
+        (
+          citation: KbCitation.fromJson(_map(h['citation'])),
+          text: _s(h['text']) ?? '',
+          wikiSlug: _s(_map(h['wiki'])['slug']),
+        ),
     ],
     ms: _i(j['ms']),
     wordsOnly: _s(j['wordsOnly']),
@@ -607,8 +621,11 @@ extension KnowledgeApi on RedGiantClient {
         ),
       );
 
-  Future<void> updateKnowledgeCollection(String id, {KbScope? scope}) =>
-      callJson('PUT', '/api/knowledge/collections/${_e(id)}', {'scope': ?scope?.toJson()});
+  Future<void> updateKnowledgeCollection(String id, {KbScope? scope, WikiSettings? wiki}) =>
+      callJson('PUT', '/api/knowledge/collections/${_e(id)}', {
+        'scope': ?scope?.toJson(),
+        'wiki': ?wiki?.toJson(),
+      });
 
   Future<void> removeKnowledgeCollection(String id) =>
       callJson('DELETE', '/api/knowledge/collections/${_e(id)}');

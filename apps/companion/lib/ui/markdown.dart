@@ -72,9 +72,13 @@ class SafeMarkdown extends StatelessWidget {
     this.cursor = false,
     this.cursorStill = false,
     this.reading = false,
+    this.onLink,
   });
 
   final String data;
+
+  /// A link the caller handles itself (the wiki's `#wiki:<page>`): true when it did.
+  final bool Function(String? href)? onLink;
   final bool selectable;
 
   /// An answer to read (3.10.4, «Lettura comoda», the page's `.md-read`): bigger text with room
@@ -89,6 +93,7 @@ class SafeMarkdown extends StatelessWidget {
   final bool cursorStill;
 
   Future<void> _open(BuildContext context, String? href) async {
+    if (onLink?.call(href) ?? false) return;
     // A board's link (`#tavola=…`, as Telegram sends it): the board, here in the app (G42.2).
     final board = boardFromLink(href);
     if (board != null) {

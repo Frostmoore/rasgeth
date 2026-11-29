@@ -23,6 +23,7 @@ import '../ui/icons.dart';
 import 'api/knowledge_api.dart';
 import 'knowledge_cite.dart';
 import 'knowledge_kit.dart';
+import 'knowledge_wiki.dart';
 import 'rules_kit.dart';
 
 /// Files from this device: their names and bytes (the system's chooser; a test gives its own).
@@ -1266,6 +1267,7 @@ class _CollectionBodyState extends State<_CollectionBody> {
               ),
             ),
         ],
+        WikiSection(col: widget.col, onChanged: widget.onChanged, poll: widget.poll),
         _Label(l.knKbForWhom, big: true),
         _ScopePick(scope: _scope, onChanged: (s) => setState(() => _scope = s)),
         if (_scope != widget.col.scope)
@@ -1879,6 +1881,15 @@ class _TryItState extends State<_TryIt> {
   }
 }
 
+/// A hit that is a wiki page opens the wiki at that page.
+Future<void> _openWikiHit(BuildContext context, String collectionId, String slug) async {
+  final c = AppScope.read(context).client;
+  if (c == null) return;
+  final col = (await c.knowledgeCollections()).where((x) => x.id == collectionId).firstOrNull;
+  if (col == null || !context.mounted) return;
+  await openWiki(context, col, slug: slug);
+}
+
 class _Hit extends StatelessWidget {
   const _Hit({super.key, required this.h});
 
@@ -1898,7 +1909,9 @@ class _Hit extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => openKbCitation(context, cit.chunkId),
+          onTap: () => h.wikiSlug != null
+              ? _openWikiHit(context, cit.collectionId, h.wikiSlug!)
+              : openKbCitation(context, cit.chunkId),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
@@ -1912,6 +1925,19 @@ class _Hit extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w800, color: c.text),
                       ),
                     ),
+                    if (h.wikiSlug != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Text(
+                          l.wikiHitLabel,
+                          key: const Key('wiki-hit-label'),
+                          style: TextStyle(
+                            color: c.accent,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     if (place.isNotEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

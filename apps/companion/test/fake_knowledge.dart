@@ -40,6 +40,15 @@ class FakeKnowledge {
   /// The cloud key that the server's one try refuses.
   String badKey = 'bad';
 
+  // ---- the wiki (3.14.0) ----
+  final wikiPages = <Json>[];
+  final wikiHistory = <Json>[];
+  final wikiProposals = <Json>[];
+  final wikiReports = <Json>[];
+  String wikiSchema = '# Regole\nPagine brevi.';
+  bool wikiSchemaIsDefault = true;
+  bool wikiRunning = false;
+
   // ---- shared memory ----
   bool auto = true;
   final entries = <Json>[];
@@ -104,6 +113,79 @@ class FakeKnowledge {
         'indexedAt': null,
       },
     ];
+    wikiPages.addAll([
+      {
+        'slug': 'garanzia',
+        'title': 'Garanzia',
+        'summary': 'Dura ventiquattro mesi.',
+        'by': 'curator',
+        'sources': ['41'],
+        'links': ['assistenza'],
+        'backlinks': <String>[],
+        'updated': '2026-11-29T09:00:00.000Z',
+        'changes': 2,
+        'body': '# Garanzia\n\nDura 24 mesi [fonte](#kb:41). Vedi [[Assistenza]].',
+      },
+      {
+        'slug': 'assistenza',
+        'title': 'Assistenza',
+        'summary': 'Come chiamare il centro.',
+        'by': 'human',
+        'sources': <String>[],
+        'links': <String>[],
+        'backlinks': ['garanzia'],
+        'updated': '2026-11-28T09:00:00.000Z',
+        'changes': 1,
+        'body': '# Assistenza\n\nChiama il centro.',
+      },
+    ]);
+    wikiHistory.addAll([
+      {
+        'seq': 9,
+        'ts': '2026-11-29T09:00:00.000Z',
+        'kind': 'update',
+        'by': 'curator',
+        'title': 'Garanzia',
+        'slug': 'garanzia',
+      },
+      {
+        'seq': 5,
+        'ts': '2026-11-28T09:00:00.000Z',
+        'kind': 'create',
+        'by': 'curator',
+        'title': 'Garanzia',
+        'slug': 'garanzia',
+      },
+    ]);
+    wikiProposals.add({
+      'collectionId': 'c1',
+      'proposalId': 'wp_1',
+      'slug': 'assistenza',
+      'title': 'Assistenza',
+      'summary': '',
+      'body': '# Assistenza\n\nChiama il centro al numero verde.',
+      'sources': <String>[],
+      'reason': 'human_page',
+      'at': '2026-11-29T09:30:00.000Z',
+      'current': {
+        'title': 'Assistenza',
+        'body': '# Assistenza\n\nChiama il centro.',
+        'by': 'human',
+      },
+    });
+    wikiReports.add({
+      'collectionId': 'c1',
+      'reportId': 'wr_1',
+      'at': '2026-11-29T11:00:00.000Z',
+      'fixed': <String>[],
+      'notes': [
+        {
+          'kind': 'orphan',
+          'slugs': ['assistenza'],
+          'text': 'Nessuno richiama questa pagina.',
+        },
+      ],
+    });
     _addMemory('Si chiama Severino e scrive in italiano', by: 'auto', session: true);
     _addMemory('Il lunedì mattina non fissare appuntamenti', by: 'human');
   }
@@ -364,6 +446,21 @@ class FakeKnowledge {
               'score': .82,
               'ranks': {'meaning': 1, 'words': 1},
             },
+          if (q.toLowerCase().contains('wiki'))
+            {
+              'citation': {
+                'collectionId': 'c1',
+                'documentId': 'd2',
+                'chunkId': '50',
+                'source': 'folder',
+                'path': 'wiki/garanzia.md',
+                'title': 'Garanzia',
+              },
+              'text': 'Dura 24 mesi.',
+              'score': .7,
+              'ranks': {'words': 1},
+              'wiki': {'slug': 'garanzia', 'sources': <Json>[]},
+            },
         ],
         'strategy': 'exact',
         'indexId': 1,
@@ -399,8 +496,10 @@ class FakeKnowledge {
       if (c.isEmpty) return refuse('not_found', 'No such collection');
       if (rest.isEmpty && m == 'PUT') {
         if (b['scope'] is Json) c['scope'] = b['scope'];
+        if (b['wiki'] is Json) c['wiki'] = b['wiki'];
         return ok(c);
       }
+      if (rest.startsWith('/wiki')) return _wiki(m, rest.substring(5), b, c, ok, refuse);
       if (rest.isEmpty && m == 'DELETE') {
         collections.remove(c);
         return ok({'ok': true});
@@ -521,6 +620,99 @@ class FakeKnowledge {
     'used': _used,
     'limit': 10000,
   };
+
+  Future<bool> _wiki(
+    String m,
+    String rest,
+    Json b,
+    Json col,
+    Future<bool> Function(Object, [int]) ok,
+    Future<bool> Function(String, String, [int]) refuse,
+  ) async {
+    final settings = col['wiki'] is Json ? col['wiki'] as Json : <String, dynamic>{'on': false};
+    if (settings['on'] != true) return refuse('not_found', 'The wiki is off');
+    if (rest.isEmpty && m == 'GET') {
+      return ok({
+        'collectionId': col['id'],
+        'settings': settings,
+        'pages': wikiPages.length,
+        'pending': wikiProposals.length,
+        'queued': 0,
+        'running': wikiRunning,
+        'lastRunAt': '2026-11-29T10:00:00.000Z',
+        'lastLintAt': null,
+        'spentUsd': 0.42,
+        'schema': wikiSchema,
+        'schemaIsDefault': wikiSchemaIsDefault,
+      });
+    }
+    if (rest == '/pages' && m == 'GET') {
+      return ok({
+        'pages': [
+          for (final p in wikiPages) {...p}..remove('body'),
+        ],
+      });
+    }
+    final page = RegExp(r'^/pages/([^/]+)$').firstMatch(rest);
+    if (page != null) {
+      final slug = Uri.decodeComponent(page[1]!);
+      final p = wikiPages.where((x) => x['slug'] == slug).firstOrNull;
+      if (p == null) return refuse('not_found', 'No such page');
+      if (m == 'GET') return ok(p);
+      if (m == 'PUT') {
+        if ('${b['body'] ?? ''}'.isEmpty) return ok({'error': 'body: Too small'}, 400);
+        p['body'] = b['body'];
+        if (b['title'] is String) p['title'] = b['title'];
+        if (b['summary'] is String) p['summary'] = b['summary'];
+        p['by'] = 'human';
+        wikiHistory.insert(0, {
+          'seq': 20,
+          'ts': '2026-11-29T12:00:00.000Z',
+          'kind': 'update',
+          'by': 'human',
+          'title': p['title'],
+          'slug': slug,
+        });
+        return ok(p);
+      }
+    }
+    if (rest == '/history' && m == 'GET') {
+      return ok({'history': wikiHistory});
+    }
+    if (rest == '/undo' && m == 'POST') {
+      final latest = wikiHistory.firstOrNull;
+      if (latest == null || latest['seq'] != b['seq']) {
+        return refuse('bad_choice', 'Only the latest change can be undone');
+      }
+      wikiHistory.removeAt(0);
+      return ok({'ok': true, 'page': null});
+    }
+    if (rest == '/proposals' && m == 'GET') return ok({'proposals': wikiProposals});
+    final prop = RegExp(r'^/proposals/([^/]+)$').firstMatch(rest);
+    if (prop != null && m == 'POST') {
+      final id = Uri.decodeComponent(prop[1]!);
+      if (b['decision'] != 'approved' && b['decision'] != 'rejected') {
+        return ok({'error': 'decision: Invalid option'}, 400);
+      }
+      wikiProposals.removeWhere((p) => p['proposalId'] == id);
+      return ok({'ok': true});
+    }
+    if (rest == '/reports' && m == 'GET') return ok({'reports': wikiReports});
+    if (rest == '/schema' && m == 'PUT') {
+      final text = '${b['text'] ?? ''}';
+      wikiSchemaIsDefault = text.trim().isEmpty;
+      wikiSchema = wikiSchemaIsDefault ? '# Regole\nPagine brevi.' : text;
+      return ok({'text': wikiSchema});
+    }
+    if (rest == '/generated' && m == 'GET') {
+      return ok({
+        'index': '# Indice\n\n- [Garanzia](garanzia.md) - dura due anni\n',
+        'log': '# Registro\n\n- aggiornata [Garanzia](garanzia.md)\n',
+      });
+    }
+    if ((rest == '/run' || rest == '/lint') && m == 'POST') return ok({'queued': 0}, 202);
+    return refuse('not_found', 'No such wiki route');
+  }
 
   Future<bool> _memory(
     String m,

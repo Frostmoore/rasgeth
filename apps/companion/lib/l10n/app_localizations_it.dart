@@ -20453,4 +20453,286 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get moLmRecTitle => 'Impostazioni consigliate';
+
+  @override
+  String get wikiTitle => 'La wiki';
+
+  @override
+  String get wikiWrite => 'Scrivi una wiki';
+
+  @override
+  String get wikiWriteHelp =>
+      'Rasgeth legge i documenti di questa raccolta e ne ricava pagine brevi: un argomento per pagina, con i rimandi tra le pagine e l\'indicazione di dove viene ogni cosa. Puoi leggerle, cambiarle e annullare quello che ha scritto Rasgeth.';
+
+  @override
+  String get wikiModel => 'Modello che scrive le pagine';
+
+  @override
+  String get wikiModelHelp =>
+      'Scrivere le pagine costa qualcosa ogni volta che viene letto un documento.';
+
+  @override
+  String get wikiModelDefault => 'Quello che Rasgeth usa per i suoi appunti';
+
+  @override
+  String get wikiAskFirst => 'Chiedimi prima di cambiare le pagine';
+
+  @override
+  String get wikiAskFirstHelp =>
+      'Ogni modifica aspetta in «Proposte da approvare» finché non dici di sì.';
+
+  @override
+  String get wikiBudget => 'Quanto può spendere al massimo, in dollari';
+
+  @override
+  String get wikiBudgetHelp =>
+      'Quando è finito, la wiki si ferma finché non lo alzi. Vuoto: nessun limite suo.';
+
+  @override
+  String get wikiBudgetNone => 'Nessun limite';
+
+  @override
+  String get wikiBudgetSave => 'Imposta';
+
+  @override
+  String get wikiLint => 'Controlla le pagine';
+
+  @override
+  String get wikiLintHelp =>
+      'Ogni tanto Rasgeth rilegge tutta la wiki e cerca pagine che si contraddicono, dimenticate o superate.';
+
+  @override
+  String get wikiLintDay => 'Ogni giorno';
+
+  @override
+  String get wikiLintWeek => 'Ogni settimana';
+
+  @override
+  String get wikiLintOff => 'Mai';
+
+  @override
+  String get wikiRules => 'Regole della wiki';
+
+  @override
+  String get wikiRulesHelp =>
+      'Come deve scrivere Rasgeth: che tipo di pagine, quanto lunghe, in che stile. È il file WIKI.md.';
+
+  @override
+  String get wikiRulesSave => 'Salva le regole';
+
+  @override
+  String get wikiRulesDefault => 'Torna alle regole predefinite';
+
+  @override
+  String get wikiOpen => 'Apri la wiki';
+
+  @override
+  String get wikiRunNow => 'Aggiorna ora';
+
+  @override
+  String get wikiLintNow => 'Controlla ora';
+
+  @override
+  String get wikiRunQueued => 'Avviato: i documenti vengono letti.';
+
+  @override
+  String get wikiLintQueued => 'Avviato: le pagine vengono controllate.';
+
+  @override
+  String get wikiRunning => 'Sta scrivendo le pagine';
+
+  @override
+  String wikiQueued(String n) {
+    return '$n documenti in attesa';
+  }
+
+  @override
+  String wikiLastRun(String when) {
+    return 'Ultimo aggiornamento: $when';
+  }
+
+  @override
+  String get wikiNeverRun => 'Ancora niente di scritto';
+
+  @override
+  String wikiPagesCount(String n) {
+    return '$n pagine';
+  }
+
+  @override
+  String wikiPendingCount(String n) {
+    return '$n proposte da approvare';
+  }
+
+  @override
+  String wikiSpent(String usd) {
+    return 'spesi $usd';
+  }
+
+  @override
+  String wikiBrowseTitle(String name) {
+    return 'La wiki di $name';
+  }
+
+  @override
+  String get wikiTabPages => 'Pagine';
+
+  @override
+  String get wikiTabIndex => 'Indice';
+
+  @override
+  String get wikiTabProposals => 'Proposte da approvare';
+
+  @override
+  String get wikiTabChecks => 'Controlli';
+
+  @override
+  String get wikiTabLog => 'Registro';
+
+  @override
+  String get wikiFilter => 'Cerca nelle pagine';
+
+  @override
+  String get wikiNoPages =>
+      'Ancora nessuna pagina. Compaiono man mano che Rasgeth legge i documenti.';
+
+  @override
+  String get wikiNoMatch => 'Nessuna pagina corrisponde.';
+
+  @override
+  String get wikiByCurator => 'Scritta da Rasgeth';
+
+  @override
+  String get wikiByYou => 'Scritta da te';
+
+  @override
+  String wikiUpdated(String when) {
+    return 'Aggiornata $when';
+  }
+
+  @override
+  String get wikiNoProposals => 'Niente da approvare.';
+
+  @override
+  String get wikiProposalsLead =>
+      'Queste modifiche aspettano il tuo sì. Non cambia niente finché non approvi.';
+
+  @override
+  String get wikiWhyAskFirst => 'Hai chiesto di approvare le modifiche';
+
+  @override
+  String get wikiWhyHumanPage => 'Una pagina tua';
+
+  @override
+  String get wikiWhyAnswer => 'Una risposta da tenere';
+
+  @override
+  String get wikiNewPage => 'Una pagina nuova:';
+
+  @override
+  String get wikiSeePage => 'Vedi la pagina com\'è ora';
+
+  @override
+  String get wikiReject => 'Rifiuta';
+
+  @override
+  String get wikiApprove => 'Approva';
+
+  @override
+  String get wikiDiff => 'Cosa cambia';
+
+  @override
+  String get wikiNoChecks =>
+      'Ancora nessun controllo. Premi «Controlla ora» nelle impostazioni della raccolta, o scegli ogni quanto farlo nello stesso posto.';
+
+  @override
+  String wikiChecksLead(String when) {
+    return 'Ultimo controllo: $when';
+  }
+
+  @override
+  String wikiFixed(String pages) {
+    return 'Sistemate da sola: $pages';
+  }
+
+  @override
+  String get wikiAllGood => 'Niente da segnalare.';
+
+  @override
+  String get wikiNoteContradiction => 'Non sono d\'accordo';
+
+  @override
+  String get wikiNoteOrphan => 'Nessuno la richiama';
+
+  @override
+  String get wikiNoteSuperseded => 'Superata';
+
+  @override
+  String get wikiNoteMissingLink => 'Manca una pagina';
+
+  @override
+  String wikiOlderChecks(String n) {
+    return 'Gli altri $n controlli più vecchi non sono mostrati.';
+  }
+
+  @override
+  String get wikiEdit => 'Modifica';
+
+  @override
+  String get wikiHistory => 'Modifiche';
+
+  @override
+  String get wikiKindCreate => 'Creata';
+
+  @override
+  String get wikiKindUpdate => 'Cambiata';
+
+  @override
+  String get wikiKindRemove => 'Tolta';
+
+  @override
+  String get wikiKindRestore => 'Ripristinata';
+
+  @override
+  String get wikiUndo => 'Annulla questa modifica';
+
+  @override
+  String wikiUndoQ(String title) {
+    return 'Annullare l\'ultima modifica a «$title»?';
+  }
+
+  @override
+  String get wikiUndoText =>
+      'La pagina torna com\'era prima di questa modifica.';
+
+  @override
+  String get wikiSources => 'Da dove viene';
+
+  @override
+  String get wikiSourcesHelp =>
+      'I documenti da cui è scritta questa pagina. Ognuno si apre nel punto giusto.';
+
+  @override
+  String wikiSource(String n) {
+    return 'Fonte $n';
+  }
+
+  @override
+  String get wikiBacklinks => 'Pagine che rimandano qui';
+
+  @override
+  String get wikiEditHelp =>
+      'Quando cambi una pagina diventa tua: Rasgeth potrà solo proporti modifiche, mai scriverci sopra.';
+
+  @override
+  String get wikiFieldTitle => 'Titolo';
+
+  @override
+  String get wikiFieldSummary => 'Una riga sulla pagina';
+
+  @override
+  String get wikiFieldBody => 'Testo della pagina';
+
+  @override
+  String get wikiHitLabel => 'Pagina della wiki';
 }

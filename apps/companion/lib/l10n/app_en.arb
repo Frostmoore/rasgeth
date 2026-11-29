@@ -14103,5 +14103,171 @@
     }
   },
   "moLmRecSub": "Our engine for this model",
-  "moLmRecTitle": "Recommended settings"
+  "moLmRecTitle": "Recommended settings",
+  "wikiTitle": "The wiki",
+  "wikiWrite": "Write a wiki",
+  "wikiWriteHelp": "Rasgeth reads the documents of this collection and writes short pages from them: one topic per page, with links between pages and a note on where each fact comes from. You can read them, change them and undo what Rasgeth wrote.",
+  "wikiModel": "Model that writes the pages",
+  "wikiModelHelp": "Writing pages costs a little each time a document is read.",
+  "wikiModelDefault": "The one Rasgeth uses for its own notes",
+  "wikiAskFirst": "Ask me before changing the pages",
+  "wikiAskFirstHelp": "Every change waits in \"Proposals to approve\" until you say yes.",
+  "wikiBudget": "Most it may spend, in dollars",
+  "wikiBudgetHelp": "When this is used up the wiki stops until you raise it. Empty: no limit of its own.",
+  "wikiBudgetNone": "No limit",
+  "wikiBudgetSave": "Set",
+  "wikiLint": "Check the pages",
+  "wikiLintHelp": "From time to time Rasgeth reads the whole wiki looking for pages that contradict each other, are forgotten or out of date.",
+  "wikiLintDay": "Every day",
+  "wikiLintWeek": "Every week",
+  "wikiLintOff": "Never",
+  "wikiRules": "Rules of the wiki",
+  "wikiRulesHelp": "How Rasgeth should write: what kind of pages, how long, in what style. This is the WIKI.md file.",
+  "wikiRulesSave": "Save the rules",
+  "wikiRulesDefault": "Back to the default rules",
+  "wikiOpen": "Open the wiki",
+  "wikiRunNow": "Update now",
+  "wikiLintNow": "Check now",
+  "wikiRunQueued": "Started: the documents are being read.",
+  "wikiLintQueued": "Started: the pages are being checked.",
+  "wikiRunning": "Writing pages now",
+  "wikiQueued": "{n} documents waiting",
+  "@wikiQueued": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiLastRun": "Last update: {when}",
+  "@wikiLastRun": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiNeverRun": "Nothing written yet",
+  "wikiPagesCount": "{n} pages",
+  "@wikiPagesCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiPendingCount": "{n} proposals to approve",
+  "@wikiPendingCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiSpent": "spent {usd}",
+  "@wikiSpent": {
+    "placeholders": {
+      "usd": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiBrowseTitle": "The wiki of {name}",
+  "@wikiBrowseTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiTabPages": "Pages",
+  "wikiTabIndex": "Index",
+  "wikiTabProposals": "Proposals to approve",
+  "wikiTabChecks": "Checks",
+  "wikiTabLog": "Log",
+  "wikiFilter": "Search the pages",
+  "wikiNoPages": "No pages yet. They appear as Rasgeth reads the documents.",
+  "wikiNoMatch": "No page matches.",
+  "wikiByCurator": "Written by Rasgeth",
+  "wikiByYou": "Written by you",
+  "wikiUpdated": "Updated {when}",
+  "@wikiUpdated": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiNoProposals": "Nothing to approve.",
+  "wikiProposalsLead": "These changes wait for your yes. Nothing is changed until you approve.",
+  "wikiWhyAskFirst": "You asked to approve changes",
+  "wikiWhyHumanPage": "A page of yours",
+  "wikiWhyAnswer": "An answer worth keeping",
+  "wikiNewPage": "A new page:",
+  "wikiSeePage": "See the page now",
+  "wikiReject": "Reject",
+  "wikiApprove": "Approve",
+  "wikiDiff": "What changes",
+  "wikiNoChecks": "No check yet. Press \"Check now\" in the collection's settings, or choose how often in the same place.",
+  "wikiChecksLead": "Last check: {when}",
+  "@wikiChecksLead": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiFixed": "Fixed by itself: {pages}",
+  "@wikiFixed": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiAllGood": "Nothing to report.",
+  "wikiNoteContradiction": "They disagree",
+  "wikiNoteOrphan": "Nobody links to it",
+  "wikiNoteSuperseded": "Out of date",
+  "wikiNoteMissingLink": "A page is missing",
+  "wikiOlderChecks": "{n} older checks are not shown.",
+  "@wikiOlderChecks": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiEdit": "Edit",
+  "wikiHistory": "Changes",
+  "wikiKindCreate": "Created",
+  "wikiKindUpdate": "Changed",
+  "wikiKindRemove": "Removed",
+  "wikiKindRestore": "Restored",
+  "wikiUndo": "Undo this change",
+  "wikiUndoQ": "Undo the last change to \"{title}\"?",
+  "@wikiUndoQ": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiUndoText": "The page goes back to how it was before this change.",
+  "wikiSources": "Where it comes from",
+  "wikiSourcesHelp": "The documents this page is written from. Each opens at its point.",
+  "wikiSource": "Source {n}",
+  "@wikiSource": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "wikiBacklinks": "Pages that link here",
+  "wikiEditHelp": "Once you change a page it is yours: Rasgeth will only propose changes to it, never write over it.",
+  "wikiFieldTitle": "Title",
+  "wikiFieldSummary": "One line about the page",
+  "wikiFieldBody": "Text of the page",
+  "wikiHitLabel": "Wiki page"
 }

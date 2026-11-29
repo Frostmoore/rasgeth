@@ -35225,6 +35225,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recommended settings'**
   String get moLmRecTitle;
+
+  /// No description provided for @wikiTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The wiki'**
+  String get wikiTitle;
+
+  /// No description provided for @wikiWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a wiki'**
+  String get wikiWrite;
+
+  /// No description provided for @wikiWriteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rasgeth reads the documents of this collection and writes short pages from them: one topic per page, with links between pages and a note on where each fact comes from. You can read them, change them and undo what Rasgeth wrote.'**
+  String get wikiWriteHelp;
+
+  /// No description provided for @wikiModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model that writes the pages'**
+  String get wikiModel;
+
+  /// No description provided for @wikiModelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing pages costs a little each time a document is read.'**
+  String get wikiModelHelp;
+
+  /// No description provided for @wikiModelDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'The one Rasgeth uses for its own notes'**
+  String get wikiModelDefault;
+
+  /// No description provided for @wikiAskFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask me before changing the pages'**
+  String get wikiAskFirst;
+
+  /// No description provided for @wikiAskFirstHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Every change waits in \"Proposals to approve\" until you say yes.'**
+  String get wikiAskFirstHelp;
+
+  /// No description provided for @wikiBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Most it may spend, in dollars'**
+  String get wikiBudget;
+
+  /// No description provided for @wikiBudgetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When this is used up the wiki stops until you raise it. Empty: no limit of its own.'**
+  String get wikiBudgetHelp;
+
+  /// No description provided for @wikiBudgetNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get wikiBudgetNone;
+
+  /// No description provided for @wikiBudgetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get wikiBudgetSave;
+
+  /// No description provided for @wikiLint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the pages'**
+  String get wikiLint;
+
+  /// No description provided for @wikiLintHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'From time to time Rasgeth reads the whole wiki looking for pages that contradict each other, are forgotten or out of date.'**
+  String get wikiLintHelp;
+
+  /// No description provided for @wikiLintDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get wikiLintDay;
+
+  /// No description provided for @wikiLintWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get wikiLintWeek;
+
+  /// No description provided for @wikiLintOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get wikiLintOff;
+
+  /// No description provided for @wikiRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules of the wiki'**
+  String get wikiRules;
+
+  /// No description provided for @wikiRulesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How Rasgeth should write: what kind of pages, how long, in what style. This is the WIKI.md file.'**
+  String get wikiRulesHelp;
+
+  /// No description provided for @wikiRulesSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the rules'**
+  String get wikiRulesSave;
+
+  /// No description provided for @wikiRulesDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the default rules'**
+  String get wikiRulesDefault;
+
+  /// No description provided for @wikiOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the wiki'**
+  String get wikiOpen;
+
+  /// No description provided for @wikiRunNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get wikiRunNow;
+
+  /// No description provided for @wikiLintNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get wikiLintNow;
+
+  /// No description provided for @wikiRunQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Started: the documents are being read.'**
+  String get wikiRunQueued;
+
+  /// No description provided for @wikiLintQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Started: the pages are being checked.'**
+  String get wikiLintQueued;
+
+  /// No description provided for @wikiRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing pages now'**
+  String get wikiRunning;
+
+  /// No description provided for @wikiQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} documents waiting'**
+  String wikiQueued(String n);
+
+  /// No description provided for @wikiLastRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Last update: {when}'**
+  String wikiLastRun(String when);
+
+  /// No description provided for @wikiNeverRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing written yet'**
+  String get wikiNeverRun;
+
+  /// No description provided for @wikiPagesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} pages'**
+  String wikiPagesCount(String n);
+
+  /// No description provided for @wikiPendingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} proposals to approve'**
+  String wikiPendingCount(String n);
+
+  /// No description provided for @wikiSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'spent {usd}'**
+  String wikiSpent(String usd);
+
+  /// No description provided for @wikiBrowseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The wiki of {name}'**
+  String wikiBrowseTitle(String name);
+
+  /// No description provided for @wikiTabPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get wikiTabPages;
+
+  /// No description provided for @wikiTabIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Index'**
+  String get wikiTabIndex;
+
+  /// No description provided for @wikiTabProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposals to approve'**
+  String get wikiTabProposals;
+
+  /// No description provided for @wikiTabChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks'**
+  String get wikiTabChecks;
+
+  /// No description provided for @wikiTabLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get wikiTabLog;
+
+  /// No description provided for @wikiFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the pages'**
+  String get wikiFilter;
+
+  /// No description provided for @wikiNoPages.
+  ///
+  /// In en, this message translates to:
+  /// **'No pages yet. They appear as Rasgeth reads the documents.'**
+  String get wikiNoPages;
+
+  /// No description provided for @wikiNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No page matches.'**
+  String get wikiNoMatch;
+
+  /// No description provided for @wikiByCurator.
+  ///
+  /// In en, this message translates to:
+  /// **'Written by Rasgeth'**
+  String get wikiByCurator;
+
+  /// No description provided for @wikiByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Written by you'**
+  String get wikiByYou;
+
+  /// No description provided for @wikiUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {when}'**
+  String wikiUpdated(String when);
+
+  /// No description provided for @wikiNoProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to approve.'**
+  String get wikiNoProposals;
+
+  /// No description provided for @wikiProposalsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'These changes wait for your yes. Nothing is changed until you approve.'**
+  String get wikiProposalsLead;
+
+  /// No description provided for @wikiWhyAskFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked to approve changes'**
+  String get wikiWhyAskFirst;
+
+  /// No description provided for @wikiWhyHumanPage.
+  ///
+  /// In en, this message translates to:
+  /// **'A page of yours'**
+  String get wikiWhyHumanPage;
+
+  /// No description provided for @wikiWhyAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'An answer worth keeping'**
+  String get wikiWhyAnswer;
+
+  /// No description provided for @wikiNewPage.
+  ///
+  /// In en, this message translates to:
+  /// **'A new page:'**
+  String get wikiNewPage;
+
+  /// No description provided for @wikiSeePage.
+  ///
+  /// In en, this message translates to:
+  /// **'See the page now'**
+  String get wikiSeePage;
+
+  /// No description provided for @wikiReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get wikiReject;
+
+  /// No description provided for @wikiApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get wikiApprove;
+
+  /// No description provided for @wikiDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'What changes'**
+  String get wikiDiff;
+
+  /// No description provided for @wikiNoChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'No check yet. Press \"Check now\" in the collection\'s settings, or choose how often in the same place.'**
+  String get wikiNoChecks;
+
+  /// No description provided for @wikiChecksLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Last check: {when}'**
+  String wikiChecksLead(String when);
+
+  /// No description provided for @wikiFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed by itself: {pages}'**
+  String wikiFixed(String pages);
+
+  /// No description provided for @wikiAllGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to report.'**
+  String get wikiAllGood;
+
+  /// No description provided for @wikiNoteContradiction.
+  ///
+  /// In en, this message translates to:
+  /// **'They disagree'**
+  String get wikiNoteContradiction;
+
+  /// No description provided for @wikiNoteOrphan.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody links to it'**
+  String get wikiNoteOrphan;
+
+  /// No description provided for @wikiNoteSuperseded.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of date'**
+  String get wikiNoteSuperseded;
+
+  /// No description provided for @wikiNoteMissingLink.
+  ///
+  /// In en, this message translates to:
+  /// **'A page is missing'**
+  String get wikiNoteMissingLink;
+
+  /// No description provided for @wikiOlderChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} older checks are not shown.'**
+  String wikiOlderChecks(String n);
+
+  /// No description provided for @wikiEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get wikiEdit;
+
+  /// No description provided for @wikiHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get wikiHistory;
+
+  /// No description provided for @wikiKindCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get wikiKindCreate;
+
+  /// No description provided for @wikiKindUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get wikiKindUpdate;
+
+  /// No description provided for @wikiKindRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get wikiKindRemove;
+
+  /// No description provided for @wikiKindRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored'**
+  String get wikiKindRestore;
+
+  /// No description provided for @wikiUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo this change'**
+  String get wikiUndo;
+
+  /// No description provided for @wikiUndoQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo the last change to \"{title}\"?'**
+  String wikiUndoQ(String title);
+
+  /// No description provided for @wikiUndoText.
+  ///
+  /// In en, this message translates to:
+  /// **'The page goes back to how it was before this change.'**
+  String get wikiUndoText;
+
+  /// No description provided for @wikiSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it comes from'**
+  String get wikiSources;
+
+  /// No description provided for @wikiSourcesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The documents this page is written from. Each opens at its point.'**
+  String get wikiSourcesHelp;
+
+  /// No description provided for @wikiSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source {n}'**
+  String wikiSource(String n);
+
+  /// No description provided for @wikiBacklinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages that link here'**
+  String get wikiBacklinks;
+
+  /// No description provided for @wikiEditHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Once you change a page it is yours: Rasgeth will only propose changes to it, never write over it.'**
+  String get wikiEditHelp;
+
+  /// No description provided for @wikiFieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get wikiFieldTitle;
+
+  /// No description provided for @wikiFieldSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'One line about the page'**
+  String get wikiFieldSummary;
+
+  /// No description provided for @wikiFieldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Text of the page'**
+  String get wikiFieldBody;
+
+  /// No description provided for @wikiHitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Wiki page'**
+  String get wikiHitLabel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
