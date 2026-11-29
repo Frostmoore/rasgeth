@@ -577,18 +577,21 @@ describe("outside programs", () => {
 
   it("downloads LibreOffice with its bar and unpacks it without installing (fakes only)", async () => {
     const body = new Uint8Array(3000).fill(1);
+    const fakeSha = createHash("sha256").update(body).digest("hex");
     const fetched: string[] = [];
     const fakeFetch = (async (url: string) => {
       fetched.push(String(url));
-      if (String(url).endsWith("/stable/"))
-        return new Response('<a href="26.2.7/"></a><a href="26.8.2/"></a>');
       return new Response(body, { headers: { "content-length": "3000" } });
     }) as typeof fetch;
     const ran: { file: string; args: string[]; cwd?: string | undefined }[] = [];
     const run: Runner = async (file, args, o) => {
       ran.push({ file, args, cwd: o.cwd });
-      if (args[0] === "--appimage-extract") {
-        const p = join(o.cwd as string, "squashfs-root", "opt", "libreoffice26.2", "program");
+      if (file === "tar") {
+        await mkdir(join(args[args.indexOf("-C") + 1] as string, "DEBS"), { recursive: true });
+        await writeFile(join(args[args.indexOf("-C") + 1] as string, "DEBS", "core.deb"), "");
+      }
+      if (file === "dpkg-deb") {
+        const p = join(args[2] as string, "opt", "libreoffice26.2", "program");
         await mkdir(p, { recursive: true });
         await writeFile(join(p, "soffice"), "");
       }
@@ -611,18 +614,16 @@ describe("outside programs", () => {
         run,
         platform: "linux",
         arch: "x64",
+        pinned: () => ({ sha256: fakeSha, size: 3000 }),
       },
     );
-    expect(linux).toBe(
-      join(data, "tools/libreoffice/squashfs-root/opt/libreoffice26.2/program/soffice"),
+    expect(linux).toBe(join(data, "tools/libreoffice/app/opt/libreoffice26.2/program/soffice"));
+    expect(ran[0]).toMatchObject({ file: "tar" });
+    expect(fetched[0]).toMatch(
+      /\/26\.2\.7\/deb\/x86_64\/LibreOffice_26\.2\.7_Linux_x86-64_deb\.tar\.gz$/,
     );
-    expect(ran[0]).toMatchObject({
-      args: ["--appimage-extract"],
-      cwd: join(data, "tools/libreoffice"),
-    });
-    expect(fetched[0]).toMatch(/LibreOffice-still\.basic-x86_64\.AppImage$/);
     expect(progress.at(-1)).toBe(3000);
-    expect(existsSync(join(data, "tools/libreoffice/package.appimage"))).toBe(false);
+    expect(existsSync(join(data, "tools/libreoffice/package.tar.gz"))).toBe(false);
     // Found again later from the mark it leaves.
     expect(findLibreOffice(data, { PATH: "" }, "linux")).toBe(linux);
 
@@ -637,10 +638,11 @@ describe("outside programs", () => {
         run,
         platform: "win32",
         arch: "x64",
+        pinned: () => ({ sha256: fakeSha, size: 3000 }),
       },
     );
     expect(fetched).toContain(
-      "https://download.documentfoundation.org/libreoffice/stable/26.8.2/win/x86_64/LibreOffice_26.8.2_Win_x86-64.msi",
+      "https://download.documentfoundation.org/libreoffice/stable/26.2.7/win/x86_64/LibreOffice_26.2.7_Win_x86-64.msi",
     );
     expect(ran[0]?.args.slice(0, 3)).toEqual([
       "/a",
@@ -664,11 +666,16 @@ describe("outside programs", () => {
           new Response(new Uint8Array(10), {
             headers: { "content-length": "10" },
           })) as typeof fetch,
-        run: async (_f, _a, o) => {
-          const p = join(o.cwd as string, "squashfs-root", "program");
-          await mkdir(p, { recursive: true });
-          await writeFile(join(p, "soffice"), "");
-          gotten = true;
+        pinned: () => ({ sha256: createHash("sha256").update(new Uint8Array(10)).digest("hex") }),
+        run: async (f, a) => {
+          if (f === "tar") {
+            await writeFile(join(a[a.indexOf("-C") + 1] as string, "core.deb"), "");
+          } else {
+            const p = join(a[2] as string, "program");
+            await mkdir(p, { recursive: true });
+            await writeFile(join(p, "soffice"), "");
+            gotten = true;
+          }
           return { stdout: "", stderr: "", exitCode: 0 };
         },
       },

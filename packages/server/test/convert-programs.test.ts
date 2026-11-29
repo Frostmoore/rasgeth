@@ -3,8 +3,9 @@
 // installing; closed apps found to open what no free program reads; the agents' blender tool.
 // Everything here is faked: nothing downloads and no program runs.
 
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, win32 } from "node:path";
 import { type ExecOptions, type ExecResult, LocalWorkspace } from "@redgiant/tools";
@@ -15,15 +16,21 @@ import {
   downloadProgram,
   findDesktopApp,
   findProgram,
+  libreOfficeAsset,
   openInApp,
   Programs,
   type Runner,
+  SEVEN_ZIP_PINNED,
   scribusAsset,
 } from "../src/convert-programs.js";
 import { JobFailure, Jobs } from "../src/jobs.js";
 
 const ctx = { ownerId: "me", projectId: null, agentId: "a", sessionId: "s" } as never;
 const text = (r: unknown) => (typeof r === "string" ? r : (r as { content: string }).content);
+
+const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+/** Fakes download their own bytes: the pin is those bytes' hash (the real pins are tested below). */
+const pin = (b: Uint8Array) => () => ({ sha256: sha(b), size: b.length });
 
 let root: string;
 beforeEach(async () => {
@@ -36,33 +43,33 @@ afterEach(async () => {
 describe("what to download", () => {
   it("knows Scribus's and Blender's official packages for each system", () => {
     const sf = "https://downloads.sourceforge.net/project/scribus/scribus/1.6.7/scribus-1.6.7";
-    expect(scribusAsset("1.6.7", "linux", "x64")).toEqual({
+    expect(scribusAsset("linux", "x64")).toMatchObject({
       url: `${sf}-linux-x86_64.AppImage`,
       kind: "appimage",
     });
-    expect(scribusAsset("1.6.7", "win32", "x64")).toEqual({
+    expect(scribusAsset("win32", "x64")).toMatchObject({
       url: `${sf}-windows-x64.exe`,
       kind: "nsis",
     });
-    expect(scribusAsset("1.6.7", "darwin", "arm64")).toMatchObject({
+    expect(scribusAsset("darwin", "arm64")).toMatchObject({
       url: `${sf}-arm64.dmg`,
       app: "Scribus.app",
     });
-    expect(scribusAsset("1.6.7", "darwin", "x64")?.url).toBe(`${sf}.dmg`);
-    expect(scribusAsset("1.6.7", "linux", "arm64")).toBeUndefined();
+    expect(scribusAsset("darwin", "x64")?.url).toBe(`${sf}.dmg`);
+    expect(scribusAsset("linux", "arm64")).toBeUndefined();
     const bl = "https://download.blender.org/release";
-    expect(blenderAsset("5.2.3", "linux", "x64")).toEqual({
+    expect(blenderAsset("linux", "x64")).toMatchObject({
       url: `${bl}/Blender5.2/blender-5.2.3-linux-x64.tar.xz`,
       kind: "tarxz",
     });
-    expect(blenderAsset("5.2.3", "win32", "arm64")?.url).toBe(
+    expect(blenderAsset("win32", "arm64")?.url).toBe(
       `${bl}/Blender5.2/blender-5.2.3-windows-arm64.zip`,
     );
-    expect(blenderAsset("5.2.3", "darwin", "arm64")?.url).toBe(
+    expect(blenderAsset("darwin", "arm64")?.url).toBe(
       `${bl}/Blender5.2/blender-5.2.3-macos-arm64.dmg`,
     );
     // Intel Macs: the last LTS that still runs there.
-    expect(blenderAsset("5.2.3", "darwin", "x64")?.url).toBe(
+    expect(blenderAsset("darwin", "x64")?.url).toBe(
       `${bl}/Blender4.5/blender-4.5.15-macos-x64.dmg`,
     );
   });
@@ -100,7 +107,13 @@ describe("what to download", () => {
       (d) => progress.push(d),
       new AbortController().signal,
       () => {},
-      { fetch: fakeFetch, run, platform: "linux", arch: "x64" },
+      {
+        fetch: fakeFetch,
+        run,
+        platform: "linux",
+        arch: "x64",
+        pinned: pin(new Uint8Array(2000).fill(1)),
+      },
     );
     expect(linux).toBe(join(data, "tools/scribus/squashfs-root/AppRun"));
     expect(ran[0]).toMatchObject({
@@ -119,7 +132,13 @@ describe("what to download", () => {
       () => {},
       new AbortController().signal,
       () => {},
-      { fetch: fakeFetch, run, platform: "win32", arch: "x64" },
+      {
+        fetch: fakeFetch,
+        run,
+        platform: "win32",
+        arch: "x64",
+        pinned: pin(new Uint8Array(2000).fill(1)),
+      },
     );
     expect(fetched).toContain("https://www.7-zip.org/a/7z2501-x64.msi");
     expect(ran.map((r) => r.file)[0]).toBe("msiexec");
@@ -129,32 +148,67 @@ describe("what to download", () => {
     expect(win).toMatch(/Scribus\.exe$/);
   });
 
-  it("takes LibreOffice from The Document Foundation's packages when the AppImage's site fails (3.12.8)", async () => {
-    // 2026-11-26: appimages.libreitalia.org's certificate expired and every Linux preview failed
-    // with «fetch failed».
-    const expired = () =>
-      Object.assign(new TypeError("fetch failed"), {
-        cause: Object.assign(new Error("certificate has expired"), { code: "CERT_HAS_EXPIRED" }),
-      });
+  it("pins one LibreOffice for every system, each with a sha256 and a size (2026-11-29)", () => {
+    const tdf = "https://download.documentfoundation.org/libreoffice/stable/26.2.7";
+    expect(libreOfficeAsset("linux", "x64")).toMatchObject({
+      url: `${tdf}/deb/x86_64/LibreOffice_26.2.7_Linux_x86-64_deb.tar.gz`,
+      kind: "debtar",
+    });
+    expect(libreOfficeAsset("win32", "x64")).toMatchObject({
+      url: `${tdf}/win/x86_64/LibreOffice_26.2.7_Win_x86-64.msi`,
+      kind: "msi",
+    });
+    expect(libreOfficeAsset("win32", "arm64")?.url).toBe(
+      `${tdf}/win/aarch64/LibreOffice_26.2.7_Win_aarch64.msi`,
+    );
+    expect(libreOfficeAsset("darwin", "arm64")).toMatchObject({
+      url: `${tdf}/mac/aarch64/LibreOffice_26.2.7_MacOS_aarch64.dmg`,
+      app: "LibreOffice.app",
+    });
+    expect(libreOfficeAsset("darwin", "x64")?.url).toBe(
+      `${tdf}/mac/x86_64/LibreOffice_26.2.7_MacOS_x86-64.dmg`,
+    );
+    expect(libreOfficeAsset("linux", "arm64")).toBeUndefined();
+    // Every program on every system the code can ask for has a real pin.
+    const all = [
+      ...(["linux x64", "win32 x64", "win32 arm64", "darwin arm64", "darwin x64"] as const).flatMap(
+        (k) => {
+          const [platform, arch] = k.split(" ") as [string, string];
+          return [
+            ["libreoffice", libreOfficeAsset(platform, arch)],
+            ["scribus", scribusAsset(platform, arch)],
+            ["blender", blenderAsset(platform, arch)],
+          ] as const;
+        },
+      ),
+    ].filter(([id, a]) => a || (id !== "libreoffice" && id !== "blender"));
+    for (const [id, a] of all) {
+      if (!a) continue;
+      expect(a.sha256, `${id} ${a.url}`).toMatch(/^[0-9a-f]{64}$/);
+    }
+    expect(SEVEN_ZIP_PINNED.sha256).toMatch(/^[0-9a-f]{64}$/);
+    // No floating source is left.
+    expect(JSON.stringify(all)).not.toMatch(/libreitalia|latest/);
+  });
+
+  it("takes LibreOffice's .deb packages on Linux, and unpacks them without installing", async () => {
+    const bytes = new Uint8Array(500).fill(1);
     const fetched: string[] = [];
     const fakeFetch = (async (url: string) => {
       fetched.push(String(url));
-      if (String(url).includes("libreitalia")) throw expired();
-      if (String(url).endsWith("/stable/"))
-        return new Response('<a href="26.2.7/">26.2.7/</a> <a href="26.8.3/">26.8.3/</a>');
-      return new Response(new Uint8Array(500).fill(1), { headers: { "content-length": "500" } });
+      return new Response(bytes, { headers: { "content-length": "500" } });
     }) as typeof fetch;
     const ran: { file: string; args: string[] }[] = [];
     const run: Runner = async (file, args) => {
       ran.push({ file, args });
       if (file === "tar") {
         const to = args[args.indexOf("-C") + 1] as string;
-        await mkdir(join(to, "LibreOffice_26.8.3.1_Linux_x86-64_deb", "DEBS"), { recursive: true });
-        for (const n of ["libreoffice26.8-core.deb", "libreoffice26.8-writer.deb"])
-          await writeFile(join(to, "LibreOffice_26.8.3.1_Linux_x86-64_deb", "DEBS", n), "");
+        await mkdir(join(to, "LibreOffice_26.2.7.1_Linux_x86-64_deb", "DEBS"), { recursive: true });
+        for (const n of ["libreoffice26.2-core.deb", "libreoffice26.2-writer.deb"])
+          await writeFile(join(to, "LibreOffice_26.2.7.1_Linux_x86-64_deb", "DEBS", n), "");
       }
       if (file === "dpkg-deb" && args[1]?.endsWith("core.deb")) {
-        const program = join(args[2] as string, "opt", "libreoffice26.8", "program");
+        const program = join(args[2] as string, "opt", "libreoffice26.2", "program");
         await mkdir(program, { recursive: true });
         await writeFile(join(program, "soffice"), "");
       }
@@ -167,23 +221,19 @@ describe("what to download", () => {
       () => {},
       new AbortController().signal,
       () => {},
-      { fetch: fakeFetch, run, platform: "linux", arch: "x64" },
+      { fetch: fakeFetch, run, platform: "linux", arch: "x64", pinned: pin(bytes) },
     );
-    expect(fetched.at(-1)).toBe(
-      "https://download.documentfoundation.org/libreoffice/stable/26.8.3/deb/x86_64/LibreOffice_26.8.3_Linux_x86-64_deb.tar.gz",
-    );
+    expect(fetched).toEqual([
+      "https://download.documentfoundation.org/libreoffice/stable/26.2.7/deb/x86_64/LibreOffice_26.2.7_Linux_x86-64_deb.tar.gz",
+    ]);
     expect(ran.filter((r) => r.file === "dpkg-deb").map((r) => r.args[0])).toEqual(["-x", "-x"]);
-    expect(exe).toBe(join(data, "tools/libreoffice/app/opt/libreoffice26.8/program/soffice"));
+    expect(exe).toBe(join(data, "tools/libreoffice/app/opt/libreoffice26.2/program/soffice"));
     expect(existsSync(join(data, "tools/libreoffice/debs"))).toBe(false);
     expect(existsSync(join(data, "tools/libreoffice/package.tar.gz"))).toBe(false);
     expect(findProgram("libreoffice", data, { PATH: "" }, "linux")).toBe(exe);
 
-    // Both ways fail: a code the page explains, and each site with its cause for whoever helps.
-    const down = (async (url: string) => {
-      if (String(url).includes("libreitalia")) throw expired();
-      if (String(url).endsWith("/stable/")) return new Response('<a href="26.8.3/">26.8.3/</a>');
-      return new Response("", { status: 503 });
-    }) as typeof fetch;
+    // The site is down: a code the page explains, and the site with its cause for whoever helps.
+    const down = (async () => new Response("", { status: 503 })) as typeof fetch;
     const err = await downloadProgram(
       "libreoffice",
       join(root, "data2"),
@@ -195,8 +245,77 @@ describe("what to download", () => {
     expect(err).toBeInstanceOf(JobFailure);
     expect((err as JobFailure).code).toBe("libreoffice_download");
     expect((err as Error).message).toBe(
-      "Could not download LibreOffice: appimages.libreitalia.org: CERT_HAS_EXPIRED; download.documentfoundation.org answered 503",
+      "Could not download LibreOffice: download.documentfoundation.org answered 503",
     );
+  });
+
+  it("refuses a download whose sha256 or size is not the pinned one, and deletes it", async () => {
+    const good = new Uint8Array(300).fill(7);
+    const bad = new Uint8Array(300).fill(8);
+    const run: Runner = async () => {
+      throw new Error("a file that does not match must never be unpacked");
+    };
+    for (const id of ["libreoffice", "scribus", "blender"] as const) {
+      for (const platform of ["linux", "win32", "darwin"]) {
+        const data = join(root, `data-${id}-${platform}`);
+        const err = await downloadProgram(
+          id,
+          data,
+          () => {},
+          new AbortController().signal,
+          () => {},
+          {
+            fetch: (async () => new Response(bad)) as typeof fetch,
+            run,
+            platform,
+            arch: "x64",
+            pinned: pin(good),
+          },
+        ).catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(JobFailure);
+        expect((err as JobFailure).code).toBe(`${id}_download`);
+        expect((err as Error).message).toMatch(/does not match the sha256 pinned in Rasgeth/);
+        expect((err as Error).message).toContain(sha(good));
+        expect((err as Error).message).toContain(sha(bad));
+        expect(existsSync(join(data, "tools", id, "soffice.path"))).toBe(false);
+        const left = existsSync(join(data, "tools", id))
+          ? await readdir(join(data, "tools", id))
+          : [];
+        expect(left).toEqual([]);
+      }
+    }
+    // The pin is the real one when nothing overrides it: any fake bytes are refused.
+    const real = await downloadProgram(
+      "blender",
+      join(root, "real"),
+      () => {},
+      new AbortController().signal,
+      () => {},
+      {
+        fetch: (async () => new Response(good)) as typeof fetch,
+        run,
+        platform: "linux",
+        arch: "x64",
+      },
+    ).catch((e: unknown) => e);
+    expect((real as Error).message).toMatch(/does not match/);
+    // The same size with other bytes is refused by the hash, other bytes of the right hash but a
+    // wrong size by the size.
+    const sized = await downloadProgram(
+      "blender",
+      join(root, "sized"),
+      () => {},
+      new AbortController().signal,
+      () => {},
+      {
+        fetch: (async () => new Response(good)) as typeof fetch,
+        run,
+        platform: "linux",
+        arch: "x64",
+        pinned: () => ({ sha256: sha(good), size: 301 }),
+      },
+    ).catch((e: unknown) => e);
+    expect((sized as Error).message).toMatch(/size pinned in Rasgeth/);
   });
 
   it("downloads Blender as its portable build: tar.xz, zip, DMG", async () => {
@@ -225,6 +344,7 @@ describe("what to download", () => {
         run,
         platform: "linux",
         arch: "x64",
+        pinned: pin(new Uint8Array(10)),
       },
     );
     expect(ran[0]).toEqual({
@@ -243,6 +363,7 @@ describe("what to download", () => {
         run,
         platform: "win32",
         arch: "x64",
+        pinned: pin(new Uint8Array(10)),
       },
     );
     expect(ran[1]?.args[0]).toBe("-xf");
@@ -258,6 +379,7 @@ describe("what to download", () => {
         platform: "linux",
         arch: "x64",
         fetch: fakeFetch,
+        pinned: pin(new Uint8Array(10)),
         run: async (f, a) => {
           const r = await run(f, a, { timeoutMs: 1 });
           got = true;

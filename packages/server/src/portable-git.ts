@@ -5,17 +5,46 @@
 // then on. A Git already installed is used as it is.
 
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createWriteStream, existsSync } from "node:fs";
 import { chmod, mkdir, rm } from "node:fs/promises";
 import { delimiter, join } from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { Jobs } from "./jobs.js";
 
-/** Git for Windows' latest release (a mirror, or a fake one in tests: REDGIANT_GIT_RELEASES). */
-const releases = () =>
-  process.env.REDGIANT_GIT_RELEASES ??
-  "https://api.github.com/repos/git-for-windows/git/releases/latest";
+/**
+ * The Git for Windows we download, pinned (checked 2026-11-29; sha256 and size from the GitHub
+ * API's `digest` of the release's assets). Never `releases/latest`: a new release is a code change.
+ */
+export const GIT_TAG = "v2.56.1.windows.1";
+const GIT_FILES: Record<string, { name: string; sha256: string; size: number }> = {
+  "64-bit": {
+    name: "PortableGit-2.56.1-64-bit.7z.exe",
+    sha256: "9dd04a608ceb5f6ab32a73709e0ecb159d211da71b697c45ff81f6dd0c6b49c7",
+    size: 60125512,
+  },
+  arm64: {
+    name: "PortableGit-2.56.1-arm64.7z.exe",
+    sha256: "0dca0d9f760924a7e6752235d7dd6eb1a9b508ee714b6ed15d89252e5a58c5c9",
+    size: 59677240,
+  },
+};
+
+/** Where the pinned release's files are (a mirror, or a fake one in tests: REDGIANT_GIT_DOWNLOADS). */
+const downloads = () =>
+  (
+    process.env.REDGIANT_GIT_DOWNLOADS ??
+    `https://github.com/git-for-windows/git/releases/download/${GIT_TAG}`
+  ).replace(/\/+$/, "");
+
+/** The pinned PortableGit for a processor (`process.arch`), if there is one. */
+export function portableGitAsset(
+  arch: string = process.arch,
+): { name: string; url: string; sha256: string; size: number } | undefined {
+  const f = GIT_FILES[arch === "arm64" ? "arm64" : "64-bit"];
+  return f && { ...f, url: `${downloads()}/${f.name}` };
+}
 
 /** Where the portable Git lives. */
 export const portableGitDir = (dataDir: string) => join(dataDir, "tools", "git");
@@ -39,29 +68,36 @@ export async function downloadPortableGit(
   dir: string,
   progress: (done: number, total: number | null) => void,
   signal: AbortSignal,
+  /** Tests: a fake build with its own checksum. */
+  asset = portableGitAsset(),
 ): Promise<void> {
-  const release = (await (
-    await fetch(releases(), { headers: { accept: "application/vnd.github+json" }, signal })
-  ).json()) as { assets?: { name: string; browser_download_url: string }[] };
-  const arch = process.arch === "arm64" ? "arm64" : "64-bit";
-  const asset = release.assets?.find(
-    (a) => /^PortableGit-.*\.7z\.exe$/.test(a.name) && a.name.includes(arch),
-  );
   if (!asset) throw new Error("Git for Windows has no portable build for this computer");
   const part = `${dir}.part`;
   await rm(part, { recursive: true, force: true });
   await mkdir(part, { recursive: true });
-  const r = await fetch(asset.browser_download_url, { signal });
+  const r = await fetch(asset.url, { signal });
   if (!r.ok || !r.body) throw new Error(`GitHub answered ${r.status} for ${asset.name}`);
   const total = Number(r.headers.get("content-length")) || null;
   let done = 0;
-  const body = Readable.fromWeb(r.body as never);
-  body.on("data", (b: Buffer) => {
-    done += b.length;
-    progress(done, total);
+  const hash = createHash("sha256");
+  const count = new Transform({
+    transform(chunk: Buffer, _enc, cb) {
+      done += chunk.length;
+      hash.update(chunk);
+      progress(done, total);
+      cb(null, chunk);
+    },
   });
   const exe = join(part, asset.name);
-  await pipeline(body, createWriteStream(exe));
+  await pipeline(Readable.fromWeb(r.body as never), count, createWriteStream(exe));
+  // The pinned bytes or nothing: a file that does not match is deleted and never run.
+  const got = hash.digest("hex");
+  if (got !== asset.sha256 || done !== asset.size) {
+    await rm(part, { recursive: true, force: true });
+    throw new Error(
+      `${asset.name} does not match the sha256 pinned in Rasgeth (expected ${asset.sha256}, ${asset.size} bytes; got ${got}, ${done} bytes); the file was deleted and not used`,
+    );
+  }
   // Runnable (Windows does not mind; a fake one in tests is a script).
   await chmod(exe, 0o755);
   // The archive unpacks itself: -y answers yes, -o<folder> (no space) is where.

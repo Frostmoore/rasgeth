@@ -9,19 +9,64 @@
 // RedGiant does not use): a three-line stand-in, kept apart from SearXNG's code.
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { closeSync, createWriteStream, existsSync, openSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { closeSync, createReadStream, createWriteStream, existsSync, openSync } from "node:fs";
 import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { Readable } from "node:stream";
+import { dirname, join } from "node:path";
+import { Readable, Transform, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { createGunzip } from "node:zlib";
 import { PRODUCT_NAME } from "@redgiant/protocol";
 import { killTree } from "@redgiant/tools";
 import type { JobHandle } from "./jobs.js";
+import { SEARXNG_REQUIREMENTS_LOCK } from "./searxng-requirements.js";
 
 /** uv's release (astral-sh/uv) and SearXNG's commit, both pinned. */
 export const UV_VERSION = "0.13.7";
 export const SEARXNG_COMMIT = "3e95f6cd2a68add0329cb162907b49289e2bc1fd";
+
+/** What is pinned about a file we download: its sha256 and size. */
+interface Pin {
+  sha256: string;
+  size: number;
+}
+
+/**
+ * uv's archives for each system (release 0.13.7; sha256 and size are the GitHub API's `digest`
+ * and `size` of the release assets, checked 2026-11-29).
+ */
+export const UV_ARCHIVES: Record<string, Pin> = {
+  "uv-x86_64-pc-windows-msvc.zip": {
+    sha256: "0cdc5b38fe5a8168ed6a25814f5ba43c21d313dd3187314fccb37b7cec46e021",
+    size: 15236317,
+  },
+  "uv-aarch64-apple-darwin.tar.gz": {
+    sha256: "81b811b57e4624df7ed3aac148e0359100d9962f3d9dce00aec533dc2e086731",
+    size: 14347867,
+  },
+  "uv-x86_64-apple-darwin.tar.gz": {
+    sha256: "20c47e4c1f630b8abaff8c291fa9b9aa300fef92c4fbff95adf198b55287cda7",
+    size: 17026382,
+  },
+  "uv-x86_64-unknown-linux-gnu.tar.gz": {
+    sha256: "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83",
+    size: 16671812,
+  },
+  "uv-aarch64-unknown-linux-gnu.tar.gz": {
+    sha256: "71279f8d3c67241e807b9d8db872d1bf541579fb9f08b7d1eb1682196d1e57dc",
+    size: 15896996,
+  },
+};
+
+/**
+ * The sha256 of SearXNG's source archive, taken over the *uncompressed* tar. GitHub builds a
+ * commit's `.tar.gz` on the fly with `git archive`: the tar's bytes follow from the commit, but the
+ * gzip layer (level, library) is not promised to stay the same, so the hash of the .tar.gz could
+ * change without the code changing. Hashing what gunzip gives avoids that false alarm and still
+ * pins every byte of the code. (Checked 2026-11-29: the .tar.gz was bf4ff450…e6d7, 6629163 bytes.)
+ */
+export const SEARXNG_TAR_SHA256 =
+  "225460c0898fe42fd836961caacdd7228baceb489aba24468584759032d7b7da";
 
 /** uv's archive for a system. */
 export function uvAsset(
@@ -30,10 +75,15 @@ export function uvAsset(
 ): string | undefined {
   const cpu = arch === "arm64" ? "aarch64" : arch === "x64" ? "x86_64" : undefined;
   if (!cpu) return undefined;
-  if (platform === "win32") return cpu === "x86_64" ? "uv-x86_64-pc-windows-msvc.zip" : undefined;
-  if (platform === "darwin") return `uv-${cpu}-apple-darwin.tar.gz`;
-  if (platform === "linux") return `uv-${cpu}-unknown-linux-gnu.tar.gz`;
-  return undefined;
+  const name =
+    platform === "win32"
+      ? `uv-${cpu}-pc-windows-msvc.zip`
+      : platform === "darwin"
+        ? `uv-${cpu}-apple-darwin.tar.gz`
+        : platform === "linux"
+          ? `uv-${cpu}-unknown-linux-gnu.tar.gz`
+          : undefined;
+  return name && name in UV_ARCHIVES ? name : undefined;
 }
 
 /** The stand-in for Unix's `pwd`, and the start: SearXNG ends when RedGiant's process goes. */
@@ -87,6 +137,8 @@ export interface LocalSearxngOptions {
   /** uv's releases and SearXNG's archives (mirrors, or fakes in tests). */
   uvReleases?: string;
   searxngArchives?: string;
+  /** Tests only: the pins of the fake downloads (the real ones are UV_ARCHIVES and SEARXNG_TAR_SHA256). */
+  pinned?: { uv: Pin; tarSha256: string };
 }
 
 export class LocalSearxng {
@@ -171,19 +223,51 @@ export class LocalSearxng {
     await rm(part, { recursive: true, force: true });
     await mkdir(part, { recursive: true });
     let done = 0;
-    const fetchTo = async (url: string, file: string) => {
+    const fetchTo = async (url: string, file: string, want?: Pin) => {
       const r = await fetch(url, { ...(h && { signal: h.signal }) });
       if (!r.ok || !r.body) throw new Error(`${url} answered ${r.status}`);
-      const body = Readable.fromWeb(r.body as never);
-      body.on("data", (b: Buffer) => {
-        done += b.length;
-        h?.progress(done, null);
+      const hash = createHash("sha256");
+      let size = 0;
+      const count = new Transform({
+        transform(chunk: Buffer, _enc, cb) {
+          done += chunk.length;
+          size += chunk.length;
+          hash.update(chunk);
+          h?.progress(done, null);
+          cb(null, chunk);
+        },
       });
-      await pipeline(body, createWriteStream(file));
+      await pipeline(Readable.fromWeb(r.body as never), count, createWriteStream(file));
+      if (!want) return;
+      const got = hash.digest("hex");
+      if (got !== want.sha256 || size !== want.size)
+        await refuse(file, url, `${want.sha256} (${want.size} bytes)`, `${got} (${size} bytes)`);
     };
-    await fetchTo(`${uvBase}/${asset}`, join(part, asset));
+    await fetchTo(`${uvBase}/${asset}`, join(part, asset), this.o.pinned?.uv ?? UV_ARCHIVES[asset]);
     const tarball = `${SEARXNG_COMMIT}.tar.gz`;
     await fetchTo(`${srcBase}/${tarball}`, join(part, tarball));
+    // The code is checked as a tar, below the gzip layer GitHub may change (see SEARXNG_TAR_SHA256).
+    const tarHash = createHash("sha256");
+    await pipeline(
+      createReadStream(join(part, tarball)),
+      createGunzip(),
+      new Writable({
+        write(chunk: Buffer, _enc, cb) {
+          tarHash.update(chunk);
+          cb();
+        },
+      }),
+    ).catch(async (err: Error) =>
+      refuse(
+        join(part, tarball),
+        tarball,
+        this.o.pinned?.tarSha256 ?? SEARXNG_TAR_SHA256,
+        `unreadable (${err.message})`,
+      ),
+    );
+    const tarWant = this.o.pinned?.tarSha256 ?? SEARXNG_TAR_SHA256;
+    const tarGot = tarHash.digest("hex");
+    if (tarGot !== tarWant) await refuse(join(part, tarball), tarball, tarWant, tarGot);
     // The system's tar unpacks both (Windows 10 and later read zip with it too).
     await this.run("tar", ["-xf", asset], part);
     await this.run("tar", ["-xzf", tarball], part);
@@ -199,9 +283,13 @@ export class LocalSearxng {
     // A Python of its own and SearXNG's packages.
     await rm(join(this.dir, "venv"), { recursive: true, force: true });
     await this.run(uvFile, ["venv", "--python", "3.13", "venv"], this.dir);
+    // Every package, with its dependencies, at the exact version and hash written in
+    // searxng-requirements.ts: uv refuses any file whose hash is not in the list.
+    const lock = join(this.dir, "requirements.lock.txt");
+    await writeFile(lock, SEARXNG_REQUIREMENTS_LOCK);
     await this.run(
       uvFile,
-      ["pip", "install", "--python", this.python, "-r", join(this.src, "requirements.txt")],
+      ["pip", "install", "--python", this.python, "--require-hashes", "--no-deps", "-r", lock],
       this.dir,
     );
     await rm(join(this.dir, "cache"), { recursive: true, force: true });
@@ -287,6 +375,14 @@ export class LocalSearxng {
     this.proc = undefined;
     this.url = undefined;
   }
+}
+
+/** A download that is not the pinned one: the whole download folder goes, and the install stops. */
+async function refuse(file: string, url: string, expected: string, got: string): Promise<never> {
+  await rm(dirname(file), { recursive: true, force: true });
+  throw new Error(
+    `${url.split("/").pop()} does not match the sha256 pinned in ${PRODUCT_NAME} (expected ${expected}, got ${got}); the file was deleted and not used`,
+  );
 }
 
 async function find(dir: string, name: string): Promise<string | undefined> {
