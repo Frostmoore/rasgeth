@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -14,7 +15,8 @@ import {
   parseVmStat,
   safeArgs,
 } from "../src/native-launcher.js";
-import { WinEngine } from "../src/win-engine.js";
+import { WIN_ENGINE_ASSETS } from "../src/engine-assets.js";
+import { WIN_ENGINE_BUILD, WinEngine } from "../src/win-engine.js";
 
 /** A tar.gz with these files (path → content, mode). */
 function tgz(files: [string, string, number][]): Buffer {
@@ -199,6 +201,9 @@ require("node:http").createServer((q, r) => r.end("ok")).listen(port, "127.0.0.1
           platform: "darwin",
           arch: "arm64",
           releases: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
+          checksums: {
+            "llama-b7-bin-macos-arm64.tar.gz": createHash("sha256").update(archive).digest("hex"),
+          },
         });
         launcher.start();
         await mkdir(join(dir, "models"), { recursive: true });
@@ -248,4 +253,79 @@ require("node:http").createServer((q, r) => r.end("ok")).listen(port, "127.0.0.1
     },
     30_000,
   );
+
+  describe("checks the engine's archive (p3.14.0)", () => {
+    const run = async (checksums: Record<string, string>) => {
+      const dir = await mkdtemp(join(tmpdir(), "rg-native-sha-"));
+      const archive = tgz([["llama-b7/llama-server", "#!/bin/sh\n", 0o755]]);
+      let served = 0;
+      const server = createServer((_req, res) => {
+        served++;
+        res.writeHead(200, { "content-length": archive.length });
+        res.end(archive);
+      });
+      await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+      try {
+        launcher = new NativeLauncher({
+          dir,
+          build: "b7",
+          pollMs: 50,
+          platform: "darwin",
+          arch: "arm64",
+          releases: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
+          checksums,
+        });
+        launcher.start();
+        await mkdir(join(dir, "models"), { recursive: true });
+        await writeFile(join(dir, "models", "tiny.gguf"), "GGUF");
+        await writeFile(
+          join(dir, "engine.json"),
+          JSON.stringify({ id: "1", model: "tiny.gguf", build: "b7", ctx: 512, parallel: 1 }),
+        );
+        let st: { state?: string; error?: string; log?: string } = {};
+        for (let i = 0; i < 100 && st.state !== "failed"; i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          st = JSON.parse(await readFile(join(dir, "engine-status.json"), "utf8").catch(() => "{}"));
+        }
+        return { st, dir, served };
+      } finally {
+        server.close();
+      }
+    };
+
+    it("refuses an archive whose sha256 differs, deletes it and unpacks nothing", async () => {
+      const { st, dir } = await run({ "llama-b7-bin-macos-arm64.tar.gz": "0".repeat(64) });
+      try {
+        expect(st.state).toBe("failed");
+        expect(st.log).toMatch(/checksum mismatch/);
+        expect(existsSync(join(dir, "bin", "current"))).toBe(false);
+        expect(existsSync(join(dir, "bin", "b7.part"))).toBe(false);
+      } finally {
+        await launcher?.close();
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("refuses a build with no pinned checksum before downloading anything", async () => {
+      const { st, dir, served } = await run({});
+      try {
+        expect(st.state).toBe("failed");
+        expect(st.log).toMatch(/checksum mismatch: no sha256 is pinned/);
+        expect(served).toBe(0);
+      } finally {
+        await launcher?.close();
+        await rm(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
+  it("pins every asset of the chat engine's build, as 64 hex digits", () => {
+    for (const [file, sha] of Object.entries(WIN_ENGINE_ASSETS)) {
+      expect(sha).toMatch(/^[0-9a-f]{64}$/);
+      if (!file.startsWith("cudart-")) expect(file).toContain(WIN_ENGINE_BUILD);
+    }
+    expect(engineAsset(WIN_ENGINE_BUILD, "darwin", "arm64")).toBeDefined();
+    expect(WIN_ENGINE_ASSETS[engineAsset(WIN_ENGINE_BUILD, "darwin", "arm64") as string]).toBeDefined();
+    expect(WIN_ENGINE_ASSETS[engineAsset(WIN_ENGINE_BUILD, "darwin", "x64") as string]).toBeDefined();
+  });
 });

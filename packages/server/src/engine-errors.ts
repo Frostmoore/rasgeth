@@ -2,6 +2,7 @@
 
 /** Why the engine could not start, from what llama.cpp or Docker said; undefined if unknown. */
 export function engineError(text: string): string | undefined {
+  if (/checksum mismatch/i.test(text)) return "checksum";
   if (
     /out of memory|failed to allocate|cudaMalloc failed|ErrorOutOfDeviceMemory|unable to allocate|not enough memory/i.test(
       text,

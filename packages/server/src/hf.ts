@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { isProjectorFile, projectorFile } from "@redgiant/protocol";
 import { JobFailure, type JobHandle } from "./jobs.js";
+import { hfLfsSha256, verifySha256 } from "./verified-download.js";
 
 /** Hugging Face: GGUF models for the local engine (G17.2). */
 const HF = "https://huggingface.co";
@@ -146,6 +147,8 @@ export class HuggingFace {
   constructor(
     private readonly modelsDir: string,
     private readonly fetchImpl: typeof fetch = globalThis.fetch,
+    /** Wait between tries of the checksum lookup, ms (tests give 0). */
+    private readonly lookupDelayMs = 1500,
   ) {}
 
   /** The folder the models are downloaded to. */
@@ -377,6 +380,12 @@ export class HuggingFace {
     await mkdir(this.modelsDir, { recursive: true });
     h.step("download");
     if (await stat(final).catch(() => null)) return { target };
+    // Hugging Face's own sha256 of the file, asked first: without it nothing is downloaded (p3.14.0).
+    const expected = await hfLfsSha256(repo, file, {
+      fetchImpl: this.fetchImpl,
+      signal: h.signal,
+      delayMs: this.lookupDelayMs,
+    });
     const have = (await stat(part).catch(() => null))?.size ?? 0;
     let r: Response;
     try {
@@ -409,6 +418,8 @@ export class HuggingFace {
         "incomplete",
         "The download stopped before the end: start it again to go on",
       );
+    // The whole file, including what an earlier pause left: a wrong one is deleted, never used.
+    await verifySha256(part, expected, `${repo}/${file}`);
     await rename(part, final);
     return { target };
   }

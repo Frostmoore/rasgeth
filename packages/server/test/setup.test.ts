@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -29,6 +30,19 @@ import {
   typicalTurn,
 } from "../src/index.js";
 import { startServer } from "./helpers.js";
+
+/** Hugging Face's paths API for a fake repository: the LFS sha256 of each file's bytes. */
+function fakePathsInfo(init: RequestInit | undefined, files: Record<string, Uint8Array>): Response {
+  const asked = (JSON.parse(String(init?.body)) as { paths: string[] }).paths;
+  return Response.json(
+    asked
+      .filter((p) => files[p])
+      .map((path) => ({
+        path,
+        lfs: { oid: createHash("sha256").update(files[path] as Uint8Array).digest("hex") },
+      })),
+  );
+}
 
 /** The setup's keys as the keychain holds them (G36.20), by path (`keys.anthropic`). */
 const keptKeys = (core: { vault: { systemValues(o: string, p: string): Map<string, string> } }) =>
@@ -1239,7 +1253,12 @@ describe("Hugging Face models", () => {
       "Q4/big-Q4_K_M-00001-of-00002.gguf": 1200,
       "Q4/big-Q4_K_M-00002-of-00002.gguf": 800,
     };
-    const fake = (async (url: string) => {
+    const fake = (async (url: string, init?: RequestInit) => {
+      if (url.includes("/paths-info/"))
+        return fakePathsInfo(
+          init,
+          Object.fromEntries(Object.entries(sizes).map(([k, n]) => [k, new Uint8Array(n)])),
+        );
       if (url.includes("/tree/main"))
         return Response.json([
           ...Object.entries(sizes).map(([path, size]) => ({ path, lfs: { size } })),
@@ -1287,7 +1306,12 @@ describe("Hugging Face models", () => {
   it("downloads a model's image projector with it, one bar, never offered as a model (3.12.10)", async () => {
     const sizes: Record<string, number> = { "vis-UD-IQ3_XXS.gguf": 1500, "mmproj-F16.gguf": 500 };
     const fetched: string[] = [];
-    const fake = (async (url: string) => {
+    const fake = (async (url: string, init?: RequestInit) => {
+      if (url.includes("/paths-info/"))
+        return fakePathsInfo(
+          init,
+          Object.fromEntries(Object.entries(sizes).map(([k, n]) => [k, new Uint8Array(n)])),
+        );
       if (url.includes("/tree/main"))
         return Response.json([
           { path: "vis-UD-IQ3_XXS.gguf", lfs: { size: 1500 } },
@@ -1336,6 +1360,11 @@ describe("Hugging Face models", () => {
     const fake = (async (url: string, init?: RequestInit) => {
       if (url.includes("/api/models?search="))
         return Response.json([{ id: "acme/tiny-GGUF", downloads: 10, likes: 2 }]);
+      if (url.includes("/paths-info/"))
+        return fakePathsInfo(init, {
+          "tiny-Q4_K_M.gguf": payload,
+          "mmproj-tiny-f16.gguf": new Uint8Array(10),
+        });
       if (url.includes("/tree/main"))
         return Response.json([
           { path: "tiny-Q4_K_M.gguf", lfs: { size: 2 * 1024 ** 3 } },
@@ -1370,7 +1399,7 @@ describe("Hugging Face models", () => {
     }) as typeof fetch;
     s = await startServer(() => ({ text: "x" }));
     const dir = join(s.dir, "models");
-    const hf = new HuggingFace(dir, fake);
+    const hf = new HuggingFace(dir, fake, 0);
     expect(await hf.search("tiny")).toEqual([{ id: "acme/tiny-GGUF", downloads: 10, likes: 2 }]);
     expect(await hf.files("acme/tiny-GGUF")).toEqual([
       { file: "tiny-Q4_K_M.gguf", sizeGb: 2, quant: "Q4_K_M" },
