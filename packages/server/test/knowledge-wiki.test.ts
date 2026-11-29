@@ -523,3 +523,135 @@ describe("the wiki in search and for agents (3.14.0)", () => {
     ).resolves.toMatch(/cannot write pages/);
   });
 });
+
+describe("the periodic check (3.14.0)", () => {
+  const isLint = (req: CompletionRequest) => req.system?.includes("You check a wiki") ?? false;
+  const twoPages = (req: CompletionRequest): FakeTurn =>
+    ops(
+      { op: "create", title: "Alpha", summary: "a", body: `Alpha [s](#kb:${chunkIds(req)[0]}).` },
+      { op: "create", title: "Beta", summary: "b", body: `Beta [s](#kb:${chunkIds(req)[0]}).` },
+    );
+
+  it("runs on the service's clock: daily or weekly, never when off or empty, report and fixes in the log", async () => {
+    const start = Date.now();
+    let now = new Date(start);
+    const x = await setup({
+      now: () => now,
+      script: (req) => {
+        if (!isLint(req)) return twoPages(req);
+        return ops(
+          {
+            op: "update",
+            slug: "alpha",
+            body: `Alpha now links [[Beta]] [s](#kb:${chunkIds2(req)}).`,
+          },
+          { op: "update", slug: "beta", body: "Robot rewrite [[Alpha]]" },
+          {
+            op: "note",
+            kind: "contradiction",
+            slugs: ["alpha", "beta"],
+            text: "They disagree on the hour.",
+          },
+        );
+      },
+    });
+    // The lint reads the first piece id from the page text it was given.
+    const chunkIds2 = (req: CompletionRequest) => /#kb:(\d+)/.exec(lastText(req))?.[1] ?? "0";
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: true, lintEvery: "day" } });
+    // Nothing to check in an empty wiki.
+    expect(await x.wiki.tick()).toEqual([]);
+    await addDocs(x, { "a.md": "The hour is seven.\n" });
+    await settle(x);
+    await x.wiki.humanEdit("me", x.c.id, { slug: "beta", body: "Beta, by me [[Alpha]]" });
+    expect((await x.wiki.page("me", x.c.id, "beta")).by).toBe("human");
+    const asked = x.requests.length;
+    expect(await x.wiki.tick()).toEqual([x.c.id]);
+    await x.wiki.idle();
+    expect(x.requests).toHaveLength(asked + 1);
+    const lint = x.requests.at(-1) as CompletionRequest;
+    expect(lint.tools).toEqual([]);
+    expect(lastText(lint)).toContain("(data)");
+    expect(lastText(lint)).toContain('by="the person"');
+    // The curator's page was fixed (an event, undoable); the person's page was not touched.
+    expect((await x.wiki.page("me", x.c.id, "alpha")).body).toContain("[[Beta]]");
+    expect((await x.wiki.page("me", x.c.id, "beta")).body).toBe("Beta, by me [[Alpha]]");
+    const reports = await x.wiki.reports("me", x.c.id);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]?.fixed).toEqual(["alpha"]);
+    const kinds = reports[0]?.notes.map((n) => n.kind) ?? [];
+    expect(kinds).toContain("contradiction");
+    expect(reports[0]?.notes.some((n) => n.text.includes("the person's"))).toBe(true);
+    const st = await x.wiki.status("me", x.c.id);
+    expect(st.lastLintAt).not.toBeNull();
+    // Not again before a day has passed on the clock.
+    now = new Date(start + 3_600_000);
+    expect(await x.wiki.tick()).toEqual([]);
+    now = new Date(start + 25 * 3_600_000);
+    expect(await x.wiki.tick()).toEqual([x.c.id]);
+    await x.wiki.idle();
+    expect(await x.wiki.reports("me", x.c.id)).toHaveLength(2);
+    // Weekly: a day later is too soon; off: never.
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: true, lintEvery: "week" } });
+    now = new Date(start + 50 * 3_600_000);
+    expect(await x.wiki.tick()).toEqual([]);
+    now = new Date(start + 8 * 24 * 3_600_000 + 26 * 3_600_000);
+    expect(await x.wiki.tick()).toEqual([x.c.id]);
+    await x.wiki.idle();
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: true, lintEvery: "off" } });
+    now = new Date(start + 90 * 24 * 3_600_000);
+    expect(await x.wiki.tick()).toEqual([]);
+  });
+
+  it("the program's own checks find dead citations, orphans and links to nowhere", async () => {
+    const x = await setup({ script: (req, n) => (isLint(req) || n > 0 ? ops() : twoPages(req)) });
+    await addDocs(x, { "a.md": "One.\n" });
+    await settle(x);
+    // Both pages cite the document's piece; nobody links to either.
+    expect(
+      (await x.wiki.programChecks("me", x.c.id)).filter((n) => n.kind === "orphan"),
+    ).toHaveLength(2);
+    // The document is replaced: its old pieces are gone, so what cites them is flagged.
+    await addDocs(x, { "a.md": "Something quite different now.\n" });
+    await x.k.indexer.drain();
+    await x.wiki.idle();
+    const notes = await x.wiki.programChecks("me", x.c.id);
+    expect(
+      notes
+        .filter((n) => n.kind === "superseded")
+        .map((n) => n.slugs[0])
+        .sort(),
+    ).toEqual(["alpha", "beta"]);
+    // The check can be asked for now, and its report lists what the program found.
+    await x.wiki.lintNow("me", x.c.id);
+    await x.wiki.idle();
+    expect((await x.wiki.reports("me", x.c.id))[0]?.notes.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("the check stops at the budget and with askFirst proposes instead of fixing", async () => {
+    let open = true;
+    const x = await setup({
+      allowed: () => open,
+      script: (req) =>
+        isLint(req)
+          ? ops({
+              op: "update",
+              slug: "alpha",
+              body: `Alpha [[Beta]] [s](#kb:${/#kb:(\d+)/.exec(lastText(req))?.[1]}).`,
+            })
+          : twoPages(req),
+    });
+    await addDocs(x, { "a.md": "One.\n" });
+    await settle(x);
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: true, askFirst: true } });
+    await x.wiki.lintNow("me", x.c.id);
+    await x.wiki.idle();
+    expect((await x.wiki.proposals("me", x.c.id)).map((p) => p.slug)).toEqual(["alpha"]);
+    expect((await x.wiki.page("me", x.c.id, "alpha")).body).not.toContain("[[Beta]]");
+    const asked = x.requests.length;
+    open = false;
+    await x.wiki.lintNow("me", x.c.id);
+    await x.wiki.idle();
+    expect(x.requests).toHaveLength(asked);
+    expect((await x.wiki.status("me", x.c.id)).lastError).toMatch(/budget/);
+  });
+});
