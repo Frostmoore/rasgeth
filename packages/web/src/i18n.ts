@@ -6392,9 +6392,9 @@ const en = {
   kbThreadsHelp: "Automatic leaves most of the processor to you.",
   kbOcrTitle: "Text in pictures and scans",
   kbOcrLead:
-    "Reads photos of documents and scanned PDFs on this computer (Tesseract). Its program and languages come down the first time, a few MB.",
+    "Reads photos of documents and scanned PDFs on this computer, with the reader you choose below. It comes down the first time.",
   kbOcrOn: "Read the text in pictures and scans",
-  kbOcrOnHelp: "Slower than text: about a second a page.",
+  kbOcrOnHelp: "Slower than text: from a second to a few minutes a page, depending on the reader and the computer.",
   kbOcrLanguages: "Languages of your documents",
   kbOcrReady: "Ready on this computer.",
   kbOcrToDownload: "To download: about {size} MB.",
@@ -6408,7 +6408,7 @@ const en = {
   ocModelDoes:
     "Reads scans and photos, tables and filled-in forms, and writes them out as text with tables.",
   ocModelSlow:
-    "Works without a graphics card too, only slower: a few seconds a page with one, about ten without.",
+    "Works without a graphics card too, but slower: a few seconds a page with one; without, from ten seconds to a few minutes, depending on the computer.",
   ocSimpleTitle: "Simple reader",
   ocSimpleWhat: "About {size} MB.",
   ocSimpleDoes: "Fine for clean printed pages. It often misses tables.",
@@ -15321,9 +15321,9 @@ const it: Record<Key, string> = {
   kbThreadsHelp: "In automatico lascia a te la maggior parte del processore.",
   kbOcrTitle: "Il testo nelle immagini e nelle scansioni",
   kbOcrLead:
-    "Legge foto di documenti e PDF scansionati su questo computer (Tesseract). Il programma e le lingue si scaricano la prima volta, pochi MB.",
+    "Legge foto di documenti e PDF scansionati su questo computer, con il lettore che scegli qui sotto. Si scarica la prima volta.",
   kbOcrOn: "Leggi il testo nelle immagini e nelle scansioni",
-  kbOcrOnHelp: "Più lento del testo: circa un secondo a pagina.",
+  kbOcrOnHelp: "Più lento del testo: da un secondo a qualche minuto a pagina, secondo il lettore e il computer.",
   kbOcrLanguages: "Lingue dei tuoi documenti",
   kbOcrReady: "Pronto su questo computer.",
   kbOcrToDownload: "Da scaricare: circa {size} MB.",
@@ -15337,7 +15337,7 @@ const it: Record<Key, string> = {
   ocModelDoes:
     "Legge scansioni e foto, tabelle e moduli compilati, e li scrive come testo con le tabelle.",
   ocModelSlow:
-    "Funziona anche senza scheda grafica, solo più lento: pochi secondi a pagina con la scheda, una decina senza.",
+    "Funziona anche senza scheda grafica, ma più lento: pochi secondi a pagina con la scheda; senza, da una decina di secondi a qualche minuto, secondo il computer.",
   ocSimpleTitle: "Lettore semplice",
   ocSimpleWhat: "Circa {size} MB.",
   ocSimpleDoes: "Va bene per pagine stampate pulite. Spesso salta le tabelle.",

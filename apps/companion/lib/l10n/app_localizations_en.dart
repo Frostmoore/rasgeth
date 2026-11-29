@@ -8671,13 +8671,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get knKbOcrLead =>
-      'Reads photos of documents and scanned PDFs on this computer (Tesseract). Its program and languages come down the first time, a few MB.';
+      'Reads photos of documents and scanned PDFs on this computer, with the reader you choose below. It comes down the first time.';
 
   @override
   String get knKbOcrOn => 'Read the text in pictures and scans';
 
   @override
-  String get knKbOcrOnHelp => 'Slower than text: about a second a page.';
+  String get knKbOcrOnHelp => 'Slower than text: from a second to a few minutes a page, depending on the reader and the computer.';
 
   @override
   String get knKbOcrReady => 'Ready on this computer.';
@@ -20721,7 +20721,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knOcModelDoes => 'Reads scans and photos, tables and filled-in forms, and writes them out as text with tables.';
 
   @override
-  String get knOcModelSlow => 'Works without a graphics card too, only slower: a few seconds a page with one, about ten without.';
+  String get knOcModelSlow => 'Works without a graphics card too, but slower: a few seconds a page with one; without, from ten seconds to a few minutes, depending on the computer.';
 
   @override
   String get knOcModelTitle => 'Document reader with a model';

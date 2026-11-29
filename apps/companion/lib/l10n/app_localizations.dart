@@ -14862,7 +14862,7 @@ abstract class AppLocalizations {
   /// No description provided for @knKbOcrLead.
   ///
   /// In en, this message translates to:
-  /// **'Reads photos of documents and scanned PDFs on this computer (Tesseract). Its program and languages come down the first time, a few MB.'**
+  /// **'Reads photos of documents and scanned PDFs on this computer, with the reader you choose below. It comes down the first time.'**
   String get knKbOcrLead;
 
   /// No description provided for @knKbOcrOn.
@@ -14874,7 +14874,7 @@ abstract class AppLocalizations {
   /// No description provided for @knKbOcrOnHelp.
   ///
   /// In en, this message translates to:
-  /// **'Slower than text: about a second a page.'**
+  /// **'Slower than text: from a second to a few minutes a page, depending on the reader and the computer.'**
   String get knKbOcrOnHelp;
 
   /// No description provided for @knKbOcrReady.
@@ -35787,7 +35787,7 @@ abstract class AppLocalizations {
   /// No description provided for @knOcModelSlow.
   ///
   /// In en, this message translates to:
-  /// **'Works without a graphics card too, only slower: a few seconds a page with one, about ten without.'**
+  /// **'Works without a graphics card too, but slower: a few seconds a page with one; without, from ten seconds to a few minutes, depending on the computer.'**
   String get knOcModelSlow;
 
   /// No description provided for @knOcModelTitle.

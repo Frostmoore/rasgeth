@@ -6764,9 +6764,9 @@
   "knKbNoSources": "No source yet: add a folder, a file or a page.",
   "knKbOcrDownload": "Download now",
   "knKbOcrLanguages": "Languages of your documents",
-  "knKbOcrLead": "Reads photos of documents and scanned PDFs on this computer (Tesseract). Its program and languages come down the first time, a few MB.",
+  "knKbOcrLead": "Reads photos of documents and scanned PDFs on this computer, with the reader you choose below. It comes down the first time.",
   "knKbOcrOn": "Read the text in pictures and scans",
-  "knKbOcrOnHelp": "Slower than text: about a second a page.",
+  "knKbOcrOnHelp": "Slower than text: from a second to a few minutes a page, depending on the reader and the computer.",
   "knKbOcrReady": "Ready on this computer.",
   "knKbOcrTitle": "Text in pictures and scans",
   "knKbOcrToDownload": "To download: about {size} MB.",
@@ -14319,7 +14319,7 @@
     }
   },
   "knOcModelDoes": "Reads scans and photos, tables and filled-in forms, and writes them out as text with tables.",
-  "knOcModelSlow": "Works without a graphics card too, only slower: a few seconds a page with one, about ten without.",
+  "knOcModelSlow": "Works without a graphics card too, but slower: a few seconds a page with one; without, from ten seconds to a few minutes, depending on the computer.",
   "knOcModelTitle": "Document reader with a model",
   "knOcModelWhat": "LightOnOCR-2, {size} GB, Apache 2.0 license (free to use).",
   "@knOcModelWhat": {
