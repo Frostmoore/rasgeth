@@ -103,6 +103,14 @@ List<(WikiDiffKind, String)> wikiLineDiff(String before, String after) {
 String _when(AppLocalizations l, DateTime? t) =>
     t == null ? '' : DateFormat.yMd(l.localeName).add_Hm().format(t);
 
+/// A cited piece by its document: the title, then its page or lines when it has them.
+String _sourceLabel(AppLocalizations l, WikiPage p, String chunk, int i) {
+  final c = p.citations.where((x) => x.chunkId == chunk).firstOrNull;
+  if (c == null) return l.wikiSource('${i + 1}');
+  final place = kbPlaceWords(l, c);
+  return place.isEmpty ? c.title : '${c.title}, $place';
+}
+
 String _usd(double v) => '\$${v.toStringAsFixed(v < 1 ? 3 : 2)}';
 
 InputDecoration _field({String? hint}) => InputDecoration(
@@ -579,11 +587,15 @@ class _WikiScreenState extends State<WikiScreen> {
           if (_error != null) KbLine(_error!, error: true, key: const Key('wiki-browse-error')),
           if (_st != null) _StateLine(_st!),
           const SizedBox(height: 6),
-          KbChips(
-            keyPrefix: 'wiki-tab',
-            options: [for (final (id, label) in tabs) (id, label)],
-            value: [_tab],
-            onChanged: (v) => setState(() => _tab = v.first),
+          // The tabs never wrap: on a narrow screen the strip scrolls sideways.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: KbChips(
+              keyPrefix: 'wiki-tab',
+              options: [for (final (id, label) in tabs) (id, label)],
+              value: [_tab],
+              onChanged: (v) => setState(() => _tab = v.first),
+            ),
           ),
           const SizedBox(height: 12),
           if (_tab == 'pages') ...[
@@ -637,7 +649,13 @@ class _WikiScreenState extends State<WikiScreen> {
           if (_tab == 'log') SafeMarkdown(wikiLinkify(_gen?.log ?? ''), onLink: _onLink),
           if (_tab == 'proposals') ...[
             if (_props.isEmpty) KbLine(l.wikiNoProposals),
-            if (_props.isNotEmpty) KbLine(l.wikiProposalsLead, dim: true),
+            if (_props.isNotEmpty) ...[
+              Text(
+                l.wikiProposalsTitle,
+                style: TextStyle(fontWeight: FontWeight.w800, color: c.text, fontSize: 15),
+              ),
+              KbLine(l.wikiProposalsLead, dim: true),
+            ],
             for (final p in _props)
               KbBox(
                 key: Key('wiki-proposal-${p.id}'),
@@ -961,7 +979,7 @@ class _WikiPageScreenState extends State<WikiPageScreen> {
                     OutlinedButton(
                       key: Key('wiki-source-$s'),
                       onPressed: () => openKbCitation(context, s),
-                      child: Text(l.wikiSource('${i + 1}')),
+                      child: Text(_sourceLabel(l, p, s, i)),
                     ),
                 ],
               ),

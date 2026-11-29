@@ -3,6 +3,7 @@
 // does not send is its empty value).
 import '../../api/client.dart';
 import '../../api/types.dart' show AgentModel;
+import 'knowledge_api.dart' show KbCitation;
 
 String? _s(Object? o) => o is String ? o : null;
 int _i(Object? o) => o is num ? o.toInt() : 0;
@@ -126,6 +127,7 @@ class WikiPage {
     this.backlinks = const [],
     this.updated,
     this.body = '',
+    this.citations = const [],
   });
 
   factory WikiPage.fromJson(Map<String, dynamic> j) => WikiPage(
@@ -138,6 +140,7 @@ class WikiPage {
     backlinks: _strings(j['backlinks']),
     updated: DateTime.tryParse(_s(j['updated']) ?? '')?.toLocal(),
     body: _s(j['body']) ?? '',
+    citations: [for (final c in _list(j['citations'])) KbCitation.fromJson(c)],
   );
 
   final String slug;
@@ -149,6 +152,9 @@ class WikiPage {
   final List<String> backlinks;
   final DateTime? updated;
   final String body;
+
+  /// The cited pieces by document (a missing piece is absent: the button says its number).
+  final List<KbCitation> citations;
 }
 
 /// One change of a page (`WikiHistoryEntry`); [seq] is what `undo` takes.

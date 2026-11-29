@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ModelSpec } from "./agents.js";
+import type { KnowledgeCitation } from "./knowledge.js";
 import { hasSecret } from "./secrets.js";
 
 /**
@@ -318,6 +319,8 @@ export interface WikiPageView {
 }
 export interface WikiPageFull extends WikiPageView {
   body: string;
+  /** The source pieces the page cites, by document (a missing piece is simply absent). */
+  citations?: KnowledgeCitation[];
 }
 export interface WikiHistoryEntry {
   /** The event's sequence number: what `undo` takes. */

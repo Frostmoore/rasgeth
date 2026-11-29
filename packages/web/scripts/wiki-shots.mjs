@@ -134,7 +134,21 @@ async function mock(page) {
     if (p === "/pages") return json(route, { pages });
     if (p.startsWith("/pages/")) {
       const slug = p.slice(7);
-      return json(route, { ...pages.find((x) => x.slug === slug), body: bodies[slug] });
+      return json(route, {
+        ...pages.find((x) => x.slug === slug),
+        body: bodies[slug],
+        citations: [
+          {
+            collectionId: "x",
+            documentId: "7",
+            chunkId: "42",
+            source: "folder",
+            path: "/docs/manuale-lavatrice.pdf",
+            title: "Manuale lavatrice",
+            page: 3,
+          },
+        ],
+      });
     }
     if (p === "/history") return json(route, { history });
     if (p === "/proposals") return json(route, { proposals: [proposal] });
@@ -198,7 +212,7 @@ for (const [device, viewport] of [
       .last()
       .click();
     await page
-      .getByText(/Proposte da approvare \(/)
+      .getByText(/^Proposte \(/)
       .first()
       .click();
     await page.waitForSelector(".wk-diff");

@@ -26662,3 +26662,18 @@ fieldset.smp-decide {
   flex-direction: column;
   gap: 10px;
 }
+
+/* The wiki's tabs never wrap: on a narrow screen the strip scrolls sideways. */
+.wk-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wk-tabs .wz-seg {
+  grid-auto-columns: max-content;
+  min-width: 100%;
+  width: max-content;
+}
+.wk-tabs .wz-seg button {
+  white-space: nowrap;
+  padding-inline: 14px;
+}

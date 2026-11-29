@@ -35717,6 +35717,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wiki page'**
   String get wikiHitLabel;
+
+  /// No description provided for @wikiProposalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposals to approve'**
+  String get wikiProposalsTitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

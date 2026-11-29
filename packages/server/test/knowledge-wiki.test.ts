@@ -186,6 +186,11 @@ describe("the wiki curator (3.14.0)", () => {
     expect(lastText(x.requests[1] as CompletionRequest)).toContain("Opens at 7:30");
     const p = await x.wiki.page("me", x.c.id, "warehouse");
     expect(p.body).toContain("8:00");
+    // The pieces it cites come back by document (title, path), and only for the owner.
+    expect(p.citations?.length).toBeGreaterThan(0);
+    expect(p.citations?.[0]?.path).toContain("a.md");
+    expect(p.citations?.every((c) => p.sources.includes(c.chunkId))).toBe(true);
+    expect((await x.wiki.page("me", x.c.id, "warehouse")).citations).toEqual(p.citations);
     expect(p.changes).toBe(2);
     const h = await x.wiki.history("me", x.c.id, "warehouse");
     expect(h.map((e) => e.kind)).toEqual(["update", "create"]);

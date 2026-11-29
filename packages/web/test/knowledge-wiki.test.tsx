@@ -56,6 +56,18 @@ const PAGES = [
 const FULL: Record<string, WikiPageFull> = {
   garanzia: {
     ...(PAGES[0] as (typeof PAGES)[0]),
+    sources: ["42", "43"],
+    citations: [
+      {
+        collectionId: "kc_1",
+        documentId: "7",
+        chunkId: "42",
+        source: "folder",
+        path: "/docs/manuale.pdf",
+        title: "Manuale",
+        page: 3,
+      },
+    ],
     body: "# Garanzia\n\nDura 24 mesi [fonte](#kb:42). Vedi [[Assistenza]].",
   },
   assistenza: { ...(PAGES[1] as (typeof PAGES)[1]), body: "# Assistenza\n\nChiama il centro." },
@@ -220,6 +232,9 @@ describe("browsing the wiki", () => {
       return a;
     });
     expect(document.querySelector("a[href='#kb:42']")).toBeTruthy();
+    // Sources by their document; a missing one falls back to its number.
+    expect(ui.getByText("Manuale, pagina 3")).toBeTruthy();
+    expect(ui.getByText("Fonte 2")).toBeTruthy();
     fireEvent.click(link);
     await waitFor(() => expect(named("wikiPage").some((c) => c[1][1] === "assistenza")).toBe(true));
   });
@@ -258,8 +273,9 @@ describe("browsing the wiki", () => {
   it("approves and rejects proposals, showing what changes", async () => {
     const ui = render(<WikiBrowser c={COLLECTION} onClose={() => {}} />);
     await ui.findByText("Garanzia");
-    fireEvent.click(ui.getByText(/Proposte da approvare \(1\)/));
+    fireEvent.click(ui.getByText(/^Proposte \(1\)$/));
     await ui.findByText("Una pagina tua");
+    expect(ui.getByText("Proposte da approvare")).toBeTruthy();
     expect(document.querySelectorAll(".wk-line.add").length).toBeGreaterThan(0);
     expect(document.querySelectorAll(".wk-line.del").length).toBeGreaterThan(0);
     fireEvent.click(ui.getByText("Approva"));

@@ -157,6 +157,9 @@ void main() {
       await tester.pump();
       await tap(tester, 'wiki-page-garanzia');
       expect(find.byKey(const Key('wiki-page-screen')), findsOneWidget);
+      // Sources by their document; a missing piece says its number.
+      expect(find.text('lavatrice.pdf, pagina 12'), findsOneWidget);
+      expect(find.text('Fonte 2'), findsOneWidget);
       await tap(tester, 'wiki-history');
       // Only the latest change can be undone.
       expect(find.byKey(const Key('wiki-undo-9')), findsOneWidget);
@@ -187,7 +190,7 @@ void main() {
       await push(tester, const WikiScreen(col: col, poll: false));
       await tap(tester, 'wiki-tab-proposals');
       expect(find.byKey(const Key('wiki-proposal-wp_1')), findsOneWidget);
-      expect(find.text('Una pagina tua', skipOffstage: false), findsNothing);
+      expect(find.text('Proposte da approvare'), findsOneWidget);
       expect(find.textContaining('Una pagina tua'), findsWidgets);
       await tap(tester, 'wiki-approve-wp_1');
       expect(kb.bodies['POST /api/knowledge/collections/c1/wiki/proposals/wp_1'], {

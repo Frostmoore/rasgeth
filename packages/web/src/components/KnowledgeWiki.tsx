@@ -5,6 +5,7 @@
 // history (only the latest change can be undone) and an editor. Plain words: «La wiki», «Pagine»,
 // «Proposte da approvare», «Controlli».
 import type {
+  KnowledgeCitation,
   KnowledgeCollection,
   WikiHistoryEntry,
   WikiPageFull,
@@ -31,6 +32,7 @@ import {
 import { lineDiff, renderWikiPage } from "../markdown.js";
 import { getApi, openCitation } from "../state.js";
 import { askConfirm } from "./dialogs.js";
+import { placeWords } from "./Knowledge.js";
 import { ModelFamilySelect, useModels } from "./ModelSelect.js";
 import { Acts, Box, Row, Seg, SwitchRow } from "./SettingsKit.js";
 import { Modal } from "./ui.js";
@@ -40,6 +42,12 @@ const why = (err: unknown) =>
 
 const when = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleString(lang.value === "it" ? "it-IT" : "en-US") : "";
+
+/** A cited piece by its document: the title, then its page or lines when it has them. */
+export function sourceLabel(c: KnowledgeCitation): string {
+  const place = placeWords(c);
+  return place ? `${c.title}, ${place}` : c.title;
+}
 
 const LINTS = ["day", "week", "off"] as const;
 
@@ -334,7 +342,9 @@ export function WikiBrowser({
         </p>
       )}
       {st && <WikiStateLine st={st} />}
-      <Seg value={tab} label={t("wkTitle")} options={tabs} onChange={setTab} />
+      <div class="wk-tabs">
+        <Seg value={tab} label={t("wkTitle")} options={tabs} onChange={setTab} />
+      </div>
       {tab === "pages" && <PageList pages={pages} onOpen={setAt} />}
       {tab === "index" && <WikiBody text={gen?.index ?? ""} onPage={(s) => setAt(s)} />}
       {tab === "proposals" && (
@@ -454,6 +464,7 @@ function Proposals({
   if (list.length === 0) return <p class="kb-p">{t("wkNoProposals")}</p>;
   return (
     <>
+      <h3 class="kb-h3">{t("wkProposalsTitle")}</h3>
       <p class="kb-dim">{t("wkProposalsLead")}</p>
       {error && (
         <p class="kb-error" role="alert">
@@ -693,16 +704,19 @@ export function PageWindow({
                 <h3 class="kb-h3">{t("wkSources")}</h3>
                 <p class="kb-dim">{t("wkSourcesHelp")}</p>
                 <div class="wk-chips">
-                  {page.sources.map((s, i) => (
-                    <button
-                      type="button"
-                      key={s}
-                      class="wz-btn small"
-                      onClick={() => void openCitation(s).catch((err) => setError(why(err)))}
-                    >
-                      {t("wkSource", { n: String(i + 1) })}
-                    </button>
-                  ))}
+                  {page.sources.map((s, i) => {
+                    const cit = page.citations?.find((x) => x.chunkId === s);
+                    return (
+                      <button
+                        type="button"
+                        key={s}
+                        class="wz-btn small"
+                        onClick={() => void openCitation(s).catch((err) => setError(why(err)))}
+                      >
+                        {cit ? sourceLabel(cit) : t("wkSource", { n: String(i + 1) })}
+                      </button>
+                    );
+                  })}
                 </div>
               </>
             )}

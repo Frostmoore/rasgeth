@@ -20581,7 +20581,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get wikiTabIndex => 'Indice';
 
   @override
-  String get wikiTabProposals => 'Proposte da approvare';
+  String get wikiTabProposals => 'Proposte';
 
   @override
   String get wikiTabChecks => 'Controlli';
@@ -20735,4 +20735,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get wikiHitLabel => 'Pagina della wiki';
+
+  @override
+  String get wikiProposalsTitle => 'Proposte da approvare';
 }

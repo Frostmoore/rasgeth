@@ -55,7 +55,13 @@ import {
   streamWithFallback,
   type Usage,
 } from "@redgiant/providers";
-import { KnowledgeError, type KnowledgeService } from "./service.js";
+import {
+  CITATION_SELECT,
+  type CitationRow,
+  citationOf,
+  KnowledgeError,
+  type KnowledgeService,
+} from "./service.js";
 
 /** The document text given to the curator (characters); the rest is marked as cut. */
 const DOC_CHARS = 30_000;
@@ -224,7 +230,16 @@ export class WikiCurator {
     const p = s.pages.get(slug);
     if (!p) throw new KnowledgeError("not_found", `No page "${slug}"`);
     const view = wikiPageViews(s.pages.values()).find((v) => v.slug === slug) as WikiPageView;
-    return { ...view, body: p.body };
+    const ids = [...new Set(p.sources.filter((x) => /^\d+$/.test(x)))];
+    const rows = ids.length
+      ? await this.o.k.db.query<CitationRow>(
+          `${CITATION_SELECT} WHERE ch.id = ANY($1::bigint[]) AND c.owner_id = $2`,
+          [ids, owner],
+        )
+      : [];
+    const byId = new Map(rows.map((r) => [r.chunk_id, citationOf(r)]));
+    const citations = ids.flatMap((id) => byId.get(id) ?? []);
+    return { ...view, body: p.body, citations };
   }
 
   async history(owner: string, collectionId: string, slug?: string): Promise<WikiHistoryEntry[]> {
