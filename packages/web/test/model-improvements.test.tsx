@@ -342,6 +342,7 @@ describe("Improvements in the model's card (p3.12.6)", () => {
           { id: "speculative", available: true, draft: false },
           { id: "noRepack", available: true },
           { id: "longContext", available: true },
+          { id: "selectiveReading", available: true },
         ],
       }),
     ];
@@ -374,6 +375,42 @@ describe("Improvements in the model's card (p3.12.6)", () => {
     fireEvent.click(startButton(r));
     const sent = calls.find((c) => c.name === "setupEngine")?.args[0];
     expect(sent).toMatchObject({ model: "inkling-2-mini-Q4.gguf", longContext: true });
+    expect(sent).not.toHaveProperty("selectiveReading");
+  });
+
+  it("p3.14.0: Selective reading: locked while Long context is off, then sent with it", async () => {
+    choices = [
+      entry("inkling-2-mini", {
+        improvements: [
+          { id: "speculative", available: true, draft: false },
+          { id: "noRepack", available: true },
+          { id: "longContext", available: true },
+          { id: "selectiveReading", available: true },
+        ],
+      }),
+    ];
+    const r = render(<LocalModels s={state()} reload={() => {}} />);
+    await open(r, "Inkling 2 Mini");
+    const sr = await waitFor(() => card("selectiveReading"));
+    expect(sr.textContent).toMatch(/Lettura selettiva \(sperimentale\)/);
+    expect(sr.textContent).toMatch(
+      /mentre scrive legge solo le parti della conversazione che contano/,
+    );
+    expect(sr.textContent).toMatch(/Spento: serve Contesto lungo acceso/);
+    expect(sr.className).toMatch(/gold/);
+    expect(sr.textContent).toMatch(/Scrittura da 19,8 a 42,8 token\/s/);
+    expect(sr.querySelector("[role=switch]")?.hasAttribute("disabled")).toBe(true);
+    const lcSwitch = card("longContext").querySelector("[role=switch]") as HTMLElement;
+    fireEvent.click(lcSwitch);
+    await waitFor(() =>
+      expect(
+        card("selectiveReading").querySelector("[role=switch]")?.hasAttribute("disabled"),
+      ).toBe(false),
+    );
+    fireEvent.click(card("selectiveReading").querySelector("[role=switch]") as HTMLElement);
+    fireEvent.click(startButton(r));
+    const sent = calls.find((c) => c.name === "setupEngine")?.args[0];
+    expect(sent).toMatchObject({ longContext: true, selectiveReading: true });
   });
 
   it("p3.13.0: Long context locked with its reason, and never sent", async () => {

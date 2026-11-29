@@ -54,6 +54,8 @@ export interface WinEngineRequest {
    */
   kvhost?: "1";
   hot?: string;
+  /** Selective reading (p3.14.0, experimental): pages read while writing (LLAMA_KV_SELECT), with `kvhost`. */
+  select?: string;
 }
 
 export interface WinEngineStatus {
@@ -110,7 +112,7 @@ export class WinEngine {
     flavor: "cuda" | "vulkan" = "vulkan",
     template?: string,
     prefetchRelease?: string,
-    kvHost?: { hot: number; prefetch: boolean },
+    kvHost?: { hot: number; prefetch: boolean; select?: number | undefined },
   ): Promise<string> {
     const r: WinEngineRequest = {
       flavor,
@@ -147,7 +149,11 @@ export class WinEngine {
         prefetchRelease && {
           ...((kvHost?.prefetch ?? true) && { prefetch: "1" as const }),
           release: prefetchRelease,
-          ...(kvHost && { kvhost: "1" as const, hot: String(kvHost.hot) }),
+          ...(kvHost && {
+            kvhost: "1" as const,
+            hot: String(kvHost.hot),
+            ...(kvHost.select !== undefined && { select: String(kvHost.select) }),
+          }),
         }),
     };
     await mkdir(this.o.dir, { recursive: true });
@@ -278,7 +284,7 @@ export class WinEngine {
     flavor: "cuda" | "vulkan" = "vulkan",
     template?: string,
     prefetchRelease?: string,
-    kvHost?: { hot: number; prefetch: boolean },
+    kvHost?: { hot: number; prefetch: boolean; select?: number | undefined },
   ): Promise<string> {
     if (!this.o.host)
       throw new JobFailure(

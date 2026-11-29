@@ -18,7 +18,7 @@ const run = (o: Partial<ImprovementInput>, id: string) =>
   }).find((x) => x.id === id);
 
 describe("what can be turned on (p3.12.6)", () => {
-  it("lists the five improvements, always in the same order", () => {
+  it("lists the six improvements, always in the same order", () => {
     const all = improvementsFor({ model: moe, gpus: [], deepField: false });
     expect(all.map((x) => x.id)).toEqual([
       "prefetch",
@@ -26,6 +26,7 @@ describe("what can be turned on (p3.12.6)", () => {
       "speculative",
       "noRepack",
       "longContext",
+      "selectiveReading",
     ]);
   });
 
@@ -96,6 +97,33 @@ describe("what can be turned on (p3.12.6)", () => {
       false,
       "missingEngine",
     ],
+    [
+      "selective reading with everything",
+      { model: swa, deepField: false },
+      "selectiveReading",
+      true,
+    ],
+    [
+      "selective reading without NVIDIA",
+      { model: swa, deepField: false, gpus: [radeon] },
+      "selectiveReading",
+      false,
+      "needNvidia",
+    ],
+    [
+      "selective reading with Deep Field",
+      { model: swa, deepField: true },
+      "selectiveReading",
+      false,
+      "needNoDeepField",
+    ],
+    [
+      "selective reading without sliding-window layers",
+      { deepField: false },
+      "selectiveReading",
+      false,
+      "needSlidingWindow",
+    ],
     ["speculative on nothing", { gpus: [], model: dense, deepField: false }, "speculative", true],
     ["no repack on nothing", { gpus: [], model: dense, deepField: false }, "noRepack", true],
   ];
@@ -153,6 +181,12 @@ describe("what can be turned on (p3.12.6)", () => {
         improvement: "longContext",
         hardware: "NVIDIA RTX 4080 SUPER",
         write: { before: 4.7, after: 44.8 },
+      },
+      {
+        id: "inkling-2-mini",
+        improvement: "selectiveReading",
+        hardware: "NVIDIA RTX 4080 SUPER",
+        write: { before: 19.8, after: 42.8 },
       },
       {
         id: "qwen3.8-27b",

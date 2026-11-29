@@ -495,6 +495,8 @@ export interface EngineChoices {
   noRepack?: boolean | undefined;
   /** Long context (p3.13.0): the full-context layers' cache in RAM; only without Deep Field. */
   longContext?: boolean | undefined;
+  /** Selective reading (p3.14.0, experimental): only with Long context on. */
+  selectiveReading?: boolean | undefined;
   /** The context chosen on the bar (3.12.10); with Deep Field its plan decides. */
   ctx?: number | undefined;
   /** The engine we recommend for this catalog model, turned on (3.12.10): its id. */
@@ -511,6 +513,7 @@ export function choicesPayload(stream: boolean | undefined, c?: EngineChoices) {
     ...(stream && c?.moePrefetch && { moePrefetch: true }),
     ...(c?.noRepack && { noRepack: true }),
     ...(!stream && c?.longContext && { longContext: true }),
+    ...(!stream && c?.longContext && c?.selectiveReading && { selectiveReading: true }),
     ...(!stream && c?.ctx && { ctx: c.ctx }),
     ...(c?.recommended && { recommended: c.recommended }),
     ...(c?.threads && { threads: c.threads }),
@@ -1439,6 +1442,7 @@ function ModelPanel({
     bigChunks: inUse && eng?.bigChunks === true,
     noRepack: inUse && eng?.noRepack === true,
     longContext: inUse && eng?.longContext === true,
+    selectiveReading: inUse && eng?.selectiveReading === true,
   });
   // The engine we recommend and the context bar (3.12.10).
   const rec = m.recommended;
@@ -1482,6 +1486,8 @@ function ModelPanel({
     moePrefetch: can("prefetch") && flags.prefetch,
     noRepack: flags.noRepack,
     longContext: longOn,
+    selectiveReading:
+      longOn && can("selectiveReading") && flags.selectiveReading ? true : undefined,
     ctx: Math.min(ctx, ctxInfo?.trained ?? ctx),
     recommended: rec && recOn ? m.id : undefined,
     threads: threads || undefined,
@@ -1493,6 +1499,7 @@ function ModelPanel({
       Boolean(stream && choices.moePrefetch) === Boolean(eng?.moePrefetch) &&
       Boolean(choices.noRepack) === Boolean(eng?.noRepack) &&
       Boolean(choices.longContext) === Boolean(eng?.longContext) &&
+      Boolean(choices.selectiveReading) === Boolean(eng?.selectiveReading) &&
       (stream || (eng?.ctx ?? 65536) === choices.ctx) &&
       eng?.recommended === choices.recommended &&
       eng?.threads === choices.threads &&
@@ -1660,6 +1667,21 @@ function ModelPanel({
               onChange={(v) => setFlags((f) => ({ ...f, longContext: v }))}
               help={t("lmImprHelp_longContext")}
               tested={m.tested?.find((x) => x.improvement === "longContext")}
+            />
+            <ImprovementCard
+              id="selectiveReading"
+              available={can("selectiveReading") && longOn}
+              why={
+                improvement("selectiveReading") && !improvement("selectiveReading")?.available
+                  ? whyText(improvement("selectiveReading") as Improvement)
+                  : !longOn
+                    ? t("lmImprWhy_needLongContext")
+                    : undefined
+              }
+              on={flags.selectiveReading}
+              onChange={(v) => setFlags((f) => ({ ...f, selectiveReading: v }))}
+              help={t("lmImprHelp_selectiveReading")}
+              tested={m.tested?.find((x) => x.improvement === "selectiveReading")}
             />
             {improveError && <p class="notice error">{improveError}</p>}
             {run && (

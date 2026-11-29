@@ -314,6 +314,11 @@ export interface EngineConfig {
    */
   longContext?: boolean | undefined;
   /**
+   * Selective reading (p3.14.0, experimental, off by default; only with `longContext`): while writing the engine reads
+   * only the most relevant pages of the long context (`LLAMA_KV_SELECT`). Approximate; reading the prompt stays exact.
+   */
+  selectiveReading?: boolean | undefined;
+  /**
    * The context the person chose (3.12.10, the bar on the model's card): tokens booked when the engine starts.
    * Unset: the recommended engine's, or Rasgeth's own (`NORMAL_CTX`).
    */
@@ -1630,6 +1635,7 @@ export class SetupService {
           Boolean(now.moePrefetch) === Boolean(e.moePrefetch) &&
           Boolean(now.noRepack) === Boolean(e.noRepack) &&
           Boolean(now.longContext) === Boolean(e.longContext) &&
+          Boolean(now.selectiveReading) === Boolean(e.selectiveReading) &&
           now.ctx === e.ctx &&
           now.recommended === e.recommended &&
           now.threads === e.threads &&
@@ -2009,6 +2015,7 @@ export class SetupService {
       Boolean(a.moePrefetch) === Boolean(b.moePrefetch) &&
       Boolean(a.noRepack) === Boolean(b.noRepack) &&
       Boolean(a.longContext) === Boolean(b.longContext) &&
+      Boolean(a.selectiveReading) === Boolean(b.selectiveReading) &&
       a.ctx === b.ctx &&
       a.recommended === b.recommended &&
       a.threads === b.threads &&
