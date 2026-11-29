@@ -93,19 +93,19 @@ describe("cells kept in the card with the long context (C.4 tappa C)", () => {
   it.each([
     // [what, input, booked context, at least, at most]
     [
-      "Rig, Inkling, 1M booked: about 32-40k (32k measured with the margin free, 64k was too many)",
+      "Rig, Inkling, 1M booked: about 45-48k (48k measured with no stalls, 64k was too many)",
       rig,
       1048576,
-      32768,
-      40960,
+      45056,
+      49152,
     ],
     ["the booked context is smaller: all of it", rig, 16384, 16384, 16384],
     [
-      "a 24 GB card on Linux: much more",
+      "a 24 GB card on Linux: much more, never beyond what a cell really costs",
       { ...rig, vramGb: 24, marginGb: 1 },
       1048576,
-      500000,
-      700000,
+      200000,
+      260000,
     ],
     ["the model alone fills the card: none", { ...rig, vramGb: 12 }, 1048576, 0, 0],
     ["no growing layers: none", { ...rig, kvGrowBytesPerToken: 0 }, 1048576, 0, 0],
