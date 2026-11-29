@@ -109,12 +109,12 @@ On Rig, same prompts: short chat and long prompt at 32k / 1M booked (stock vs Lo
 | Item | Pinned | Where | Verified |
 | --- | --- | --- | --- |
 | ffmpeg | 9.0.2 (BtbN autobuild 2026-10-31, Riedl for macOS) | `server/src/ffmpeg.ts` | sha256 and size |
-| LibreOffice | Linux: libreitalia "still" AppImage, fallback TDF .deb; Windows/macOS: newest from the TDF listing | `server/src/convert-programs.ts` | nothing (§8). The .deb fallback exists because libreitalia's certificate expired on 2026-11-26 |
-| Scribus | 1.6.7 | same file | nothing |
-| Blender | 5.2.3 (Intel Mac 4.5.15) | same file | nothing |
-| 7-Zip | 25.01 MSI | same file | nothing |
-| Git for Windows | `releases/latest` | `server/src/portable-git.ts` | nothing |
-| SearXNG local | commit 3e95f6cd…, uv 0.13.7, unpinned requirements | `server/src/searxng-local.ts` | nothing |
+| LibreOffice | 26.2.7, the "still" branch (26.8.3 is "fresh"), every system: Linux .deb tarball, Windows MSI x64/arm64, macOS DMG arm64/x86-64. Checked 2026-11-29 | `LIBREOFFICE_VERSION`, `LO_FILES` in `server/src/convert-programs.ts` | sha256 and size from TDF's `<file>.sha256` (appended to each URL); the Linux .deb tarball also recomputed by downloading it. To update: pick the new "still" folder under `download.documentfoundation.org/libreoffice/stable/`, refresh all five rows from the `.sha256` files |
+| Scribus | 1.6.7 (checked 2026-11-29) | `SCRIBUS_FILES` in the same file | sha256 and size computed by downloading each file from SourceForge (it publishes none) |
+| Blender | 5.2.3 (Intel Mac 4.5.15), checked 2026-11-29 | `BLENDER_FILES` in the same file | sha256 from blender.org's `blender-<v>.sha256` files, plus size |
+| 7-Zip | 25.01 MSI (checked 2026-11-29) | `SEVEN_ZIP_PINNED` in the same file | sha256 and size computed by downloading it |
+| Git for Windows | v2.56.1.windows.1, PortableGit 64-bit and arm64 (checked 2026-11-29) | `GIT_TAG`, `GIT_FILES` in `server/src/portable-git.ts` | sha256 and size from the GitHub API (`releases/tags/<tag>` → `assets[].digest`) |
+| SearXNG local | commit 3e95f6cd…, uv 0.13.7 (all five archives), packages locked with hashes (checked 2026-11-29) | `searxng-local.ts` (`UV_ARCHIVES`, `SEARXNG_TAR_SHA256`), `searxng-requirements.ts` | uv: GitHub `digest` and size. SearXNG code: sha256 of the *uncompressed* tar (GitHub's gzip layer may change). Packages: `uv pip install --require-hashes --no-deps` of a `uv pip compile --universal --generate-hashes` lock (regenerate when the commit moves, on the agents' Docker) |
 | ZetaOffice | zeta-24-2-2025-05-13, own cache then `zetaoffice_latest` | `server/src/editor/zeta.ts` | sha256 and size |
 | Univer | 1.4.0, must match @univerjs/* | `server/src/editor/sheet/engine.ts` | npm |
 | WebP decoder | @jsquash/webp 1.5.0 (bundled npm, not downloaded) | `server/src/knowledge/webp.ts` | npm lock |
@@ -140,12 +140,11 @@ To fix in a coming version (each one: add the checksum or pin, and a test that a
 
 1. **Downloads without a checksum**: the llama.cpp chat engines for Windows and macOS (`Rasgeth.cs` Fetch,
    `native-launcher.ts`), our patched Windows zip in the launcher, the chat GGUF models (`hf.ts`: no revision either),
-   whisper program and model, the wake models, LibreOffice, Scribus, Blender, 7-Zip, Git for Windows, uv, SearXNG, the
-   bundled node.exe, the subscriptions' native builds. The embedding/rerank sha256 is skipped if the lookup fails.
+   whisper program and model, the wake models, the bundled node.exe, the subscriptions' native builds. The embedding/rerank sha256 is skipped if the lookup fails.
 2. **`PGVECTOR_SHA256` is empty**: no system can take pgvector from `pgvector-cache` at run time until it is filled.
 3. **The default speech model closes on 2027-01-06** (gpt-4o-mini-tts, `media.ts`): move the default before then.
 4. **Floating tags**: ggml-org `:server*` engine images, searxng, whisper-asr, cloudflared (`:latest`), tailscale
-   (`:stable`), `releases/latest` (Git for Windows), `@latest` (Shopify MCP), `zetaoffice_latest`, LibreOffice "still",
+   (`:stable`), `@latest` (Shopify MCP), `zetaoffice_latest`,
    Inno Setup from choco. Each can change under us without a commit.
 5. **Pins that drift apart**: llama.cpp b12034 (knowledge) vs b12679 (chat); CUDA 12.4 asset names (official flavour)
    vs 12.8.1 (patched); uv 0.13.6 (image) vs 0.13.7 (run time).

@@ -4,9 +4,9 @@
 // user's rule (2026-11-07): «Niente deve perdere l'impaginazione. Se c'è da scaricare qualcosa si
 // scaricherà la prima volta e via».
 //   - LibreOffice (MPL-2.0): Office, Apple iWork, Visio, Publisher, CorelDRAW → OpenDocument;
-//     PDF → ODG/SVG; ODG → PDF. Linux AppImage (unpacked with --appimage-extract, no FUSE),
-//     or, when its site fails (2026-11-26: its certificate expired), The Document Foundation's own
-//     .deb packages unpacked with dpkg-deb (nothing installed); Windows MSI (administrative install: files only, no registry), macOS DMG (the app copied).
+//     PDF → ODG/SVG; ODG → PDF. One pinned version of The Document Foundation's "still" branch:
+//     Linux .deb packages unpacked with dpkg-deb (nothing installed); Windows MSI (administrative
+//     install: files only, no registry), macOS DMG (the app copied).
 //   - Scribus (GPL-2.0-or-later): InDesign IDML → Scribus .sla + PDF, with its own IDML importer.
 //     Linux AppImage (everything inside, even its libc: it only needs a display, Xvfb on a
 //     server, and one font); Windows NSIS installer, unpacked by 7-Zip (LGPL, 1.9 MB, itself
@@ -17,14 +17,17 @@
 //     is already on the computer: its builds are installers (Windows, admin rights) or a snap
 //     (Linux), and it is AGPL, so RedGiant tells the person how to install it instead.
 //   - ffmpeg (GPL/LGPL build): media, see ffmpeg.ts.
+// Every download is checked against a sha256 pinned in this file (2026-11-29): a file that does not
+// match is deleted and the download fails; it is never used. Update the pins from docs/MAINTENANCE.md.
 // Closed desktop apps (Affinity, InDesign) are never downloaded: RedGiant only finds them, to
 // offer «Open in…» when no free program can read their files.
 
 import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createWriteStream, existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { chmod, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { delimiter, dirname, join, posix, relative, win32 } from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { agentEnv, shareProgramDir } from "@redgiant/tools";
 import { ensureFfmpeg, ensureFfprobe, ffmpegBuild, findFfmpeg } from "./ffmpeg.js";
@@ -310,6 +313,9 @@ export type PackageKind = "appimage" | "debtar" | "msi" | "dmg" | "nsis" | "tarx
 export interface ProgramAsset {
   url: string;
   kind: PackageKind;
+  /** Checked before the file is used (a mismatch deletes it). */
+  sha256: string;
+  size?: number;
   /** The .app inside a DMG. */
   app?: string;
 }
@@ -319,104 +325,211 @@ export type LibreOfficeAsset = ProgramAsset;
 const TDF = () =>
   process.env.REDGIANT_LIBREOFFICE_MIRROR ??
   "https://download.documentfoundation.org/libreoffice/stable";
-const APPIMAGE = () =>
-  process.env.REDGIANT_LIBREOFFICE_APPIMAGE ??
-  "https://appimages.libreitalia.org/LibreOffice-still.basic-x86_64.AppImage";
 
-/** The package for a system and a version, if The Document Foundation builds one. */
+/**
+ * The LibreOffice we download: one pinned version of the "still" branch for every system (checked
+ * 2026-11-29; 26.8.3 is the "fresh" one). Each file's sha256 is TDF's own `<file>.sha256`, and
+ * was checked again by downloading the file once. Linux takes TDF's .deb packages (the libreitalia
+ * AppImage's host failed its certificate on 2026-11-26 and floats with "still").
+ */
+export const LIBREOFFICE_VERSION = "26.2.7";
+
+/** A file to download: its checksum and size are checked before anything is unpacked. */
+export interface Pinned {
+  sha256: string;
+  size?: number;
+}
+
+const LO_FILES: Record<string, { path: string; sha256: string; size: number }> = {
+  "linux x64": {
+    path: `deb/x86_64/LibreOffice_${LIBREOFFICE_VERSION}_Linux_x86-64_deb.tar.gz`,
+    sha256: "8cd04a88396a9230264ff784ec89cc090cbfd0960c192483ba2b80fa53939416",
+    size: 218569368,
+  },
+  "win32 x64": {
+    path: `win/x86_64/LibreOffice_${LIBREOFFICE_VERSION}_Win_x86-64.msi`,
+    sha256: "480fecf759fc6393bd614fbf43753eb95a8198fc1a065d41b727e3b664cd1e59",
+    size: 373121024,
+  },
+  "win32 arm64": {
+    path: `win/aarch64/LibreOffice_${LIBREOFFICE_VERSION}_Win_aarch64.msi`,
+    sha256: "2dde2f3564a0df375070395b7bf3a93c65b144100f2892eb112082ac1476cab2",
+    size: 359571456,
+  },
+  "darwin arm64": {
+    path: `mac/aarch64/LibreOffice_${LIBREOFFICE_VERSION}_MacOS_aarch64.dmg`,
+    sha256: "58601808ae2b919c82dc7c4d6a26389de0e167f344ca48e5b6c9189218eb95ae",
+    size: 297813809,
+  },
+  "darwin x64": {
+    path: `mac/x86_64/LibreOffice_${LIBREOFFICE_VERSION}_MacOS_x86-64.dmg`,
+    sha256: "26a830205c617cc624b2a83783ef46434a4d6c337c3a873f79c43012171f83de",
+    size: 308070986,
+  },
+};
+
+/** The pinned LibreOffice package for a system, if The Document Foundation builds one. */
 export function libreOfficeAsset(
-  version: string,
   platform: string = process.platform,
   arch: string = process.arch,
 ): ProgramAsset | undefined {
-  const v = version;
-  if (platform === "linux" && arch === "x64") return { url: APPIMAGE(), kind: "appimage" };
-  if (platform === "win32" && (arch === "x64" || arch === "arm64")) {
-    const a = arch === "x64" ? ["x86_64", "x86-64"] : ["aarch64", "aarch64"];
-    return { url: `${TDF()}/${v}/win/${a[0]}/LibreOffice_${v}_Win_${a[1]}.msi`, kind: "msi" };
-  }
-  if (platform === "darwin" && (arch === "arm64" || arch === "x64")) {
-    const a = arch === "arm64" ? ["aarch64", "aarch64"] : ["x86_64", "x86-64"];
-    return {
-      url: `${TDF()}/${v}/mac/${a[0]}/LibreOffice_${v}_MacOS_${a[1]}.dmg`,
-      kind: "dmg",
-      app: "LibreOffice.app",
-    };
-  }
-  return undefined;
-}
-
-/**
- * LibreOffice's second way onto Linux: The Document Foundation's .deb packages for a version
- * (a tar.gz of debs, unpacked with dpkg-deb, nothing installed), when the AppImage's site fails.
- */
-export function libreOfficeDebAsset(
-  version: string,
-  arch: string = process.arch,
-): ProgramAsset | undefined {
-  if (arch !== "x64" || !version) return undefined;
+  const f = LO_FILES[`${platform} ${arch}`];
+  if (!f) return undefined;
+  const kind: PackageKind = platform === "linux" ? "debtar" : platform === "win32" ? "msi" : "dmg";
   return {
-    url: `${TDF()}/${version}/deb/x86_64/LibreOffice_${version}_Linux_x86-64_deb.tar.gz`,
-    kind: "debtar",
+    url: `${TDF()}/${LIBREOFFICE_VERSION}/${f.path}`,
+    kind,
+    sha256: f.sha256,
+    size: f.size,
+    ...(kind === "dmg" && { app: "LibreOffice.app" }),
   };
 }
 
-/** Scribus's stable release (checked 2026-11-07 on SourceForge: AppImage 133 MB, Windows x64 125 MB, DMG 181-186 MB). */
+/** Scribus's stable release (checked 2026-11-29 on SourceForge; sha256 computed by downloading each file). */
 export const SCRIBUS_VERSION = "1.6.7";
 const SCRIBUS = () =>
   process.env.REDGIANT_SCRIBUS_MIRROR ??
   "https://downloads.sourceforge.net/project/scribus/scribus";
 
+const SCRIBUS_FILES: Record<string, { file: string; kind: PackageKind } & Pinned> = {
+  "linux x64": {
+    file: `scribus-${SCRIBUS_VERSION}-linux-x86_64.AppImage`,
+    kind: "appimage",
+    sha256: "aa2c175b7ff6676f5e94460635d16b233da11c11ec1a37648359808684df2fc2",
+    size: 133274104,
+  },
+  // The x64 build also runs on Windows on Arm (emulated).
+  "win32 x64": {
+    file: `scribus-${SCRIBUS_VERSION}-windows-x64.exe`,
+    kind: "nsis",
+    sha256: "e16c0d5efbbc03e48bba0ef9add204b6a4cd65e5854bab9574af81a6b7026d5c",
+    size: 124740316,
+  },
+  "win32 arm64": {
+    file: `scribus-${SCRIBUS_VERSION}-windows-x64.exe`,
+    kind: "nsis",
+    sha256: "e16c0d5efbbc03e48bba0ef9add204b6a4cd65e5854bab9574af81a6b7026d5c",
+    size: 124740316,
+  },
+  "darwin arm64": {
+    file: `scribus-${SCRIBUS_VERSION}-arm64.dmg`,
+    kind: "dmg",
+    sha256: "46729a3bdc0e432bd3cfbae508da401aeb9f7a0159a7a03f3fef1de631557ac6",
+    size: 186093678,
+  },
+  "darwin x64": {
+    file: `scribus-${SCRIBUS_VERSION}.dmg`,
+    kind: "dmg",
+    sha256: "b059b246abf27c7a6ca6c5c0ad16e7e2df5303a0c62447935f2f155bae73e150",
+    size: 181468198,
+  },
+};
+
 export function scribusAsset(
-  version: string = process.env.REDGIANT_SCRIBUS_VERSION ?? SCRIBUS_VERSION,
   platform: string = process.platform,
   arch: string = process.arch,
 ): ProgramAsset | undefined {
-  const at = `${SCRIBUS()}/${version}/scribus-${version}`;
-  if (platform === "linux" && arch === "x64")
-    return { url: `${at}-linux-x86_64.AppImage`, kind: "appimage" };
-  // The x64 build also runs on Windows on Arm (emulated).
-  if (platform === "win32" && (arch === "x64" || arch === "arm64"))
-    return { url: `${at}-windows-x64.exe`, kind: "nsis" };
-  if (platform === "darwin" && arch === "arm64")
-    return { url: `${at}-arm64.dmg`, kind: "dmg", app: "Scribus.app" };
-  if (platform === "darwin" && arch === "x64")
-    return { url: `${at}.dmg`, kind: "dmg", app: "Scribus.app" };
-  return undefined;
+  const f = SCRIBUS_FILES[`${platform} ${arch}`];
+  if (!f) return undefined;
+  return {
+    url: `${SCRIBUS()}/${SCRIBUS_VERSION}/${f.file}`,
+    kind: f.kind,
+    sha256: f.sha256,
+    ...(f.size && { size: f.size }),
+    ...(f.kind === "dmg" && { app: "Scribus.app" }),
+  };
 }
 
 /**
- * Blender's builds (download.blender.org, checked 2026-11-07): 5.2.3 for Linux x64 (tar.xz,
+ * Blender's builds (download.blender.org, checked 2026-11-29): 5.2.3 for Linux x64 (tar.xz,
  * 385 MB), Windows x64/arm64 (zip, 406/274 MB), macOS arm64 (DMG, 346 MB); Intel Macs stop at
- * the 4.5 LTS (4.5.15, DMG 340 MB).
+ * the 4.5 LTS (4.5.15, DMG 340 MB). sha256 from blender.org's `blender-<v>.sha256` files.
  */
 export const BLENDER_VERSION = "5.2.3";
 export const BLENDER_INTEL_MAC = "4.5.15";
 const BLENDER = () => process.env.REDGIANT_BLENDER_MIRROR ?? "https://download.blender.org/release";
 
+const BLENDER_FILES: Record<
+  string,
+  { version: string; file: string; kind: PackageKind } & Required<Pinned>
+> = {
+  "linux x64": {
+    version: BLENDER_VERSION,
+    file: "linux-x64.tar.xz",
+    kind: "tarxz",
+    sha256: "78486c018b4443efe5e75ab54c290ed8c15abafd249b862c2c9ce2530a918eec",
+    size: 385331224,
+  },
+  "win32 x64": {
+    version: BLENDER_VERSION,
+    file: "windows-x64.zip",
+    kind: "zip",
+    sha256: "723f08a4401502561eb763cdeacf8745b31e5f3f154d287d3830d97cf75dc2fb",
+    size: 405839452,
+  },
+  "win32 arm64": {
+    version: BLENDER_VERSION,
+    file: "windows-arm64.zip",
+    kind: "zip",
+    sha256: "a539e484b1200e4a2e463560eb1672b60de846850af0e867b52a08607b910698",
+    size: 274053356,
+  },
+  "darwin arm64": {
+    version: BLENDER_VERSION,
+    file: "macos-arm64.dmg",
+    kind: "dmg",
+    sha256: "acc05374485a272342d4b323c15ac01953e7f697da2f1bad8af9c3bf087267a4",
+    size: 346295881,
+  },
+  "darwin x64": {
+    version: BLENDER_INTEL_MAC,
+    file: "macos-x64.dmg",
+    kind: "dmg",
+    sha256: "3801a97619292a012ede0e855ee705ae872a680474845297b777254f7f21ed78",
+    size: 340111721,
+  },
+};
+
 export function blenderAsset(
-  version: string = process.env.REDGIANT_BLENDER_VERSION ?? BLENDER_VERSION,
   platform: string = process.platform,
   arch: string = process.arch,
 ): ProgramAsset | undefined {
-  const at = (v: string, file: string) =>
-    `${BLENDER()}/Blender${v.split(".").slice(0, 2).join(".")}/blender-${v}-${file}`;
-  if (platform === "linux" && arch === "x64")
-    return { url: at(version, "linux-x64.tar.xz"), kind: "tarxz" };
-  if (platform === "win32" && (arch === "x64" || arch === "arm64"))
-    return { url: at(version, `windows-${arch}.zip`), kind: "zip" };
-  if (platform === "darwin" && arch === "arm64")
-    return { url: at(version, "macos-arm64.dmg"), kind: "dmg", app: "Blender.app" };
-  if (platform === "darwin" && arch === "x64")
-    return { url: at(BLENDER_INTEL_MAC, "macos-x64.dmg"), kind: "dmg", app: "Blender.app" };
-  return undefined;
+  const f = BLENDER_FILES[`${platform} ${arch}`];
+  if (!f) return undefined;
+  const folder = `Blender${f.version.split(".").slice(0, 2).join(".")}`;
+  return {
+    url: `${BLENDER()}/${folder}/blender-${f.version}-${f.file}`,
+    kind: f.kind,
+    sha256: f.sha256,
+    size: f.size,
+    ...(f.kind === "dmg" && { app: "Blender.app" }),
+  };
 }
 
-/** 7-Zip's MSI (LGPL-2.1, 1.9 MB): only to unpack Scribus's NSIS installer on Windows. */
+/** 7-Zip's MSI (LGPL-2.1, 1.9 MB): only to unpack Scribus's NSIS installer on Windows (7-Zip 25.01, checked 2026-11-29). */
 export const SEVEN_ZIP_MSI = () =>
   process.env.REDGIANT_7ZIP_MSI ?? "https://www.7-zip.org/a/7z2501-x64.msi";
+export const SEVEN_ZIP_PINNED: Pinned = {
+  sha256: "e7eb0b7ed5efa4e087b7b17f191797f7af5b7f442d1290c66f3a21777005ef57",
+  size: 1996800,
+};
 
-/** The newest stable version, from the download site's folder list ("26.8.2/"…). */
+/** A download whose bytes are not the pinned ones: the file is already deleted. */
+export class ChecksumError extends Error {
+  constructor(
+    readonly url: string,
+    readonly expected: string,
+    readonly got: string,
+    what = "sha256",
+  ) {
+    super(
+      `${new URL(url).host}: ${url.split("/").pop()} does not match the ${what} pinned in Rasgeth (expected ${expected}, got ${got}); the file was deleted and not used`,
+    );
+    this.name = "ChecksumError";
+  }
+}
+
+/** The newest version in a download site's folder list ("26.8.2/"…); no longer used to download (the version is pinned). */
 export function newestVersion(listing: string): string | undefined {
   const versions = [...listing.matchAll(/href="(\d+(?:\.\d+){1,3})\/"/g)].map(
     (m) => m[1] as string,
@@ -430,13 +543,18 @@ export function newestVersion(listing: string): string | undefined {
   })[versions.length - 1];
 }
 
-/** Downloads a file, telling how much came down (the job's bar). */
+/**
+ * Downloads a file, telling how much came down (the job's bar). With `want` the bytes are hashed
+ * on the way and must have the pinned sha256 (and size): otherwise the file is deleted and the
+ * download fails with a `ChecksumError`; a file that does not match is never kept.
+ */
 export async function downloadFile(
   url: string,
   file: string,
   progress: (done: number, total: number | null) => void,
   signal: AbortSignal,
   fetchFn: typeof fetch = fetch,
+  want?: Pinned,
 ): Promise<void> {
   const host = new URL(url).host;
   const r = await fetchFn(url, { signal }).catch((err: unknown) => {
@@ -449,13 +567,23 @@ export async function downloadFile(
   const total = Number(r.headers.get("content-length")) || null;
   const part = `${file}.part`;
   let done = 0;
-  const body = Readable.fromWeb(r.body as never);
-  body.on("data", (b: Buffer) => {
-    done += b.length;
-    progress(done, total);
+  const hash = createHash("sha256");
+  const count = new Transform({
+    transform(chunk: Buffer, _enc, cb) {
+      done += chunk.length;
+      hash.update(chunk);
+      progress(done, total);
+      cb(null, chunk);
+    },
   });
   try {
-    await pipeline(body, createWriteStream(part));
+    await pipeline(Readable.fromWeb(r.body as never), count, createWriteStream(part));
+    if (want) {
+      const got = hash.digest("hex");
+      if (got !== want.sha256.toLowerCase()) throw new ChecksumError(url, want.sha256, got);
+      if (want.size !== undefined && want.size !== done)
+        throw new ChecksumError(url, `${want.size} bytes`, `${done} bytes`, "size");
+    }
     await rename(part, file);
   } finally {
     await rm(part, { force: true });
@@ -485,6 +613,8 @@ export interface DownloadDeps {
   run?: Runner;
   platform?: string;
   arch?: string;
+  /** Tests only: the pin of a fake download (the real ones come from the tables above). */
+  pinned?: (url: string) => Pinned;
 }
 
 const check = (r: RunResult, what: string) => {
@@ -499,7 +629,14 @@ async function sevenZip(dataDir: string, signal: AbortSignal, d: DownloadDeps): 
   if (have) return have;
   await mkdir(dir, { recursive: true });
   const msi = join(dir, "7zip.msi");
-  await downloadFile(SEVEN_ZIP_MSI(), msi, () => {}, signal, d.fetch ?? fetch);
+  await downloadFile(
+    SEVEN_ZIP_MSI(),
+    msi,
+    () => {},
+    signal,
+    d.fetch ?? fetch,
+    d.pinned?.(SEVEN_ZIP_MSI()) ?? SEVEN_ZIP_PINNED,
+  );
   check(
     await (d.run ?? execRunner)("msiexec", ["/a", msi, "/qn", `TARGETDIR=${join(dir, "app")}`], {
       timeoutMs: 5 * 60_000,
@@ -624,17 +761,12 @@ export async function downloadProgram(
   const platform = d.platform ?? process.platform;
   const arch = d.arch ?? process.arch;
   const f = d.fetch ?? fetch;
-  let asset: ProgramAsset | undefined;
-  if (id === "libreoffice") {
-    let version = process.env.REDGIANT_LIBREOFFICE_VERSION;
-    if (!version && platform !== "linux") {
-      const listing = await (await f(`${TDF()}/`, { signal })).text();
-      version = newestVersion(listing);
-      if (!version) throw new Error("Could not find LibreOffice's newest version");
-    }
-    asset = libreOfficeAsset(version ?? "", platform, arch);
-  } else if (id === "scribus") asset = scribusAsset(undefined, platform, arch);
-  else asset = blenderAsset(undefined, platform, arch);
+  const asset: ProgramAsset | undefined =
+    id === "libreoffice"
+      ? libreOfficeAsset(platform, arch)
+      : id === "scribus"
+        ? scribusAsset(platform, arch)
+        : blenderAsset(platform, arch);
   const p = PROGRAMS[id];
   if (!asset)
     throw new Error(
@@ -648,29 +780,15 @@ export async function downloadProgram(
       dir,
       `package.${a.kind === "tarxz" ? "tar.xz" : a.kind === "debtar" ? "tar.gz" : a.kind === "nsis" ? "exe" : a.kind}`,
     );
-  let pkg = pkgOf(asset);
+  const pkg = pkgOf(asset);
   try {
-    await downloadFile(asset.url, pkg, progress, signal, f);
+    await downloadFile(asset.url, pkg, progress, signal, f, d.pinned?.(asset.url) ?? asset);
   } catch (err) {
     if (signal.aborted) throw err;
-    // LibreOffice on Linux has a second way: The Document Foundation's own packages.
-    const second =
-      id === "libreoffice" && platform === "linux" && !process.env.REDGIANT_LIBREOFFICE_APPIMAGE
-        ? await libreOfficeFallback(f, signal, arch).catch(() => undefined)
-        : undefined;
-    const why = [(err as Error).message];
-    if (second) {
-      asset = second;
-      pkg = pkgOf(asset);
-      try {
-        await downloadFile(asset.url, pkg, progress, signal, f);
-      } catch (err2) {
-        if (signal.aborted) throw err2;
-        why.push((err2 as Error).message);
-        throw new JobFailure(`${id}_download`, `Could not download ${p.name}: ${why.join("; ")}`);
-      }
-    } else
-      throw new JobFailure(`${id}_download`, `Could not download ${p.name}: ${why.join("; ")}`);
+    throw new JobFailure(
+      `${id}_download`,
+      `Could not download ${p.name}: ${(err as Error).message}`,
+    );
   }
   unpacking();
   await unpack(asset, pkg, dir, dataDir, signal, d);
@@ -680,18 +798,6 @@ export async function downloadProgram(
     throw new Error(`${p.name} was unpacked but its program was not found`);
   await writeFile(join(dir, MARK[id]), relative(dir, exe));
   return exe;
-}
-
-/** The Document Foundation's packages of its newest stable LibreOffice, for Linux. */
-async function libreOfficeFallback(
-  f: typeof fetch,
-  signal: AbortSignal,
-  arch: string,
-): Promise<ProgramAsset | undefined> {
-  const version =
-    process.env.REDGIANT_LIBREOFFICE_VERSION ??
-    newestVersion(await (await f(`${TDF()}/`, { signal })).text());
-  return version ? libreOfficeDebAsset(version, arch) : undefined;
 }
 
 /** LibreOffice for this computer (see downloadProgram). */
@@ -816,9 +922,9 @@ export class Programs {
     const platform = this.platform;
     const arch = this.o.download?.arch ?? process.arch;
     if (id === "ffmpeg") return ffmpegBuild(platform, arch) !== undefined;
-    if (id === "libreoffice") return libreOfficeAsset("0", platform, arch) !== undefined;
-    if (id === "scribus") return scribusAsset("0", platform, arch) !== undefined;
-    return blenderAsset("0", platform, arch) !== undefined;
+    if (id === "libreoffice") return libreOfficeAsset(platform, arch) !== undefined;
+    if (id === "scribus") return scribusAsset(platform, arch) !== undefined;
+    return blenderAsset(platform, arch) !== undefined;
   }
 
   /**
