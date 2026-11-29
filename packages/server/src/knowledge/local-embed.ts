@@ -7,8 +7,7 @@
 // indexing never takes the whole processor; the server stops after a while without work.
 
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { createWriteStream, existsSync } from "node:fs";
 import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { dirname, join } from "node:path";
@@ -25,6 +24,7 @@ import {
 } from "@redgiant/protocol";
 import { freePort } from "../embedded-db.js";
 import { JobFailure, type JobHandle, type Jobs } from "../jobs.js";
+import { hfLfsSha256, verifySha256 } from "../verified-download.js";
 
 /** The llama.cpp release used here: its own pin, with the sha256 digests below (the chat engine moved on). */
 export const LLAMA_EMBED_BUILD = "b12034";
@@ -160,17 +160,14 @@ export function llamaArgs(o: {
 
 const run = promisify(execFile);
 
-async function sha256File(path: string): Promise<string> {
-  const h = createHash("sha256");
-  await pipeline(createReadStream(path), h);
-  return h.digest("hex");
-}
-
-/** Downloads `url` to `dest` (resuming a `.part`), with the bar and an sha256 check. */
+/**
+ * Downloads `url` to `dest` (resuming a `.part`), with the bar and an sha256 check that is never skipped: a
+ * wrong file is deleted and refused (p3.14.0).
+ */
 export async function download(
   url: string,
   dest: string,
-  sha256: string | undefined,
+  sha256: string,
   h: JobHandle,
 ): Promise<void> {
   const part = `${dest}.part`;
@@ -196,28 +193,8 @@ export async function download(
     h.progress(done, total);
   });
   await pipeline(body, createWriteStream(part, { flags: resumed ? "a" : "w" }));
-  if (sha256) {
-    const got = await sha256File(part);
-    if (got !== sha256) {
-      await rm(part, { force: true });
-      throw new JobFailure("checksum", `${url}: sha256 ${got}, expected ${sha256}`);
-    }
-  }
+  await verifySha256(part, sha256, url);
   await rename(part, dest);
-}
-
-/** The sha256 Hugging Face keeps for a file (LFS), to check what came down. */
-async function hfSha256(
-  repo: string,
-  file: string,
-  signal?: AbortSignal,
-): Promise<string | undefined> {
-  const r = await fetch(`https://huggingface.co/api/models/${repo}/tree/main`, {
-    ...(signal && { signal }),
-  }).catch(() => undefined);
-  if (!r?.ok) return undefined;
-  const list = (await r.json().catch(() => [])) as { path: string; lfs?: { oid?: string } }[];
-  return Array.isArray(list) ? list.find((f) => f.path === file)?.lfs?.oid : undefined;
 }
 
 async function findProgram(dir: string, name: string): Promise<string | undefined> {
@@ -343,7 +320,8 @@ export class LocalEmbedServers {
           }
           const dest = this.modelPath(m);
           if (!existsSync(dest) && "file" in m) {
-            const sha = await hfSha256(m.repo, m.file, h.signal);
+            // Asked first, retried; if Hugging Face cannot say, nothing is downloaded (p3.14.0).
+            const sha = await hfLfsSha256(m.repo, m.file, { signal: h.signal });
             await download(`https://huggingface.co/${m.repo}/resolve/main/${m.file}`, dest, sha, h);
           }
         },

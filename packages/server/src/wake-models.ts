@@ -7,13 +7,14 @@
 // Why not openWakeWord: its code is Apache-2.0, but every pre-trained model (hey jarvis, alexa…)
 // is CC BY-NC-SA 4.0 (2026-11-12). Porcupine needs an account and a licence key.
 
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Job } from "@redgiant/protocol";
 import { unzipSync } from "fflate";
-import type { JobHandle, Jobs } from "./jobs.js";
+import { JobFailure, type JobHandle, type Jobs } from "./jobs.js";
 
 /** The small models, Apache-2.0 both (alphacephei.com/vosk/models), 40-48 MB as zip. */
 export const WAKE_MODELS = {
@@ -21,6 +22,16 @@ export const WAKE_MODELS = {
   en: "vosk-model-small-en-us-0.15",
 } as const;
 export type WakeLang = keyof typeof WAKE_MODELS;
+
+/**
+ * sha256 of each model's zip as alphacephei publishes it (computed by downloading it once, checked 2026-11-29): the
+ * zip is used only if it matches. alphacephei gives no checksum of its own and the files carry the version in their
+ * name, so a changed file is a change we must look at.
+ */
+export const WAKE_MODEL_SHA256: Readonly<Record<WakeLang, string>> = {
+  it: "9ec65e75861d1c6c2e457cccd932705340dcdf233f5b239f00733b4de0bf3267",
+  en: "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498",
+};
 
 export const isWakeLang = (l: string | undefined): l is WakeLang =>
   l !== undefined && Object.hasOwn(WAKE_MODELS, l);
@@ -155,7 +166,12 @@ export function fstWords(fst: Uint8Array): string[] {
 export class WakeModels {
   constructor(
     private readonly dataDir: string,
-    private readonly o: { fetch?: typeof fetch; baseUrl?: string } = {},
+    private readonly o: {
+      fetch?: typeof fetch;
+      baseUrl?: string;
+      /** Tests give the digests of their own small zips. */
+      sha256?: Partial<Record<WakeLang, string>>;
+    } = {},
   ) {}
 
   path(lang: WakeLang): string {
@@ -218,6 +234,14 @@ export class WakeModels {
       zip.set(p, at);
       at += p.length;
     }
+    // Checked before anything is unpacked; a different file is refused and not kept.
+    const want = this.o.sha256?.[lang] ?? WAKE_MODEL_SHA256[lang];
+    const got = createHash("sha256").update(zip).digest("hex");
+    if (got !== want)
+      throw new JobFailure(
+        "checksum",
+        `${WAKE_MODELS[lang]}.zip: sha256 ${got}, expected ${want}; the download was discarded`,
+      );
     return zip;
   }
 

@@ -745,6 +745,19 @@ static class WinEngine
         }
     }
     const string PrefetchZip = "llama-redgiant-win-cuda12.8-x64.zip";
+    /**
+     * sha256 of every llama.cpp file this downloads (p3.14.0): nothing is unpacked unless its digest is here.
+     * GitHub's `digest` of each asset of release b12679, checked 2026-11-29. The same rows are in
+     * packages/server/src/engine-assets.ts (WIN_ENGINE_ASSETS); a test compares them. Move both together.
+     */
+    static readonly Dictionary<string, string> EngineSha256 = new Dictionary<string, string>
+    {
+        // engine-sha256:begin
+        { "llama-b12679-bin-win-vulkan-x64.zip", "a44d7d2544ec96aa9ad9d73074c6bed6a804e8c8ee0b50d041734948d04ed29e" },
+        { "llama-b12679-bin-win-cuda-12.4-x64.zip", "da2f18eb6f4ee69d118c4f2ea09d6de255151da129e5fedc6c07726296ddeaf1" },
+        { "cudart-llama-bin-win-cuda-12.4-x64.zip", "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6" },
+        // engine-sha256:end
+    };
     static string Exe { get { return Path.Combine(Bin, "llama-server.exe"); } }
     static readonly object gate = new object();
     static System.Threading.Timer timer;
@@ -1068,6 +1081,51 @@ static class WinEngine
         }
     }
 
+    /** The pinned sha256 of a file of llama.cpp's release; a file the table does not know is refused before any download. */
+    static string PinnedSha256(string file)
+    {
+        string want;
+        if (!EngineSha256.TryGetValue(file, out want))
+            throw new Exception("checksum mismatch: no sha256 is pinned for " + file + "; this engine build cannot be downloaded");
+        return want;
+    }
+
+    /**
+     * Our patched zip: its sha256 is the one-line file `release.yml` publishes next to it in the same release
+     * (`<zip>.sha256`, "sha256sum" format). A release without that file is refused.
+     */
+    static string PublishedSha256(string zipUrl)
+    {
+        var req = (HttpWebRequest)WebRequest.Create(zipUrl + ".sha256");
+        req.UserAgent = Brand.Name;
+        req.Timeout = 30000;
+        string text;
+        try
+        {
+            using (var res = (HttpWebResponse)req.GetResponse())
+            using (var r = new StreamReader(res.GetResponseStream(), Encoding.ASCII))
+                text = r.ReadToEnd();
+        }
+        catch (Exception e)
+        {
+            throw new Exception("checksum mismatch: the sha256 of the patched engine could not be read (" + e.Message + "); it was not downloaded");
+        }
+        var m = Regex.Match(text.Trim(), @"^([0-9a-fA-F]{64})(\s|$)");
+        if (!m.Success) throw new Exception("checksum mismatch: " + zipUrl + ".sha256 holds no sha256; the patched engine was not downloaded");
+        return m.Groups[1].Value.ToLowerInvariant();
+    }
+
+    /** A downloaded file against its sha256: a different one is deleted and refused, never unpacked. */
+    static void VerifySha256(string file, string want, string name)
+    {
+        string got = Delta.Sha256File(file);
+        if (!string.Equals(got, want, StringComparison.OrdinalIgnoreCase))
+        {
+            try { File.Delete(file); } catch (Exception) { }
+            throw new Exception("checksum mismatch: " + name + " has sha256 " + got + ", expected " + want + "; the download was deleted");
+        }
+    }
+
     /**
      * llama.cpp for Windows from its GitHub release, into bin\current (Vulkan) or
      * bin\current-cuda (CUDA 12.4 with its runtime libraries, 2026-11-04).
@@ -1077,14 +1135,19 @@ static class WinEngine
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
         string base_ = "https://github.com/ggml-org/llama.cpp/releases/download/" + build + "/";
         // The patched build (G32.2) is one zip with CUDA's libraries inside.
+        string file = "llama-" + build + (flavor == "cuda" ? "-bin-win-cuda-12.4-x64.zip" : "-bin-win-vulkan-x64.zip");
         string url = flavor == "cuda-prefetch"
             ? "https://github.com/Frostmoore/rasgeth/releases/download/v" + release + "/" + PrefetchZip
-            : base_ + "llama-" + build + (flavor == "cuda" ? "-bin-win-cuda-12.4-x64.zip" : "-bin-win-vulkan-x64.zip");
+            : base_ + file;
+        // The digest first: with none, nothing comes down.
+        string want = flavor == "cuda-prefetch" ? PublishedSha256(url) : PinnedSha256(file);
+        string wantRt = flavor == "cuda" ? PinnedSha256("cudart-llama-bin-win-cuda-12.4-x64.zip") : null;
         string fresh = Path.Combine(Dir, "bin", build + "-" + flavor);
         if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
         string zip = Path.Combine(Dir, "bin", build + "-" + flavor + ".zip");
         Fetch(gen, id, url, zip);
         lock (gate) if (gen != generation) return;
+        VerifySha256(zip, want, url);
         ZipFile.ExtractToDirectory(zip, Path.Combine(fresh, "llama"));
         File.Delete(zip);
         if (flavor == "cuda")
@@ -1093,6 +1156,7 @@ static class WinEngine
             string rt = Path.Combine(Dir, "bin", build + "-cudart.zip");
             Fetch(gen, id, base_ + "cudart-llama-bin-win-cuda-12.4-x64.zip", rt);
             lock (gate) if (gen != generation) return;
+            VerifySha256(rt, wantRt, "cudart-llama-bin-win-cuda-12.4-x64.zip");
             ZipFile.ExtractToDirectory(rt, Path.Combine(fresh, "cudart"));
             File.Delete(rt);
         }

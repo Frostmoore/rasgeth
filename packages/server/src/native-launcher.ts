@@ -19,6 +19,8 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { projectorFile } from "@redgiant/protocol";
+import { WIN_ENGINE_ASSETS } from "./engine-assets.js";
+import { sha256File } from "./verified-download.js";
 import type { WinEngineRequest, WinEngineStatus } from "./win-engine.js";
 
 const GB = 1024 ** 3;
@@ -159,6 +161,8 @@ export interface NativeLauncherOptions {
   arch?: NodeJS.Architecture;
   /** llama.cpp's releases (a mirror, or a fake one in tests). */
   releases?: string;
+  /** sha256 by file name (default: the pinned table, `WIN_ENGINE_ASSETS`); tests give their own. */
+  checksums?: Readonly<Record<string, string>>;
 }
 
 export class NativeLauncher {
@@ -320,6 +324,12 @@ export class NativeLauncher {
     const asset = engineAsset(build, this.o.platform, this.o.arch);
     if (!asset)
       throw new Error(`llama.cpp has no ready build for ${process.platform} ${process.arch}`);
+    // No pinned checksum, no download: a build the table does not know is refused before any byte comes down.
+    const want = (this.o.checksums ?? WIN_ENGINE_ASSETS)[asset];
+    if (!want)
+      throw new Error(
+        `checksum mismatch: no sha256 is pinned for ${asset} (build ${build}); this engine build cannot be downloaded`,
+      );
     const base = (
       this.o.releases ?? "https://github.com/ggml-org/llama.cpp/releases/download"
     ).replace(/\/+$/, "");
@@ -343,6 +353,14 @@ export class NativeLauncher {
       }
     });
     await pipeline(body, createWriteStream(archive));
+    // Checked before tar sees it; a wrong archive is deleted and never unpacked.
+    const got = await sha256File(archive);
+    if (got !== want.toLowerCase()) {
+      await rm(fresh, { recursive: true, force: true });
+      throw new Error(
+        `checksum mismatch: ${asset} has sha256 ${got}, expected ${want}; the download was deleted`,
+      );
+    }
     await new Promise<void>((ok, ko) => {
       const t = spawn("tar", ["-xzf", asset], { cwd: fresh, stdio: "ignore" });
       t.once("error", ko);

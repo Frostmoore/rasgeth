@@ -1,15 +1,22 @@
+import { createHash } from "node:crypto";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Jobs } from "../src/jobs.js";
 import {
   forWhisperCpp,
+  LocalWhisper,
   oggOpusToWav,
   sniffAudio,
   toWav16k,
+  WHISPER_ASSET_SHA256,
+  WHISPER_MODEL_SHA256,
+  WHISPER_NODE_INTEGRITY,
   webmOpusPackets,
   webmOpusToWav,
   whisperAsset,
+  whisperExpected,
 } from "../src/local-voice.js";
 
 // Real recordings, 1 s of a 440 Hz tone (48 kHz mono, 20 ms Opus frames), encoded with libopus
@@ -33,6 +40,65 @@ function inspect(wav: Uint8Array) {
     if (b.readInt16LE(42 + i * 2) < 0 !== b.readInt16LE(44 + i * 2) < 0) crossings++;
   return { seconds: n / 16000, hz: crossings / 2 / (n / 16000) };
 }
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("whisper downloads are checked (p3.14.0)", () => {
+  it("pins every program archive and the model", () => {
+    for (const [os, arch] of [
+      ["win32", "x64"],
+      ["linux", "x64"],
+      ["linux", "arm64"],
+      ["darwin", "arm64"],
+      ["darwin", "x64"],
+    ] as const) {
+      const e = whisperExpected(whisperAsset(os, arch) as string);
+      expect(e?.sha256 ?? e?.integrity).toBeTruthy();
+    }
+    for (const sha of [...Object.values(WHISPER_ASSET_SHA256), WHISPER_MODEL_SHA256])
+      expect(sha).toMatch(/^[0-9a-f]{64}$/);
+    for (const i of Object.values(WHISPER_NODE_INTEGRITY)) expect(i).toMatch(/^sha512-/);
+    expect(whisperExpected("something-else.zip")).toBeUndefined();
+  });
+
+  it("refuses a program archive with the wrong sha256, deleting it", async () => {
+    const dir = await mkdtemp(join(process.env.TMPDIR ?? tmpdir(), "rg-whisper-"));
+    try {
+      vi.stubGlobal("fetch", async () => new Response("not the real archive"));
+      const jobs = new Jobs();
+      await expect(new LocalWhisper(dir, "linux", "x64").ensure(jobs, "me")).rejects.toThrow(
+        /sha256/,
+      );
+      const { existsSync } = await import("node:fs");
+      expect(
+        existsSync(join(dir, "tools", "whisper", "b5130.part", "whisper-bin-ubuntu-x64.tar.gz")),
+      ).toBe(false);
+      expect(
+        existsSync(
+          join(dir, "tools", "whisper", "b5130.part", "whisper-bin-ubuntu-x64.tar.gz.part"),
+        ),
+      ).toBe(false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses a Mac binding whose npm integrity differs", async () => {
+    const dir = await mkdtemp(join(process.env.TMPDIR ?? tmpdir(), "rg-whisper-"));
+    try {
+      const body = "tampered";
+      expect(createHash("sha512").update(body).digest("base64")).not.toBe(
+        (WHISPER_NODE_INTEGRITY["node-whisper-darwin-arm64-1.1.3.tgz"] as string).slice(7),
+      );
+      vi.stubGlobal("fetch", async () => new Response(body));
+      await expect(
+        new LocalWhisper(dir, "darwin", "arm64").ensure(new Jobs(), "me"),
+      ).rejects.toThrow(/sha512/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("voice messages on this computer (Rasgeth 3.0)", () => {
   it("knows whisper.cpp's ready programs", () => {
