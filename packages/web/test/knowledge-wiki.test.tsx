@@ -163,7 +163,7 @@ describe("the wiki's settings", () => {
   it("with the wiki on: asks first, the budget, the check, the rules, run and check now", async () => {
     const opened = vi.fn();
     const ui = render(<WikiSection c={COLLECTION} onChanged={async () => {}} onOpen={opened} />);
-    await ui.findByText(/2 pagine/);
+    await ui.findByText(/Pagine: 2/);
     fireEvent.click(ui.getByRole("switch", { name: "Chiedimi prima di cambiare le pagine" }));
     await waitFor(() => expect(named("updateKnowledgeCollection")).toHaveLength(1));
     expect(named("updateKnowledgeCollection")[0]?.[1]).toEqual([

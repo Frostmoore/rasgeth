@@ -14131,7 +14131,7 @@
   "wikiRunQueued": "Started: the documents are being read.",
   "wikiLintQueued": "Started: the pages are being checked.",
   "wikiRunning": "Writing pages now",
-  "wikiQueued": "{n} documents waiting",
+  "wikiQueued": "Documents waiting: {n}",
   "@wikiQueued": {
     "placeholders": {
       "n": {
@@ -14148,7 +14148,7 @@
     }
   },
   "wikiNeverRun": "Nothing written yet",
-  "wikiPagesCount": "{n} pages",
+  "wikiPagesCount": "Pages: {n}",
   "@wikiPagesCount": {
     "placeholders": {
       "n": {
@@ -14156,7 +14156,7 @@
       }
     }
   },
-  "wikiPendingCount": "{n} proposals to approve",
+  "wikiPendingCount": "To approve: {n}",
   "@wikiPendingCount": {
     "placeholders": {
       "n": {

@@ -110,7 +110,7 @@ void main() {
       await tap(tester, 'kb-col-c1');
       expect(find.byKey(const Key('wiki-section')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('wiki-ask-first')));
-      expect(find.textContaining('2 pagine'), findsOneWidget);
+      expect(find.textContaining('Pagine: 2'), findsOneWidget);
       await tap(tester, 'wiki-ask-first');
       expect(kb.collections.first['wiki'], {'on': true, 'askFirst': true});
       await tester.enterText(find.byKey(const Key('wiki-budget')), '5,5');

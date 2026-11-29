@@ -20484,7 +20484,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String wikiQueued(String n) {
-    return '$n documents waiting';
+    return 'Documents waiting: $n';
   }
 
   @override
@@ -20497,12 +20497,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String wikiPagesCount(String n) {
-    return '$n pages';
+    return 'Pages: $n';
   }
 
   @override
   String wikiPendingCount(String n) {
-    return '$n proposals to approve';
+    return 'To approve: $n';
   }
 
   @override
