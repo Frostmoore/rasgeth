@@ -1,7 +1,9 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Tool, ToolContext } from "@redgiant/agent";
 import { EventStore, migrate } from "@redgiant/events";
+import type { AgentNode } from "@redgiant/hierarchy";
 import { parseWikiPage } from "@redgiant/protocol";
 import {
   type CompletionRequest,
@@ -11,8 +13,11 @@ import {
 } from "@redgiant/providers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Jobs } from "../src/jobs.js";
+import { knowledgeTools } from "../src/knowledge/agent-tools.js";
 import { LocalEmbedServers } from "../src/knowledge/local-embed.js";
+import { rrf } from "../src/knowledge/search.js";
 import { KnowledgeService } from "../src/knowledge/service.js";
+import { knowledgeSection, searchKnowledgeTool } from "../src/knowledge/tool.js";
 import { WikiCurator } from "../src/knowledge/wiki.js";
 import { memoryDb } from "./pglite.js";
 
@@ -377,5 +382,144 @@ describe("the wiki curator (3.14.0)", () => {
     expect(x.requests).toHaveLength(1);
     expect(x.requests[0]?.system).toContain("Only write about trains.");
     expect((await x.wiki.status("me", x.c.id)).schemaIsDefault).toBe(false);
+  });
+});
+
+const god: AgentNode = {
+  id: "god1",
+  name: "God",
+  kind: "god",
+  parentId: null,
+  projectId: null,
+  ownerId: "me",
+};
+const ctx = { ownerId: "me", projectId: null, agentId: "god1", sessionId: "s" } as ToolContext;
+const call = async (t: Tool | undefined, input: unknown) => {
+  if (!t) throw new Error("no such tool");
+  const out = await t.run(t.schema.parse(input), ctx);
+  return typeof out === "string" ? out : out.content;
+};
+
+describe("the wiki in search and for agents (3.14.0)", () => {
+  it("rrf gives a weighted list a bigger say", () => {
+    const plain = rrf([
+      [
+        { id: "1", rank: 1 },
+        { id: "2", rank: 2 },
+      ],
+    ]);
+    expect(plain[0]?.id).toBe("1");
+    const weighted = rrf([
+      [
+        { id: "1", rank: 1 },
+        { id: "2", rank: 2, weight: 2 },
+      ],
+    ]);
+    expect(weighted[0]?.id).toBe("2");
+  });
+
+  it("search_knowledge puts a wiki page first, labelled, with the pieces it cites under it", async () => {
+    const x = await setup({ script: writer("Warehouse", "The warehouse opens at 7:30") });
+    await addDocs(x, {
+      "a.md": "# Notes\n\nThe warehouse opens at 7:30 every morning, said Ann.\n",
+    });
+    await settle(x);
+    const asker = {
+      kind: "agent" as const,
+      agentId: "god1",
+      projectIds: [],
+      agentKind: "god" as const,
+    };
+    const r = await x.k.search("me", { query: "warehouse opens", rerank: false }, asker);
+    expect(r.hits.length).toBeGreaterThanOrEqual(2);
+    expect(r.hits[0]?.wiki?.slug).toBe("warehouse");
+    expect(r.hits[0]?.wiki?.sources[0]?.path).toMatch(/a\.md$/);
+    expect(r.hits.slice(1).every((h) => !h.wiki)).toBe(true);
+    const out = await call(
+      searchKnowledgeTool(() => x.k, asker),
+      { query: "warehouse opens" },
+    );
+    expect(out).toMatch(/\[1\] Wiki page \[/);
+    expect(out).toContain("Sources of this page: [Notes, lines 1-3](#kb:");
+  });
+
+  it("the Knowledge section of the prompt says which collections have a wiki", async () => {
+    const x = await setup({ script: writer() });
+    const rows = await x.k.visible("me", { kind: "human" });
+    expect(knowledgeSection(rows)).toContain("Notes (has a wiki)");
+    expect(knowledgeSection(rows)).toContain("wiki_file_answer");
+    expect(knowledgeSection([{ name: "Plain", description: null }])).not.toContain("wiki");
+  });
+
+  it("wiki_file_answer files a cited answer, asks first when told, protects the person's pages", async () => {
+    const x = await setup({ script: writer() });
+    await addDocs(x, { "a.md": "Facts about trains.\n" });
+    await settle(x);
+    const piece = (await x.wiki.page("me", x.c.id, "warehouse")).sources[0] as string;
+    const tools = knowledgeTools(god, {
+      knowledge: () => x.k,
+      agents: () => [god],
+      scope: "platform",
+      projectIds: [],
+    });
+    const file = tools.find((t) => t.def.name === "wiki_file_answer");
+    expect(file).toBeDefined();
+    const ok = await call(file, {
+      collection: "Notes",
+      title: "Train facts",
+      body: `Trains exist [s](#kb:${piece}).`,
+    });
+    expect(ok).toContain("Filed the page");
+    const h = await x.wiki.history("me", x.c.id, "train-facts");
+    expect(h[0]).toMatchObject({ kind: "create", by: "curator", actor: "god1" });
+    // No citation: refused, with the reason.
+    await expect(
+      call(file, { collection: "Notes", title: "Bare", body: "No source." }),
+    ).resolves.toContain("cites no source");
+    expect((await x.wiki.pages("me", x.c.id)).map((p) => p.slug)).not.toContain("bare");
+    // The person's page: proposed, not written.
+    await x.wiki.humanEdit("me", x.c.id, { title: "Mine", body: "Mine [[Warehouse]]" });
+    expect(
+      await call(file, { collection: "Notes", title: "Mine", body: `Robot [s](#kb:${piece})` }),
+    ).toContain("waits for the person's yes");
+    expect((await x.wiki.page("me", x.c.id, "mine")).body).toBe("Mine [[Warehouse]]");
+    // The collection asks first.
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: true, askFirst: true } });
+    await call(file, { collection: "Notes", title: "Later", body: `Later [s](#kb:${piece})` });
+    expect((await x.wiki.proposals("me", x.c.id)).map((p) => p.slug).sort()).toEqual([
+      "later",
+      "mine",
+    ]);
+    // No wiki: refused.
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: false } });
+    await expect(
+      call(file, { collection: "Notes", title: "X", body: `X [s](#kb:${piece})` }),
+    ).resolves.toContain("has no wiki");
+  });
+
+  it("an archived project's collection is read-only for agents", async () => {
+    const x = await setup({ script: writer() });
+    const p = await x.k.createCollection("me", {
+      name: "Proj",
+      scope: { kind: "project", projectId: "p1" },
+      wiki: { on: true },
+    });
+    const tools = knowledgeTools(god, {
+      knowledge: () => x.k,
+      agents: () => [god],
+      scope: "platform",
+      projectIds: [],
+      archived: (id) => id === "p1",
+    });
+    await expect(
+      call(
+        tools.find((t) => t.def.name === "wiki_file_answer"),
+        {
+          collection: p.name,
+          title: "T",
+          body: "B [s](#kb:1)",
+        },
+      ),
+    ).resolves.toMatch(/cannot write pages/);
   });
 });

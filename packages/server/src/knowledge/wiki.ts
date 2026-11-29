@@ -125,6 +125,8 @@ export interface WikiOptions {
   allowed?: (ownerId: string) => Promise<boolean>;
   /** Counts what a call cost in the owner's budget and gives it in USD. */
   spent?: (ownerId: string, usage: Usage, provider: string, model: string) => Promise<number>;
+  /** Is this project archived? Its collections' wikis are read-only then (p3.5.3). */
+  archived?: (ownerId: string, projectId: string) => boolean;
   now?: () => Date;
 }
 
@@ -790,6 +792,9 @@ export class WikiCurator {
     collectionId: string,
     settings: WikiSettings,
   ): Promise<string | undefined> {
+    const c = await this.o.k.collection(owner, collectionId);
+    if (c.scope_kind === "project" && c.scope_id && this.o.archived?.(owner, c.scope_id))
+      return "The project is archived";
     if (this.o.allowed && !(await this.o.allowed(owner).catch(() => false)))
       return "The budget is used up";
     const s = await this.state(owner, collectionId);

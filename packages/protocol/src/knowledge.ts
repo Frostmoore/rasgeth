@@ -695,6 +695,8 @@ export interface KnowledgeHit {
   score: number;
   /** Ranks before fusion (1 = first), for the page's explanation. */
   ranks: { meaning?: number; words?: number; rerank?: number };
+  /** This piece is part of a wiki page (3.14.0): its slug and the source pieces it cites. */
+  wiki?: { slug: string; sources: KnowledgeCitation[] };
 }
 
 export interface KnowledgeSearchResult {

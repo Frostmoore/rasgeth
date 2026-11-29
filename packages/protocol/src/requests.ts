@@ -538,6 +538,12 @@ const SENTENCES: Record<string, Record<Lang, Sentence>> = {
     en: ({ i, q }) =>
       `Adds ${str(i.path) ?? str(i.url) ?? "a source"} to the collection ${q(str(i.collection) ?? "?")}`,
   },
+  wiki_file_answer: {
+    it: ({ i, q }) =>
+      `Archivia una risposta come pagina ${q(str(i.title) ?? "?")} nella wiki della raccolta ${q(str(i.collection) ?? "?")}`,
+    en: ({ i, q }) =>
+      `Files an answer as the page ${q(str(i.title) ?? "?")} in the wiki of the collection ${q(str(i.collection) ?? "?")}`,
+  },
   use_credential: {
     it: ({ i, q }) =>
       `Usa la chiave ${q(str(i.service) ?? str(i.credential) ?? "?")} del tuo portachiavi${str(i.host) ? ` per ${str(i.host)}` : ""} (l'agente non la vede)`,

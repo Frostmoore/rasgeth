@@ -5148,6 +5148,7 @@ export class RedGiantCore implements OrchestrationHost {
       model: () => this.o.memory?.model ?? this.o.boardModel ?? this.o.defaultModel,
       redactor: this.o.redactor,
       language: () => agentLanguage(this.agentLang)?.en,
+      archived: (ownerId, projectId) => this.registry.isProjectArchived(ownerId, projectId),
       allowed: async (ownerId) => {
         const god = godOf(ownerId);
         return (
