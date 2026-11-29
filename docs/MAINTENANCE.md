@@ -74,8 +74,8 @@ On Rig, same prompts: short chat and long prompt at 32k / 1M booked (stock vs Lo
 | OpenAI | Responses API for `openai`, Chat Completions for compatibles | `openai-responses.ts`, `openai-compat.ts` | OpenAI changelog | Item formats (`store:false`, encrypted reasoning, ids not replayed) |
 | Other key providers | base URLs and assumed windows | `KEY_PROVIDERS` (`protocol/src/providers.ts`) | each provider | URLs, window sizes |
 | Subscriptions | claude-agent-sdk ^0.3.316, @openai/codex ^0.166.0 | `packages/subscriptions/package.json`, `subscriptions/src/tools.ts` | npm | Login flow (`claude auth login --claudeai`), native builds (no integrity check: §8), limit headers (`subscription.ts`) |
-| Media models (image, video, music, speech) | "checked 2026-11-02" | `protocol/src/media.ts`, `server/src/images.ts` (`IMAGE_MODEL`), endpoints in `server/src/media.ts` | providers | **Shutdown dates in code**: gpt-4o-mini-tts closes 2027-01-06 and is the default speech model (§8) |
-| Voice STT/TTS | "checked 2026-11-14" | `protocol/src/voice.ts`; copies in the app's generated `voice_catalog.g.dart`, `general_words.g.dart` | providers | `closes:` dates 2027-01-06 and 2027-02-26; regenerate the app copies |
+| Media models (image, video, music, speech) | "checked 2026-11-02" | `protocol/src/media.ts`, `server/src/images.ts` (`IMAGE_MODEL`), endpoints in `server/src/media.ts` | providers | **Shutdown dates in code** (`closes`): OpenAI's speech (`/v1/audio/speech`: gpt-4o-mini-tts, tts-1, tts-1-hd) closes 2027-01-06 and has no successor on that endpoint (gpt-realtime-2.1-mini is Realtime-only, checked 2026-11-29, developers.openai.com/api/docs/deprecations), so the page offers the other providers first (`providersByDefault`); `closing.test.ts` fails when a default closes within 90 days |
+| Voice STT/TTS | "checked 2026-11-14" | `protocol/src/voice.ts`; copies in the app's generated `voice_catalog.g.dart`, `general_words.g.dart` | providers | `closes:` dates 2027-01-06 (TTS) and 2027-02-26 (OpenAI transcription; the default `gpt-transcribe` stays); regenerate the app copy with `node apps/companion/tool/voice_catalog.mjs` then `dart format` that file |
 | Cloud embeddings | 9 models | `CLOUD_EMBEDDING_MODELS`, `EMBEDDING_API_URLS` | providers | dims, names |
 | Web search APIs | Exa, Brave, Tavily, Serper | `packages/tools/src/web.ts` | — | endpoints and parameters |
 | Messaging APIs | WhatsApp Graph v21.0, Discord v10, Teams manifest 1.17 | `packages/gateway/src/*`, `server/src/secretary/whatsapp.ts` | Meta's version calendar (Graph versions expire), Discord, Microsoft | Move to the current Graph version before ours expires |
@@ -143,7 +143,7 @@ To fix in a coming version (each one: add the checksum or pin, and a test that a
    whisper program and model, the wake models, LibreOffice, Scribus, Blender, 7-Zip, Git for Windows, uv, SearXNG, the
    bundled node.exe, the subscriptions' native builds. The embedding/rerank sha256 is skipped if the lookup fails.
 2. **`PGVECTOR_SHA256` is empty**: no system can take pgvector from `pgvector-cache` at run time until it is filled.
-3. **The default speech model closes on 2027-01-06** (gpt-4o-mini-tts, `media.ts`): move the default before then.
+3. **OpenAI speech closes on 2027-01-06** with no `/v1/audio/speech` successor: add a Realtime-based reader (`gpt-realtime-2.1-mini`) or drop OpenAI speech before then; the page already offers the other providers first.
 4. **Floating tags**: ggml-org `:server*` engine images, searxng, whisper-asr, cloudflared (`:latest`), tailscale
    (`:stable`), `releases/latest` (Git for Windows), `@latest` (Shopify MCP), `zetaoffice_latest`, LibreOffice "still",
    Inno Setup from choco. Each can change under us without a commit.

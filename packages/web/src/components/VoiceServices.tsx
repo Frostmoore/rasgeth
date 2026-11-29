@@ -5,6 +5,7 @@
 // this device: the browser's voices, or a provider in the cloud through the server (the key never
 // reaches the page). Every choice is one of our drawn cards; each part has its «Try».
 import {
+  providersByDefault,
   type SpeechChoice,
   type TranscriptionChoice,
   VOICE_PROVIDERS,
@@ -89,7 +90,10 @@ function VoiceKey({
 
 type SttKind = "local" | "remote" | "compatible" | VoiceProviderId;
 
-const STT_CLOUD = VOICE_PROVIDERS.filter((p) => p.stt?.length);
+const STT_CLOUD = providersByDefault(
+  VOICE_PROVIDERS.filter((p) => p.stt?.length),
+  (p) => p.stt?.[0],
+);
 
 function kindOf(c: TranscriptionChoice | undefined): SttKind | undefined {
   if (!c) return undefined;
@@ -298,7 +302,10 @@ export function TranscriptionPicker({ s, onSaved }: { s: SetupState; onSaved: ()
 }
 
 type ReaderKind = "browser" | VoiceProviderId;
-const TTS_CLOUD = VOICE_PROVIDERS.filter((p) => p.tts?.length);
+const TTS_CLOUD = providersByDefault(
+  VOICE_PROVIDERS.filter((p) => p.tts?.length),
+  (p) => p.tts?.[0],
+);
 
 /** The browser's voices load late in some browsers: the list follows them. */
 function useBrowserVoices(lang: "it" | "en") {

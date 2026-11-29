@@ -1,7 +1,12 @@
 // Generation (G25.3): who makes pictures, videos, speech, music and sound effects, with which
 // model and key, one kind per row (shown in Settings, Extensions). The agents' three tools
 // (image_generation, video_generation, audio_generation) use what is chosen here.
-import { MEDIA_PROVIDERS, type MediaKind, mediaProvider } from "@redgiant/protocol";
+import {
+  MEDIA_PROVIDERS,
+  type MediaKind,
+  mediaProvider,
+  providersByDefault,
+} from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
 import type { SetupState } from "../api.js";
 import { t } from "../i18n.js";
@@ -82,7 +87,10 @@ export function KindRow({
   onChange: () => void;
 }) {
   const saved = s.config.media?.[kind];
-  const able = MEDIA_PROVIDERS.filter((p) => p.models[kind]?.length);
+  const able = providersByDefault(
+    MEDIA_PROVIDERS.filter((p) => p.models[kind]?.length),
+    (p) => p.models[kind]?.[0],
+  );
   const [voices, setVoices] = useState<{ id: string; label: string }[]>();
   const [error, setError] = useState<string>();
   const [changing, setChanging] = useState(false);
@@ -113,6 +121,7 @@ export function KindRow({
   }, [kind, saved?.provider, linked(saved?.provider ?? "")]);
   const provider = saved ? mediaProvider(saved.provider) : undefined;
   const models = saved ? (provider?.models[kind] ?? []) : [];
+  const chosen = models.find((m) => m.id === saved?.model);
   const ready = saved !== undefined && linked(saved.provider);
   // Step 1: who makes it; step 2: its key, with where to get it; then the model (and voice).
   const step = !saved || changing ? 1 : !ready ? 2 : 3;
@@ -122,13 +131,14 @@ export function KindRow({
         <h3>{t(`media_${kind}`)}</h3>
         <span class={`chip ${ready ? "ok" : "muted"}`}>
           {ready
-            ? `${provider?.name} · ${models.find((m) => m.id === saved?.model)?.label ?? saved?.model}`
+            ? `${provider?.name} · ${chosen?.label ?? saved?.model}`
             : saved
               ? t("mediaNeedsKey")
               : t("mediaOff")}
         </span>
       </div>
       <p class="ui-help">{t(`media_${kind}_help`)}</p>
+      {chosen?.closes && <p class="ui-help">{t("vcModelCloses", { date: chosen.closes })}</p>}
       {step === 1 && (
         <>
           <p class="media-step">{t("mediaStep1")}</p>
@@ -138,7 +148,9 @@ export function KindRow({
             options={able.map((p) => ({
               id: p.id,
               title: p.name,
-              description: (p.models[kind] ?? []).map((m) => m.label).join(" · "),
+              description: (p.models[kind] ?? [])
+                .map((m) => (m.closes ? `${m.label} (${m.closes})` : m.label))
+                .join(" · "),
               ...(linked(p.id) && { badge: t("mediaHasKey") }),
             }))}
           />

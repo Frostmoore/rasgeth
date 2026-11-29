@@ -5,11 +5,16 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { providersByDefault } from "../../../packages/protocol/dist/closing.js";
 import { VOICE_PROVIDERS, voicesForModel } from "../../../packages/protocol/dist/voice.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const q = (s) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
-const rows = VOICE_PROVIDERS.filter((p) => p.tts?.length).map((p) => {
+// Providers whose first model is about to close go last (same order as the page).
+const rows = providersByDefault(
+  VOICE_PROVIDERS.filter((p) => p.tts?.length),
+  (p) => p.tts[0],
+).map((p) => {
   const models = p.tts.map((m) => {
     const voices = voicesForModel(p, m.id)
       .map((v) => `VoiceOption(${q(v.id)}, ${q(v.label)})`)
