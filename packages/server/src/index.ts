@@ -35,6 +35,7 @@ export * from "./jobs.js";
 export { LocalEmbedServers } from "./knowledge/local-embed.js";
 export { mailSource } from "./knowledge/mail.js";
 export { LocalOcr } from "./knowledge/ocr.js";
+export { ModelOcr, OcrFailure } from "./knowledge/ocr-model.js";
 export {
   type ChatSource,
   KnowledgeService,

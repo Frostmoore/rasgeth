@@ -14,6 +14,7 @@ import { fromHalf, packVector, toHalf, unpackVector } from "../src/knowledge/bac
 import { type KeyedFetch, normalize } from "../src/knowledge/embedders.js";
 import { pngOf } from "../src/knowledge/extract.js";
 import { LocalEmbedServers } from "../src/knowledge/local-embed.js";
+import { OcrFailure } from "../src/knowledge/ocr-model.js";
 import { migrateKnowledge } from "../src/knowledge/schema.js";
 import {
   type ChatSource,
@@ -92,6 +93,7 @@ async function setup(
   o: {
     db?: SqlClient;
     ocr?: OcrEngine;
+    modelOcr?: OcrEngine;
     mail?: MailSource;
     chats?: ChatSource;
     projects?: Record<string, string[]>;
@@ -116,6 +118,7 @@ async function setup(
     },
     agentLanguage: () => "it",
     ...(o.ocr && { ocr: o.ocr }),
+    ...(o.modelOcr && { modelOcr: o.modelOcr }),
     ...(o.mail && { mail: o.mail }),
     ...(o.chats && { chats: o.chats }),
     agentProjects: async (_o, id) => o.projects?.[id] ?? [],
@@ -535,8 +538,10 @@ describe("OCR (G36.6)", () => {
     });
     expect((await k.status("me")).ocr).toEqual({
       on: false,
+      engine: "simple",
       languages: ["eng"],
       ready: false,
+      downloading: false,
       waiting: 2,
     });
     await expect(
@@ -567,6 +572,61 @@ describe("OCR (G36.6)", () => {
     ]);
     expect((await k.status("me")).ocr).toMatchObject({ on: true, ready: true, waiting: 0 });
     expect((await k.disk()).ocr).toBe(4321);
+  });
+
+  it("asks for the reader chosen: the model's, with the waiting documents read once it is here", async () => {
+    const simple = fakeOcr("simple reader text");
+    const model = fakeOcr("| Voce | Importo |\nFattura 4417 Rossi");
+    const { k } = await setup({ ocr: simple.engine, modelOcr: model.engine });
+    await k.setSettings("me", { embedding: fake });
+    const c = await k.createCollection("me", { name: "Scansioni" });
+    const png = pngOf({ width: 4, height: 2, kind: 2, data: new Uint8Array(24).fill(200) });
+    await k.addSource("me", c.id, {
+      kind: "folder",
+      path: await folder("scans2", { "fattura.png": png }),
+    });
+    await k.indexer.drain();
+    // Existing installs keep the simple reader; nothing is ready, one document waits.
+    expect((await k.status("me")).ocr).toMatchObject({
+      on: false,
+      engine: "simple",
+      ready: false,
+      waiting: 1,
+    });
+    await k.setSettings("me", { ocr: { on: true, engine: "model" } });
+    await new Promise((r) => setTimeout(r, 20));
+    await k.indexer.drain();
+    expect(model.state.ensured).toBe(1);
+    expect(simple.state.ensured).toBe(0);
+    expect(model.state.seen).toHaveLength(1);
+    expect((await k.status("me")).ocr).toMatchObject({
+      engine: "model",
+      ready: true,
+      waiting: 0,
+    });
+    expect((await k.search("me", { query: "Fattura 4417 Rossi" })).hits).toHaveLength(1);
+  });
+
+  it("leaves a document waiting with the reason when the reader fails on a page", async () => {
+    const model = fakeOcr();
+    model.engine.recognize = async () => {
+      throw new OcrFailure("the reader answered 500: out of memory");
+    };
+    const { k } = await setup({ modelOcr: model.engine });
+    await k.setSettings("me", { embedding: fake });
+    const c = await k.createCollection("me", { name: "Scansioni" });
+    const png = pngOf({ width: 4, height: 2, kind: 2, data: new Uint8Array(24).fill(200) });
+    await k.addSource("me", c.id, {
+      kind: "folder",
+      path: await folder("scans3", { "fattura.png": png }),
+    });
+    await k.setSettings("me", { ocr: { on: true, engine: "model" } });
+    await new Promise((r) => setTimeout(r, 20));
+    await k.indexer.drain();
+    const [d] = await k.documents("me", c.id);
+    expect(d).toMatchObject({ state: "skipped", reason: "needs_ocr", chunks: 0 });
+    expect(d?.note).toMatch(/out of memory/);
+    expect((await k.status("me")).ocr.waiting).toBe(1);
   });
 
   it("writes pixels as a PNG that reads back", () => {

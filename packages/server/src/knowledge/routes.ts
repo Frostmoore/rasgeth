@@ -8,6 +8,7 @@ import {
   LOCAL_EMBEDDING_MODELS,
   LOCAL_RERANK_MODELS,
   OCR_LANGUAGES,
+  OCR_MODEL,
   RERANK_PROVIDERS,
   TEXT_SEARCH_CONFIG_NAMES,
 } from "@redgiant/protocol";
@@ -70,6 +71,12 @@ export function knowledgeRoutes<E extends { Variables: any }>(
           ),
           cloud: CLOUD_EMBEDDING_MODELS,
           languages: TEXT_SEARCH_CONFIG_NAMES,
+          // The document reader with a model (3.14.0), and whether it is on this computer.
+          ocrModel: {
+            ...OCR_MODEL,
+            here: (await s.deps.modelOcr?.ready([])) ?? false,
+            available: s.deps.modelOcr !== undefined,
+          },
           // The OCR's languages (G36.6), and which ones are on this computer already.
           ocr: await Promise.all(
             OCR_LANGUAGES.map(async (l) => ({
@@ -118,13 +125,19 @@ export function knowledgeRoutes<E extends { Variables: any }>(
   app.post(
     "/api/knowledge/ocr/download",
     route(async (c, s) => {
-      const b = z.object({ languages: z.array(z.string()).min(1).max(6) }).parse(await body(c));
+      const b = z
+        .object({
+          engine: z.enum(["simple", "model"]).default("simple"),
+          languages: z.array(z.string()).min(1).max(6).default(["eng"]),
+        })
+        .parse(await body(c));
       const unknown = b.languages.filter((l) => !OCR_LANGUAGES.some((x) => x.id === l));
       if (unknown.length)
         throw new KnowledgeError("bad_choice", `Unknown OCR language: ${unknown.join(", ")}`);
-      if (!s.deps.ocr) throw new KnowledgeError("bad_choice", "The OCR is not available here");
+      const reader = b.engine === "model" ? s.deps.modelOcr : s.deps.ocr;
+      if (!reader) throw new KnowledgeError("bad_choice", "The OCR is not available here");
       const o = owner(c);
-      void s.deps.ocr
+      void reader
         .ensure(o, b.languages)
         .then(() => s.ocrArrived(o))
         .catch(() => {});

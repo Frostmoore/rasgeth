@@ -63,6 +63,7 @@ import {
   type NodePlacement,
   type NodeRight,
   type NodesState,
+  type OCR_MODEL,
   type OcrLanguage,
   type OsUpdates,
   type PairCode,
@@ -132,6 +133,8 @@ export interface KnowledgeModels {
   cloud: CloudEmbeddingModel[];
   languages: string[];
   ocr: (OcrLanguage & { here: boolean })[];
+  /** The document reader with a model (3.14.0), and whether it is on this computer. */
+  ocrModel: typeof OCR_MODEL & { here: boolean; available: boolean };
 }
 
 export interface ChatSummary {
@@ -2484,8 +2487,8 @@ export class Api {
   ) => this.call<KnowledgeSettings>("PUT", "/api/knowledge/settings", s);
   downloadKnowledgeModel = (role: "embed" | "rerank", id: string, gpu = false) =>
     this.call<{ ok: true }>("POST", "/api/knowledge/models/download", { role, id, gpu });
-  downloadOcr = (languages: string[]) =>
-    this.call<{ ok: true }>("POST", "/api/knowledge/ocr/download", { languages });
+  downloadOcr = (languages: string[], engine: "simple" | "model" = "simple") =>
+    this.call<{ ok: true }>("POST", "/api/knowledge/ocr/download", { languages, engine });
   rebuildKnowledge = () => this.call<{ ok: true }>("POST", "/api/knowledge/rebuild");
   pauseKnowledge = (paused: boolean) =>
     this.call<{ ok: true }>("POST", "/api/knowledge/pause", { paused });

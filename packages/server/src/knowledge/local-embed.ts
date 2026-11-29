@@ -20,6 +20,8 @@ import {
   LOCAL_RERANK_MODELS,
   type LocalEmbeddingModel,
   type LocalRerankModel,
+  OCR_MODEL,
+  ocrModelUrl,
 } from "@redgiant/protocol";
 import { freePort } from "../embedded-db.js";
 import { JobFailure, type JobHandle, type Jobs } from "../jobs.js";
@@ -88,18 +90,45 @@ export function embedThreads(wanted = 0, cores = availableParallelism()): number
   return Math.max(1, Math.min(4, Math.floor(cores / 2)));
 }
 
-export type LocalRole = "embed" | "rerank";
-type AnyModel = LocalEmbeddingModel | LocalRerankModel;
+/** `ocr` is the document reader with a model (3.14.0, LightOnOCR-2: a model and its projector). */
+export type LocalRole = "embed" | "rerank" | "ocr";
+type AnyModel = LocalEmbeddingModel | LocalRerankModel | typeof OCR_MODEL;
 
 /** The arguments of llama.cpp's server for a model in one role (pure, tested). */
 export function llamaArgs(o: {
   model: string;
   role: LocalRole;
   pooling?: LocalEmbeddingModel["pooling"];
+  /** The vision projector (role `ocr`). */
+  projector?: string;
   port: number;
   threads: number;
   gpu: boolean;
 }): string[] {
+  if (o.role === "ocr") {
+    // One page at a time: a page's picture and the text it becomes (up to 2048 tokens) fit in 8192.
+    return [
+      "-m",
+      o.model,
+      ...(o.projector ? ["--mmproj", o.projector] : []),
+      "-c",
+      "8192",
+      "--jinja",
+      "--parallel",
+      "1",
+      "-t",
+      String(o.threads),
+      "-tb",
+      String(o.threads),
+      "--n-gpu-layers",
+      o.gpu ? "999" : "0",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      String(o.port),
+      "--no-webui",
+    ];
+  }
   // Two slots of 2048 tokens: a piece (≤ 1800 characters) always fits, and embedding models need
   // the whole input in one micro-batch (they are not causal).
   return [
@@ -217,6 +246,9 @@ export interface LocalEmbedOptions {
   idleMs?: number;
   platform?: string;
   arch?: string;
+  /** The document reader's files and addresses (tests give their own small ones). */
+  ocrModel?: typeof OCR_MODEL;
+  ocrUrl?: (file: string) => string;
 }
 
 /**
@@ -242,19 +274,35 @@ export class LocalEmbedServers {
   }
 
   modelPath(m: AnyModel): string {
-    return join(this.o.dataDir, "models", "knowledge", m.file);
+    return join(
+      this.o.dataDir,
+      "models",
+      "knowledge",
+      "file" in m ? m.file : this.ocrModel.model.file,
+    );
   }
 
   static model(role: LocalRole, id: string): AnyModel | undefined {
+    if (role === "ocr") return id === OCR_MODEL.id ? OCR_MODEL : undefined;
     return role === "embed"
       ? LOCAL_EMBEDDING_MODELS.find((m) => m.id === id)
       : LOCAL_RERANK_MODELS.find((m) => m.id === id);
+  }
+
+  private get ocrModel() {
+    return this.o.ocrModel ?? OCR_MODEL;
+  }
+
+  /** The projector's path (role `ocr`). */
+  projectorPath(): string {
+    return join(this.o.dataDir, "models", "knowledge", this.ocrModel.projector.file);
   }
 
   /** Whether the program and the model are here already (no download needed). */
   async ready(role: LocalRole, id: string, gpu: boolean): Promise<boolean> {
     const m = LocalEmbedServers.model(role, id);
     if (!m || !existsSync(this.modelPath(m))) return false;
+    if (role === "ocr" && !existsSync(this.projectorPath())) return false;
     return (await this.program(gpu)) !== undefined;
   }
 
@@ -277,14 +325,24 @@ export class LocalEmbedServers {
       if (await this.ready(role, id, gpu)) return;
       const job = this.o.jobs.start(
         owner,
-        "download_knowledge_model",
+        role === "ocr" ? "download_ocr_model" : "download_knowledge_model",
         ["tool_download", "model_download"],
         async (h) => {
           h.step("tool_download");
           if (!(await this.program(gpu))) await this.downloadProgram(gpu, h);
           h.step("model_download");
+          if (role === "ocr") {
+            // Both files are pinned to one revision with the sha256 fixed in the protocol.
+            const files = this.ocrModel;
+            for (const f of [files.model, files.projector]) {
+              const dest = join(this.o.dataDir, "models", "knowledge", f.file);
+              if (!existsSync(dest))
+                await download((this.o.ocrUrl ?? ocrModelUrl)(f.file), dest, f.sha256, h);
+            }
+            return;
+          }
           const dest = this.modelPath(m);
-          if (!existsSync(dest)) {
+          if (!existsSync(dest) && "file" in m) {
             const sha = await hfSha256(m.repo, m.file, h.signal);
             await download(`https://huggingface.co/${m.repo}/resolve/main/${m.file}`, dest, sha, h);
           }
@@ -348,13 +406,14 @@ export class LocalEmbedServers {
     if (!m) throw new JobFailure("unknown_model", `Unknown local model ${id}`);
     const program = await this.program(gpu);
     const model = this.modelPath(m);
-    if (!program || !existsSync(model))
+    if (!program || !existsSync(model) || (role === "ocr" && !existsSync(this.projectorPath())))
       throw new JobFailure("not_downloaded", `${m.name} is not downloaded yet`);
     const port = await freePort();
     const args = llamaArgs({
       model,
       role,
       ...("pooling" in m && { pooling: m.pooling }),
+      ...(role === "ocr" && { projector: this.projectorPath() }),
       port,
       threads: embedThreads(this.threads),
       gpu,
@@ -425,6 +484,12 @@ export class LocalEmbedServers {
       Math.min(60_000, idle),
     );
     this.timer.unref?.();
+  }
+
+  /** Whether a download for this role is going on now. */
+  downloading(role: LocalRole): boolean {
+    for (const k of this.downloads.keys()) if (k.startsWith(`${role}:`)) return true;
+    return false;
   }
 
   /** Marks a server as used (a long batch keeps it alive). */

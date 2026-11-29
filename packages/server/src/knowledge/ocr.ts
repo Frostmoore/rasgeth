@@ -69,6 +69,10 @@ export class LocalOcr implements OcrEngine {
     return join(this.langDir, `${id}.traineddata.gz`);
   }
 
+  downloading(): boolean {
+    return this.downloads.size > 0;
+  }
+
   async ready(languages: string[]): Promise<boolean> {
     return existsSync(this.corePath) && languages.every((l) => existsSync(this.langPath(l)));
   }

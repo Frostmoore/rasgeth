@@ -168,6 +168,8 @@ export interface KnowledgeDocument {
   state: KnowledgeDocState;
   /** Why it was skipped or failed (`binary`, `too_big`, `needs_libreoffice`…, or a message). */
   reason?: string;
+  /** Why the document reader failed on it (a document left as `needs_ocr`, 3.14.0). */
+  note?: string;
   pages: number | null;
   chunks: number;
   bytes: number;
@@ -489,6 +491,11 @@ export type KnowledgeAgentAccess = z.infer<typeof KnowledgeAgentAccess>;
 /** Reading text in pictures and scanned PDFs on this computer (G36.6). */
 export const KnowledgeOcr = z.object({
   on: z.boolean().default(false),
+  /**
+   * Which reader: the simple one (Tesseract, a few MB, clean printed pages) or the one with a
+   * model (`OCR_MODEL`, tables and forms). Installs from before 3.14.0 keep the simple one.
+   */
+  engine: z.enum(["simple", "model"]).default("simple"),
   /** Tesseract languages (`ita`, `eng`…, see `OCR_LANGUAGES`), the first one first. */
   languages: z
     .array(z.string().regex(/^[a-z_]{3,12}$/))
@@ -509,6 +516,39 @@ export interface KnowledgeSettings {
   /** Put the pieces and their vectors in the backup too (G36.6): no model paid again on restore. */
   backupVectors: boolean;
 }
+
+/**
+ * The document reader with a model (3.14.0): LightOnOCR-2-1B on llama.cpp, two GGUF files pinned to
+ * one Hugging Face revision and checked by sha256. Read 44 of 44 key facts on three Italian
+ * documents made to look like scans (tables as HTML, form fields and ticked boxes kept), where the
+ * simple reader read 29 of 44 and skipped the table; 2-5 s a page on a graphics card, 7-17 s on a CPU.
+ */
+export const OCR_MODEL = {
+  id: "lighton-ocr-2-1b",
+  name: "LightOnOCR-2-1B",
+  repo: "ggml-org/LightOnOCR-2-1B-GGUF",
+  revision: "7d4daf70c2856a155b1413def00f4ae59843a9cf",
+  license: "Apache-2.0",
+  licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
+  model: {
+    file: "LightOnOCR-2-1B-Q8_0.gguf",
+    bytes: 639443584,
+    sha256: "f4cfc0ea9765a4cac22a235191c48aefa94df223419f5ab658b6201f36206d58",
+  },
+  projector: {
+    file: "mmproj-LightOnOCR-2-1B-Q8_0.gguf",
+    bytes: 449452288,
+    sha256: "e9b45eb85b0f0afb3cc138236eec7adb75879420130e5e2049ee9af3f24e337f",
+  },
+  /** Both files together, MB (decimal, for the page). */
+  sizeMb: 1089,
+  /** The simple reader's download, MB (core and one language). */
+  simpleSizeMb: 15,
+} as const;
+
+/** The Hugging Face address of one of the document reader's files (pinned to its revision). */
+export const ocrModelUrl = (file: string) =>
+  `https://huggingface.co/${OCR_MODEL.repo}/resolve/${OCR_MODEL.revision}/${file}`;
 
 /** A language the OCR can read: the Tesseract data (4.0.0 best_int), downloaded the first time. */
 export interface OcrLanguage {
@@ -642,9 +682,13 @@ export interface KnowledgeStatus {
   chunks: number;
   ocr: {
     on: boolean;
+    /** The reader chosen (3.14.0). */
+    engine: "simple" | "model";
     languages: string[];
-    /** The program and every language chosen are on this computer. */
+    /** The reader chosen is on this computer (the program and every language, or the model). */
     ready: boolean;
+    /** The chosen reader is downloading now. */
+    downloading: boolean;
     /** Documents waiting for the OCR (pictures and scans skipped while it was off). */
     waiting: number;
   };

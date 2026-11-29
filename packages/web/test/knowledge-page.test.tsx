@@ -2,7 +2,7 @@
 // G36.5-G36.6: Settings › Knowledge (status with its bar and time left, collections, a source
 // added with the person's yes for mail, a search tried, models, OCR, disk, backup), an agent's
 // Knowledge tab, and the answers' citations of the person's documents. No check marks, no emoji.
-import type { KnowledgeAgentCollection, KnowledgeStatus } from "@redgiant/protocol";
+import { type KnowledgeAgentCollection, type KnowledgeStatus, OCR_MODEL } from "@redgiant/protocol";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dictionaries, lang } from "../src/i18n.js";
@@ -16,7 +16,7 @@ const STATUS: KnowledgeStatus = {
     rerank: null,
     threads: 0,
     agents: {},
-    ocr: { on: false, languages: ["ita"] },
+    ocr: { on: false, engine: "simple", languages: ["ita"] },
     backupVectors: false,
   },
   indexes: [
@@ -44,7 +44,14 @@ const STATUS: KnowledgeStatus = {
   },
   collections: 1,
   chunks: 12000,
-  ocr: { on: false, languages: ["ita"], ready: false, waiting: 3 },
+  ocr: {
+    on: false,
+    engine: "simple",
+    languages: ["ita"],
+    ready: false,
+    downloading: false,
+    waiting: 3,
+  },
 };
 const COLLECTION = {
   id: "kc_1",
@@ -83,6 +90,7 @@ const MODELS = {
     { id: "ita", name: "Italiano", sizeKb: 1622, sha256: "x", here: false },
     { id: "eng", name: "English", sizeKb: 2884, sha256: "y", here: true },
   ],
+  ocrModel: { ...OCR_MODEL, here: false, available: true },
 };
 const HIT = {
   citation: {
@@ -256,7 +264,7 @@ describe("Settings › Knowledge (G36.5)", () => {
     fireEvent.click(r.getByLabelText("Apri la raccolta Manuali"));
     await waitFor(() => expect(r.getByText("/home/me/Manuali")).toBeTruthy());
     expect(r.getByText("Lasciati fuori (1)")).toBeTruthy();
-    expect(r.getByText(/accendi la lettura del testo nelle immagini/)).toBeTruthy();
+    expect(r.getByText(/aspetta un lettore di documenti/)).toBeTruthy();
   });
 
   it("adds a mailbox only after the person's yes", async () => {
@@ -278,6 +286,104 @@ describe("Settings › Knowledge (G36.5)", () => {
         { kind: "mail", mailbox: "mb1", days: 365, consent: true },
       ]),
     );
+  });
+});
+
+describe("Settings › Knowledge: the document reader (3.14.0)", () => {
+  it("asks which reader when documents wait and none is ready, with what each downloads and does", async () => {
+    const r = render(<Knowledge />);
+    const card = await waitFor(() => {
+      const el = r.container.querySelector(".kb-ocr-ask") as HTMLElement;
+      expect(el).toBeTruthy();
+      return el;
+    });
+    expect(card.textContent).toMatch(/Scansioni e foto in attesa: 3/);
+    expect(card.textContent).toMatch(/ha bisogno di un lettore di documenti/);
+    expect(card.textContent).toMatch(/Lettore di documenti con un modello/);
+    expect(card.textContent).toMatch(/LightOnOCR-2, 1,1 GB, licenza Apache 2.0/);
+    expect(card.textContent).toMatch(/tabelle e moduli compilati/);
+    expect(card.textContent).toMatch(/senza scheda grafica/);
+    expect(card.textContent).toMatch(/Lettore semplice/);
+    expect(card.textContent).toMatch(/Circa 15 MB/);
+    expect(card.textContent).toMatch(/Spesso salta le tabelle/);
+    expect(card.textContent).toMatch(/Consigliato/);
+    expect(card.querySelector(CHECK)).toBeNull();
+    expect(card.querySelector("input")).toBeNull();
+    // The model's reader is the choice made before anything: one button downloads it.
+    fireEvent.click(r.getByText("Scarica il lettore (1,1 GB) e leggili"));
+    await waitFor(() =>
+      expect(calls.find(([n]) => n === "setKnowledgeSettings")?.[1]).toEqual([
+        { ocr: { on: true, engine: "model", languages: ["ita"] } },
+      ]),
+    );
+  });
+
+  it("chooses the simple reader from the same card", async () => {
+    const r = render(<Knowledge />);
+    const card = await waitFor(() => {
+      const el = r.container.querySelector(".kb-ocr-ask") as HTMLElement;
+      expect(el).toBeTruthy();
+      return el;
+    });
+    fireEvent.click(card.querySelectorAll(".sb-box")[1] as Element);
+    fireEvent.click(r.getByText("Scarica il lettore semplice e leggili"));
+    await waitFor(() =>
+      expect(calls.find(([n]) => n === "setKnowledgeSettings")?.[1]).toEqual([
+        { ocr: { on: true, engine: "simple", languages: ["ita"] } },
+      ]),
+    );
+  });
+
+  it("does not ask when nothing waits or a reader is ready, and in English says the same", async () => {
+    const ready: KnowledgeStatus = { ...STATUS, ocr: { ...STATUS.ocr, on: true, ready: true } };
+    answers.knowledgeStatus = () => ready;
+    try {
+      const r = render(<Knowledge />);
+      await waitFor(() => expect(r.getByText("Manuali")).toBeTruthy());
+      expect(r.container.querySelector(".kb-ocr-ask")).toBeNull();
+      cleanup();
+      answers.knowledgeStatus = () => STATUS;
+      lang.value = "en";
+      const e = render(<Knowledge />);
+      const card = await waitFor(() => {
+        const el = e.container.querySelector(".kb-ocr-ask") as HTMLElement;
+        expect(el).toBeTruthy();
+        return el;
+      });
+      expect(card.textContent).toMatch(/Scans and photos waiting: 3/);
+      expect(card.textContent).toMatch(/Document reader with a model/);
+      expect(card.textContent).toMatch(/LightOnOCR-2, 1.1 GB, Apache 2.0/);
+    } finally {
+      answers.knowledgeStatus = () => STATUS;
+    }
+  });
+
+  it("shows the choice in Settings, with the languages only for the simple reader", async () => {
+    const r = render(<Knowledge />);
+    await waitFor(() => expect(r.getByText("Quale lettore")).toBeTruthy());
+    expect(r.getByText("Lingue dei tuoi documenti")).toBeTruthy();
+    const boxes = r.container.querySelectorAll(".kb-ocr .sb-box");
+    fireEvent.click(boxes[0] as Element);
+    await waitFor(() =>
+      expect(calls.find(([n]) => n === "setKnowledgeSettings")?.[1]).toEqual([
+        { ocr: { on: false, engine: "model", languages: ["ita"] } },
+      ]),
+    );
+    cleanup();
+    const model: KnowledgeStatus = {
+      ...STATUS,
+      settings: { ...STATUS.settings, ocr: { on: true, engine: "model", languages: ["ita"] } },
+      ocr: { ...STATUS.ocr, on: true, engine: "model" },
+    };
+    answers.knowledgeStatus = () => model;
+    try {
+      const m = render(<Knowledge />);
+      await waitFor(() => expect(m.getByText(/Licenza del modello: Apache-2.0/)).toBeTruthy());
+      expect(m.queryByText("Lingue dei tuoi documenti")).toBeNull();
+      expect(m.getByText("Da scaricare: circa 1089 MB.")).toBeTruthy();
+    } finally {
+      answers.knowledgeStatus = () => STATUS;
+    }
   });
 });
 

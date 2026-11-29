@@ -113,6 +113,18 @@ const COLLECTION: KnowledgeCollection = {
   wiki: { on: true },
 };
 const answers: Record<string, (...a: unknown[]) => unknown> = {
+  knowledgeStatus: () => ({
+    ocr: {
+      on: false,
+      engine: "simple",
+      languages: ["eng"],
+      ready: false,
+      downloading: false,
+      waiting: 2,
+    },
+    settings: { ocr: { on: false, engine: "simple", languages: ["eng"] } },
+  }),
+  jobs: () => [],
   wikiStatus: () => STATUS,
   wikiPages: () => ({ pages: PAGES }),
   wikiPage: (_c, slug) => FULL[slug as string],
@@ -170,6 +182,18 @@ describe("the wiki's settings", () => {
     fireEvent.click(ui.getByRole("switch", { name: "Scrivi una wiki" }));
     await waitFor(() => expect(named("updateKnowledgeCollection")).toHaveLength(1));
     expect(named("updateKnowledgeCollection")[0]?.[1]).toEqual(["kc_1", { wiki: { on: true } }]);
+  });
+
+  it("asks which document reader in the collection's wiki section when scans wait", async () => {
+    const ui = render(<WikiSection c={COLLECTION} onChanged={async () => {}} onOpen={() => {}} />);
+    await ui.findByText("Scansioni e foto in attesa: 2");
+    expect(ui.getByText("Lettore di documenti con un modello")).toBeTruthy();
+    expect(ui.getByText("Lettore semplice")).toBeTruthy();
+    fireEvent.click(ui.getByText("Scarica il lettore (1,1 GB) e leggili"));
+    await waitFor(() => expect(named("setKnowledgeSettings")).toHaveLength(1));
+    expect(named("setKnowledgeSettings")[0]?.[1]).toEqual([
+      { ocr: { on: true, engine: "model", languages: ["eng"] } },
+    ]);
   });
 
   it("with the wiki on: asks first, the budget, the check, the rules, run and check now", async () => {

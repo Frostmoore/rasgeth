@@ -18,6 +18,7 @@ import {
   type KnowledgeSource,
   type KnowledgeSourceInput,
   type KnowledgeStatus,
+  OCR_MODEL,
 } from "@redgiant/protocol";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -51,6 +52,7 @@ import {
   uploadToCollection,
   useDropFiles,
 } from "./KnowledgeFiles.js";
+import { isOcrJob, OcrAsk, OcrChoice, simpleLanguages } from "./KnowledgeOcrAsk.js";
 import { WikiBrowser, WikiSection } from "./KnowledgeWiki.js";
 import {
   Acts,
@@ -139,7 +141,12 @@ function useDownloads(): Job[] {
       if (stop) return;
       const mine = all.filter(
         (j) =>
-          ["download_knowledge_model", "download_ocr", "download_pgvector"].includes(j.kind) &&
+          [
+            "download_knowledge_model",
+            "download_ocr",
+            "download_ocr_model",
+            "download_pgvector",
+          ].includes(j.kind) &&
           (j.state === "running" || Date.now() - Date.parse(j.endedAt ?? j.startedAt) < 15_000),
       );
       setJobs(mine);
@@ -281,6 +288,7 @@ export function Knowledge() {
       )}
       <StatusPart st={st} jobs={jobs} onPause={(p) => run(() => getApi().pauseKnowledge(p))} />
       <MeaningNote st={st} models={models} jobs={jobs} run={run} />
+      <OcrAsk />
 
       <Sub title={t("kbColsTitle")} lead={t("kbColsLead")} />
       <div class="kb-cols">
@@ -372,7 +380,7 @@ function MeaningNote({
   if (!m || m.on) return null;
   const best = models?.local.find((x) => x.recommended) ?? models?.local[0];
   const chosen = st.settings.embedding;
-  const downloading = jobs.some((j) => j.state === "running" && j.kind !== "download_ocr");
+  const downloading = jobs.some((j) => j.state === "running" && !isOcrJob(j));
   const off = m.off ?? "failed";
   return (
     <Box class={`kb-meaning ${off}`}>
@@ -502,7 +510,7 @@ function StatusPart({
   else if (busy && st.queue.paused) headline = t("kbStatePaused");
   else if (busy) headline = t("kbStateWorking");
   else headline = t("kbStateReady", { n: num(st.chunks) });
-  const downloads = jobs.filter((j) => j.kind !== "download_ocr");
+  const downloads = jobs.filter((j) => !isOcrJob(j));
   return (
     <Box class={`kb-status${busy ? " busy" : ""}`}>
       <div class="kb-status-hd">
@@ -837,9 +845,11 @@ function CollectionWindow({
                   <small>
                     {d.state === "failed"
                       ? t("kbWhyFailed", { error: d.reason ?? "" })
-                      : (REASONS as readonly string[]).includes(d.reason ?? "")
-                        ? t(`kbWhy_${d.reason as (typeof REASONS)[number]}`)
-                        : (d.reason ?? "")}
+                      : d.reason === "needs_ocr" && d.note
+                        ? `${t("kbWhy_needs_ocr")} ${t("ocFailedOn", { error: d.note })}`
+                        : (REASONS as readonly string[]).includes(d.reason ?? "")
+                          ? t(`kbWhy_${d.reason as (typeof REASONS)[number]}`)
+                          : (d.reason ?? "")}
                   </small>
                 </li>
               ))}
@@ -1486,7 +1496,8 @@ function OcrPart({
 }) {
   const o = st.settings.ocr;
   const missing = models.ocr.filter((l) => o.languages.includes(l.id) && !l.here);
-  const ocrJobs = jobs.filter((j) => j.kind === "download_ocr");
+  const ocrJobs = jobs.filter(isOcrJob);
+  const model = o.engine === "model";
   return (
     <>
       <Sub title={t("kbOcrTitle")} lead={t("kbOcrLead")} />
@@ -1496,39 +1507,68 @@ function OcrPart({
           help={t("kbOcrOnHelp")}
           on={o.on}
           onChange={(on) =>
-            void run(() => getApi().setKnowledgeSettings({ ocr: { on, languages: o.languages } }))
+            void run(() =>
+              getApi().setKnowledgeSettings({
+                ocr: { on, engine: o.engine, languages: o.languages },
+              }),
+            )
           }
         />
-        <span class="wz-lb">{t("kbOcrLanguages")}</span>
-        <Chips
-          multiple
-          options={models.ocr.map((l) => ({ id: l.id, label: l.name }))}
-          value={o.languages}
-          onChange={(languages) =>
-            languages.length > 0 &&
-            languages.length <= 6 &&
-            void run(() => getApi().setKnowledgeSettings({ ocr: { on: o.on, languages } }))
+        <span class="wz-lb">{t("ocWhich")}</span>
+        <OcrChoice
+          value={o.engine}
+          onChange={(engine) =>
+            engine !== o.engine &&
+            void run(() =>
+              getApi().setKnowledgeSettings({
+                ocr: {
+                  on: o.on,
+                  engine,
+                  languages: engine === "simple" ? simpleLanguages(o.languages) : o.languages,
+                },
+              }),
+            )
           }
         />
+        {model && <p class="kb-p kb-dim">{t("ocLicense", { license: OCR_MODEL.license })}</p>}
+        {!model && (
+          <>
+            <span class="wz-lb">{t("kbOcrLanguages")}</span>
+            <Chips
+              multiple
+              options={models.ocr.map((l) => ({ id: l.id, label: l.name }))}
+              value={o.languages}
+              onChange={(languages) =>
+                languages.length > 0 &&
+                languages.length <= 6 &&
+                void run(() =>
+                  getApi().setKnowledgeSettings({ ocr: { on: o.on, engine: o.engine, languages } }),
+                )
+              }
+            />
+          </>
+        )}
         <p class="kb-p">
           <IconImage size={16} />{" "}
           {st.ocr.ready
             ? t("kbOcrReady")
-            : t("kbOcrToDownload", {
-                size: num(
-                  Math.max(
-                    1,
-                    Math.round((3808 + missing.reduce((n, l) => n + l.sizeKb, 0)) / 1024),
+            : model
+              ? t("kbOcrToDownload", { size: num(Math.round(OCR_MODEL.sizeMb)) })
+              : t("kbOcrToDownload", {
+                  size: num(
+                    Math.max(
+                      1,
+                      Math.round((3808 + missing.reduce((n, l) => n + l.sizeKb, 0)) / 1024),
+                    ),
                   ),
-                ),
-              })}
+                })}
           {st.ocr.waiting > 0 && ` ${t("kbOcrWaiting", { n: num(st.ocr.waiting) })}`}
         </p>
         {!st.ocr.ready && !ocrJobs.some((j) => j.state === "running") && (
           <button
             type="button"
             class="wz-btn"
-            onClick={() => void run(() => getApi().downloadOcr(o.languages))}
+            onClick={() => void run(() => getApi().downloadOcr(o.languages, o.engine))}
           >
             {t("kbOcrDownload")}
           </button>

@@ -33,6 +33,7 @@ import { lineDiff, renderWikiPage } from "../markdown.js";
 import { getApi, openCitation } from "../state.js";
 import { askConfirm } from "./dialogs.js";
 import { placeWords } from "./Knowledge.js";
+import { OcrAsk } from "./KnowledgeOcrAsk.js";
 import { ModelFamilySelect, useModels } from "./ModelSelect.js";
 import { Acts, Box, Row, Seg, SwitchRow } from "./SettingsKit.js";
 import { Modal } from "./ui.js";
@@ -114,6 +115,7 @@ export function WikiSection({
   const rulesSame = !st || rules === st.schema;
   return (
     <>
+      <OcrAsk onChanged={onChanged} />
       <h3 class="kb-h3">{t("wkTitle")}</h3>
       <SwitchRow
         title={t("wkWrite")}

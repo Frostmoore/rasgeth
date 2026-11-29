@@ -13,6 +13,7 @@ import { EmbeddingError, vectorLiteral } from "./embedders.js";
 import { extractFile, extractHtml, extractPdfData, extractText } from "./extract.js";
 import { hashFile, listFiles } from "./files.js";
 import { extractChat, extractMail } from "./items.js";
+import { OcrFailure } from "./ocr-model.js";
 import { indexBuildSettings, indexBuildSql } from "./pgvector.js";
 import { annIndex, dropVectorTable, HNSW_WITH, PIECES, partialIndex, vecTable } from "./schema.js";
 import { type IndexRow, type KnowledgeService, tsvSql } from "./service.js";
@@ -463,6 +464,15 @@ export class Indexer {
       ) as KnowledgeSource["spec"];
       this.owner(d.owner_id).doing = "read";
       await this.readOne(d, spec).catch(async (err) => {
+        if (err instanceof OcrFailure) {
+          // The reader failed on a page: the document waits for it, with the reason (never empty).
+          await this.k.db.query(
+            `UPDATE rg_kb_documents SET state = 'skipped', reason = 'needs_ocr', note = $2,
+                    chunks = 0 WHERE id = $1::bigint`,
+            [d.id, message(err).slice(0, 500)],
+          );
+          return;
+        }
         await this.k.db.query(
           "UPDATE rg_kb_documents SET state = 'failed', reason = $2 WHERE id = $1::bigint",
           [d.id, message(err).slice(0, 500)],
@@ -579,10 +589,10 @@ export class Indexer {
    * pictures wait as `needs_ocr`; its download starts if it went missing).
    */
   private async ocrFor(owner: string): Promise<ExtractContext["ocr"]> {
-    const engine = this.k.deps.ocr;
-    if (!engine) return undefined;
-    const { ocr } = await this.k.settings(owner);
-    if (!ocr.on) return undefined;
+    const settings = await this.k.settings(owner);
+    const { ocr } = settings;
+    const engine = this.k.readerFor(settings);
+    if (!engine || !ocr.on) return undefined;
     if (!(await engine.ready(ocr.languages))) {
       void engine
         .ensure(owner, ocr.languages)

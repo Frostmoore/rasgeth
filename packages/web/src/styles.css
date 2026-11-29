@@ -16532,6 +16532,22 @@ button.sub-tab {
   flex-direction: column;
   gap: 12px;
 }
+/* 3.14.0: the two document readers as two drawn boxes, side by side, one under the other on a phone. */
+.kb-ocr-choice {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.kb-ocr-choice .sb-box {
+  height: 100%;
+}
+.kb-ocr-ask .kb-ocr-choice {
+  align-items: stretch;
+}
 .kb-ocr .wz-chips {
   justify-content: flex-start;
 }

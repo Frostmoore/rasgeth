@@ -114,6 +114,8 @@ export interface KnowledgeDeps {
   officePdf?: (owner: string, abs: string, signal?: AbortSignal) => Promise<string | undefined>;
   /** Reading text in pictures and scanned PDFs on this computer (G36.6, `LocalOcr`). */
   ocr?: OcrEngine;
+  /** The document reader with a model (3.14.0, `ModelOcr`): chosen in the OCR settings. */
+  modelOcr?: OcrEngine;
   /** The person's mailboxes, read for a `mail` source (G36.6). */
   mail?: MailSource;
   /** The person's conversations, read for a `chats` source (G36.6). */
@@ -140,6 +142,8 @@ export interface KnowledgePlace {
 export interface OcrEngine {
   /** The program and these languages are on this computer. */
   ready(languages: string[]): Promise<boolean>;
+  /** A download of its own is going on now. */
+  downloading?(): boolean;
   /** Downloads what is missing (a job with its bar). */
   ensure(owner: string, languages: string[]): Promise<void>;
   /** The text in a picture (PNG, JPEG, TIFF, BMP, WebP…). */
@@ -224,7 +228,7 @@ const DEFAULT_SETTINGS: KnowledgeSettings = {
   rerank: null,
   threads: 0,
   agents: {},
-  ocr: { on: false, languages: ["eng"] },
+  ocr: { on: false, engine: "simple", languages: ["eng"] },
   backupVectors: false,
 };
 
@@ -500,15 +504,20 @@ export class KnowledgeService {
         embedding: next.embedding ? `${next.embedding.provider}/${next.embedding.model}` : "none",
         rerank: next.rerank ? `${next.rerank.provider}/${next.rerank.model}` : "none",
         threads: next.threads,
-        ocr: next.ocr.on ? next.ocr.languages.join("+") : "off",
+        ocr: next.ocr.on
+          ? next.ocr.engine === "model"
+            ? "model"
+            : next.ocr.languages.join("+")
+          : "off",
         backupVectors: next.backupVectors,
       },
     });
     // OCR turned on (or another language): its program comes down, then the pictures and
     // scans that waited for it are read again.
-    if (next.ocr.on && this.deps.ocr) {
+    const reader = this.readerFor(next);
+    if (next.ocr.on && reader) {
       const langs = next.ocr.languages;
-      void this.deps.ocr
+      void reader
         .ensure(owner, langs)
         .then(() => this.ocrArrived(owner))
         .catch(() => {});
@@ -1024,12 +1033,13 @@ export class KnowledgeService {
       kind: KnowledgeDocument["kind"];
       state: KnowledgeDocument["state"];
       reason: string | null;
+      note: string | null;
       pages: number | null;
       chunks: number;
       size: string;
       indexed_at: string | null;
     }>(
-      `SELECT id::text AS id, source_id, path, title, kind, state, reason, pages, chunks,
+      `SELECT id::text AS id, source_id, path, title, kind, state, reason, note, pages, chunks,
               size::text AS size, to_json(indexed_at) #>> '{}' AS indexed_at
          FROM rg_kb_documents WHERE collection_num = $1 AND ($2::text IS NULL OR state = $2)
         ORDER BY path LIMIT $3 OFFSET $4`,
@@ -1044,6 +1054,7 @@ export class KnowledgeService {
       kind: r.kind,
       state: r.state,
       ...(r.reason && { reason: r.reason }),
+      ...(r.state === "skipped" && r.reason === "needs_ocr" && r.note && { note: r.note }),
       pages: r.pages,
       chunks: r.chunks,
       bytes: Number(r.size),
@@ -1117,8 +1128,10 @@ export class KnowledgeService {
       chunks: total,
       ocr: {
         on: settings.ocr.on,
+        engine: settings.ocr.engine,
         languages: settings.ocr.languages,
-        ready: (await this.deps.ocr?.ready(settings.ocr.languages)) ?? false,
+        ready: (await this.readerFor(settings)?.ready(settings.ocr.languages)) ?? false,
+        downloading: this.readerFor(settings)?.downloading?.() ?? false,
         waiting: Number(waiting[0]?.n ?? 0),
       },
     };
@@ -1217,6 +1230,19 @@ export class KnowledgeService {
       models: await folderBytes(join(this.deps.dataDir, "models", "knowledge")),
       ocr: (await this.deps.ocr?.bytes().catch(() => 0)) ?? 0,
     };
+  }
+
+  /**
+   * The reader the person chose (the simple one or the one with a model), told whether the
+   * graphics card is used (the choice made for the embeddings).
+   */
+  readerFor(settings: KnowledgeSettings): OcrEngine | undefined {
+    if (settings.ocr.engine !== "model") return this.deps.ocr;
+    const m = this.deps.modelOcr;
+    (m as { useGpu?: (g: boolean) => void } | undefined)?.useGpu?.(
+      settings.embedding?.gpu ?? false,
+    );
+    return m;
   }
 
   /** The OCR is here now: pictures and scans skipped while it was off are read again. */

@@ -38,6 +38,7 @@ import { EmbeddingError, type KeyedFetch } from "./knowledge/embedders.js";
 import { LocalEmbedServers } from "./knowledge/local-embed.js";
 import { mailSource } from "./knowledge/mail.js";
 import { LocalOcr } from "./knowledge/ocr.js";
+import { ModelOcr } from "./knowledge/ocr-model.js";
 import { ensurePgvector } from "./knowledge/pgvector.js";
 import { KnowledgeService } from "./knowledge/service.js";
 import { CatalogWatcher } from "./models-catalog.js";
@@ -471,6 +472,7 @@ const knowledgeFetch =
       headers: { ...init.headers, [key.header]: key.format.replace("{value}", value) },
     });
   };
+const localServers = new LocalEmbedServers({ dataDir, jobs: core.jobs });
 const knowledge = new KnowledgeService({
   db,
   store: core.store,
@@ -480,13 +482,14 @@ const knowledge = new KnowledgeService({
     resolve(env.REDGIANT_VAULT_DIR ?? join(dataDir, "keychain")),
     join(dataDir, "postgres"),
   ],
-  local: new LocalEmbedServers({ dataDir, jobs: core.jobs }),
+  local: localServers,
   keyedFetch: knowledgeFetch,
   scopeRoot: (who, scope) => core.scopeFolder(who, scope),
   places: (who) => core.knowledgePlaces(who),
   // G36.6: the OCR on this computer, the person's mailboxes and conversations (sources they add
   // themselves, with their yes), and the projects an agent works on.
   ocr: new LocalOcr({ dataDir, jobs: core.jobs }),
+  modelOcr: new ModelOcr(localServers),
   mail: mailSource(core.email),
   chats: core.knowledgeChats(),
   agentProjects: async (_who, agentId) => {
