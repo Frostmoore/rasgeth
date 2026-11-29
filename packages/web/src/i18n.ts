@@ -2125,7 +2125,7 @@ const en = {
   lmImprSub_selectiveReading:
     "while writing it reads only the parts of the conversation that matter",
   lmImprHelp_selectiveReading:
-    "Experimental. While it writes, the model does not re-read the whole very long conversation at every word, only the parts most useful for what it is saying (plus the beginning and the end). In a conversation of about 100,000 tokens it writes more than twice as fast (19.8 -> 42.8 tokens/s on an NVIDIA RTX 4080 SUPER). It is approximate: it may miss a detail, and with a smaller budget the quality breaks. Reading your message stays exact. It needs Long context.",
+    "Experimental. While it writes, the model does not re-read the whole very long conversation at every word, only the parts most useful for what it is saying (plus the beginning and the end). In a conversation of about 100,000 tokens it writes more than twice as fast. It is approximate: it may miss a detail, and with a smaller budget the quality breaks. Reading your message stays exact. It needs Long context.",
   lmImprWhy_needLongContext: "Off: it needs Long context switched on.",
   lmImprHelp_longContext:
     "Keeps the conversation memory of the full-context layers in RAM and only the most used part in the card: a very long context (up to the model's own) can be booked without the model leaving the card. It uses {product}'s changed engine, the same as Prefetch, downloaded the first time. Only NVIDIA cards, only models with sliding-window layers (Inkling, Gemma).",
@@ -10895,7 +10895,7 @@ const it: Record<Key, string> = {
   lmImprSub_longContext: "il contesto prenotato in RAM, la parte recente nella scheda",
   lmImprSub_selectiveReading: "mentre scrive legge solo le parti della conversazione che contano",
   lmImprHelp_selectiveReading:
-    "Sperimentale. Mentre scrive, il modello non rilegge tutta la conversazione lunghissima a ogni parola, ma solo le parti più utili per quello che sta dicendo (più l'inizio e la fine). In una conversazione di circa 100.000 token scrive più del doppio più in fretta (da 19,8 a 42,8 token/s su una NVIDIA RTX 4080 SUPER). È approssimata: può perdersi un dettaglio. La lettura del tuo messaggio resta esatta. Serve Contesto lungo.",
+    "Sperimentale. Mentre scrive, il modello non rilegge tutta la conversazione lunghissima a ogni parola, ma solo le parti più utili per quello che sta dicendo (più l'inizio e la fine). In una conversazione di circa 100.000 token scrive più del doppio più in fretta. È approssimata: può perdersi un dettaglio. La lettura del tuo messaggio resta esatta. Serve Contesto lungo.",
   lmImprWhy_needLongContext: "Spento: serve Contesto lungo acceso.",
   lmImprHelp_longContext:
     "Tiene la memoria della conversazione degli strati a contesto pieno nella RAM e solo la parte usata più spesso nella scheda: si può prenotare un contesto lunghissimo (fino a quello del modello) senza che il modello esca dalla scheda. Usa il motore di {product} modificato, lo stesso di Prefetch, scaricato la prima volta. Solo schede NVIDIA, solo per i modelli con strati a finestra (Inkling, Gemma).",
