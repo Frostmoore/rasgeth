@@ -16548,6 +16548,9 @@ button.sub-tab {
 .kb-ocr-ask .kb-ocr-choice {
   align-items: stretch;
 }
+.kb-ocr-ask {
+  text-align: left;
+}
 .kb-ocr .wz-chips {
   justify-content: flex-start;
 }

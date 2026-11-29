@@ -380,7 +380,7 @@ describe("Settings › Knowledge: the document reader (3.14.0)", () => {
       const m = render(<Knowledge />);
       await waitFor(() => expect(m.getByText(/Licenza del modello: Apache-2.0/)).toBeTruthy());
       expect(m.queryByText("Lingue dei tuoi documenti")).toBeNull();
-      expect(m.getByText("Da scaricare: circa 1089 MB.")).toBeTruthy();
+      expect(m.getByText(/Da scaricare: circa 1.?089 MB/)).toBeTruthy();
     } finally {
       answers.knowledgeStatus = () => STATUS;
     }

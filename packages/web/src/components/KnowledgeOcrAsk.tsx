@@ -46,9 +46,7 @@ export function OcrChoice({
         pill={t("ocRecommended")}
         onClick={() => onChange("model")}
       >
-        <span class="sb-box-p">
-          {t("ocModelWhat", { size: gb(OCR_MODEL.sizeMb) })}
-        </span>
+        <span class="sb-box-p">{t("ocModelWhat", { size: gb(OCR_MODEL.sizeMb) })}</span>
         <span class="sb-box-p">{t("ocModelDoes")}</span>
         <span class="sb-box-p kb-dim">{t("ocModelSlow")}</span>
       </BoxButton>
