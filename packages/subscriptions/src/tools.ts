@@ -6,7 +6,8 @@
 // already signed in with their own copy, so that login can be used as it is.
 
 import { spawn } from "node:child_process";
-import { createWriteStream, existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync, readdirSync } from "node:fs";
 import { mkdir, rename, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
@@ -144,23 +145,72 @@ export function locateTool(name: ToolName, toolsDir: string): ToolLocation | und
   return own ? { file: own, args: [], source: "system" } : undefined;
 }
 
+/** The checksum npm publishes for a package version: sha512 SRI, or the old sha1 when it has no other. */
+async function expectedDigest(
+  pkg: { name: string; version: string },
+  fetchFn: typeof fetch,
+  signal?: AbortSignal,
+): Promise<{ algo: "sha512" | "sha1"; hex: string }> {
+  const what = `${pkg.name}@${pkg.version}`;
+  let meta: { dist?: { integrity?: string; shasum?: string } };
+  try {
+    const r = await fetchFn(`${registry()}/${pkg.name}/${pkg.version}`, signal ? { signal } : {});
+    if (!r.ok) throw new Error(`answered ${r.status}`);
+    meta = (await r.json()) as typeof meta;
+  } catch (e) {
+    throw new Error(
+      `cannot read the checksum of ${what} from npm (${(e as Error).message}); not installing it unverified`,
+    );
+  }
+  const sri = meta.dist?.integrity?.split(/\s+/).find((x) => x.startsWith("sha512-"));
+  if (sri) {
+    const b64 = sri.slice("sha512-".length);
+    if (/^[A-Za-z0-9+/]+={0,2}$/.test(b64))
+      return { algo: "sha512", hex: Buffer.from(b64, "base64").toString("hex") };
+  }
+  // Only when npm gives no integrity at all: the weaker sha1 `shasum` (said in the error if it fails).
+  const sha = meta.dist?.shasum?.toLowerCase();
+  if (!meta.dist?.integrity && sha && /^[0-9a-f]{40}$/.test(sha)) return { algo: "sha1", hex: sha };
+  throw new Error(`npm lists no usable checksum for ${what}; not installing it unverified`);
+}
+
+async function digestOf(file: string, algo: string): Promise<string> {
+  const h = createHash(algo);
+  for await (const chunk of createReadStream(file)) h.update(chunk as Buffer);
+  return h.digest("hex");
+}
+
 /**
  * Downloads this system's build from npm into the tools folder, reporting the bytes as they come.
- * Unpacked with the system's `tar` (Windows 10 and later have it), then moved into place whole.
+ * The tarball is checked against the checksum npm publishes for that version (sha512 integrity, or
+ * sha1 `shasum` only when there is no integrity) before anything is unpacked; a mismatch, or a
+ * checksum that cannot be read, deletes it and fails. Unpacked with the system's `tar` (Windows 10
+ * and later have it), then moved into place whole.
  */
 export async function downloadTool(
   name: ToolName,
   toolsDir: string,
   progress: (done: number, total: number | null) => void = () => {},
   signal?: AbortSignal,
+  fetchFn: typeof fetch = fetch,
 ): Promise<ToolLocation> {
   const pkg = nativePackage(name);
   const dir = join(toolsDir, name, pkg.version);
   const tmp = `${dir}.part`;
   await rm(tmp, { recursive: true, force: true });
   await mkdir(tmp, { recursive: true });
-  const r = await fetch(pkg.tarball, signal ? { signal } : {});
-  if (!r.ok || !r.body) throw new Error(`npm answered ${r.status} for ${pkg.name}@${pkg.version}`);
+  let want: { algo: "sha512" | "sha1"; hex: string };
+  try {
+    want = await expectedDigest(pkg, fetchFn, signal);
+  } catch (e) {
+    await rm(tmp, { recursive: true, force: true });
+    throw e;
+  }
+  const r = await fetchFn(pkg.tarball, signal ? { signal } : {});
+  if (!r.ok || !r.body) {
+    await rm(tmp, { recursive: true, force: true });
+    throw new Error(`npm answered ${r.status} for ${pkg.name}@${pkg.version}`);
+  }
   const total = Number(r.headers.get("content-length")) || null;
   let done = 0;
   const body = Readable.fromWeb(r.body as never);
@@ -170,6 +220,13 @@ export async function downloadTool(
   });
   const file = join(tmp, "package.tgz");
   await pipeline(body, createWriteStream(file));
+  const got = await digestOf(file, want.algo);
+  if (got !== want.hex) {
+    await rm(tmp, { recursive: true, force: true });
+    throw new Error(
+      `${pkg.name}@${pkg.version} does not match npm's ${want.algo} checksum; download refused and removed`,
+    );
+  }
   await new Promise<void>((ok, ko) => {
     const t = spawn("tar", ["-xzf", "package.tgz"], {
       cwd: tmp,

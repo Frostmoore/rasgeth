@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -38,7 +40,13 @@ describe("the subscriptions' programs, found or downloaded (2026-11-05)", () => 
       execFileSync("tar", ["-czf", join(dir, "pkg.tgz"), "-C", join(dir, "src"), "package"]);
       const tgz = await readFile(join(dir, "pkg.tgz"));
       let asked = "";
+      const integrity = `sha512-${createHash("sha512").update(tgz).digest("base64")}`;
       const server = createServer((req, res) => {
+        if (!req.url?.includes("/-/")) {
+          res.writeHead(200, { "content-type": "application/json" });
+          res.end(JSON.stringify({ dist: { integrity } }));
+          return;
+        }
         asked = req.url ?? "";
         res.writeHead(200, { "content-length": tgz.length });
         res.end(tgz);
@@ -80,5 +88,72 @@ describe("the subscriptions' programs, found or downloaded (2026-11-05)", () => 
     await writeFile(join(dir, "claude", ".credentials.json"), "{}");
     expect(existingLogin("codex")).toBe(join(dir, "codex"));
     expect(existingLogin("claude")).toBe(join(dir, "claude"));
+  });
+
+  describe("checksums of the downloads", () => {
+    async function setup() {
+      const dir = await mkdtemp(join(tmpdir(), "rg-sum-"));
+      await mkdir(join(dir, "src", "package"), { recursive: true });
+      await writeFile(join(dir, "src", "package", "claude"), "#!/bin/sh\necho fake\n");
+      execFileSync("tar", ["-czf", join(dir, "pkg.tgz"), "-C", join(dir, "src"), "package"]);
+      const tgz = await readFile(join(dir, "pkg.tgz"));
+      const tools = join(dir, "tools");
+      const fakeFetch = (meta: unknown | Error | number) =>
+        (async (url: string | URL | Request) => {
+          if (String(url).endsWith(".tgz")) return new Response(tgz);
+          if (meta instanceof Error) throw meta;
+          if (typeof meta === "number") return new Response("no", { status: meta });
+          return new Response(JSON.stringify(meta));
+        }) as unknown as typeof fetch;
+      return { tgz, tools, fakeFetch };
+    }
+    const part = (tools: string) =>
+      `${join(tools, "claude", nativePackage("claude").version)}.part`;
+
+    it.skipIf(process.platform === "win32")("accepts the right sha512 integrity", async () => {
+      const { tgz, tools, fakeFetch } = await setup();
+      const integrity = `sha512-${createHash("sha512").update(tgz).digest("base64")}`;
+      await downloadTool("claude", tools, undefined, undefined, fakeFetch({ dist: { integrity } }));
+      expect(existsSync(part(tools))).toBe(false);
+    });
+
+    it.skipIf(process.platform === "win32")(
+      "falls back to shasum only without integrity",
+      async () => {
+        const { tgz, tools, fakeFetch } = await setup();
+        const shasum = createHash("sha1").update(tgz).digest("hex");
+        await downloadTool("claude", tools, undefined, undefined, fakeFetch({ dist: { shasum } }));
+        const { tools: t2, fakeFetch: f2 } = await setup();
+        await expect(
+          downloadTool(
+            "claude",
+            t2,
+            undefined,
+            undefined,
+            f2({ dist: { shasum: "0".repeat(40) } }),
+          ),
+        ).rejects.toThrow(/sha1 checksum/);
+      },
+    );
+
+    it("refuses and removes a download with a wrong checksum", async () => {
+      const { tools, fakeFetch } = await setup();
+      const integrity = `sha512-${createHash("sha512").update("other").digest("base64")}`;
+      await expect(
+        downloadTool("claude", tools, undefined, undefined, fakeFetch({ dist: { integrity } })),
+      ).rejects.toThrow(/does not match/);
+      expect(existsSync(part(tools))).toBe(false);
+      expect(existsSync(join(tools, "claude", nativePackage("claude").version))).toBe(false);
+    });
+
+    it("refuses when the checksum cannot be read or is missing", async () => {
+      for (const meta of [new Error("offline"), 500, { dist: {} }]) {
+        const { tools, fakeFetch } = await setup();
+        await expect(
+          downloadTool("claude", tools, undefined, undefined, fakeFetch(meta)),
+        ).rejects.toThrow(/unverified/);
+        expect(existsSync(join(tools, "claude", nativePackage("claude").version))).toBe(false);
+      }
+    });
   });
 });
