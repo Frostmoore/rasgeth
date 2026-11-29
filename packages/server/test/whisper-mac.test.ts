@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -11,6 +12,7 @@ import {
   forWhisperCpp,
   LocalWhisper,
   toWav16k,
+  WHISPER_NODE_INTEGRITY,
   WHISPER_NODE_VERSION,
   whisperAsset,
   whisperUrl,
@@ -80,6 +82,11 @@ describe("voice notes on a Mac (2026-11-05)", () => {
     const dir = await mkdtemp(join(tmpdir(), "rg-whisper-mac-"));
     const addon = Buffer.from("not really a program");
     const pkg = tgz("index.node", addon);
+    // The stand-in package is not npm's: the test pins its own integrity, as the real one is pinned in the code.
+    const asset = `node-whisper-darwin-arm64-${WHISPER_NODE_VERSION}.tgz`;
+    const pinned = WHISPER_NODE_INTEGRITY as Record<string, string>;
+    const real = pinned[asset];
+    pinned[asset] = `sha512-${createHash("sha512").update(pkg).digest("base64")}`;
     const asked: string[] = [];
     const server = createServer((req, res) => {
       asked.push(req.url ?? "");
@@ -104,6 +111,7 @@ describe("voice notes on a Mac (2026-11-05)", () => {
       expect(await voice.ready()).toBe(true);
       expect(existsSync(join(voice.dir, "package", "index.node"))).toBe(true);
     } finally {
+      if (real) pinned[asset] = real;
       server.close();
       await rm(dir, { recursive: true, force: true });
     }

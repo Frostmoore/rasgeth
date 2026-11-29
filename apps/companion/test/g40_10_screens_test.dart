@@ -275,6 +275,10 @@ void main() {
     expect(find.text('ElevenLabs'), findsOneWidget);
     // Groq writes down, it does not read.
     expect(find.text('Groq'), findsNothing);
+    // OpenAI's speech closes on 2027-01-06: a provider that stays open is offered first (3.14.0).
+    expect(app.voice.reader?.provider, 'elevenlabs');
+    await tester.tap(find.byKey(const Key('reader-openai')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('voice-voice-marin')), findsOneWidget);
     await tester.tap(find.byKey(const Key('voice-model-tts-1')));
     await tester.pumpAndSettle();
