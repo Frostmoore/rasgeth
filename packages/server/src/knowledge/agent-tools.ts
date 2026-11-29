@@ -71,6 +71,12 @@ const AddInput = z.object({
   exclude: z.array(z.string().max(200)).max(200).optional(),
 });
 
+const FileAnswerInput = z.object({
+  collection: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(20_000),
+});
+
 const StatusInput = z.object({ collection: z.string().trim().max(200).optional() });
 
 /** knowledge_create, knowledge_add_source and knowledge_status for one agent. */
@@ -338,7 +344,52 @@ export function knowledgeTools(agent: AgentNode, host: KnowledgeToolsHost): Tool
     }),
   } as Tool;
 
-  return [create, add, status];
+  const fileAnswer: Tool = {
+    def: {
+      name: "wiki_file_answer",
+      description:
+        "File a good answer as a page of a knowledge collection's wiki, so it is found next time. " +
+        "The body is Markdown and every claim cites its source: a piece as [source](#kb:123) (the links " +
+        "search_knowledge gave) or another page as [[Page title]]. Filing under an existing title " +
+        "replaces that page (the person can undo it); a page the person wrote is only proposed. " +
+        "If the collection asks first, the page waits for the person's yes.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          collection: { type: "string", description: "A collection with a wiki: its name or id" },
+          title: { type: "string" },
+          body: { type: "string", description: "The page, in Markdown, with its citations" },
+        },
+        required: ["collection", "title", "body"],
+      },
+    },
+    schema: FileAnswerInput,
+    run: wrap(async (k, i: z.infer<typeof FileAnswerInput>) => {
+      const c = await collectionOf(k, i.collection);
+      if (!c.wiki?.on)
+        throw new KnowledgeError(
+          "bad_choice",
+          `«${c.name}» has no wiki: the person turns it on in Settings > Knowledge.`,
+        );
+      if (!mayMake(c))
+        throw new KnowledgeError(
+          "forbidden",
+          `«${c.name}» is for ${scopeWords(c.scope, host.agents())}: you cannot write pages in it.`,
+        );
+      if (!k.wiki) throw new KnowledgeError("no_vector", "The wiki is not running on this server.");
+      const r = await k.wiki.fileAnswer(agent.ownerId, c.id, i, agent.id);
+      if (r.problems?.length)
+        throw new KnowledgeError(
+          "bad_choice",
+          `The page «${i.title}» was not filed: ${r.problems.join("; ")}. Cite every claim (a piece as [source](#kb:123), or [[Another page]]) and keep secrets out.`,
+        );
+      return r.status === "written"
+        ? `Filed the page «${i.title}» (${r.slug}) in the wiki of «${c.name}». The person can undo it.`
+        : `The page «${i.title}» waits for the person's yes (the collection asks first, or the page is theirs).`;
+    }),
+  } as Tool;
+
+  return [create, add, status, fileAnswer];
 }
 
 /** A source in a line. */

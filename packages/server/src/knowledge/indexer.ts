@@ -191,7 +191,9 @@ export class Indexer {
     if (this.k.deps.manual || this.watchers.has(id)) return;
     const s = await this.sourceRow(id);
     if (!s || (s.spec.kind !== "folder" && s.spec.kind !== "workspace")) return;
-    const root = await this.k.sourceRoot(s.owner_id, s.spec).catch(() => undefined);
+    const root = await this.k
+      .sourceRoot(s.owner_id, s.spec, s.collection_id)
+      .catch(() => undefined);
     if (!root) return;
     try {
       const w = watch(root, { recursive: true, persistent: false }, () => {
@@ -271,10 +273,11 @@ export class Indexer {
       id: string;
       spec: unknown;
       owner_id: string;
+      collection_id: string;
       num: number;
       language: string;
     }>(
-      `SELECT s.id, s.spec, c.owner_id, c.num, c.language FROM rg_kb_sources s
+      `SELECT s.id, s.spec, s.collection_id, c.owner_id, c.num, c.language FROM rg_kb_sources s
          JOIN rg_kb_collections c ON c.id = s.collection_id WHERE s.id = $1`,
       [id],
     );
@@ -304,7 +307,7 @@ export class Indexer {
       );
     let root: string;
     try {
-      root = await this.k.sourceRoot(s.owner_id, s.spec);
+      root = await this.k.sourceRoot(s.owner_id, s.spec, s.collection_id);
     } catch (err) {
       await setState("failed", message(err));
       return;
@@ -440,10 +443,11 @@ export class Indexer {
       source_id: string;
       spec: unknown;
       owner_id: string;
+      collection_id: string;
       num: number;
       language: string;
     }>(
-      `SELECT d.id::text AS id, d.path, d.hash, d.chunks, d.mtime_ms, d.size::text AS size, d.source_id, s.spec, c.owner_id,
+      `SELECT d.id::text AS id, d.path, d.hash, d.chunks, d.mtime_ms, d.size::text AS size, d.source_id, s.spec, c.owner_id, s.collection_id,
               c.num, c.language
          FROM rg_kb_documents d JOIN rg_kb_sources s ON s.id = d.source_id
          JOIN rg_kb_collections c ON c.num = d.collection_num
@@ -477,6 +481,7 @@ export class Indexer {
       mtime_ms?: number;
       size?: string;
       owner_id: string;
+      collection_id: string;
       num: number;
       language: string;
     },
@@ -531,7 +536,7 @@ export class Indexer {
               }
             : { ok: true, doc: extractHtml(page.html, page.finalUrl) };
     } else {
-      const root = await this.k.sourceRoot(d.owner_id, spec);
+      const root = await this.k.sourceRoot(d.owner_id, spec, d.collection_id);
       const abs = spec.kind === "file" ? root : join(root, ...d.path.split("/"));
       const st = await stat(abs).catch(() => undefined);
       if (!st?.isFile()) {
@@ -677,6 +682,8 @@ export class Indexer {
         ],
       );
     });
+    // The wiki's curator reads what just became indexed (3.14.0); it never blocks the indexing.
+    void this.k.wiki?.documentIndexed(d.id).catch(() => {});
   }
 
   // ---- Embedding ----

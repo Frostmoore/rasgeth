@@ -116,6 +116,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("knowledge_create", "memory", "knowledge"),
   one("knowledge_add_source", "memory", "knowledge"),
   one("knowledge_status", "memory", "knowledge"),
+  // A good answer filed as a page of a collection's wiki (3.14.0).
+  one("wiki_file_answer", "memory", "knowledge"),
   // After a summary the details of the conversation are only reachable through it.
   one("conversation_history", "memory", true),
   // Echo (3.9.6): past conversations the agent may see, searched by their words. In the core

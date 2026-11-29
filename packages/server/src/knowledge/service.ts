@@ -38,6 +38,7 @@ import {
   RerankChoice,
   TEXT_SEARCH_CONFIG_NAMES,
   textSearchConfig,
+  type WikiSettings,
 } from "@redgiant/protocol";
 import type { Jobs } from "../jobs.js";
 import { KnowledgeBackup } from "./backup.js";
@@ -61,6 +62,7 @@ import {
   vecTable,
 } from "./schema.js";
 import { meaningOf, searchKnowledge } from "./search.js";
+import type { WikiCurator } from "./wiki.js";
 
 export class KnowledgeError extends Error {
   constructor(
@@ -212,6 +214,8 @@ interface CollectionRow {
   scope_id: string | null;
   language: string;
   description: string | null;
+  /** The collection's wiki settings (3.14.0), absent when it has none. */
+  wiki: unknown;
   created_at: string;
 }
 
@@ -307,6 +311,8 @@ export function knownDims(c: EmbeddingChoice): number | undefined {
 export class KnowledgeService {
   vector: VectorState = { ok: false, reason: "not started" };
   readonly indexer: Indexer;
+  /** The wiki's curator (3.14.0), set by whoever wires it (main.ts); absent: no wikis. */
+  wiki?: WikiCurator;
   private readonly embedders = new Map<string, Embedder>();
 
   constructor(readonly deps: KnowledgeDeps) {
@@ -622,7 +628,7 @@ export class KnowledgeService {
 
   private async collectionRows(owner: string): Promise<CollectionRow[]> {
     return this.db.query<CollectionRow>(
-      `SELECT id, num, owner_id, name, scope_kind, scope_id, language, description,
+      `SELECT id, num, owner_id, name, scope_kind, scope_id, language, description, wiki,
               to_json(created_at) #>> '{}' AS created_at
          FROM rg_kb_collections WHERE owner_id = $1 ORDER BY name, id`,
       [owner],
@@ -648,6 +654,7 @@ export class KnowledgeService {
       createdAt: r.created_at,
       documents: Number(by.get(r.num)?.documents ?? 0),
       chunks: pieces.get(r.num) ?? 0,
+      ...(r.wiki ? { wiki: parseJson<WikiSettings>(r.wiki) } : {}),
     }));
   }
 
@@ -680,8 +687,8 @@ export class KnowledgeService {
     const id = `kc_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
     const scope = await this.projectScope(owner, input.scope);
     await this.db.query(
-      `INSERT INTO rg_kb_collections (id, owner_id, name, scope_kind, scope_id, language, description)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      `INSERT INTO rg_kb_collections (id, owner_id, name, scope_kind, scope_id, language, description, wiki)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
       [
         id,
         owner,
@@ -690,8 +697,10 @@ export class KnowledgeService {
         scope.kind === "agent" ? scope.agentId : scope.kind === "project" ? scope.projectId : null,
         this.language(input.language),
         input.description ?? null,
+        input.wiki ? JSON.stringify(input.wiki) : null,
       ],
     );
+    if (input.wiki?.on) await this.wiki?.enable(owner, id);
     await this.record(owner, {
       action: "collection.created",
       collectionId: id,
@@ -712,9 +721,11 @@ export class KnowledgeService {
     const input = KnowledgeCollectionInput.partial().parse(raw);
     const language = input.language ? this.language(input.language) : now.language;
     const scope = input.scope ? await this.projectScope(owner, input.scope) : scopeOfRow(now);
+    // The wiki's settings change as a whole (3.14.0); absent: as they were.
+    const wiki = input.wiki ?? (now.wiki ? parseJson<WikiSettings>(now.wiki) : undefined);
     await this.db.query(
       `UPDATE rg_kb_collections SET name = $2, scope_kind = $3, scope_id = $4, language = $5,
-              description = $6 WHERE id = $1`,
+              description = $6, wiki = $7::jsonb WHERE id = $1`,
       [
         id,
         input.name ?? now.name,
@@ -722,8 +733,10 @@ export class KnowledgeService {
         scope.kind === "agent" ? scope.agentId : scope.kind === "project" ? scope.projectId : null,
         language,
         input.description ?? now.description,
+        wiki ? JSON.stringify(wiki) : null,
       ],
     );
+    if (wiki?.on) await this.wiki?.enable(owner, id);
     if (language !== now.language)
       await this.db.query(
         `UPDATE rg_kb_chunks ch SET tsv = ${tsvSql(`'${language}'`, "d.title", "d.path", "ch.heading", "ch.body")}
@@ -805,7 +818,7 @@ export class KnowledgeService {
   // ---- Sources ----
 
   /** Refuses folders RedGiant keeps for itself (data, keychain, database). */
-  private async checkFolder(path: string): Promise<string> {
+  private async checkFolder(path: string, collectionId?: string): Promise<string> {
     if (!isAbsolute(path))
       throw new KnowledgeError(
         "bad_source",
@@ -813,6 +826,14 @@ export class KnowledgeService {
       );
     const real = await realpath(resolve(path)).catch(() => undefined);
     if (!real) throw new KnowledgeError("bad_source", `No such folder or file: ${path}`);
+    // A collection's wiki pages (3.14.0) live in the data folder, and are a source of it.
+    // Only the wiki folder of the SAME collection (never another one's, nor its parents).
+    if (collectionId) {
+      const wikis = await realpath(
+        join(this.deps.dataDir, "knowledge", collectionId, "wiki"),
+      ).catch(() => undefined);
+      if (wikis && within(wikis, real)) return real;
+    }
     for (const f of [this.deps.dataDir, ...(this.deps.forbidden ?? [])]) {
       const keep = await realpath(resolve(f)).catch(() => resolve(f));
       if (within(keep, real) || within(real, keep))
@@ -826,9 +847,18 @@ export class KnowledgeService {
     return real;
   }
 
+  /** A folder as a source holds it (real path), after the same checks. */
+  sourceRootOfFolder(path: string, collectionId: string): Promise<string> {
+    return this.checkFolder(path, collectionId);
+  }
+
   /** The folder (or file) a source reads, on disk. */
-  async sourceRoot(owner: string, spec: KnowledgeSource["spec"]): Promise<string> {
-    if (spec.kind === "folder") return this.checkFolder(spec.path);
+  async sourceRoot(
+    owner: string,
+    spec: KnowledgeSource["spec"],
+    collectionId?: string,
+  ): Promise<string> {
+    if (spec.kind === "folder") return this.checkFolder(spec.path, collectionId);
     if (spec.kind === "workspace") {
       const root = await this.deps.scopeRoot(owner, spec.scope);
       const abs = normalize(join(root, spec.path));
@@ -844,7 +874,7 @@ export class KnowledgeService {
           throw new KnowledgeError("bad_source", "Outside the workspace");
         return abs;
       }
-      return this.checkFolder(spec.path);
+      return this.checkFolder(spec.path, collectionId);
     }
     // Mail and conversations are not on disk: their «root» names them (G36.6).
     if (spec.kind === "mail") {
@@ -921,7 +951,7 @@ export class KnowledgeService {
   async addSource(owner: string, collectionId: string, raw: unknown, by = "human") {
     await this.collection(owner, collectionId);
     let spec = await this.normalizeSource(owner, KnowledgeSourceInput.parse(raw));
-    let root = await this.sourceRoot(owner, spec);
+    let root = await this.sourceRoot(owner, spec, collectionId);
     if (spec.kind === "folder" || spec.kind === "workspace") {
       const st = await stat(root).catch(() => undefined);
       // A project's or a folder's path naming one file (p3.5.6: «Not a folder» for a project's
@@ -931,7 +961,7 @@ export class KnowledgeService {
           spec.kind === "workspace"
             ? { kind: "file", scope: spec.scope, path: spec.path }
             : { kind: "file", path: spec.path };
-        root = await this.sourceRoot(owner, spec);
+        root = await this.sourceRoot(owner, spec, collectionId);
       } else if (!st?.isDirectory())
         throw new KnowledgeError(
           "bad_source",

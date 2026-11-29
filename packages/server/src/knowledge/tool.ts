@@ -53,7 +53,12 @@ export function formatHits(r: KnowledgeSearchResult, names: ReadonlyMap<string, 
     const where = [names.get(c.collectionId), c.heading].filter(Boolean).join(" · ");
     const text =
       h.text.length > PIECE_CHARS ? `${h.text.slice(0, PIECE_CHARS).trimEnd()} […]` : h.text;
-    out.push(`[${i + 1}] ${citationLink(c)}${where ? ` — ${where}` : ""}\n${text}`);
+    // A wiki page (3.14.0): said so, and under it the pieces it cites.
+    const label = h.wiki ? `Wiki page ${citationLink(c)}` : citationLink(c);
+    const from = h.wiki?.sources.length
+      ? `\nSources of this page: ${h.wiki.sources.map(citationLink).join("; ")}`
+      : "";
+    out.push(`[${i + 1}] ${label}${where ? ` — ${where}` : ""}\n${text}${from}`);
   });
   return out.join("\n\n");
 }
@@ -132,16 +137,36 @@ export function searchKnowledgeTool(
  * with it): which collections the agent can search, when to search, how to cite. Nothing when it
  * can read none.
  */
-export function knowledgeSection(collections: { name: string; description: string | null }[]) {
+/** Whether a collection's stored wiki settings say it is on (a column of the collection's row). */
+function wikiOn(w: unknown): boolean {
+  try {
+    const x = (typeof w === "string" ? JSON.parse(w) : w) as { on?: unknown } | null | undefined;
+    return x?.on === true;
+  } catch {
+    return false;
+  }
+}
+
+export function knowledgeSection(
+  collections: { name: string; description: string | null; wiki?: unknown }[],
+) {
   if (!collections.length) return "";
   const list = collections
     .slice(0, 30)
-    .map((c) => `- ${c.name}${c.description ? `: ${c.description.slice(0, 160)}` : ""}`)
+    .map(
+      (c) =>
+        `- ${c.name}${wikiOn(c.wiki) ? " (has a wiki)" : ""}${c.description ? `: ${c.description.slice(0, 160)}` : ""}`,
+    )
     .join("\n");
+  const wiki = collections.some((c) => wikiOn(c.wiki))
+    ? "\nA collection with a wiki keeps digested pages written from its sources: search results marked " +
+      '"Wiki page" come first, with the pieces they cite. When you work out a good answer from several ' +
+      "pieces, file it with wiki_file_answer (a page, every claim cited)."
+    : "";
   return [
     "## Knowledge",
     "The person keeps documents you can search with search_knowledge, in these collections:",
-    list,
+    list + wiki,
     "When a question may be answered by them (their files, notes, manuals, mail…), search " +
       "before answering instead of guessing, and answer from what you found. Cite every fact " +
       "taken from a piece as [1], [2]… in the order you cite them, and end with the numbered " +

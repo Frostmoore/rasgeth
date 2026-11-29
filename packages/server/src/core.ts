@@ -285,6 +285,7 @@ import type {
   KnowledgeService,
 } from "./knowledge/service.js";
 import { knowledgeSection, searchKnowledgeTool } from "./knowledge/tool.js";
+import { WikiCurator } from "./knowledge/wiki.js";
 import { LocalWhisper } from "./local-voice.js";
 import { LoginStore, migrateLogin } from "./login.js";
 import { type MachineOptions, Machines } from "./machines.js";
@@ -5131,6 +5132,41 @@ export class RedGiantCore implements OrchestrationHost {
         return { title: row.title ?? "", agentId: row.agent_id, agentName: name, messages };
       },
     };
+  }
+
+  /**
+   * The wiki's curator of the knowledge (3.14.0): the portrait's way of learning (one model call,
+   * no tools), paid from God's budget; a collection may name its own model.
+   */
+  attachKnowledgeWiki(knowledge: KnowledgeService): WikiCurator {
+    const godOf = (ownerId: string) =>
+      this.registry.list({ ownerId }).find((a) => a.kind === "god");
+    return new WikiCurator({
+      k: knowledge,
+      store: this.store,
+      providers: this.o.providers,
+      model: () => this.o.memory?.model ?? this.o.boardModel ?? this.o.defaultModel,
+      redactor: this.o.redactor,
+      language: () => agentLanguage(this.agentLang)?.en,
+      archived: (ownerId, projectId) => this.registry.isProjectArchived(ownerId, projectId),
+      allowed: async (ownerId) => {
+        const god = godOf(ownerId);
+        return (
+          !god || (await this.budget.check(budgetKeys(god, this.registry.resolve))).length === 0
+        );
+      },
+      spent: async (ownerId, usage, provider, model) => {
+        const usd = costUsd(usage, this.o.providers.get(provider).modelInfo(model).pricing);
+        const god = godOf(ownerId);
+        if (god)
+          await this.budget.record(budgetKeys(god, this.registry.resolve), usage, usd, {
+            ownerId,
+            projectId: null,
+            agentId: god.id,
+          });
+        return usd;
+      },
+    });
   }
 
   /**

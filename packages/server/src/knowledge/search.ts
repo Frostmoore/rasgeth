@@ -13,6 +13,7 @@ import {
   KnowledgeSearchInput,
   type KnowledgeSearchResult,
   TEXT_SEARCH_CONFIG_NAMES,
+  wikiLinks,
 } from "@redgiant/protocol";
 import { vectorLiteral } from "./embedders.js";
 import { vecTable } from "./schema.js";
@@ -47,6 +48,42 @@ export function rrf(lists: Ranked[][], k = RRF_K): { id: string; score: number }
   return [...score]
     .map(([id, s]) => ({ id, score: s }))
     .sort((a, b) => b.score - a.score || Number(a.id) - Number(b.id));
+}
+
+/** How much more a wiki page's piece counts in the fusion than a raw piece's. */
+export const WIKI_WEIGHT = 2;
+
+/** Which of these pieces belong to a collection's wiki pages (its own `.../knowledge/<id>/wiki` folder). */
+async function wikiPieces(k: KnowledgeService, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows = await k.db.query<{ id: string }>(
+    `SELECT ch.id::text AS id FROM rg_kb_chunks ch
+       JOIN rg_kb_documents d ON d.id = ch.document_id
+       JOIN rg_kb_sources s ON s.id = d.source_id
+       JOIN rg_kb_collections c ON c.num = d.collection_num
+      WHERE ch.id = ANY($1::bigint[]) AND s.spec->>'kind' = 'folder'
+        AND replace(s.spec->>'path', '\\', '/') LIKE '%/knowledge/' || c.id || '/wiki'`,
+    [ids],
+  );
+  return new Set(rows.map((r) => r.id));
+}
+
+/** Marks the hits that are wiki pages and gives, under each, the source pieces it cites. */
+async function labelWiki(k: KnowledgeService, hits: KnowledgeHit[], wikiIds: Set<string>) {
+  const pages = hits.filter((h) => wikiIds.has(h.citation.chunkId));
+  if (!pages.length) return;
+  const cited = [...new Set(pages.flatMap((h) => wikiLinks(h.text).chunks))].slice(0, 60);
+  const rows = cited.length
+    ? await k.db.query<CitationRow>(`${CITATION_SELECT} WHERE ch.id = ANY($1::bigint[])`, [cited])
+    : [];
+  const byId = new Map(rows.map((r) => [r.chunk_id, citationOf(r)]));
+  for (const h of pages)
+    h.wiki = {
+      slug: h.citation.path.split(/[\\/]/).pop()?.replace(/\.md$/i, "") ?? "",
+      sources: wikiLinks(h.text)
+        .chunks.flatMap((id) => byId.get(id) ?? [])
+        .slice(0, 6),
+    };
 }
 
 /** The vector query for a strategy (pure: the SQL text, tested against the plans). */
@@ -177,12 +214,23 @@ export async function searchKnowledge(
       ? []
       : await searchWords(k, input.query, collections, kinds, prefix, pool);
 
+  // The wiki's pages come ahead of raw pieces (3.14.0): their pieces weigh more in the fusion.
+  const wikiIds = await wikiPieces(
+    k,
+    [...meaning, ...words].map((r) => r.id),
+  );
+  const weigh = (list: Ranked[]) =>
+    wikiIds.size ? list.map((r) => (wikiIds.has(r.id) ? { ...r, weight: WIKI_WEIGHT } : r)) : list;
+  const single = (list: Ranked[]) =>
+    weigh(list)
+      .map((r) => ({ id: r.id, score: (r.weight ?? 1) / (RRF_K + r.rank) }))
+      .sort((a, b) => b.score - a.score);
   const fused =
     input.mode === "meaning" || (input.mode === "both" && !words.length)
-      ? meaning.map((r) => ({ id: r.id, score: 1 / (RRF_K + r.rank) }))
+      ? single(meaning)
       : input.mode === "words" || !meaning.length
-        ? words.map((r) => ({ id: r.id, score: 1 / (RRF_K + r.rank) }))
-        : rrf([meaning, words]);
+        ? single(words)
+        : rrf([weigh(meaning), weigh(words)]);
 
   // ---- Rerank and details ----
   const candidates = fused.slice(0, input.rerank ? Math.max(input.limit * 3, 20) : input.limit);
@@ -238,8 +286,10 @@ export async function searchKnowledge(
       }
     }
   }
+  hits = hits.slice(0, input.limit);
+  await labelWiki(k, hits, wikiIds);
   return done({
-    hits: hits.slice(0, input.limit),
+    hits,
     strategy: meaning.length ? strategy : "words",
     indexId: index?.id ?? null,
     ...(wordsOnly && { wordsOnly }),

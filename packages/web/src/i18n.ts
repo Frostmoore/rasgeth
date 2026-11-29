@@ -5840,6 +5840,9 @@ const en = {
   tool_knowledge_add_source: "Add sources to the knowledge",
   toolDo_knowledge_add_source:
     "Gives a collection a folder, a file, a project's files or a web page; outside its folders it asks you.",
+  tool_wiki_file_answer: "File answers in a collection's wiki",
+  toolDo_wiki_file_answer:
+    "Writes a good answer as a page of a collection's wiki, with its sources; it can be undone, and waits for you if the collection asks first.",
   tool_knowledge_status: "See the knowledge's state",
   toolDo_knowledge_status:
     "Tells which collections there are, what was read and whether the search goes by meaning.",
@@ -14647,6 +14650,9 @@ const it: Record<Key, string> = {
   tool_knowledge_add_source: "Aggiungere fonti alla Conoscenza",
   toolDo_knowledge_add_source:
     "Dà a una raccolta una cartella, un file, i file di un progetto o una pagina web; fuori dalle sue cartelle chiede a te.",
+  tool_wiki_file_answer: "Archiviare risposte nella wiki di una raccolta",
+  toolDo_wiki_file_answer:
+    "Scrive una buona risposta come pagina della wiki di una raccolta, con le sue fonti; si può annullare e aspetta il tuo sì se la raccolta chiede prima.",
   tool_knowledge_status: "Vedere lo stato della Conoscenza",
   toolDo_knowledge_status:
     "Dice quali raccolte ci sono, cosa è stato letto e se la ricerca va per significato.",

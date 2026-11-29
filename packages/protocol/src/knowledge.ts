@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WikiSettings } from "./wiki.js";
 
 /**
  * Knowledge (G36, the RAG): collections of sources (folders, files, web pages, a project's files)
@@ -24,6 +25,8 @@ export const KnowledgeCollectionInput = z.object({
    */
   language: z.string().max(40).default("auto"),
   description: z.string().max(500).optional(),
+  /** The collection's wiki (3.14.0): a curator writes pages from the sources. Off by default. */
+  wiki: WikiSettings.optional(),
 });
 export type KnowledgeCollectionInput = z.input<typeof KnowledgeCollectionInput>;
 
@@ -37,6 +40,8 @@ export interface KnowledgeCollection {
   createdAt: string;
   documents: number;
   chunks: number;
+  /** Present when the collection has a wiki (3.14.0). */
+  wiki?: WikiSettings;
 }
 
 /** Folders never looked into, whatever the source says (with `.gitignore` on top). */
@@ -690,6 +695,8 @@ export interface KnowledgeHit {
   score: number;
   /** Ranks before fusion (1 = first), for the page's explanation. */
   ranks: { meaning?: number; words?: number; rerank?: number };
+  /** This piece is part of a wiki page (3.14.0): its slug and the source pieces it cites. */
+  wiki?: { slug: string; sources: KnowledgeCitation[] };
 }
 
 export interface KnowledgeSearchResult {

@@ -19,6 +19,14 @@ import {
   TopicRoutedPayload,
   TopicSummarizedPayload,
 } from "./topics.js";
+import {
+  WikiDecidedPayload,
+  WikiPagePayload,
+  WikiProposalPayload,
+  WikiReportPayload,
+  WikiRunPayload,
+  WikiSchemaPayload,
+} from "./wiki.js";
 
 /** Hex-encoded SHA-256. */
 export const Sha256Hex = z.string().regex(/^[0-9a-f]{64}$/);
@@ -878,6 +886,17 @@ export const EventBody = z.discriminatedUnion("type", [
       importId: z.string().optional(),
     }),
   }),
+  /** A page of a collection's wiki written, changed, restored or removed (3.14.0). */
+  z.object({ type: z.literal("knowledge.wiki_page"), payload: WikiPagePayload }),
+  /** A wiki change waiting for the person's yes (3.14.0). */
+  z.object({ type: z.literal("knowledge.wiki_proposal"), payload: WikiProposalPayload }),
+  z.object({ type: z.literal("knowledge.wiki_decided"), payload: WikiDecidedPayload }),
+  /** What a wiki lint found (3.14.0). */
+  z.object({ type: z.literal("knowledge.wiki_report"), payload: WikiReportPayload }),
+  /** One curator or lint run with its cost (3.14.0). */
+  z.object({ type: z.literal("knowledge.wiki_run"), payload: WikiRunPayload }),
+  /** The collection's WIKI.md (3.14.0). */
+  z.object({ type: z.literal("knowledge.wiki_schema"), payload: WikiSchemaPayload }),
   /**
    * What happened to the knowledge (G36): collections and sources added or removed, an index
    * started, ready, swapped in or retired, the model changed. Never the vectors or the texts:
