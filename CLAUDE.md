@@ -126,3 +126,6 @@
   function, `assessRelease` (protocol), mirrored in `ReleaseInfo.cs`; change both tables together.
 - Evals: every task's verifier must reject the starting files and accept a reference solution (tested); add both
   when adding a task.
+- Maintenance (2026-11-29): `docs/MAINTENANCE.md` lists every external pin (llama.cpp builds, models, cloud catalogs
+  and API versions, runtimes, downloaded tools, CI) with where it lives and what an update involves. Check it before a
+  release and monthly; a new external pin gets its row there in the same commit, with a sha256 if downloaded.
