@@ -350,10 +350,18 @@ index ff155f1..70f801e 100644
      llm_attn_mask self_attn_mask_swa;
  
 diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
-index bb546f7..32d7c4f 100644
+index bb546f7..52f3b5e 100644
 --- a/src/llama-kv-cache.cpp
 +++ b/src/llama-kv-cache.cpp
-@@ -213,7 +213,20 @@ llama_kv_cache::llama_kv_cache(
+@@ -4,6 +4,7 @@
+ #include "llama-io.h"
+ #include "llama-model.h"
+ #include "llama-context.h"
++#include "llama-redgiant-attn.h"
+ 
+ #include <algorithm>
+ #include <cassert>
+@@ -213,7 +214,20 @@ llama_kv_cache::llama_kv_cache(
  
          ggml_backend_buffer_type_t buft = ggml_backend_cpu_buffer_type();
  
@@ -375,7 +383,7 @@ index bb546f7..32d7c4f 100644
              auto * dev = model.dev_layer(il);
              buft = ggml_backend_dev_buffer_type(dev);
  
-@@ -247,6 +260,28 @@ llama_kv_cache::llama_kv_cache(
+@@ -247,6 +261,28 @@ llama_kv_cache::llama_kv_cache(
          map_layer_ids[il] = layers.size();
  
          layers.push_back({ il, k, v, model.layers[il].k_cache_s, model.layers[il].v_cache_s, k_stream, v_stream, });
@@ -404,7 +412,7 @@ index bb546f7..32d7c4f 100644
      }
  
      if (reuse) {
-@@ -854,6 +889,11 @@ bool llama_kv_cache::update(llama_context * lctx, bool do_shift, const stream_co
+@@ -854,6 +890,11 @@ bool llama_kv_cache::update(llama_context * lctx, bool do_shift, const stream_co
          return true;
      }
  
@@ -416,7 +424,7 @@ index bb546f7..32d7c4f 100644
      bool updated = false;
  
      auto * sched = lctx->get_sched();
-@@ -2694,6 +2734,9 @@ bool llama_kv_cache::state_read_meta(llama_io_read_i & io, uint32_t strm, uint32
+@@ -2694,6 +2735,9 @@ bool llama_kv_cache::state_read_meta(llama_io_read_i & io, uint32_t strm, uint32
  bool llama_kv_cache::state_read_data(llama_io_read_i & io, uint32_t strm, uint32_t cell_count, const slot_info & sinfo) {
      auto & cells = v_cells[strm];
  
@@ -426,7 +434,7 @@ index bb546f7..32d7c4f 100644
      // batch the scatter reads per contiguous run of destination indices
      // from inclusive, to exclusive - same convention as cell_ranges_t
      // contiguous cells yield a single run covering the whole block
-@@ -3131,3 +3174,111 @@ void llama_kv_cache_context::set_input_relative_pos(ggml_tensor * dst, const lla
+@@ -3131,3 +3175,116 @@ void llama_kv_cache_context::set_input_relative_pos(ggml_tensor * dst, const lla
  void llama_kv_cache_context::get_prev_tokens(const llama_ubatch & ubatch, uint32_t n, std::vector<llama_token> & res) const {
      kv->get_prev_tokens(ubatch, n, res);
  }
@@ -475,6 +483,9 @@ index bb546f7..32d7c4f 100644
 +    for (uint32_t i = 0; i < sinfo.size(); ++i) {
 +        const int64_t idx = sinfo.idxs[0][i];
 +        data[i] = idx < (int64_t) rg_hot ? idx : (int64_t) (rg_hot + RG_VIRT);
++        if (idx >= (int64_t) rg_hot) {
++            llama_redgiant_pages_touch(idx - (int64_t) rg_hot);
++        }
 +    }
 +}
 +
@@ -490,6 +501,8 @@ index bb546f7..32d7c4f 100644
 +    if (!rg_dirty || rg_hot == 0) {
 +        return;
 +    }
++    // the cold cells moved too: the selective reading's page summaries start over
++    llama_redgiant_pages_reset();
 +    for (const auto & ly : layers) {
 +        if (!ly.k_hot || !ly.k_hot->buffer || !ly.k->buffer) {
 +            continue;
@@ -1113,10 +1126,10 @@ index 0000000..965251d
 +#endif
 diff --git a/src/llama-redgiant-attn.cpp b/src/llama-redgiant-attn.cpp
 new file mode 100644
-index 0000000..62dd513
+index 0000000..e4c5b43
 --- /dev/null
 +++ b/src/llama-redgiant-attn.cpp
-@@ -0,0 +1,426 @@
+@@ -0,0 +1,465 @@
 +#include "llama-redgiant-attn.h"
 +
 +#include <algorithm>
@@ -1406,23 +1419,62 @@ index 0000000..62dd513
 +}
 +
 +// Selective reading (C.4 2(c), LLAMA_KV_SELECT=<pages>, approximate, while writing only): per page of 64 cold cells and
-+// kv head, the minimum and maximum of every key dimension (kept across calls, recomputed only for pages that grew);
++// kv head, the minimum and maximum of every key dimension (kept across calls, recomputed for pages that grew or whose
++// cells were written again);
 +// a page's score is the highest a query could reach there (sum over dims of max(q*min, q*max)), the best pages are read
 +// exactly, with the first page and the last two always (Quest, Tang et al. 2024).
++// A page's summary is stale once any of its cells is written again (another conversation in the same cells, a slot
++// restored, a shift): the cache bumps the page's generation when it writes cold cells (llama_redgiant_pages_touch) and
++// the epoch when cells move wholesale (llama_redgiant_pages_reset); a summary from another generation is recomputed.
 +struct rg_pages_state {
-+    std::vector<float>   mn, mx;  // [page][kvh][D]
-+    std::vector<int32_t> count;   // cells summarized in each page
++    std::vector<float>    mn, mx;  // [page][kvh][D]
++    std::vector<int32_t>  count;   // cells summarized in each page, -1 = to recompute
++    std::vector<uint32_t> gen;     // the page's generation the summary was made at
++    uint32_t              epoch = 0;
 +};
 +static std::mutex rg_pages_mu;
 +static std::unordered_map<const void *, rg_pages_state> rg_pages;
++static std::vector<uint32_t> rg_page_gen;  // per cold page, shared by every layer
++static uint32_t rg_pages_epoch = 1;
 +
++void llama_redgiant_pages_touch(int64_t cold_cell) {
++    if (cold_cell < 0) {
++        return;
++    }
++    std::lock_guard<std::mutex> lock(rg_pages_mu);
++    const size_t p = (size_t) (cold_cell / RG_PAGE);
++    if (rg_page_gen.size() <= p) {
++        rg_page_gen.resize(p + 1, 0);
++    }
++    rg_page_gen[p]++;
++}
++
++void llama_redgiant_pages_reset() {
++    std::lock_guard<std::mutex> lock(rg_pages_mu);
++    rg_pages_epoch++;
++}
++
++// Called by every thread of an op before it reads the summaries: the first one resizes and marks the stale pages, the
++// others find nothing to change (the cache writes cells only between graphs).
 +static rg_pages_state & rg_pages_for(const void * key, int64_t n_pages, int64_t n_head_kv) {
 +    std::lock_guard<std::mutex> lock(rg_pages_mu);
 +    auto & st = rg_pages[key];
 +    if ((int64_t) st.count.size() < n_pages) {
 +        st.mn.resize(n_pages*n_head_kv*RG_D);
 +        st.mx.resize(n_pages*n_head_kv*RG_D);
-+        st.count.resize(n_pages, 0);
++        st.count.resize(n_pages, -1);
++        st.gen.resize(n_pages, 0);
++    }
++    if (st.epoch != rg_pages_epoch) {
++        std::fill(st.count.begin(), st.count.end(), -1);
++        st.epoch = rg_pages_epoch;
++    }
++    for (int64_t p = 0; p < n_pages; p++) {
++        const uint32_t g = (size_t) p < rg_page_gen.size() ? rg_page_gen[p] : 0;
++        if (st.gen[p] != g) {
++            st.count[p] = -1;
++            st.gen[p] = g;
++        }
 +    }
 +    return st;
 +}
@@ -1545,10 +1597,10 @@ index 0000000..62dd513
 +}
 diff --git a/src/llama-redgiant-attn.h b/src/llama-redgiant-attn.h
 new file mode 100644
-index 0000000..912ab89
+index 0000000..9e1760c
 --- /dev/null
 +++ b/src/llama-redgiant-attn.h
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,111 @@
 +#pragma once
 +
 +// RedGiant (C.4, plan_contesto.md): attention over a key/value cache kept in RAM, computed by the processor with the
@@ -1602,6 +1654,11 @@ index 0000000..912ab89
 +        float scale,
 +        int64_t group,
 +        int64_t vpad);
++
++// Selective reading's page summaries: the cache says when it writes a cold cell (index from the first cold cell) and
++// when cells move wholesale (shift, copy, state read), so no summary outlives the keys it describes.
++void llama_redgiant_pages_touch(int64_t cold_cell);
++void llama_redgiant_pages_reset();
 +
 +// Whether this attention can take it: Q8_0 keys and values of 128, no softcap or ALiBi.
 +bool llama_redgiant_attn_supported(const ggml_tensor * k, const ggml_tensor * v, float max_bias, float softcap);
