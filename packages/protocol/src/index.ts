@@ -91,4 +91,5 @@ export * from "./video-text.js";
 export * from "./video-timeline.js";
 export * from "./voice.js";
 export * from "./widget.js";
+export * from "./wiki.js";
 export * from "./wire.js";
