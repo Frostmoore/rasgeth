@@ -148,7 +148,10 @@ To fix in a coming version (each one: add the checksum or pin, and a test that a
    bytes are not guaranteed stable); the SearXNG Python lock was tried on Linux x64 only.
 2. **`PGVECTOR_SHA256`** is filled for 0.8.7 (linux x64/arm64, windows x64, macOS universal). Windows arm64 is not
    built: it gets `pgvector_unavailable`. A new pgvector version needs the workflow with `publish`, then new hashes.
-3. **Realtime speech is unverified against the live API (2026-11-30)**: `realtime-speech.ts` follows the documented events and is tested only against a fake server; the voice list for `gpt-realtime-2.1-mini` is not on its model page. Try one reading with a real key (`live`) and, after 2027-01-06, regenerate the app catalog so the closed models leave it.
+3. **OpenAI speech after 2027-01-06**: the Realtime path (`realtime-speech.ts`, `gpt-realtime-2.1-mini`) was checked live
+   on Coder on 2026-11-30 with Rasgeth 3.14.1: an Italian sentence of 7 s read in 4.1 s (the old `gpt-4o-mini-tts` 2.6 s),
+   word for word (checked by transcribing both). The voice list is not on the model's page (marin was used). After
+   2027-01-06 regenerate the app's voice catalog so the closed models disappear there too.
 4. **Floating, still**: `zetaoffice_latest` (upstream has no versioned folder; the sha256 of each file holds it, and our
    own pre-release copy is tried first).
 5. **Pins that drift apart**: llama.cpp is one build (b12679) for the chat and the knowledge engines since 2026-11-30.
