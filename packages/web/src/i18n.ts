@@ -97,7 +97,7 @@ const en = {
     "The full path of a folder on the computer where {product} runs: a home folder, the .claude folder or just .claude/projects. It can be on another disk.",
   impClHints: "For example:",
   impClArchiveHelp:
-    "On the computer where you use Claude Code, compress the `.claude` folder of your home (or only `.claude/projects`) and upload it here.",
+    "On the computer where you use Claude Code, compress the «.claude» folder of your home (or only «.claude/projects») and upload it here.",
   impClDrop: "Drop the archive here, or choose the file",
   impClDropTypes: ".zip or .tar.gz",
   impClSending: "Sending {name}",
@@ -9036,7 +9036,7 @@ const it: Record<Key, string> = {
     "Il percorso completo di una cartella sul computer dove gira {product}: una cartella personale (home), la cartella .claude o solo .claude/projects. Può stare anche su un altro disco.",
   impClHints: "Per esempio:",
   impClArchiveHelp:
-    "Sul computer dove usi Claude Code comprimi la cartella `.claude` della tua home (o solo `.claude/projects`) e caricala qui.",
+    "Sul computer dove usi Claude Code comprimi la cartella «.claude» della tua home (o solo «.claude/projects») e caricala qui.",
   impClDrop: "Trascina qui l'archivio, oppure scegli il file",
   impClDropTypes: ".zip o .tar.gz",
   impClSending: "Invio di {name}",
