@@ -193,10 +193,14 @@ void main() {
     // Chosen, then «Clone its repository».
     await tap(tester, 'imp-item-itp');
     await tap(tester, 'imp-mode-itp-clone');
+    // Its conversations: off at first, with their count and size; the switch brings them.
+    expect(find.textContaining('Le sue conversazioni di Claude Code (4, 2.5 MB)'), findsOneWidget);
+    await tap(tester, 'imp-conversations-itp');
     await tap(tester, 'imp-do');
     final project = fake.applied!.firstWhere((c) => c['id'] == 'itp');
     expect(project['mode'], 'clone');
     expect(project['knowledge'], true);
+    expect(project['conversations'], true);
     await done(tester);
   });
 

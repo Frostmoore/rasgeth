@@ -118,6 +118,9 @@ const en = {
   impProjKnowledge: "Notes and memory in the project's Knowledge",
   impProjKnowledgeHelp:
     "Its memory/ notes (roadmap, plans, decisions) and Claude's memory of it, searchable by the project's agents.",
+  impProjConversations: "Its Claude Code conversations ({n}, {size})",
+  impProjConversationsHelp:
+    "Each one becomes a past conversation of its orchestrator: your words and the replies, tool calls as short notes, no thinking, secrets hidden. Taking the import back removes them.",
   impProjRemote: "Repository",
   impProjGitLocal: "Repository on this computer only",
   impProjNoGit: "No repository",
@@ -133,6 +136,7 @@ const en = {
   "impNote_machine-lines":
     "{arg} lines speak of this computer: its orchestrator will offer to adapt them.",
   "impNote_no-remote": "No repository address: it can stay where it is or be copied, not cloned.",
+  "impNote_conversations-too-big": "{arg} conversations are too big to come in and stay out.",
   impMessages: "{n} messages",
   impSame: "already here",
   impTaken: "name in use",
@@ -8989,6 +8993,9 @@ const it: Record<Key, string> = {
   impProjKnowledge: "Note e memoria nella Conoscenza del progetto",
   impProjKnowledgeHelp:
     "Le note di memory/ (roadmap, piani, decisioni) e la memoria di Claude, consultabili dagli agenti del progetto.",
+  impProjConversations: "Le sue conversazioni di Claude Code ({n}, {size})",
+  impProjConversationsHelp:
+    "Ognuna diventa una conversazione passata del suo orchestratore: le tue parole e le risposte, le chiamate agli strumenti come brevi note, senza ragionamento, con i segreti nascosti. Annullando l'importazione spariscono.",
   impProjRemote: "Repository",
   impProjGitLocal: "Repository solo su questo computer",
   impProjNoGit: "Nessun repository",
@@ -9007,6 +9014,8 @@ const it: Record<Key, string> = {
     "{arg} righe parlano di questo computer: il suo orchestratore proporrà come adattarle.",
   "impNote_no-remote":
     "Nessun indirizzo del repository: può restare dov'è o essere copiato, non clonato.",
+  "impNote_conversations-too-big":
+    "{arg} conversazioni sono troppo grandi per entrare e restano fuori.",
   impMessages: "{n} messaggi",
   impSame: "c'è già",
   impTaken: "nome già usato",
