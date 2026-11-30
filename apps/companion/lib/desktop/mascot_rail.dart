@@ -63,6 +63,9 @@ List<RailGroup> railTree(AppController app, {required String noProject}) {
             a.kind != AgentKind.demigod &&
             a.kind != AgentKind.inspector &&
             a.id != app.chatAgentId &&
+            // An archived project's agents go with it (3.14.3: an import undone left its orchestrator «without a
+            // project», because the archived project is not among the bar's projects).
+            a.status != 'archived' &&
             (a.kind != AgentKind.subagent || a.active),
       )
       .toList();
