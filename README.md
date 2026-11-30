@@ -442,6 +442,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   size of your choice; Long context only where it helps.
 - **3.14.3**: importing a project again works, Claude Code's notes reach the Knowledge on Docker installs, archive
   links explained, the app's bar tidy after an undo.
+- **3.14.4**: the wiki starts when turned on, Claude subscription tokens counted whole, the Knowledge one step
+  away in the app, embedded Postgres 18.7.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
