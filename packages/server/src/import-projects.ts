@@ -6,12 +6,22 @@
 // preview says what an import would bring, the person chooses.
 
 import { readdir, readFile, stat } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { listTranscripts, MAX_TRANSCRIPT_BYTES } from "./import-claude-code.js";
 
 /** Claude Code's folder name for a project: its path with every other character than a-z, 0-9 as «-». */
 export function claudeSlug(path: string): string {
   return path.replace(/[^a-zA-Z0-9]/g, "-");
+}
+
+/** The last name of a path from any computer (`C:\\Users\\ana\\site` and `/home/ana/site` both give `site`). */
+export function projectName(path: string): string {
+  return (
+    path
+      .split(/[\\/]+/)
+      .filter(Boolean)
+      .pop() ?? path
+  );
 }
 
 /** A `.git` that is a file («gitdir: …») is a `git worktree`: a working copy of another project, left out. */
@@ -142,9 +152,32 @@ async function survey(root: string): Promise<{ secrets: string[]; bytes: number 
   return { secrets: secrets.sort(), bytes };
 }
 
-/** One project folder, read as Claude Code left it (`claudeDir`: `~/.claude/projects/<slug>`). */
+/** Claude's memory of a project and its conversations, read from Claude Code's folder of the project. */
+async function readClaudeSide(claudeDir: string) {
+  const memory: FoundProject["memory"] = [];
+  for (const e of await readdir(join(claudeDir, "memory"), { withFileTypes: true }).catch(() => []))
+    if (e.isFile() && /\.md$/i.test(e.name) && !isSecretFile(e.name)) {
+      const text = await readText(join(claudeDir, "memory", e.name));
+      if (text?.trim()) memory.push({ file: e.name, text });
+    }
+  const transcripts = await listTranscripts(claudeDir);
+  const fitting = transcripts.filter((t) => t.size <= MAX_TRANSCRIPT_BYTES);
+  return {
+    memory,
+    conversations: fitting.length,
+    conversationBytes: fitting.reduce((n, t) => n + t.size, 0),
+    conversationsTooBig: transcripts.length - fitting.length,
+    ...(transcripts.length > 0 && { claudeDir }),
+  };
+}
+
+/**
+ * One project folder, read as Claude Code left it (`claudeDir`: `~/.claude/projects/<slug>`). A folder that is
+ * not on this computer (another disk or machine) is marked `missing` and shows what Claude Code kept of it:
+ * its memory and its conversations.
+ */
 export async function readProject(path: string, claudeDir: string): Promise<FoundProject> {
-  const name = basename(path) || path;
+  const name = projectName(path);
   const base: FoundProject = {
     name,
     path,
@@ -160,7 +193,7 @@ export async function readProject(path: string, claudeDir: string): Promise<Foun
     bytes: 0,
   };
   const dir = await stat(path).catch(() => undefined);
-  if (!dir?.isDirectory()) return { ...base, out: "missing" };
+  if (!dir?.isDirectory()) return { ...base, ...(await readClaudeSide(claudeDir)), out: "missing" };
   const dotGit = await stat(join(path, ".git")).catch(() => undefined);
   if (dotGit?.isFile()) {
     const text = await readText(join(path, ".git"));
@@ -181,29 +214,17 @@ export async function readProject(path: string, claudeDir: string): Promise<Foun
         file: `memory/${e.name}`,
         size: (await stat(join(path, "memory", e.name)).catch(() => undefined))?.size ?? 0,
       });
-  const memory: FoundProject["memory"] = [];
-  for (const e of await readdir(join(claudeDir, "memory"), { withFileTypes: true }).catch(() => []))
-    if (e.isFile() && /\.md$/i.test(e.name)) {
-      const text = await readText(join(claudeDir, "memory", e.name));
-      if (text?.trim()) memory.push({ file: e.name, text });
-    }
-  const transcripts = await listTranscripts(claudeDir);
-  const fitting = transcripts.filter((t) => t.size <= MAX_TRANSCRIPT_BYTES);
   const { secrets, bytes } = await survey(path);
   const machine = instructions.flatMap((i) =>
     machineLines(i.text).map((m) => ({ file: i.file, ...m })),
   );
   return {
     ...base,
+    ...(await readClaudeSide(claudeDir)),
     git,
     ...(remote && { remote }),
     instructions,
     notes: notes.sort((a, b) => a.file.localeCompare(b.file)),
-    memory,
-    conversations: fitting.length,
-    conversationBytes: fitting.reduce((n, t) => n + t.size, 0),
-    conversationsTooBig: transcripts.length - fitting.length,
-    ...(transcripts.length > 0 && { claudeDir }),
     secrets,
     machine,
     bytes,
@@ -229,31 +250,53 @@ export async function cwdOf(claudeDir: string): Promise<string | undefined> {
   return undefined;
 }
 
+/** Where Claude Code's files are in a folder: its `projects` folder and, when there is one, `.claude.json`. */
+export interface ClaudeLayout {
+  /** `home`: a home folder; `claude`: a `.claude` folder; `projects`: Claude Code's `projects` folder itself. */
+  shape: "home" | "claude" | "projects";
+  root: string;
+  projectsDir: string;
+  claudeJson?: string;
+}
+
+/** The layout of this computer's home folder. */
+export const homeLayout = (home: string): ClaudeLayout => ({
+  shape: "home",
+  root: home,
+  projectsDir: join(home, ".claude", "projects"),
+  claudeJson: join(home, ".claude.json"),
+});
+
 /**
- * The projects Claude Code knows on this computer: the paths in `~/.claude.json` › projects and the
- * folders under `~/.claude/projects` (their path from the `cwd` of their conversations: a folder name
- * cannot tell «/» from «-»). The home folder itself is not a project.
+ * The projects Claude Code knows in a layout: the paths in `.claude.json` › projects and the folders under
+ * `projects` (their path from the `cwd` of their conversations: a folder name cannot tell «/» from «-»). A
+ * home folder itself is not a project.
  */
-export async function findClaudeProjects(home: string): Promise<FoundProject[]> {
+export async function findProjectsIn(layout: ClaudeLayout): Promise<FoundProject[]> {
   const paths = new Set<string>();
-  try {
-    const json = await readFile(join(home, ".claude.json"), "utf8");
-    const projects = (JSON.parse(json) as { projects?: Record<string, unknown> }).projects;
-    for (const p of Object.keys(projects ?? {})) paths.add(p);
-  } catch {
-    // no file, or not JSON: only the folders below
-  }
-  const root = join(home, ".claude", "projects");
-  for (const e of await readdir(root, { withFileTypes: true }).catch(() => []))
-    if (e.isDirectory()) {
-      const cwd = await cwdOf(join(root, e.name));
+  if (layout.claudeJson)
+    try {
+      const json = await readFile(layout.claudeJson, "utf8");
+      const projects = (JSON.parse(json) as { projects?: Record<string, unknown> }).projects;
+      for (const p of Object.keys(projects ?? {})) paths.add(p);
+    } catch {
+      // no file, or not JSON: only the folders below
+    }
+  const known = new Set([...paths].map(claudeSlug));
+  for (const e of await readdir(layout.projectsDir, { withFileTypes: true }).catch(() => []))
+    if (e.isDirectory() && !known.has(e.name)) {
+      const cwd = await cwdOf(join(layout.projectsDir, e.name));
       if (cwd) paths.add(cwd);
     }
-  const homeNorm = home.replace(/[\\/]+$/, "");
+  const homeNorm = layout.shape === "home" ? layout.root.replace(/[\\/]+$/, "") : undefined;
   const out: FoundProject[] = [];
   for (const p of [...paths].sort()) {
-    if (p.replace(/[\\/]+$/, "") === homeNorm) continue;
-    out.push(await readProject(p, join(root, claudeSlug(p))));
+    if (homeNorm && p.replace(/[\\/]+$/, "") === homeNorm) continue;
+    out.push(await readProject(p, join(layout.projectsDir, claudeSlug(p))));
   }
   return out;
 }
+
+/** The projects Claude Code knows on this computer (`~/.claude.json` and `~/.claude/projects`). */
+export const findClaudeProjects = (home: string): Promise<FoundProject[]> =>
+  findProjectsIn(homeLayout(home));

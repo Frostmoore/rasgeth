@@ -125,7 +125,9 @@ export interface ImportItem {
     machine: { file: string; line: number; text: string; why: string }[];
     bytes: number;
     /** Left where it is (Rasgeth on the same computer), copied, or cloned from `remote`. */
-    modes: ("adopt" | "copy" | "clone")[];
+    modes: ("adopt" | "copy" | "clone" | "empty")[];
+    /** Claude Code's id of the project: its conversations are listed by `/api/import/claude/:id/...`. */
+    claudeId?: string;
   };
   /** What RedGiant already has: `same` = nothing to add; `taken` = the name is in use. */
   exists?: "same" | "taken";
@@ -160,11 +162,16 @@ export const ImportChoice = z.object({
   /** An MCP server's missing keys, typed in the window (kept with the server, never shown). */
   secrets: z.record(z.string(), z.string().max(4000)).optional(),
   /** A project: left where it is, copied, or cloned from its repository. */
-  mode: z.enum(["adopt", "copy", "clone"]).optional(),
+  mode: z.enum(["adopt", "copy", "clone", "empty"]).optional(),
   /** A project: its notes and Claude's memory of it into the project's Knowledge (default yes). */
   knowledge: z.boolean().optional(),
   /** A project: its Claude Code conversations as its orchestrator's (default no). */
   conversations: z.boolean().optional(),
+  /**
+   * A project: the Claude Code conversations to bring, by id (`ClaudeConversationInfo.id`), none by default.
+   * It wins over `conversations`; ones above the size cap are refused.
+   */
+  conversationIds: z.array(z.string().min(1).max(200)).max(5000).optional(),
 });
 export type ImportChoice = z.infer<typeof ImportChoice>;
 
@@ -196,4 +203,79 @@ export interface ImportRecord {
   undoneAt: string | null;
   /** What could not be taken back when it was undone (changed since, gone…). */
   undoProblems?: string[];
+}
+
+// ---- Claude Code from any place, and conversation by conversation (p3.14.2, I.6) ----------------
+
+/**
+ * Where Claude Code's files are read from: `home` this computer's home (as before), `folder` a folder the
+ * person chose on the server's computer (a home folder, a `.claude` folder or Claude Code's `projects`
+ * folder), `archive` a zip or tar.gz the person uploaded (`PUT /api/import/claude/archive`).
+ */
+export const ClaudeCodeSource = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("home") }),
+  z.object({ kind: z.literal("folder"), path: z.string().min(1).max(1000) }),
+  z.object({ kind: z.literal("archive"), uploadId: z.string().min(1).max(60) }),
+]);
+export type ClaudeCodeSource = z.infer<typeof ClaudeCodeSource>;
+
+export const CLAUDE_FOLDER_SHAPES = ["home", "claude", "projects"] as const;
+/** What a chosen folder turned out to be: a home folder, a `.claude` folder, or a bare `projects` folder. */
+export type ClaudeFolderShape = (typeof CLAUDE_FOLDER_SHAPES)[number];
+
+/** One project Claude Code kept, as the explorer lists it (nothing parsed yet: sizes and counts only). */
+export interface ClaudeProjectInfo {
+  /** Claude Code's folder name for it (its path with every other character than a-z, 0-9 as «-»). */
+  id: string;
+  name: string;
+  /** Its folder on the computer it came from; unknown when no conversation says where it was. */
+  path?: string;
+  /** False: the folder is not on this computer (another disk or machine): conversations and notes only. */
+  onThisComputer: boolean;
+  /** Conversations (`.jsonl`), their size together, and how many are above the size cap. */
+  conversations: number;
+  conversationBytes: number;
+  tooBig: number;
+  /** Claude's own memory of it (`memory/*.md`). */
+  memory: number;
+}
+
+/** What `POST /api/import/claude/open` answers: the source, opened and read only for its list of projects. */
+export interface ClaudeOpened {
+  /** For every other `/api/import/claude/:id/...` route; held for an hour, deleted on `DELETE`. */
+  id: string;
+  source: ClaudeCodeSource["kind"];
+  shape: ClaudeFolderShape;
+  /** The folder read, as the person reads it (for an archive: its name). */
+  label: string;
+  projects: ClaudeProjectInfo[];
+  /** An archive's entries refused (symlinks, other types): their names, at most 20. */
+  refused: string[];
+}
+
+/** One conversation of a project, as the explorer lists it. */
+export interface ClaudeConversationInfo {
+  /** Claude Code's session id (the file's name without `.jsonl`): what `conversationIds` takes. */
+  id: string;
+  title: string;
+  firstAt?: string;
+  lastAt?: string;
+  userMessages: number;
+  assistantMessages: number;
+  /** True for big files: the counts are an estimate from the start of the file. */
+  approximate: boolean;
+  size: number;
+  /** Above the size cap (40 MB): it is listed but cannot be chosen. */
+  tooBig: boolean;
+  /** Brought in before (an original `claude-code:<id>` is there already). */
+  imported: boolean;
+}
+
+/** The first messages of a conversation, secrets hidden, each text shortened. */
+export interface ClaudeConversationPreview {
+  id: string;
+  title: string;
+  messages: { role: "user" | "assistant"; text: string; at?: string }[];
+  /** More follows (more messages, or a text shortened). */
+  truncated: boolean;
 }
