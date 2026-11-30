@@ -208,7 +208,7 @@ void main() {
       await v.speak('a1', '**Ciao** a tutti', _it);
       expect(fake.speeches.single, {
         'provider': 'openai',
-        'model': 'gpt-4o-mini-tts',
+        'model': 'gpt-realtime-2.1-mini',
         'voice': 'marin',
         'text': 'Ciao a tutti',
       });
