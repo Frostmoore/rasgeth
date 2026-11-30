@@ -25,6 +25,7 @@ import '../screens/notifications_screen.dart';
 import '../settings/channels/telegram_screen.dart';
 import '../theme/colors.dart';
 import '../ui/accent_picker.dart';
+import '../ui/text_size_picker.dart';
 import '../ui/chat/following_list.dart';
 import '../ui/chat/question_card.dart';
 import '../ui/chat/request_cards.dart' show armDelay;
@@ -2361,6 +2362,11 @@ class _SimpleSettingsScreenState extends State<SimpleSettingsScreen> {
                               title: l.smpColour,
                               wide: narrow,
                               trailing: AccentPicker(key: const Key('simple-accent'), app: app),
+                            ),
+                            _Row(
+                              title: l.textSizeTitle,
+                              wide: narrow,
+                              trailing: TextSizePicker(key: const Key('simple-text-size'), app: app),
                             ),
                             _Row(
                               title: l.smpLanguage,

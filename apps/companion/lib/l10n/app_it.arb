@@ -6003,5 +6003,12 @@
   "knOcSimpleWhat": "Circa {size} MB.",
   "knOcSmall": "Piccolo",
   "knOcWhich": "Quale lettore",
-  "knWkHitLabel": "Pagina della wiki"
+  "knWkHitLabel": "Pagina della wiki",
+  "textSizeTitle": "Dimensione del testo",
+  "textSizeHelp": "Quanto sono grandi le scritte, in tutta l'app: chat, elenchi e impostazioni.",
+  "textSizeSmall": "Piccolo",
+  "textSizeNormal": "Normale",
+  "textSizeLarge": "Grande",
+  "textSizeXLarge": "Molto grande",
+  "textSizePreview": "Così si legge il testo, nella chat e ovunque."
 }

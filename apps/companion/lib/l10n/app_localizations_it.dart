@@ -20823,4 +20823,26 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get knWkHitLabel => 'Pagina della wiki';
+
+  @override
+  String get textSizeTitle => 'Dimensione del testo';
+
+  @override
+  String get textSizeHelp =>
+      'Quanto sono grandi le scritte, in tutta l\'app: chat, elenchi e impostazioni.';
+
+  @override
+  String get textSizeSmall => 'Piccolo';
+
+  @override
+  String get textSizeNormal => 'Normale';
+
+  @override
+  String get textSizeLarge => 'Grande';
+
+  @override
+  String get textSizeXLarge => 'Molto grande';
+
+  @override
+  String get textSizePreview => 'Così si legge il testo, nella chat e ovunque.';
 }

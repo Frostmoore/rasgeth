@@ -14350,5 +14350,12 @@
   },
   "knOcSmall": "Small",
   "knOcWhich": "Which reader",
-  "knWkHitLabel": "Wiki page"
+  "knWkHitLabel": "Wiki page",
+  "textSizeTitle": "Text size",
+  "textSizeHelp": "How big the writing is, in the whole app: chat, lists and settings.",
+  "textSizeSmall": "Small",
+  "textSizeNormal": "Normal",
+  "textSizeLarge": "Large",
+  "textSizeXLarge": "Extra large",
+  "textSizePreview": "This is how the text looks, in the chat and everywhere else."
 }

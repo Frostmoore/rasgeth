@@ -13,6 +13,7 @@ import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
 import '../ui/accent_picker.dart';
+import '../ui/text_size_picker.dart';
 import '../ui/model_sheet.dart' show ChoiceRow;
 import '../ui/common.dart';
 import '../ui/dialogs.dart';
@@ -124,6 +125,10 @@ class YouScreen extends StatelessWidget {
         _Row(
           label: l.accentLabel,
           child: AccentPicker(key: const Key('accent-choice'), app: app),
+        ),
+        _Row(
+          label: l.textSizeTitle,
+          child: TextSizePicker(key: const Key('text-size-choice'), app: app),
         ),
         _Row(
           label: l.languageLabel,

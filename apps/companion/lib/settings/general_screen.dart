@@ -22,6 +22,7 @@ import '../screens/new_agent_screen.dart' show RgSwitch;
 import '../screens/update_screen.dart' show openUpdateScreen;
 import '../theme/colors.dart';
 import '../ui/accent_picker.dart';
+import '../ui/text_size_picker.dart';
 import '../ui/dialogs.dart';
 import '../ui/icons.dart';
 import '../ui/model_sheet.dart';
@@ -461,6 +462,12 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
               title: l.accentLabel,
               help: l.accentHint,
               child: AccentPicker(key: const Key('general-accent'), app: app),
+            ),
+            Divider(height: 1, color: c.line),
+            _Line(
+              title: l.textSizeTitle,
+              help: l.textSizeHelp,
+              child: TextSizePicker(key: const Key('general-text-size'), app: app),
             ),
             Divider(height: 1, color: c.line),
             _Line(

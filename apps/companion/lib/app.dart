@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/live_model.dart';
 import 'app_state.dart';
+import 'theme/text_size.dart' show RgTextScale;
 import 'brand.dart';
 import 'app_update/update_window.dart';
 import 'desktop/desktop_shell.dart';
@@ -48,7 +49,7 @@ class RGCompanionApp extends StatelessWidget {
             source: controller.mascots,
             reduceMotion: controller.reduceMotion,
             agentOf: controller.agentWithId,
-            child: child!,
+            child: RgTextScale(size: controller.textSize, child: child!),
           ),
         ),
         home: const AppHome(),
