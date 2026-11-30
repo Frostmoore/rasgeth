@@ -165,6 +165,24 @@ describe("the wiki curator (3.14.0)", () => {
     expect((await x.k.open("me", file?.meta.sources[0] as string)).citation.title).toBeTruthy();
   });
 
+  it("switched on for a collection that already has documents, the curator reads them all (3.14.4)", async () => {
+    // On Coder (2026-11-30) the wiki was switched on for notes already indexed and nothing happened: the curator
+    // only woke for documents read after it.
+    const x = await setup({ script: writer() });
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: false } });
+    await addDocs(x, { "magazzino.md": "# Magazzino\n\nIl magazzino MAG-4471 apre alle 7:30.\n" });
+    await settle(x);
+    expect(x.requests).toHaveLength(0);
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: true } });
+    await settle(x);
+    expect(x.requests).toHaveLength(1);
+    expect((await x.wiki.pages("me", x.c.id)).map((p) => p.slug)).toEqual(["warehouse"]);
+    // Saving the settings again with the wiki already on does not read everything again.
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: true, lintEvery: "week" } });
+    await settle(x);
+    expect(x.requests).toHaveLength(1);
+  });
+
   it("a changed document updates its pages, with the page before in the event", async () => {
     const x = await setup({
       script: (req, n) =>
@@ -380,12 +398,16 @@ describe("the wiki curator (3.14.0)", () => {
     await addDocs(x, { "a.md": "Facts.\n" });
     await settle(x);
     expect(x.requests).toHaveLength(0);
-    await x.k.updateCollection("me", x.c.id, { wiki: { on: true } });
     await x.wiki.setSchema("me", x.c.id, "Only write about trains.");
-    expect(await x.wiki.runNow("me", x.c.id)).toBe(1);
-    await x.wiki.idle();
+    // Switched on, the old document is read at once (3.14.4), with the rules set before.
+    await x.k.updateCollection("me", x.c.id, { wiki: { on: true } });
+    await settle(x);
     expect(x.requests).toHaveLength(1);
     expect(x.requests[0]?.system).toContain("Only write about trains.");
+    // «Run now» still reads everything again.
+    expect(await x.wiki.runNow("me", x.c.id)).toBe(1);
+    await x.wiki.idle();
+    expect(x.requests).toHaveLength(2);
     expect((await x.wiki.status("me", x.c.id)).schemaIsDefault).toBe(false);
   });
 });

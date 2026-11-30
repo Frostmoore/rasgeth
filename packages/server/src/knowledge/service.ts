@@ -745,7 +745,13 @@ export class KnowledgeService {
         wiki ? JSON.stringify(wiki) : null,
       ],
     );
-    if (wiki?.on) await this.wiki?.enable(owner, id);
+    if (wiki?.on) {
+      await this.wiki?.enable(owner, id);
+      // Switched on for a collection that already has documents (3.14.4, on Coder: the switch was on and nothing
+      // happened, since the curator only woke for documents read after it): they all go to the curator now.
+      const before = now.wiki ? parseJson<WikiSettings>(now.wiki) : undefined;
+      if (!before?.on) await this.wiki?.runNow(owner, id).catch(() => 0);
+    }
     if (language !== now.language)
       await this.db.query(
         `UPDATE rg_kb_chunks ch SET tsv = ${tsvSql(`'${language}'`, "d.title", "d.path", "ch.heading", "ch.body")}
