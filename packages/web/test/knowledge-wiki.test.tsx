@@ -26,6 +26,9 @@ const STATUS: WikiStatus = {
   lastRunAt: "2026-11-29T10:00:00Z",
   lastLintAt: null,
   spentUsd: 0.42,
+  tokensIn: 41_000,
+  tokensOut: 3_500,
+  lastModel: "gpt-6-astra",
   schema: "# Wiki rules\nShort pages.",
   schemaIsDefault: true,
 };
@@ -200,6 +203,8 @@ describe("the wiki's settings", () => {
     const opened = vi.fn();
     const ui = render(<WikiSection c={COLLECTION} onChanged={async () => {}} onOpen={opened} />);
     await ui.findByText(/Pagine: 2/);
+    // 3.14.1: the model and the tokens, so a subscription's 0 $ still says what was used.
+    expect(ui.getByText(/45k token con gpt-6-astra/)).toBeTruthy();
     fireEvent.click(ui.getByRole("switch", { name: "Chiedimi prima di cambiare le pagine" }));
     await waitFor(() => expect(named("updateKnowledgeCollection")).toHaveLength(1));
     expect(named("updateKnowledgeCollection")[0]?.[1]).toEqual([

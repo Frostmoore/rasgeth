@@ -18,7 +18,7 @@ import type {
 import { DEFAULT_WIKI_SCHEMA } from "@redgiant/protocol";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { ApiError } from "../api.js";
-import { usd } from "../format.js";
+import { kTokens, usd } from "../format.js";
 import { lang, t, tOptional } from "../i18n.js";
 import {
   IconBook,
@@ -271,6 +271,9 @@ export function WikiStateLine({ st }: { st: WikiStatus }) {
         {now} · {t("wkPagesCount", { n: String(st.pages) })}
         {st.pending > 0 ? ` · ${t("wkPendingCount", { n: String(st.pending) })}` : ""} ·{" "}
         {t("wkSpent", { usd: usd(st.spentUsd) })}
+        {st.tokensIn + st.tokensOut > 0 && st.lastModel
+          ? ` · ${t("wkTokens", { n: kTokens(st.tokensIn + st.tokensOut), model: st.lastModel })}`
+          : ""}
       </p>
       {st.lastError && (
         <p class="kb-error" role="alert">

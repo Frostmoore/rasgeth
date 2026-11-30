@@ -142,7 +142,8 @@ class _StateLine extends StatelessWidget {
         KbLine(
           '$now · ${l.wikiPagesCount('${st.pages}')}'
           '${st.pending > 0 ? ' · ${l.wikiPendingCount('${st.pending}')}' : ''}'
-          ' · ${l.wikiSpent(_usd(st.spentUsd))}',
+          ' · ${l.wikiSpent(_usd(st.spentUsd))}'
+          '${st.tokensIn + st.tokensOut > 0 && st.lastModel != null ? ' · ${l.wikiTokens(NumberFormat.compact(locale: l.localeName).format(st.tokensIn + st.tokensOut), st.lastModel!)}' : ''}',
           key: const Key('wiki-state'),
         ),
         if (st.lastError != null) KbLine(st.lastError!, error: true),

@@ -20570,6 +20570,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String wikiTokens(String n, String model) {
+    return '$n token con $model';
+  }
+
+  @override
   String wikiBrowseTitle(String name) {
     return 'La wiki di $name';
   }

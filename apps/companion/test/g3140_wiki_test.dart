@@ -111,6 +111,8 @@ void main() {
       expect(find.byKey(const Key('wiki-section')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('wiki-ask-first')));
       expect(find.textContaining('Pagine: 2'), findsOneWidget);
+      // 3.14.1: the model and the tokens, so a subscription's 0 $ still says what was used.
+      expect(find.textContaining('token con gpt-6-astra'), findsOneWidget);
       await tap(tester, 'wiki-ask-first');
       expect(kb.collections.first['wiki'], {'on': true, 'askFirst': true});
       await tester.enterText(find.byKey(const Key('wiki-budget')), '5,5');

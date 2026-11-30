@@ -5932,6 +5932,7 @@
   "wikiPagesCount": "Pagine: {n}",
   "wikiPendingCount": "Da approvare: {n}",
   "wikiSpent": "spesi {usd}",
+  "wikiTokens": "{n} token con {model}",
   "wikiBrowseTitle": "La wiki di {name}",
   "wikiTabPages": "Pagine",
   "wikiTabIndex": "Indice",

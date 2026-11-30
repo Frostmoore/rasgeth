@@ -271,6 +271,28 @@ export const WikiNote = z.object({
 });
 export type WikiNote = z.infer<typeof WikiNote>;
 
+/**
+ * The notes of a check, each once (3.14.1: the program and the model both found the same orphan pages). Two notes
+ * are the same when they have the same kind and the same pages; the model's wording wins over the program's (it
+ * usually says what to do), and the first of the model's own repeats is kept.
+ */
+export function mergeWikiNotes(
+  program: readonly WikiNote[],
+  model: readonly WikiNote[],
+): WikiNote[] {
+  const key = (n: WikiNote) => `${n.kind}|${[...new Set(n.slugs)].sort().join(",")}`;
+  const out = new Map<string, WikiNote>();
+  for (const n of program) if (!out.has(key(n))) out.set(key(n), n);
+  const fromModel = new Set<string>();
+  for (const n of model) {
+    const k = key(n);
+    if (fromModel.has(k)) continue;
+    fromModel.add(k);
+    out.set(k, n);
+  }
+  return [...out.values()];
+}
+
 /** What a lint pass found, shown to the person. */
 export const WikiReportPayload = z.object({
   collectionId: z.string(),
@@ -289,6 +311,11 @@ export const WikiRunPayload = z.object({
   written: z.number().int().nonnegative(),
   proposed: z.number().int().nonnegative(),
   costUsd: z.number().nonnegative(),
+  /** The model that answered and what it read and wrote (3.14.1): a subscription costs 0 $ but still uses tokens. */
+  model: z.string().optional(),
+  provider: z.string().optional(),
+  tokensIn: z.number().int().nonnegative().optional(),
+  tokensOut: z.number().int().nonnegative().optional(),
   error: z.string().optional(),
 });
 export type WikiRunPayload = z.infer<typeof WikiRunPayload>;
@@ -352,6 +379,10 @@ export interface WikiStatus {
   lastLintAt: string | null;
   lastError?: string;
   spentUsd: number;
+  /** Tokens read (cache included) and written by the curator and the checks, and the last model used (3.14.1). */
+  tokensIn: number;
+  tokensOut: number;
+  lastModel?: string;
   /** The WIKI.md in force, and whether it is the default. */
   schema: string;
   schemaIsDefault: boolean;
@@ -380,6 +411,9 @@ export interface WikiState {
   history: WikiLogEntry[];
   schema: string | undefined;
   spentUsd: number;
+  tokensIn: number;
+  tokensOut: number;
+  lastModel: string | undefined;
   lastRunAt: string | null;
   lastLintAt: string | null;
   lastError: string | undefined;
@@ -401,6 +435,9 @@ export function foldWiki(events: readonly Ev[], collectionId: string): WikiState
     history: [],
     schema: undefined,
     spentUsd: 0,
+    tokensIn: 0,
+    tokensOut: 0,
+    lastModel: undefined,
     lastRunAt: null,
     lastLintAt: null,
     lastError: undefined,
@@ -464,6 +501,9 @@ export function foldWiki(events: readonly Ev[], collectionId: string): WikiState
       case "knowledge.wiki_run": {
         const x = p as unknown as WikiRunPayload;
         s.spentUsd += x.costUsd;
+        s.tokensIn += x.tokensIn ?? 0;
+        s.tokensOut += x.tokensOut ?? 0;
+        if (x.model) s.lastModel = x.model;
         s.lastRunAt = ts;
         if (x.kind === "lint") s.lastLintAt = ts;
         s.lastError = x.error;

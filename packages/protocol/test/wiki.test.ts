@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_WIKI_SCHEMA,
   foldWiki,
+  mergeWikiNotes,
   parseLintOps,
   parseWikiOps,
   parseWikiPage,
@@ -254,5 +255,60 @@ describe("foldWiki, index, log", () => {
     expect(wikiLog(s.history)).toBe(
       "# Log\n\n- 2026-11-29 10:02 update [Alpha](alpha.md) by curator\n- 2026-11-29 10:01 create [Alpha](alpha.md) by curator from document 9\n",
     );
+  });
+});
+
+describe("mergeWikiNotes (3.14.1)", () => {
+  const prog = { kind: "orphan" as const, slugs: ["a"], text: "No page links to this one." };
+  const model = { kind: "orphan" as const, slugs: ["a"], text: "Link it from [[B]]." };
+  it.each([
+    ["the same orphan from both: once, in the model's words", [prog], [model], [model]],
+    [
+      "different kinds stay apart",
+      [prog],
+      [{ ...model, kind: "superseded" as const }],
+      [prog, { ...model, kind: "superseded" as const }],
+    ],
+    [
+      "the same pages in another order are the same note",
+      [{ ...prog, slugs: ["a", "b"] }],
+      [{ ...model, slugs: ["b", "a"] }],
+      [{ ...model, slugs: ["b", "a"] }],
+    ],
+    ["the model's own repeats: the first one", [], [model, { ...model, text: "again" }], [model]],
+    ["nothing from the model: the program's", [prog], [], [prog]],
+  ])("%s", (_w, program, fromModel, want) => {
+    expect(mergeWikiNotes(program, fromModel)).toEqual(want);
+  });
+
+  it("sums the tokens of every run and keeps the last model", () => {
+    const run = (n: number, model: string) => ({
+      seq: n,
+      ts: `2026-11-30T00:0${n}:00Z`,
+      type: "knowledge.wiki_run",
+      payload: {
+        collectionId: "c",
+        kind: "ingest",
+        written: 1,
+        proposed: 0,
+        costUsd: 0,
+        model,
+        provider: "p",
+        tokensIn: 100 * n,
+        tokensOut: 10 * n,
+      },
+    });
+    const s = foldWiki(
+      [
+        run(1, "a"),
+        run(2, "b"),
+        {
+          ...run(3, "c"),
+          payload: { collectionId: "c", kind: "lint", written: 0, proposed: 0, costUsd: 0 },
+        },
+      ],
+      "c",
+    );
+    expect([s.tokensIn, s.tokensOut, s.lastModel]).toEqual([300, 30, "b"]);
   });
 });

@@ -577,6 +577,10 @@ describe("the periodic check (3.14.0)", () => {
     expect(lint.tools).toEqual([]);
     expect(lastText(lint)).toContain("(data)");
     expect(lastText(lint)).toContain('by="the person"');
+    // 3.14.1: every page by its title and line, and what was given in full, so none is "missing".
+    expect(lastText(lint)).toContain("Every page of the wiki (2)");
+    expect(lastText(lint)).toMatch(/^- alpha: Alpha — /m);
+    expect(lastText(lint)).toContain("The whole text of every page follows.");
     // The curator's page was fixed (an event, undoable); the person's page was not touched.
     expect((await x.wiki.page("me", x.c.id, "alpha")).body).toContain("[[Beta]]");
     expect((await x.wiki.page("me", x.c.id, "beta")).body).toBe("Beta, by me [[Alpha]]");
@@ -588,6 +592,10 @@ describe("the periodic check (3.14.0)", () => {
     expect(reports[0]?.notes.some((n) => n.text.includes("the person's"))).toBe(true);
     const st = await x.wiki.status("me", x.c.id);
     expect(st.lastLintAt).not.toBeNull();
+    // 3.14.1: the model and the tokens of every call, even when the money spent is 0.
+    expect(st.lastModel).toBeTruthy();
+    expect(st.tokensIn).toBeGreaterThan(0);
+    expect(st.tokensOut).toBeGreaterThan(0);
     // Not again before a day has passed on the clock.
     now = new Date(start + 3_600_000);
     expect(await x.wiki.tick()).toEqual([]);

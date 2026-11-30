@@ -31,6 +31,7 @@ import {
   WIKI_SCHEMA_LIMIT,
   type WikiAuthor,
   type WikiHistoryEntry,
+  mergeWikiNotes,
   type WikiNote,
   type WikiPageFull,
   type WikiPagePayload,
@@ -134,6 +135,14 @@ export interface WikiOptions {
   /** Is this project archived? Its collections' wikis are read-only then (p3.5.3). */
   archived?: (ownerId: string, projectId: string) => boolean;
   now?: () => Date;
+}
+
+/** Which model answered a wiki call and what it read and wrote (3.14.1). */
+interface WikiUse {
+  model: string;
+  provider: string;
+  tokensIn: number;
+  tokensOut: number;
 }
 
 interface Doc {
@@ -286,6 +295,9 @@ export class WikiCurator {
       lastLintAt: s.lastLintAt,
       ...((q?.lastError ?? s.lastError) && { lastError: (q?.lastError ?? s.lastError) as string }),
       spentUsd: s.spentUsd,
+      tokensIn: s.tokensIn,
+      tokensOut: s.tokensOut,
+      ...(s.lastModel && { lastModel: s.lastModel }),
       schema: s.schema ?? DEFAULT_WIKI_SCHEMA,
       schemaIsDefault: s.schema === undefined,
     };
@@ -827,7 +839,7 @@ export class WikiCurator {
     system: string,
     request: string,
     maxTokens: number,
-  ): Promise<{ answer: string; costUsd: number }> {
+  ): Promise<{ answer: string; costUsd: number; used: WikiUse }> {
     const model = settings.model ?? this.o.model();
     if (!model) throw new Error("No model is chosen for the wiki");
     const c = await complete(
@@ -846,7 +858,14 @@ export class WikiCurator {
       .flatMap((p) => (p.type === "text" ? [p.text] : []))
       .join("")
       .trim();
-    return { answer, costUsd };
+    const u = c.usage;
+    const used: WikiUse = {
+      model: c.model,
+      provider: c.provider,
+      tokensIn: (u?.inputTokens ?? 0) + (u?.cachedReadTokens ?? 0) + (u?.cacheWriteTokens ?? 0),
+      tokensOut: u?.outputTokens ?? 0,
+    };
+    return { answer, costUsd, used };
   }
 
   private async run(
@@ -858,12 +877,14 @@ export class WikiCurator {
       written: number;
       proposed: number;
       costUsd: number;
+      used?: WikiUse;
       error?: string;
     },
   ) {
+    const { used, ...rest } = p;
     await this.o.store.append({
       ownerId: owner,
-      body: { type: "knowledge.wiki_run", payload: p },
+      body: { type: "knowledge.wiki_run", payload: { ...rest, ...used } },
     });
   }
 
@@ -959,8 +980,13 @@ export class WikiCurator {
     const language = this.o.language?.(owner);
     let answer = "";
     let costUsd = 0;
+    let tookUp: WikiUse | undefined;
     try {
-      ({ answer, costUsd } = await this.ask(
+      ({
+        answer,
+        costUsd,
+        used: tookUp,
+      } = await this.ask(
         owner,
         collectionId,
         settings,
@@ -1019,7 +1045,15 @@ export class WikiCurator {
       }
     }
     q.lastError = undefined;
-    await this.run(owner, { collectionId, kind: "ingest", documentId, written, proposed, costUsd });
+    await this.run(owner, {
+      collectionId,
+      kind: "ingest",
+      documentId,
+      written,
+      proposed,
+      costUsd,
+      ...(tookUp && { used: tookUp }),
+    });
     return true;
   }
 
@@ -1086,7 +1120,21 @@ export class WikiCurator {
         `<page slug="${p.slug}" title="${p.title.replace(/["<>]/g, "")}"${p.by === "human" ? ' by="the person"' : ""} updated="${p.updated}">\n${body}\n</page>`,
       );
     }
+    const shown = pages.length;
+    const all = [...state.pages.values()]
+      .sort((a, b) => a.slug.localeCompare(b.slug))
+      .map(
+        (p) =>
+          `- ${p.slug}: ${p.title.replace(/[<>]/g, "")} — ${(p.summary ?? "").replace(/[<>]/g, "").slice(0, 200)}`,
+      );
     const request = [
+      `Every page of the wiki (${all.length}), by its title and one line:`,
+      ...all,
+      "",
+      shown < all.length
+        ? `The whole text of ${shown} of them follows; judge the others by their line above, never say their content is missing.`
+        : "The whole text of every page follows.",
+      "",
       "Checks the program already made:",
       checks.length
         ? checks.map((c) => `- ${c.kind} [${c.slugs.join(", ")}]: ${c.text}`).join("\n")
@@ -1097,8 +1145,13 @@ export class WikiCurator {
     ].join("\n");
     let answer = "";
     let costUsd = 0;
+    let tookUp: WikiUse | undefined;
     try {
-      ({ answer, costUsd } = await this.ask(
+      ({
+        answer,
+        costUsd,
+        used: tookUp,
+      } = await this.ask(
         owner,
         collectionId,
         settings,
@@ -1119,18 +1172,18 @@ export class WikiCurator {
       });
       return;
     }
-    const notes: WikiNote[] = [...checks];
+    const fromModel: WikiNote[] = [];
     const fixed: string[] = [];
     let proposed = 0;
     for (const op of parseLintOps(answer)) {
       if (op.op === "note") {
-        notes.push({ kind: op.kind, slugs: op.slugs, text: op.text });
+        fromModel.push({ kind: op.kind, slugs: op.slugs, text: op.text });
         continue;
       }
       const had = (await this.state(owner, collectionId)).pages.get(op.slug);
       if (!had) continue;
       if (had.by === "human") {
-        notes.push({
+        fromModel.push({
           kind: "contradiction",
           slugs: [op.slug],
           text: "The check would change a page that is the person's; not touched.",
@@ -1162,6 +1215,7 @@ export class WikiCurator {
         fixed.push(op.slug);
       }
     }
+    const notes = mergeWikiNotes(checks, fromModel);
     await this.o.store.append({
       ownerId: owner,
       body: {
@@ -1175,7 +1229,14 @@ export class WikiCurator {
       },
     });
     q.lastError = undefined;
-    await this.run(owner, { collectionId, kind: "lint", written: fixed.length, proposed, costUsd });
+    await this.run(owner, {
+      collectionId,
+      kind: "lint",
+      written: fixed.length,
+      proposed,
+      costUsd,
+      ...(tookUp && { used: tookUp }),
+    });
   }
 
   // ---- schedule (W.4) -------------------------------------------------------------------------

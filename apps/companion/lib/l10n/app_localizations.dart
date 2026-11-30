@@ -35424,6 +35424,12 @@ abstract class AppLocalizations {
   /// **'spent {usd}'**
   String wikiSpent(String usd);
 
+  /// No description provided for @wikiTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} tokens with {model}'**
+  String wikiTokens(String n, String model);
+
   /// No description provided for @wikiBrowseTitle.
   ///
   /// In en, this message translates to:

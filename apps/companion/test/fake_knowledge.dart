@@ -691,6 +691,9 @@ class FakeKnowledge {
         'lastRunAt': '2026-11-29T10:00:00.000Z',
         'lastLintAt': null,
         'spentUsd': 0.42,
+        'tokensIn': 41000,
+        'tokensOut': 3500,
+        'lastModel': 'gpt-6-astra',
         'schema': wikiSchema,
         'schemaIsDefault': wikiSchemaIsDefault,
       });

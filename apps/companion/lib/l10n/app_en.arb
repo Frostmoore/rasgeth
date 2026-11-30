@@ -14172,6 +14172,13 @@
       }
     }
   },
+  "wikiTokens": "{n} tokens with {model}",
+  "@wikiTokens": {
+    "placeholders": {
+      "n": {"type": "String"},
+      "model": {"type": "String"}
+    }
+  },
   "wikiBrowseTitle": "The wiki of {name}",
   "@wikiBrowseTitle": {
     "placeholders": {

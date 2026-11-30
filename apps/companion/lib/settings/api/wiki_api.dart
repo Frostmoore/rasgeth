@@ -88,6 +88,9 @@ class WikiStatus {
     this.lastRunAt,
     this.lastError,
     required this.spentUsd,
+    this.tokensIn = 0,
+    this.tokensOut = 0,
+    this.lastModel,
     required this.schema,
     required this.schemaIsDefault,
   });
@@ -100,6 +103,9 @@ class WikiStatus {
     lastRunAt: DateTime.tryParse(_s(j['lastRunAt']) ?? '')?.toLocal(),
     lastError: _s(j['lastError']),
     spentUsd: _d(j['spentUsd']),
+    tokensIn: _i(j['tokensIn']),
+    tokensOut: _i(j['tokensOut']),
+    lastModel: _s(j['lastModel']),
     schema: _s(j['schema']) ?? '',
     schemaIsDefault: j['schemaIsDefault'] != false,
   );
@@ -111,6 +117,9 @@ class WikiStatus {
   final DateTime? lastRunAt;
   final String? lastError;
   final double spentUsd;
+  final int tokensIn;
+  final int tokensOut;
+  final String? lastModel;
   final String schema;
   final bool schemaIsDefault;
 }
