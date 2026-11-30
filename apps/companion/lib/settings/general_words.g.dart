@@ -4,10 +4,13 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.14.0';
+const newsVersion = '3.14.1';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.14.1', 'news3141Voice', 'news3141VoiceText'),
+  NewsRow('3.14.1', 'news3141Import', 'news3141ImportText'),
+  NewsRow('3.14.1', 'news3141Wiki', 'news3141WikiText'),
   NewsRow('3.14.0', 'news3140Wiki', 'news3140WikiText'),
   NewsRow('3.14.0', 'news3140Reader', 'news3140ReaderText'),
   NewsRow('3.14.0', 'news3140Long', 'news3140LongText'),
@@ -490,6 +493,12 @@ const generalWords = <String, Map<String, String>>{
     'news3128ProjectsText': 'Impostazioni › Importa ora trova i progetti che Claude Code conosce su questo computer, oppure li clona da un indirizzo di repository che incolli. Ognuno arriva intero: la cartella lasciata dov\'è, copiata o clonata; il suo CLAUDE.md come istruzioni dell\'orchestratore; le note e la memoria di Claude nella Conoscenza. I file segreti restano fuori, e le righe legate al vecchio computer sono segnate perché l\'orchestratore le adatti con te. Ogni importazione si annulla.',
     'news3128Working': 'Vedi sempre quando un agente lavora',
     'news3128WorkingText': 'Mentre un agente lavora senza scrivere (legge, aspetta uno strumento), una riga in fondo alla conversazione lo dice, con i secondi e lo strumento che usa. Nell\'app la conversazione scorre fluida mentre l\'agente scrive, e il pulsante per fermarlo è uno solo. Le anteprime impaginate dei documenti tornano a funzionare su Linux quando il sito solito di LibreOffice non risponde.',
+    'news3141Voice': 'La voce di OpenAI continua a leggere dopo gennaio',
+    'news3141VoiceText': 'OpenAI chiude i suoi vecchi modelli di lettura il 6 gennaio 2027: Rasgeth ora legge con OpenAI attraverso il modello più nuovo, gpt-realtime-2.1-mini. Se avevi scelto un modello vecchio, Impostazioni › Voce ti dice quando chiude.',
+    'news3141Import': 'Le tue conversazioni di Claude Code vengono con te',
+    'news3141ImportText': 'Quando importi progetti da Claude Code puoi portare anche le loro conversazioni passate: ognuna diventa una conversazione passata dell\'orchestratore del progetto, con le tue parole e le risposte, gli strumenti come brevi note e i segreti nascosti.',
+    'news3141Wiki': 'La wiki dice cosa ha usato',
+    'news3141WikiText': 'La riga di stato della wiki mostra il modello che ha scritto le pagine e i token usati, anche con un abbonamento; il controllo periodico elenca ogni nota una volta sola e vede tutte le pagine.',
     'news3140Wiki': 'Una wiki che si scrive da sola nella Conoscenza',
     'news3140WikiText': 'Una raccolta della Conoscenza ora può avere una wiki: accendi «Scrivi una wiki» e Rasgeth legge i suoi documenti e ne ricava pagine brevi, un argomento per pagina, con i rimandi tra le pagine e, per ogni cosa, il documento da cui viene. Quando cercano, gli agenti trovano prima queste pagine. Le pagine che cambi tu restano tue (Rasgeth ti propone solo le modifiche), ogni sua modifica si può annullare, e con «Chiedimi prima di cambiare le pagine» aspetta il tuo sì. Un controllo periodico cerca le pagine che si contraddicono o sono superate.',
     'news3140Reader': 'Scansioni e foto lette con un modello',
@@ -890,6 +899,12 @@ const generalWords = <String, Map<String, String>>{
     'news3128ProjectsText': 'Settings › Import now finds the projects Claude Code knows on this computer, or clones them from a repository address you paste. Each comes whole: its folder left where it is, copied or cloned; its CLAUDE.md as the orchestrator\'s instructions; its notes and Claude\'s memory in the Knowledge. Secret files stay out, and the lines tied to the old computer are marked for the orchestrator to adapt with you. Every import can be undone.',
     'news3128Working': 'You always see when an agent works',
     'news3128WorkingText': 'While an agent works without writing (reading, waiting for a tool), a line at the bottom of the conversation says so, with the seconds and the tool it uses. In the app the conversation scrolls smoothly while an agent writes, and the stop button is only one. Paged previews of documents work again on Linux when LibreOffice\'s usual site fails.',
+    'news3141Voice': 'OpenAI\'s voice keeps reading after January',
+    'news3141VoiceText': 'OpenAI closes its old reading models on 6 January 2027: Rasgeth now reads with OpenAI through its newer realtime model, gpt-realtime-2.1-mini. If you chose an old model, Settings › Voice tells you when it closes.',
+    'news3141Import': 'Your Claude Code conversations come along',
+    'news3141ImportText': 'When you import projects from Claude Code you can bring their past conversations too: each one becomes a past conversation of the project\'s orchestrator, with your words and the answers, tools as short notes and secrets hidden.',
+    'news3141Wiki': 'The wiki says what it used',
+    'news3141WikiText': 'The wiki\'s status line shows the model that wrote the pages and the tokens it used, also with a subscription; the periodic check lists each note once and sees every page.',
     'news3140Wiki': 'A wiki that writes itself in Knowledge',
     'news3140WikiText': 'A Knowledge collection can now have a wiki: switch on «Write a wiki» and Rasgeth reads its documents and writes short pages from them, one topic a page, with links between the pages and, for every fact, the document it comes from. Agents find these pages first when they search. Pages you change stay yours (Rasgeth only proposes changes to them), every change it makes can be undone, and «Ask me before changing the pages» makes it wait for your yes. A periodic check looks for pages that contradict each other or are out of date.',
     'news3140Reader': 'Scans and photos read with a model',

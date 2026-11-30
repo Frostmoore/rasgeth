@@ -2663,6 +2663,15 @@ const en = {
   renameText:
     "Only the name changes: your projects, conversations, agents and keys stay as they are. Say it «RAHS-get», with a hard g.",
   renameOk: "Got it",
+  news3141Voice: "OpenAI's voice keeps reading after January",
+  news3141VoiceText:
+    "OpenAI closes its old reading models on 6 January 2027: {product} now reads with OpenAI through its newer realtime model, gpt-realtime-2.1-mini. If you chose an old model, Settings › Voice tells you when it closes.",
+  news3141Import: "Your Claude Code conversations come along",
+  news3141ImportText:
+    "When you import projects from Claude Code you can bring their past conversations too: each one becomes a past conversation of the project's orchestrator, with your words and the answers, tools as short notes and secrets hidden.",
+  news3141Wiki: "The wiki says what it used",
+  news3141WikiText:
+    "The wiki's status line shows the model that wrote the pages and the tokens it used, also with a subscription; the periodic check lists each note once and sees every page.",
   news3140Wiki: "A wiki that writes itself in Knowledge",
   news3140WikiText:
     "A Knowledge collection can now have a wiki: switch on «Write a wiki» and {product} reads its documents and writes short pages from them, one topic a page, with links between the pages and, for every fact, the document it comes from. Agents find these pages first when they search. Pages you change stay yours ({product} only proposes changes to them), every change it makes can be undone, and «Ask me before changing the pages» makes it wait for your yes. A periodic check looks for pages that contradict each other or are out of date.",
@@ -11575,6 +11584,15 @@ const it: Record<Key, string> = {
   renameText:
     "Cambia solo il nome: progetti, conversazioni, agenti e chiavi restano come sono. Si legge «ràs-ghet», con la g dura.",
   renameOk: "Ho capito",
+  news3141Voice: "La voce di OpenAI continua a leggere dopo gennaio",
+  news3141VoiceText:
+    "OpenAI chiude i suoi vecchi modelli di lettura il 6 gennaio 2027: {product} ora legge con OpenAI attraverso il modello più nuovo, gpt-realtime-2.1-mini. Se avevi scelto un modello vecchio, Impostazioni › Voce ti dice quando chiude.",
+  news3141Import: "Le tue conversazioni di Claude Code vengono con te",
+  news3141ImportText:
+    "Quando importi progetti da Claude Code puoi portare anche le loro conversazioni passate: ognuna diventa una conversazione passata dell'orchestratore del progetto, con le tue parole e le risposte, gli strumenti come brevi note e i segreti nascosti.",
+  news3141Wiki: "La wiki dice cosa ha usato",
+  news3141WikiText:
+    "La riga di stato della wiki mostra il modello che ha scritto le pagine e i token usati, anche con un abbonamento; il controllo periodico elenca ogni nota una volta sola e vede tutte le pagine.",
   news3140Wiki: "Una wiki che si scrive da sola nella Conoscenza",
   news3140WikiText:
     "Una raccolta della Conoscenza ora può avere una wiki: accendi «Scrivi una wiki» e {product} legge i suoi documenti e ne ricava pagine brevi, un argomento per pagina, con i rimandi tra le pagine e, per ogni cosa, il documento da cui viene. Quando cercano, gli agenti trovano prima queste pagine. Le pagine che cambi tu restano tue ({product} ti propone solo le modifiche), ogni sua modifica si può annullare, e con «Chiedimi prima di cambiare le pagine» aspetta il tuo sì. Un controllo periodico cerca le pagine che si contraddicono o sono superate.",

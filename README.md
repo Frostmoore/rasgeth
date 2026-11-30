@@ -436,6 +436,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   that cannot do anything else, every fact with its source, your pages protected and every change undoable; scans
   and photos read by a local model (tables and forms included); Long context keeps more in the card and gets an
   experimental selective reading.
+- **3.14.1**: OpenAI's voice through its realtime model (the old reading models close in January), past
+  Claude Code conversations brought in with their projects, the wiki showing the model and tokens it used.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
