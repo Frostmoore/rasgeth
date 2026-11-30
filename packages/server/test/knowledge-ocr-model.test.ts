@@ -76,7 +76,7 @@ describe("downloading the reader", () => {
     const jobs = new Jobs();
     const dataDir = join(dir, "data");
     // The program is here already (a stand-in file): only the model comes down.
-    const prog = join(dataDir, "tools", "llama", "b12034");
+    const prog = join(dataDir, "tools", "llama", "b12679");
     await mkdir(prog, { recursive: true });
     await writeFile(join(prog, "llama-server"), "x");
     const asked: string[] = [];

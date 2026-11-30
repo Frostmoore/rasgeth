@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Incoming } from "../src/bridge.js";
 import { WhatsAppTransport } from "../src/whatsapp.js";
 
-const API = "http://graph.test/v21.0";
+const API = "http://graph.test/v27.0";
 
 interface Call {
   method: string;

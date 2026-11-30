@@ -26,51 +26,51 @@ import { freePort } from "../embedded-db.js";
 import { JobFailure, type JobHandle, type Jobs } from "../jobs.js";
 import { hfLfsSha256, verifySha256 } from "../verified-download.js";
 
-/** The llama.cpp release used here: its own pin, with the sha256 digests below (the chat engine moved on). */
-export const LLAMA_EMBED_BUILD = "b12034";
+/** The llama.cpp release used here: its own pin, with the sha256 digests below (the same build as the chat engine). */
+export const LLAMA_EMBED_BUILD = "b12679";
 
-/** sha256 of each program archive of release b12034 (GitHub's `digest`, 2026-11-07). */
+/** sha256 of each program archive of release b12679 (GitHub's `digest`, 2026-11-30). */
 export const LLAMA_ASSETS: Readonly<Record<string, { file: string; sha256: string }>> = {
   "win32-x64": {
-    file: "llama-b12034-bin-win-cpu-x64.zip",
-    sha256: "16c38cd9ff7487bf118a37808784245a2d639d844110f21fe9b373aaa40ff511",
+    file: "llama-b12679-bin-win-cpu-x64.zip",
+    sha256: "643e9cbf9365710a0196404a04d3f3ffb5b2fb53f581a0c833c9cce7b920ba28",
   },
   "win32-arm64": {
-    file: "llama-b12034-bin-win-cpu-arm64.zip",
-    sha256: "4d359c9236c362b34d97d30450743a1731981dd3e1788bf9e491c69f7fa7fefa",
+    file: "llama-b12679-bin-win-cpu-arm64.zip",
+    sha256: "5b755101f461da8f16aca59571bfe2bd1d8369df0083a2af8edb24656845936f",
   },
   "win32-x64-gpu": {
-    file: "llama-b12034-bin-win-vulkan-x64.zip",
-    sha256: "df6ab37942d02aeb8ab3de5984711ea866826a94d50f7a9c5960a0d18a9d4269",
+    file: "llama-b12679-bin-win-vulkan-x64.zip",
+    sha256: "a44d7d2544ec96aa9ad9d73074c6bed6a804e8c8ee0b50d041734948d04ed29e",
   },
   "win32-arm64-gpu": {
-    file: "llama-b12034-bin-win-vulkan-arm64.zip",
-    sha256: "6edc6140eaddaea1e0cdbc30e24b542bae4c2621d7ab6321638525887e639c47",
+    file: "llama-b12679-bin-win-vulkan-arm64.zip",
+    sha256: "aacb88245d21987baa463c2ea370abcb8be86f815001dcae9a00964636e8d9e7",
   },
   "linux-x64": {
-    file: "llama-b12034-bin-ubuntu-x64.tar.gz",
-    sha256: "b2c898e15db0da9433de7779e6faee9f4f6801a5c1ed1308a38bf30e492e983b",
+    file: "llama-b12679-bin-ubuntu-x64.tar.gz",
+    sha256: "6a614893470238e246b1b26dd36f27b402b96415833594fba217dcd061e01cc1",
   },
   "linux-arm64": {
-    file: "llama-b12034-bin-ubuntu-arm64.tar.gz",
-    sha256: "ed19b95e95c9bdf42bdf88d9930400f648bf619a5f48b4bb7b5ab2d7d365aef9",
+    file: "llama-b12679-bin-ubuntu-arm64.tar.gz",
+    sha256: "256313d3ed37eaa90baa2b88de5a92ced6909609c79250800b8ab814e5e5cf46",
   },
   "linux-x64-gpu": {
-    file: "llama-b12034-bin-ubuntu-vulkan-x64.tar.gz",
-    sha256: "18e0524d245fbf4395421a73ed9fc7c911b2c081aaf1a24a708512fcc49e6144",
+    file: "llama-b12679-bin-ubuntu-vulkan-x64.tar.gz",
+    sha256: "8f31ce4babf510e795c771ce572e3ebfbdada3dff5bf22a28cc1438632494f0e",
   },
   "linux-arm64-gpu": {
-    file: "llama-b12034-bin-ubuntu-vulkan-arm64.tar.gz",
-    sha256: "8cd30402acc619d5d5aa1ac03f3af2157c4744a7e5346a0ea09c064de69d24a1",
+    file: "llama-b12679-bin-ubuntu-vulkan-arm64.tar.gz",
+    sha256: "7c628095b49ecdb2474fc860cf8a8cc8f5408136b43a4056e5a8446b2212cbd8",
   },
   // Metal is in the macOS builds: the same archive with or without the card.
   "darwin-arm64": {
-    file: "llama-b12034-bin-macos-arm64.tar.gz",
-    sha256: "ce1893ad52bd5db86227624d1777ccc0f2b211d1621cfcd393a886dbd2ac1d9b",
+    file: "llama-b12679-bin-macos-arm64.tar.gz",
+    sha256: "4641893fccfdb786647e2c6264d516d3f28449dcb4adb4ef3e3cde70fc2b172f",
   },
   "darwin-x64": {
-    file: "llama-b12034-bin-macos-x64.tar.gz",
-    sha256: "79f1e86d763d2670a683aff0aa28d2547023f84d63d50cac21c3084f14d15c79",
+    file: "llama-b12679-bin-macos-x64.tar.gz",
+    sha256: "af84bb30e32e5e793e7ba228d087338038273e51908296ac8c1fe3f110091d99",
   },
 };
 

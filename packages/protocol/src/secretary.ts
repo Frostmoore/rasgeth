@@ -4,6 +4,14 @@
 // a summary and a ready reply. These shapes are shared by the server, the page and the app.
 import { z } from "zod";
 
+/**
+ * The Graph API version for WhatsApp Cloud API calls, the one place it is written (the chat gateway and the
+ * secretary both use it). Checked 2026-11-30: v27.0 (introduced 2026-11-04); versions last about two years.
+ * Calendar: docs/MAINTENANCE.md.
+ */
+export const WHATSAPP_GRAPH_VERSION = "v27.0";
+export const WHATSAPP_GRAPH_ROOT = `https://graph.facebook.com/${WHATSAPP_GRAPH_VERSION}`;
+
 export const SECRETARY_CHANNELS = ["whatsapp", "telegram"] as const;
 export const SecretaryChannel = z.enum(SECRETARY_CHANNELS);
 export type SecretaryChannel = z.infer<typeof SecretaryChannel>;
