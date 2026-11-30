@@ -154,13 +154,10 @@ To fix in a coming version (each one: add the checksum or pin, and a test that a
    2027-01-06 regenerate the app's voice catalog so the closed models disappear there too.
 4. **Floating, still**: `zetaoffice_latest` (upstream has no versioned folder; the sha256 of each file holds it, and our
    own pre-release copy is tried first).
-5. **Pins that drift apart**: llama.cpp is one build (b12679) for the chat and the knowledge engines since 2026-11-30.
-   The official CUDA flavour stays on **12.4** (`-bin-win-cuda-12.4-x64.zip` + `cudart-llama-bin-win-cuda-12.4-x64.zip`)
-   while the patched build is 12.8.1. Checked on b12679 (2026-11-30): llama.cpp publishes no 12.8 Windows asset, only 12.4
-   and 13.5 (`-bin-win-cuda-13.5-x64.zip`, `-arm64`). We did not switch: CUDA 13 raises the minimum driver and drops the
-   pre-Turing cards, so 12.4 is the flavour that still starts on the widest set of NVIDIA PCs, and it was not measured
-   on Rig with 13.5. Revisit when 12.4 disappears from a release (then `Rasgeth.cs` and `engine-assets.ts` move
-   together, `engine-assets.test.ts` keeps them equal).
+5. **CUDA 12.4 for the official engine, 12.8.1 for ours: on purpose.** Measured on Rig on 2026-11-30 (b12679,
+   `llama-bench -p 512 -n 128 -fa 1`, KV q8): CUDA 13.5 against 12.4 reads 5% faster on Gemma 4 26B (7231 against
+   6877 t/s) and equal on Inkling (2139 / 2125), writes the same (151.5 / 151.8; 65.5 / 65.1). CUDA 13 needs driver
+   580+ and drops cards older than Turing (GTX 10xx), so 12.4 stays. Look again when a newer llama.cpp drops 12.4.
 6. **Expiring API versions**: Teams manifest 1.17, Anthropic beta `server-side-fallback-2026-07-01`. WhatsApp Graph
    moved v21.0 to **v27.0** on 2026-11-30 (v21.0 would have expired 2027-01-21; v27.0 has no published end yet, expect
    about two years, recheck at each update).
