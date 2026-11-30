@@ -41,6 +41,7 @@ import '../settings/general_screen.dart' show openNewsSince;
 import 'bell.dart';
 import 'desk_controller.dart';
 import 'desk_menu.dart';
+import '../settings/knowledge_screen.dart' show openKnowledgeSettings;
 import 'mascot_rail.dart';
 import 'palette.dart';
 import 'quick_chat.dart';
@@ -450,6 +451,15 @@ class _DesktopShellState extends State<DesktopShell> {
           icon: RgIcons.monitor,
           enabled: _app.connected,
           run: () => unawaited(openBrowserScreen(context)),
+        ),
+        // p3.14.4: the Knowledge one step away (menu, palette, rail and projects' wall).
+        DeskCommand(
+          id: 'knowledge',
+          label: l.knKbSection,
+          group: l.deskMenuAgents,
+          icon: RgIcons.database,
+          enabled: _app.connected,
+          run: () => unawaited(openKnowledgeSettings(context)),
         ),
         null,
         DeskCommand(

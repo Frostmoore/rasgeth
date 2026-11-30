@@ -23,6 +23,7 @@ import 'new_agent_screen.dart' show RgSwitch;
 import 'notifications_screen.dart';
 import 'server_settings_screen.dart';
 import 'voice_screen.dart';
+import '../settings/knowledge_entry.dart';
 import '../setup/wizard/wizard_screen.dart' show openSetupWizard;
 
 class YouScreen extends StatelessWidget {
@@ -59,6 +60,7 @@ class YouScreen extends StatelessWidget {
             ),
           ),
         if (app.connected) ...[
+          const KnowledgeEntry(),
           _DeviceRow(
             key: const Key('open-notifications'),
             icon: RgIcons.bell,

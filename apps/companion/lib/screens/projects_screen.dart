@@ -19,6 +19,7 @@ import '../ui/icons.dart';
 import '../ui/project_menu.dart';
 import '../ui/words.dart';
 import '../desktop/new_project.dart';
+import '../settings/knowledge_entry.dart';
 import '../settings/projects_settings.dart';
 import 'code/git_tab.dart' show AheadBehind;
 
@@ -124,6 +125,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             ],
           ),
         ),
+        if (app.connected) const KnowledgeEntry(),
         Expanded(
           child: list == null
               ? (_failed

@@ -3,6 +3,8 @@
 // with one click. At the top the way back to the room, then God and the Chat, then the agents
 // grouped as the wall groups them (by project or by state), «New agent» at the bottom. Each
 // mascot is alive, with its state's dot, its requests waiting and its name; the open one is lit.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -11,6 +13,7 @@ import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../mascot/mascot_view.dart';
 import '../screens/new_agent_screen.dart';
+import '../settings/knowledge_screen.dart' show openKnowledgeSettings;
 import '../screens/team_screen.dart' show showAgentSheet, stateColor;
 import '../theme/colors.dart';
 import '../ui/agent_menu.dart';
@@ -186,6 +189,12 @@ class _MascotRailState extends State<MascotRail> {
               icon: RgIcons.home,
               label: l.deskBackToRoom,
               onTap: desk.backToRoom,
+            ),
+            _RailButton(
+              key: const Key('rail-knowledge'),
+              icon: RgIcons.database,
+              label: l.knKbSection,
+              onTap: () => unawaited(openKnowledgeSettings(context)),
             ),
             _Line(c),
             Expanded(

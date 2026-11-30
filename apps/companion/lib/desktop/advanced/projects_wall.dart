@@ -22,6 +22,7 @@ import '../../ui/project_menu.dart';
 import '../../ui/words.dart';
 import '../desk_controller.dart';
 import '../new_project.dart';
+import '../../settings/knowledge_screen.dart' show openKnowledgeSettings;
 import '../palette.dart' show requestLine;
 import '../wall.dart';
 import '../wall_feed.dart';
@@ -122,6 +123,15 @@ class _ProjectsWallState extends State<ProjectsWall> {
                             onTap: () => setState(() => _filter = ProjectFilter.waiting),
                           ),
                         ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: FilterPill(
+                        key: const Key('projects-knowledge'),
+                        label: l.knKbSection,
+                        on: false,
+                        onTap: () => unawaited(openKnowledgeSettings(context)),
                       ),
                     ),
                     Segmented(
