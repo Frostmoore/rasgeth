@@ -16,9 +16,7 @@ import 'fake_server.dart';
 
 Future<void> _settle(WidgetTester tester, [int rounds = 12]) async {
   for (var i = 0; i < rounds; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 30)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
     await tester.pump();
   }
   await tester.pump(const Duration(milliseconds: 400));
@@ -33,11 +31,7 @@ void main() {
   });
   tearDown(() => server.close());
 
-  Future<void> start(
-    WidgetTester tester,
-    DevicePlatform platform,
-    Size size,
-  ) async {
+  Future<void> start(WidgetTester tester, DevicePlatform platform, Size size) async {
     final app =
         AppController(
             tokens: MemoryTokenStore(),
@@ -67,16 +61,12 @@ void main() {
     expect(find.byKey(const Key('knowledge-settings')), findsOneWidget);
   }
 
-  testWidgets('phone: the Projects tab and Tu have the entry, with the count', (
-    tester,
-  ) async {
+  testWidgets('phone: the Projects tab and Tu have the entry, with the count', (tester) async {
     await start(tester, DevicePlatform.android, const Size(420, 900));
     await tester.tap(find.text('Progetti').last);
     await _settle(tester);
     expect(
-      find.text(
-        'I tuoi documenti in cui gli agenti cercano: collezioni, fonti, modelli',
-      ),
+      find.text('I tuoi documenti in cui gli agenti cercano: collezioni, fonti, modelli'),
       findsOneWidget,
     );
     expect(find.textContaining('Conoscenza ·'), findsOneWidget);
@@ -98,8 +88,7 @@ void main() {
     await tester.tap(find.byKey(const Key('menu-Agenti')));
     await _settle(tester);
     await opensPage(tester, find.byKey(const Key('menuitem-knowledge')));
-    Navigator.of(tester.element(find.byKey(const Key('knowledge-settings'))))
-        .pop();
+    Navigator.of(tester.element(find.byKey(const Key('knowledge-settings')))).pop();
     await _settle(tester);
     await tester.tap(find.byKey(const Key('view-projects')));
     await _settle(tester);

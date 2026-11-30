@@ -50,9 +50,7 @@ class _KnowledgeEntryState extends State<KnowledgeEntry> {
         borderRadius: BorderRadius.circular(14),
         child: ListTile(
           key: const Key('knowledge-entry'),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           leading: RgIcon(RgIcons.database, color: c.accent),
           title: Text(
             _count == null ? l.knKbSection : '${l.knKbSection} · $_count',
