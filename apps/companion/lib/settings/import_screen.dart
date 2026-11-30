@@ -18,6 +18,7 @@ import '../theme/colors.dart';
 import '../ui/icons.dart';
 import '../ui/settings_kit.dart';
 import 'automations/automation_kit.dart' show AutoChips;
+import 'import_claude.dart';
 import 'rules_kit.dart';
 
 /// Files from this device: names and bytes (the system's chooser; a test gives its own).
@@ -27,8 +28,14 @@ Future<List<(String, List<int>)>> _systemPick() async => [
   for (final f in await FilePicker.pickFiles()) (f.name, await f.readAsBytes()),
 ];
 
-Future<void> openImportSettings(BuildContext context, {ImportPick? pick}) =>
-    openRulesPage(context, (panel) => ImportScreen(panel: panel, pick: pick));
+Future<void> openImportSettings(
+  BuildContext context, {
+  ImportPick? pick,
+  ArchivePick? pickArchive,
+}) => openRulesPage(
+  context,
+  (panel) => ImportScreen(panel: panel, pick: pick, pickArchive: pickArchive),
+);
 
 const importSources = <String, String>{
   'claude-code': 'Claude Code',
@@ -82,11 +89,13 @@ class ImportScreen extends StatefulWidget {
     super.key,
     required this.panel,
     this.pick,
+    this.pickArchive,
     this.poll = const Duration(seconds: 1),
   });
 
   final bool panel;
   final ImportPick? pick;
+  final ArchivePick? pickArchive;
   final Duration poll;
 
   @override
@@ -112,6 +121,10 @@ class _ImportScreenState extends State<ImportScreen> {
   final _folder = TextEditingController();
   final _repos = TextEditingController();
   bool _scanning = false;
+
+  /// The Claude Code explorer is open (p3.14.2), and what it chose for the preview that follows.
+  bool _exploring = false;
+  ClaudePicked? _picked;
 
   /// The repository addresses typed, one per line (alpha 4.0).
   List<String> get _repoList => [
@@ -149,17 +162,42 @@ class _ImportScreenState extends State<ImportScreen> {
     if (mounted) setState(() => _history = h);
   });
 
-  void _show(Map<String, dynamic> p) {
+  void _show(Map<String, dynamic> p, {ClaudePicked? picked}) {
     _on.clear();
+    _mode.clear();
     for (final i in (p['items'] as List? ?? const []).whereType<Map<dynamic, dynamic>>()) {
-      _on['${i['id']}'] = i['on'] == true;
+      final id = '${i['id']}';
+      _on[id] = i['on'] == true;
+      final cid = (i['project'] as Map<dynamic, dynamic>?)?['claudeId'];
+      if (picked != null && cid != null) {
+        final ids = picked.ids['$cid'] ?? const <String>{};
+        final empty = picked.empty['$cid'] ?? false;
+        if (empty) _mode[id] = 'empty';
+        if (empty || ids.isNotEmpty) _on[id] = true;
+      }
     }
     setState(() {
       _preview = p;
+      _picked = picked;
       _done = null;
       _scanning = false;
+      _exploring = false;
     });
   }
+
+  /// Leaving the preview of an explored source: the server forgets it and the archive it came from.
+  void _leavePreview() {
+    final p = _preview;
+    if (_picked != null && p != null)
+      unawaited(_c.importDiscard('${p['id']}').catchError((Object _) {}));
+    setState(() {
+      _preview = null;
+      _picked = null;
+    });
+  }
+
+  String? _claudeIdOf(Map<dynamic, dynamic> i) =>
+      (i['project'] as Map<dynamic, dynamic>?)?['claudeId'] as String?;
 
   Future<void> _scan() => _try(() async {
     setState(() => _working = w('impLooking'));
@@ -204,7 +242,10 @@ class _ImportScreenState extends State<ImportScreen> {
             if (i['kind'] == 'project') ...{
               'mode': _mode['${i['id']}'] ?? _modes(i).firstOrNull,
               'knowledge': _knowledge['${i['id']}'] ?? true,
-              'conversations': _conversations['${i['id']}'] ?? false,
+              if (_picked != null && _claudeIdOf(i) != null)
+                'conversationIds': [...?_picked!.ids[_claudeIdOf(i)]]
+              else
+                'conversations': _conversations['${i['id']}'] ?? false,
             },
           },
     ];
@@ -282,7 +323,16 @@ class _ImportScreenState extends State<ImportScreen> {
         if (_preview != null)
           ..._previewParts(c, l)
         else ...[
-          if (_scanning) _scanCard(c) else _ways(c),
+          if (_exploring)
+            ClaudeExplorer(
+              pick: widget.pickArchive,
+              onBack: () => setState(() => _exploring = false),
+              onPreview: (p, picked) => _show(p, picked: picked),
+            )
+          else if (_scanning)
+            _scanCard(c)
+          else
+            _ways(c),
           SettingsCard(
             children: [
               NoteLine(icon: RgIcons.info, strong: true, text: w('impHowExport')),
@@ -340,6 +390,13 @@ class _ImportScreenState extends State<ImportScreen> {
           w('impWayScan'),
           w('impWayScanText'),
           () => setState(() => _scanning = true),
+        ),
+        (
+          'claude',
+          RgIcons.chat,
+          w('impWayClaude'),
+          w('impWayClaudeText'),
+          () => setState(() => _exploring = true),
         ),
         (
           'folder',
@@ -547,7 +604,13 @@ class _ImportScreenState extends State<ImportScreen> {
               ],
             ),
           ),
-        if ((pr['conversations'] as num? ?? 0) > 0)
+        if ((pr['conversations'] as num? ?? 0) > 0 && _picked != null && _claudeIdOf(i) != null)
+          Text(
+            key: Key('imp-picked-$id'),
+            w('impClPickedLine', {'n': '${_picked!.ids[_claudeIdOf(i)]?.length ?? 0}'}),
+            style: dim,
+          )
+        else if ((pr['conversations'] as num? ?? 0) > 0)
           InkWell(
             key: Key('imp-conversations-$id'),
             onTap: () => setState(() => _conversations[id] = !(_conversations[id] ?? false)),
@@ -676,7 +739,7 @@ class _ImportScreenState extends State<ImportScreen> {
             ),
             TextButton(
               key: const Key('imp-cancel'),
-              onPressed: () => setState(() => _preview = null),
+              onPressed: _leavePreview,
               child: Text(l.cancel),
             ),
           ],

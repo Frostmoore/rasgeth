@@ -80,6 +80,18 @@ abstract class Transport {
     Duration timeout = const Duration(seconds: 20),
   });
 
+  /// A big upload (an archive of Claude Code, p3.14.2) sent as it is read, never kept whole in memory:
+  /// [onProgress] with the bytes sent so far; it ends only after [idle] without moving.
+  Future<ApiResponse> upload(
+    String method,
+    String pathAndQuery, {
+    Map<String, String> headers = const {},
+    required int length,
+    required Stream<List<int>> body,
+    void Function(int sent)? onProgress,
+    Duration idle = const Duration(seconds: 60),
+  });
+
   /// A GET that may be long (a file saved from the chat, 3.8.11): [onProgress] with the bytes
   /// arrived and the size the server said (null: not said); it ends only after [idle] without
   /// bytes, never after a fixed time.
@@ -190,6 +202,47 @@ class HttpTransport implements Transport {
         await res.forEach(b.add);
         return ApiResponse(res.statusCode, res.headers.contentType?.mimeType ?? '', b.takeBytes());
       }().timeout(timeout);
+    } on TimeoutException {
+      throw const TransportException('The server did not answer in time');
+    } on HandshakeException catch (e) {
+      throw TransportException(
+        '${e.message} ${e.osError?.message ?? ''}'.trim(),
+        certificate: true,
+      );
+    } on SocketException catch (e) {
+      throw TransportException(e.message);
+    } on HttpException catch (e) {
+      throw TransportException(e.message);
+    }
+  }
+
+  @override
+  Future<ApiResponse> upload(
+    String method,
+    String pathAndQuery, {
+    Map<String, String> headers = const {},
+    required int length,
+    required Stream<List<int>> body,
+    void Function(int sent)? onProgress,
+    Duration idle = const Duration(seconds: 60),
+  }) async {
+    final url = base.resolve(pathAndQuery);
+    try {
+      final req = await _client.openUrl(method, url).timeout(idle);
+      headers.forEach(req.headers.set);
+      req.contentLength = length;
+      var sent = 0;
+      onProgress?.call(0);
+      await for (final chunk in body) {
+        req.add(chunk);
+        sent += chunk.length;
+        await req.flush().timeout(idle);
+        onProgress?.call(sent);
+      }
+      final res = await req.close().timeout(idle);
+      final b = BytesBuilder(copy: false);
+      await res.forEach(b.add);
+      return ApiResponse(res.statusCode, res.headers.contentType?.mimeType ?? '', b.takeBytes());
     } on TimeoutException {
       throw const TransportException('The server did not answer in time');
     } on HandshakeException catch (e) {
@@ -352,6 +405,17 @@ class ChannelTransport implements Transport {
       throw TransportException(e.message);
     }
   }
+
+  @override
+  Future<ApiResponse> upload(
+    String method,
+    String pathAndQuery, {
+    Map<String, String> headers = const {},
+    required int length,
+    required Stream<List<int>> body,
+    void Function(int sent)? onProgress,
+    Duration idle = const Duration(seconds: 60),
+  }) async => throw const TransportException('The setup channel carries text only: no archive');
 
   /// The channel carries text only: a file comes whole, as any answer.
   @override
