@@ -6,8 +6,10 @@ import type { CompletionRequest } from "@redgiant/providers";
 import { afterEach, describe, expect, it } from "vitest";
 import { Importer, parseFacts } from "../src/import.js";
 import { readChatExports } from "../src/import-chats.js";
+import { claudeSlug } from "../src/import-projects.js";
 import { type FoundFile, parseJsonc, readAgentFiles, skillName } from "../src/import-readers.js";
 import { type SetupHooks, SetupService } from "../src/index.js";
+import { SESSION_A, SESSION_B } from "./claude-code-samples.js";
 import { startServer, TOKEN } from "./helpers.js";
 import {
   CLAUDE_MEMORIES,
@@ -618,5 +620,96 @@ describe("whole projects from Claude Code (alpha 4.0)", () => {
     await importer.undo("me", rec.id);
     expect((await s.core.projects.get("me", project?.id ?? ""))?.archivedAt).toBeTruthy();
     expect(await readFile(join(project?.path ?? "", "index.html"), "utf8")).toBe("<p>hi</p>");
+  });
+
+  it("brings a project's Claude Code conversations only when chosen, and takes them back", async () => {
+    const { s } = await server(() => ({ text: "ok" }));
+    const home = await mkdtemp(join(tmpdir(), "rg-import-cc-"));
+    cleanup.push(() => rm(home, { recursive: true, force: true }));
+    const { mkdir } = await import("node:fs/promises");
+    const site = join(home, "code", "site");
+    await mkdir(site, { recursive: true });
+    await writeFile(join(site, "CLAUDE.md"), "# Site\nTests: npm test.\n");
+    const claudeDir = join(home, ".claude", "projects", claudeSlug(site));
+    await mkdir(claudeDir, { recursive: true });
+    await writeFile(join(claudeDir, "aaa.jsonl"), SESSION_A);
+    await writeFile(join(claudeDir, "bbb.jsonl"), SESSION_B);
+    // A second project with a transcript of its own, whose conversations are not chosen.
+    const shop = join(home, "code", "shop");
+    await mkdir(shop, { recursive: true });
+    await writeFile(join(shop, "CLAUDE.md"), "# Shop\n");
+    const shopDir = join(home, ".claude", "projects", claudeSlug(shop));
+    await mkdir(shopDir, { recursive: true });
+    await writeFile(join(shopDir, "ccc.jsonl"), SESSION_B);
+    await writeFile(
+      join(home, ".claude.json"),
+      JSON.stringify({ projects: { [site]: {}, [shop]: {} } }),
+    );
+
+    const importer = new Importer(s.core, { dir: join(s.dir, "imports"), home: () => home });
+    const pv = await importer.scan("me", { claudeProjects: true });
+    const item = pv.items.find((i) => i.kind === "project" && i.name === "site");
+    expect(item?.project).toMatchObject({ conversations: 2 });
+    expect(item?.project?.conversationBytes).toBe(SESSION_A.length + SESSION_B.length);
+
+    const pv2 = pv;
+    const item2 = item;
+    const shopItem = pv.items.find((i) => i.kind === "project" && i.name === "shop");
+    const rec = await finish(
+      s,
+      importer.apply("me", {
+        id: pv2.id,
+        choices: [
+          { id: item2?.id ?? "", on: true, mode: "copy", conversations: true },
+          { id: shopItem?.id ?? "", on: true, mode: "copy" },
+        ],
+      }),
+    );
+    expect(rec.done[0]?.error).toBeUndefined();
+    expect(rec.done[0]).toMatchObject({ ok: true, note: "2 conversations" });
+    expect(rec.done[1]).toMatchObject({ ok: true });
+    expect(rec.done[1]?.note ?? "").not.toContain("conversations");
+    const project = await s.core.projects.get("me", rec.done[0]?.ref ?? "");
+    const orchestrator = s.core.registry
+      .list({ ownerId: "me", projectId: project?.id ?? "" })
+      .find((a) => a.kind === "orchestrator");
+    const rows = await s.core.db.query<{
+      id: string;
+      title: string;
+      agent_id: string;
+      last_at: string;
+    }>(
+      "SELECT id, title, agent_id, last_at FROM rg_sessions WHERE project_id = $1 ORDER BY title",
+      [project?.id ?? ""],
+    );
+    expect(rows.map((r) => r.title)).toEqual([
+      "Fix the deploy script",
+      "How do I list the containers?",
+    ]);
+    expect(rows.every((r) => r.agent_id === orchestrator?.id)).toBe(true);
+    expect(new Date(rows[0]?.last_at ?? "").toISOString()).toBe("2026-10-01T09:01:30.000Z");
+    const events = await s.core.store.list({ sessionId: rows[0]?.id ?? "" });
+    expect(events.map((e) => e.type)).toEqual([
+      "session.imported",
+      "message.user",
+      "message.assistant",
+      "message.user",
+      "message.assistant",
+    ]);
+    expect(JSON.stringify(events)).not.toContain("sk-ant-api03");
+    expect(JSON.stringify(events)).not.toContain("SIDECHAIN");
+    // Only the chosen project's: the other one's transcript stayed where it was.
+    expect(await s.core.importedOriginals("me")).toEqual(
+      new Set(["claude-code:aaa", "claude-code:bbb"]),
+    );
+
+    // Taken back: the conversations leave the list, the project is archived.
+    await importer.undo("me", rec.id);
+    expect(
+      await s.core.db.query("SELECT id FROM rg_sessions WHERE project_id = $1", [
+        project?.id ?? "",
+      ]),
+    ).toHaveLength(0);
+    expect((await s.core.projects.get("me", project?.id ?? ""))?.archivedAt).toBeTruthy();
   });
 });
