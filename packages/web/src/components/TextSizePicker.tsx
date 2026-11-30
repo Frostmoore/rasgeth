@@ -1,5 +1,5 @@
 import { type Key, t } from "../i18n.js";
-import { TEXT_SIZES, type TextSize, setTextSize, textSize } from "../textsize.js";
+import { setTextSize, TEXT_SIZES, type TextSize, textSize } from "../textsize.js";
 import { Seg } from "./SettingsKit.js";
 
 const NAMES: Record<TextSize, Key> = {

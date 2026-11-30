@@ -32,7 +32,6 @@ import {
 import { attempt, getApi, setUiMode, signOut, uiMode } from "../state.js";
 import { setTheme, theme } from "../theme.js";
 import { AccentPicker } from "./AccentPicker.js";
-import { TextSizePicker } from "./TextSizePicker.js";
 import { explain } from "./Brain.js";
 import { askConfirm } from "./dialogs.js";
 import { AgentLanguagePicker } from "./LanguagePicker.js";
@@ -56,6 +55,7 @@ import {
   Tiles,
   WzPage,
 } from "./SettingsKit.js";
+import { TextSizePicker } from "./TextSizePicker.js";
 import { Command, refreshUpdateStatus, updateStatus } from "./UpdateGate.js";
 import { Modal, Progress } from "./ui.js";
 import { NewsWindow, newsSince } from "./WhatsNew.js";

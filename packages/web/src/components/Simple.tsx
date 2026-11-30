@@ -106,7 +106,6 @@ import {
 import { setTheme, theme } from "../theme.js";
 import { setVoiceSettings, voiceSettings } from "../voice/settings.js";
 import { AccentPicker } from "./AccentPicker.js";
-import { TextSizePicker } from "./TextSizePicker.js";
 import { WidgetCard } from "./ArtifactFrame.js";
 import { useArmed } from "./armed.js";
 import { FileCard } from "./Chat.js";
@@ -123,6 +122,7 @@ import { Seg, Switch } from "./SettingsKit.js";
 import { SimpleStage } from "./SimpleStage.js";
 import { SimpleStrip } from "./SimpleStrip.js";
 import { Telegram } from "./Telegram.js";
+import { TextSizePicker } from "./TextSizePicker.js";
 import { Modal } from "./ui.js";
 import { FileIcon } from "./viewers/FileIcon.js";
 

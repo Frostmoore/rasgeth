@@ -2366,7 +2366,10 @@ class _SimpleSettingsScreenState extends State<SimpleSettingsScreen> {
                             _Row(
                               title: l.textSizeTitle,
                               wide: narrow,
-                              trailing: TextSizePicker(key: const Key('simple-text-size'), app: app),
+                              trailing: TextSizePicker(
+                                key: const Key('simple-text-size'),
+                                app: app,
+                              ),
                             ),
                             _Row(
                               title: l.smpLanguage,
