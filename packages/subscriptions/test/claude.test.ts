@@ -429,7 +429,12 @@ describe("Claude on a subscription", () => {
 });
 
 describe("one answer without tools (3.9.8: the person's classifier)", () => {
-  function onceSdk(result: { subtype: string; is_error?: boolean; result?: string }) {
+  function onceSdk(result: {
+    subtype: string;
+    is_error?: boolean;
+    result?: string;
+    usage?: Record<string, number>;
+  }) {
     const asked: Record<string, unknown>[] = [];
     const prompts: unknown[] = [];
     const sdk: ClaudeSdk = {
@@ -463,6 +468,21 @@ describe("one answer without tools (3.9.8: the person's classifier)", () => {
     tools: [],
     messages: [{ role: "user" as const, parts: [{ type: "text" as const, text: "May it?" }] }],
   };
+
+  it("counts the whole answer's tokens from the result, not the start of the message (3.14.4)", async () => {
+    // On Coder the wiki counted 45 tokens for ten pages: an assistant message carries the usage of its start.
+    const f = onceSdk({
+      subtype: "success",
+      usage: { input_tokens: 10, cache_read_input_tokens: 2000, output_tokens: 812 },
+    });
+    const p = new ClaudeSubscriptionProvider({ configDir: "/tmp/x", cwd: "/tmp", sdk: f.sdk });
+    const events = [];
+    for await (const e of p.stream(request)) events.push(e);
+    const done = events.at(-1);
+    if (done?.type !== "done") throw new Error("no answer");
+    expect(done.completion.usage.outputTokens).toBe(812);
+    expect(done.completion.usage.cachedReadTokens).toBe(2000);
+  });
 
   it("answers through the engine with no tools at all", async () => {
     const f = onceSdk({ subtype: "success" });

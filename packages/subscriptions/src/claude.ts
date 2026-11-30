@@ -552,6 +552,10 @@ export class ClaudeEngine implements Engine {
         const w = eventWindows(m.rate_limit_info);
         if (w.length) this.onLimits?.(w);
       }
+      // The whole call's usage is on the result (3.14.4): an assistant message carries the usage of its start, with
+      // an output of a token or two (the wiki on Coder counted 45 tokens for ten pages).
+      if (m.type === "result" && m.usage && typeof m.usage === "object")
+        usage = { ...(usage ?? {}), ...(m.usage as Record<string, number>) };
       if (m.type === "result" && (m.subtype !== "success" || m.is_error === true)) {
         const why =
           typeof m.result === "string" && m.result
