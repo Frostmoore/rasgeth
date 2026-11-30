@@ -15,17 +15,18 @@ const src = readFileSync(join(repo, "packages/web/src/i18n.ts"), "utf8");
 const itAt = src.indexOf("\nconst it:");
 const parts = { en: src.slice(0, itAt), it: src.slice(itAt) };
 const lit = String.raw`(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')`;
-const entry = new RegExp(String.raw`^ {2}([A-Za-z0-9_]+):\s*\n?\s*(${lit}(?:\s*\+\s*\n?\s*${lit})*),?$`, "gm");
+// Keys bare (`impQ:`) or quoted when they hold a dash (`"impNote_no-remote":`).
+const entry = new RegExp(String.raw`^ {2}(?:([A-Za-z0-9_]+)|"([A-Za-z0-9_-]+)"):\s*\n?\s*(${lit}(?:\s*\+\s*\n?\s*${lit})*),?$`, "gm");
 const words = { it: {}, en: {} };
 for (const [lang, text] of Object.entries(parts))
-  for (const m of text.matchAll(entry)) words[lang][m[1]] = fillProduct(new Function(`return ${m[2]};`)());
+  for (const m of text.matchAll(entry)) words[lang][m[1] ?? m[2]] = fillProduct(new Function(`return ${m[3]};`)());
 
 const wanted = ["wzWelcome", "wzRole", "wzAccount", "wzMachine", "wzMode", "wzBrain", "wzLocal", "wzNames", "wzAssign", "wzImport", "wzTelegram", "wzStorage", "wzCode", "wzRemote", "wzSafety", "wzDone", "wzHello", "wzHelloLead", "wzModeQ", "wzModeLead", "wzLook", "wzLookQ", "wzLookLead", "wzLookSimple", "wzLookSimpleText", "wzLookFull", "wzLookFullText", "wzLookName", "wzLookNameHint", "uiSimple", "uiFull", "wzModeStdText", "wzModeAdvText", "modeStandard", "modeAdvanced", "wzBrainQ", "wzBrainLead", "wzLocalQ", "wzLocalLead", "wzNamesQ", "wzNamesLead", "wzGodRole", "wzDemiRole", "wzDoneQ", "wzDoneLead", "wzWhatNow", "wzRunAgainSettings", "fbRoleQ", "fbRoleLead", "fbAccountQ", "fbAccountLead", "fbMachineQ", "fbMachineLead", "fbStorageQ", "fbStorageLead", "wzRemoteQ", "fbRemoteLead", "wzCodeQ", "wzCodeLead", "wzSafetyLead", "impQ", "impLead", "wzStart", "wzNext", "wzFinish", "wzBack", "wzSkip", "wzSaving", "wzNofN", "wzAllSteps", "wzAllStepsLead", "wzHere", "wzSeen", "wzChange", "wzSaved", "wzPreset_careful", "wzPreset_balanced", "wzPreset_free", "fbPasswordNeeded", "fbPasswordWeak", "fbPasswordDiffer", "wzLangIt", "wzLangEn", "wzCpu", "wzMemory", "wzGpu", "wzNoGpu", "wzNextProject", "wzNextAsk", "wzNextAskText", "wzNextPhone", "wzNextPhoneText"];
 // Import from other agents (ImportFrom.tsx): every `imp…` word of the page.
 // External agents (ExternalAgents.tsx: `acp…`) and the history of changes (Platform.tsx and
 // changes.ts: `chg…`, `history…`, `tech…`), every word of theirs.
 for (const k of Object.keys(words.en))
-  if (/^(imp|acp|chg|history|tech|agentMode_)[A-Za-z_]/.test(k) && k in words.it) wanted.push(k);
+  if (/^(imp|acp|chg|history|tech|agentMode_)[A-Za-z_-]/.test(k) && k in words.it) wanted.push(k);
 wanted.push("sbPlatformQ", "platformView", "noChanges", "releases", "before", "after", "undo", "discard", "wzNotNow", "you", "supervisorName", "extEverywhere", "extOnlyProject", "kitOn", "kitOff", "kitAuto");
 {
   const unique = [...new Set(wanted)];
