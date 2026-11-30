@@ -430,6 +430,7 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
               text: w('impClRefused', {'n': '${refused.length}'}),
             ),
             for (final r in refused) NoteLine(icon: RgIcons.minus, text: r),
+            NoteLine(icon: RgIcons.info, text: w('impClRefusedHelp')),
           ],
         ),
       if (projects.isEmpty)

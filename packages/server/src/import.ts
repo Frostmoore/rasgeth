@@ -945,12 +945,16 @@ export class Importer {
     const project =
       mode === "adopt"
         ? await this.core.projects.create(ownerId, p.name, p.path)
-        : await this.core.projects.createFilled(ownerId, p.name, (dir) =>
-            mode === "empty"
-              ? mkdir(dir, { recursive: true }).then(() => undefined)
-              : mode === "copy"
-                ? copyProject(p.path, dir)
-                : this.clone(p.remote ?? "", dir),
+        : await this.core.projects.createFilled(
+            ownerId,
+            p.name,
+            (dir) =>
+              mode === "empty"
+                ? mkdir(dir, { recursive: true }).then(() => undefined)
+                : mode === "copy"
+                  ? copyProject(p.path, dir)
+                  : this.clone(p.remote ?? "", dir),
+            { freeName: true },
           );
     undo.push({ kind: "project", projectId: project.id });
     const notes: string[] = [];

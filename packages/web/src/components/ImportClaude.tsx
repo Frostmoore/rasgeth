@@ -285,6 +285,7 @@ function Explorer({
               </li>
             ))}
           </ul>
+          <p class="kb-dim">{t("impClRefusedHelp")}</p>
         </div>
       )}
       {o.projects.length === 0 ? (

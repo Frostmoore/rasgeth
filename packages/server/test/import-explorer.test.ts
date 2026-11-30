@@ -327,6 +327,23 @@ describe("the explorer (I.6)", () => {
     await importer.undo("me", rec.id);
     expect(await rows(rec.done[0]?.ref ?? "")).toEqual([]);
     expect(await s.core.importedOriginals("me")).not.toContain("claude-code:aaa");
+
+    // 3.14.3 (the trial on Coder): undone, the project stays archived with its folder; importing again makes
+    // «site 2» instead of failing on the name.
+    const o3 = await importer.openClaude("me", { kind: "folder", path: home });
+    const pv3 = await importer.scanOpened("me", o3.id);
+    const again = pv3.items.find((i) => i.kind === "project" && i.name === "site");
+    const rec3 = await finish(
+      s,
+      importer.apply("me", {
+        id: pv3.id,
+        choices: [{ id: again?.id ?? "", on: true, mode: "copy", conversationIds: ["aaa"] }],
+      }),
+    );
+    expect(rec3.done[0]?.error).toBeUndefined();
+    expect(rec3.done[0]?.ref).not.toBe(rec.done[0]?.ref);
+    expect((await s.core.projects.get("me", rec3.done[0]?.ref ?? ""))?.name).toBe("site 2");
+    expect(await rows(rec3.done[0]?.ref ?? "")).toEqual(["Fix the deploy script"]);
   });
 
   it("brings nothing of the conversations unless they are chosen", async () => {

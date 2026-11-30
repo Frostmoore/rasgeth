@@ -107,6 +107,8 @@ const en = {
   impClShape_claude: "a .claude folder",
   impClShape_projects: "a projects folder of Claude Code",
   impClRefused: "Not opened from the archive ({n}):",
+  impClRefusedHelp:
+    "Usually links (a folder that points somewhere else, like a shared memory) or encrypted files: they are never opened from an archive. To bring what they point to, make the archive copying the files instead of the links, for example with \u00abtar -czhf\u00bb.",
   impClNoProjects: "I found no Claude Code project here. Try another place.",
   impClExploreLead:
     "Open a project and switch on the conversations to bring. At first nothing is chosen.",
@@ -9064,6 +9066,8 @@ const it: Record<Key, string> = {
   impClShape_claude: "una cartella .claude",
   impClShape_projects: "una cartella projects di Claude Code",
   impClRefused: "Non aperti dall'archivio ({n}):",
+  impClRefusedHelp:
+    "Di solito sono collegamenti (una cartella che punta altrove, come una memoria condivisa) o file cifrati: da un archivio non si aprono mai. Per portare quello a cui puntano, crea l'archivio copiando i file al posto dei collegamenti, per esempio con «tar -czhf».",
   impClNoProjects: "Qui non ho trovato nessun progetto di Claude Code. Prova un altro posto.",
   impClExploreLead:
     "Apri un progetto e accendi le conversazioni da portare. All'inizio non c'è nessuna scelta.",

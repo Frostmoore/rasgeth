@@ -300,10 +300,25 @@ export class ProjectStore {
     ownerId: string,
     name: string,
     fill: (dir: string) => Promise<void>,
+    /**
+     * An import (3.14.3): when the name is taken (an earlier import undone leaves its project archived, with its
+     * folder), the project becomes «name 2», «name 3»… instead of failing.
+     */
+    opts: { freeName?: boolean } = {},
   ): Promise<Project> {
-    const id = slug(name);
-    if (!id) throw new ProjectError("The project name needs letters or digits");
-    const path = join(this.workspacesDir, slug(ownerId) || "owner", id);
+    const base = slug(name);
+    if (!base) throw new ProjectError("The project name needs letters or digits");
+    const root = join(this.workspacesDir, slug(ownerId) || "owner");
+    let id = base;
+    for (let n = 2; opts.freeName && n < 100; n++) {
+      const taken =
+        (await stat(join(root, id)).catch(() => undefined)) !== undefined ||
+        (await this.get(ownerId, id)) !== undefined;
+      if (!taken) break;
+      id = `${base}-${n}`;
+      name = `${name.replace(/ \d+$/, "")} ${n}`;
+    }
+    const path = join(root, id);
     if (await stat(path).catch(() => undefined))
       throw new ProjectError(`A folder for "${id}" is already there`);
     try {
