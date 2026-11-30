@@ -230,9 +230,9 @@ describe("knowledge: local llama.cpp server", () => {
   });
 
   it("picks the build of each system, with its sha256", () => {
-    expect(llamaAsset(false, "win32", "x64")?.file).toBe("llama-b12034-bin-win-cpu-x64.zip");
-    expect(llamaAsset(true, "win32", "x64")?.file).toBe("llama-b12034-bin-win-vulkan-x64.zip");
-    expect(llamaAsset(true, "darwin", "arm64")?.file).toBe("llama-b12034-bin-macos-arm64.tar.gz");
+    expect(llamaAsset(false, "win32", "x64")?.file).toBe("llama-b12679-bin-win-cpu-x64.zip");
+    expect(llamaAsset(true, "win32", "x64")?.file).toBe("llama-b12679-bin-win-vulkan-x64.zip");
+    expect(llamaAsset(true, "darwin", "arm64")?.file).toBe("llama-b12679-bin-macos-arm64.tar.gz");
     expect(llamaAsset(false, "linux", "arm64")?.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(llamaAsset(false, "freebsd", "x64")).toBeUndefined();
   });
