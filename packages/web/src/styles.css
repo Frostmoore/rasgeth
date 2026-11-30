@@ -26864,3 +26864,9 @@ fieldset.smp-decide {
   color: var(--dim);
   overflow-wrap: anywhere;
 }
+/* Four choices wrap into rows instead of scrolling sideways when the text is large or the screen narrow. */
+.textsize-pick .wz-seg {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  overflow: visible;
+}

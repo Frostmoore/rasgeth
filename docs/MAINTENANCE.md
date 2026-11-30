@@ -154,7 +154,9 @@ To fix in a coming version (each one: add the checksum or pin, and a test that a
    2027-01-06 regenerate the app's voice catalog so the closed models disappear there too.
 4. **Floating, still**: `zetaoffice_latest` (upstream has no versioned folder; the sha256 of each file holds it, and our
    own pre-release copy is tried first).
-5. **CUDA 12.4 for the official engine, 12.8.1 for ours: on purpose.** Measured on Rig on 2026-11-30 (b12679,
+5. **One llama.cpp build (b12679) for the chat and the knowledge engines since 2026-11-30. CUDA 12.4 for the official
+   engine, 12.8.1 for ours: on purpose.** If 12.4 disappears from a release, `Rasgeth.cs` and `engine-assets.ts` move
+   together (`engine-assets.test.ts` keeps them equal). Measured on Rig on 2026-11-30 (b12679,
    `llama-bench -p 512 -n 128 -fa 1`, KV q8): CUDA 13.5 against 12.4 reads 5% faster on Gemma 4 26B (7231 against
    6877 t/s) and equal on Inkling (2139 / 2125), writes the same (151.5 / 151.8; 65.5 / 65.1). CUDA 13 needs driver
    580+ and drops cards older than Turing (GTX 10xx), so 12.4 stays. Look again when a newer llama.cpp drops 12.4.
