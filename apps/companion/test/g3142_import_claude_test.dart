@@ -327,7 +327,7 @@ void main() {
     await start(tester, pick: () async => file());
     await tap(tester, 'imp-way-claude');
     await tap(tester, 'impcl-place-archive');
-    expect(find.textContaining('comprimi la cartella `.claude` della tua home'), findsOneWidget);
+    expect(find.textContaining('comprimi la cartella «.claude» della tua home'), findsOneWidget);
     await tap(tester, 'impcl-archive');
     expect(seen.first, 'archive 300000');
     expect(seen, contains('open {"kind":"archive","uploadId":"up_1"}'));

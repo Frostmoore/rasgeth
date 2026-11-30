@@ -227,7 +227,7 @@ describe("Claude Code explorer", () => {
     await waitFor(() => btn("Questo computer"));
     btn("Un archivio");
     fireEvent.click(btn("Un archivio"));
-    expect(document.body.textContent).toContain("comprimi la cartella `.claude` della tua home");
+    expect(document.body.textContent).toContain("comprimi la cartella «.claude» della tua home");
     fireEvent.click(btn("Una cartella"));
     const input = document.querySelector(
       'input[placeholder="/home/nome/.claude"]',
