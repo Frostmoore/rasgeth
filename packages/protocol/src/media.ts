@@ -106,11 +106,13 @@ export const MEDIA_PROVIDERS: readonly MediaProvider[] = [
         { id: "gpt-image-2.5-sunburst", label: "GPT Image 2.5 Sunburst" },
         { id: "gpt-image-2", label: "GPT Image 2" },
       ],
-      // OpenAI's /v1/audio/speech models all close on 2027-01-06 and its replacement
-      // (gpt-realtime-2.1-mini) is Realtime-only: this list stays until then, the page offers
-      // the providers that stay open first (`providersByDefault`). checked 2026-11-29,
+      // gpt-realtime-2.1-mini speaks through the Realtime API and stays open; the
+      // /v1/audio/speech models close on 2027-01-06. checked 2026-11-30,
       // developers.openai.com/api/docs/deprecations
-      speech: [{ id: "gpt-4o-mini-tts", label: "GPT-4o mini TTS", closes: "2027-01-06" }],
+      speech: [
+        { id: "gpt-realtime-2.1-mini", label: "GPT Realtime 2.1 mini" },
+        { id: "gpt-4o-mini-tts", label: "GPT-4o mini TTS", closes: "2027-01-06" },
+      ],
     },
     voices: OPENAI_VOICES,
   },

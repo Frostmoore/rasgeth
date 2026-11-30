@@ -6548,7 +6548,7 @@ export class RedGiantCore implements OrchestrationHost {
   async speech(
     choice: { provider: VoiceProviderId; model: string; voice?: string | undefined },
     text: string,
-    o: { fetch?: typeof fetch; timeoutMs?: number } = {},
+    o: { fetch?: typeof fetch; timeoutMs?: number; realtimeUrl?: string } = {},
   ): Promise<{ data: Buffer; mime: string }> {
     const p = voiceProvider(choice.provider);
     const model = p?.tts?.find((m) => m.id === choice.model);
@@ -6580,6 +6580,7 @@ export class RedGiantCore implements OrchestrationHost {
           key,
           signal: AbortSignal.timeout(o.timeoutMs ?? 60_000),
           ...(o.fetch && { fetch: o.fetch }),
+          ...(o.realtimeUrl && { realtimeUrl: o.realtimeUrl }),
         },
       );
       return { data: made.data, mime: made.mime };

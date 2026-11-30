@@ -6,6 +6,7 @@ import {
   type MediaKind,
   mediaProvider,
   providersByDefault,
+  stillOpen,
 } from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
 import type { SetupState } from "../api.js";
@@ -120,7 +121,11 @@ export function KindRow({
       .then(setVoices, () => setVoices([]));
   }, [kind, saved?.provider, linked(saved?.provider ?? "")]);
   const provider = saved ? mediaProvider(saved.provider) : undefined;
-  const models = saved ? (provider?.models[kind] ?? []) : [];
+  const models = saved
+    ? (provider?.models[kind] ?? []).filter(
+        (m) => m.id === saved.model || stillOpen([m]).length > 0,
+      )
+    : [];
   const chosen = models.find((m) => m.id === saved?.model);
   const ready = saved !== undefined && linked(saved.provider);
   // Step 1: who makes it; step 2: its key, with where to get it; then the model (and voice).

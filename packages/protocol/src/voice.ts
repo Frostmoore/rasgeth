@@ -1,7 +1,7 @@
 /**
  * Hands-free voice in the cloud (3.7.3): who may write down what the person says (speech to text)
  * and who may read the answers aloud (text to speech), besides whisper and the browser's voices.
- * Models, endpoints and prices checked on each provider's documentation on 2026-11-14:
+ * Models, endpoints and prices checked on each provider's documentation on 2026-11-14 (OpenAI speech 2026-11-30):
  * developers.openai.com/api/docs (guides speech-to-text, text-to-speech, pricing),
  * console.groq.com/docs/speech-to-text, elevenlabs.io/docs/models and elevenlabs.io/pricing/api,
  * aistudio.google.com/docs/speech-generation.
@@ -56,6 +56,19 @@ const OPENAI_VOICES = [
   "fable",
   "nova",
   "onyx",
+  "sage",
+  "shimmer",
+  "verse",
+];
+/** The Realtime models know these (no fable, nova or onyx). */
+const OPENAI_REALTIME_VOICES = [
+  "marin",
+  "cedar",
+  "alloy",
+  "ash",
+  "ballad",
+  "coral",
+  "echo",
   "sage",
   "shimmer",
   "verse",
@@ -122,6 +135,14 @@ export const VOICE_PROVIDERS: readonly VoiceProvider[] = [
       },
     ],
     tts: [
+      // Reads through the Realtime API (server/src/realtime-speech.ts); $20 per 1M audio output
+      // tokens, openai.com/api/pricing, checked 2026-11-30. The ones below close on 2027-01-06.
+      {
+        id: "gpt-realtime-2.1-mini",
+        label: "GPT Realtime 2.1 mini",
+        price: { usd: 20, per: "mtokens" },
+        voices: OPENAI_REALTIME_VOICES,
+      },
       {
         id: "gpt-4o-mini-tts",
         label: "GPT-4o mini TTS",

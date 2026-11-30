@@ -176,7 +176,7 @@ describe("Settings › Voice", () => {
     expect(voiceSettings.value.reader).toEqual({
       kind: "cloud",
       provider: "openai",
-      model: "gpt-4o-mini-tts",
+      model: "gpt-realtime-2.1-mini",
       voice: "marin",
     });
     fireEvent.click(getByText("Cedar"));

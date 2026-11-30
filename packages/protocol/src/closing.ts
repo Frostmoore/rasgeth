@@ -14,6 +14,14 @@ export function closesWithin(closes: string | undefined, today: string, days: nu
   return Date.parse(closes) - Date.parse(today) <= days * DAY;
 }
 
+/** The models that have not closed yet on `today` (a closed one is hidden from the pickers). */
+export function stillOpen<T extends { closes?: string }>(
+  models: readonly T[],
+  today: string = new Date().toISOString().slice(0, 10),
+): T[] {
+  return models.filter((m) => !m.closes || Date.parse(m.closes) > Date.parse(today));
+}
+
 /** Providers whose first model for a kind does not close soon go first; the order is otherwise kept. */
 export function providersByDefault<T>(
   providers: readonly T[],

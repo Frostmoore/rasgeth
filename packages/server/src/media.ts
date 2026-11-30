@@ -4,6 +4,7 @@
 // link to download. The result comes back as bytes, saved by the caller in the workspace.
 import type { MediaChoice, MediaKind } from "@redgiant/protocol";
 import { generateImage } from "./images.js";
+import { realtimeSpeech } from "./realtime-speech.js";
 
 export interface MediaRequest {
   kind: MediaKind;
@@ -40,6 +41,8 @@ export interface MediaContext {
   timeoutMs?: number;
   /** OpenAI pictures: another address (tests, compatible servers). */
   baseUrl?: string;
+  /** OpenAI speech through the Realtime API: another address (tests). */
+  realtimeUrl?: string;
 }
 
 export class MediaError extends Error {
@@ -181,6 +184,18 @@ export async function makeMedia(
     }
 
     case "openai:speech": {
+      // The Realtime models (the ones that do not close) speak over a WebSocket.
+      if (choice.model.startsWith("gpt-realtime"))
+        return realtimeSpeech({
+          key: ctx.key,
+          model: choice.model,
+          voice: choice.voice,
+          text: req.prompt.slice(0, 4096),
+          style: req.instructions,
+          signal: ctx.signal,
+          ...(ctx.timeoutMs && { timeoutMs: ctx.timeoutMs }),
+          ...(ctx.realtimeUrl && { url: ctx.realtimeUrl }),
+        });
       const r = await json(
         "https://api.openai.com/v1/audio/speech",
         {

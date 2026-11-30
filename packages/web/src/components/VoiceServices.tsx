@@ -7,6 +7,7 @@
 import {
   providersByDefault,
   type SpeechChoice,
+  stillOpen,
   type TranscriptionChoice,
   VOICE_PROVIDERS,
   type VoicePrice,
@@ -349,8 +350,9 @@ export function ReaderPicker({ s, onSaved }: { s: SetupState | null; onSaved: ()
     const voice = voicesForModel(q, first.id)[0]?.id;
     choose({ kind: "cloud", provider: q.id, model: first.id, ...(voice && { voice }) });
   };
-  const models = p?.tts ?? [];
   const cloud = reader.kind === "cloud" ? reader : undefined;
+  // A model its provider has closed is hidden, unless it is the one chosen.
+  const models = (p?.tts ?? []).filter((m) => m.id === cloud?.model || stillOpen([m]).length > 0);
   const model = cloud ? models.find((m) => m.id === cloud.model) : undefined;
   const voices = p
     ? p.id === "elevenlabs"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closesWithin, closingDefaults, providersByDefault } from "../src/closing.js";
+import { closesWithin, closingDefaults, providersByDefault, stillOpen } from "../src/closing.js";
 import { MEDIA_PROVIDERS } from "../src/media.js";
 import { VOICE_PROVIDERS } from "../src/voice.js";
 
@@ -35,10 +35,32 @@ describe("defaults that close", () => {
     expect(first).toEqual([]);
   });
 
-  it("sees the closing defaults that exist (so the check is not blind)", () => {
-    const all = closingDefaults("2026-11-29");
-    expect(all.some((d) => d.provider === "openai" && d.kind === "tts")).toBe(true);
-    expect(all.some((d) => d.provider === "openai" && d.kind === "media:speech")).toBe(true);
+  it("OpenAI's defaults no longer close: the realtime model comes first, the closing ones follow", () => {
+    expect(VOICE_PROVIDERS.find((p) => p.id === "openai")?.tts?.[0]?.id).toBe(
+      "gpt-realtime-2.1-mini",
+    );
+    expect(MEDIA_PROVIDERS.find((p) => p.id === "openai")?.models.speech?.[0]?.id).toBe(
+      "gpt-realtime-2.1-mini",
+    );
+    expect(
+      closingDefaults("2026-11-29").some((d) => d.provider === "openai" && d.kind !== "stt"),
+    ).toBe(false);
+  });
+
+  it("still sees a closing default when there is one (so the check is not blind)", () => {
+    expect(
+      closingDefaults("2027-02-01").some((d) => d.provider === "openai" && d.kind === "stt"),
+    ).toBe(false);
+    const openai = VOICE_PROVIDERS.find((p) => p.id === "openai");
+    const closing = openai?.tts?.filter((m) => m.closes) ?? [];
+    expect(closing.length).toBeGreaterThan(0);
+    expect(closesWithin(closing[0]?.closes, "2026-11-29", 90)).toBe(true);
+  });
+
+  it("stillOpen hides a model on and after its closing day", () => {
+    const list = [{ id: "a", closes: "2027-01-06" }, { id: "b" }];
+    expect(stillOpen(list, "2027-01-05").map((m) => m.id)).toEqual(["a", "b"]);
+    expect(stillOpen(list, "2027-01-06").map((m) => m.id)).toEqual(["b"]);
   });
 
   it("the page's first provider for speech does not close within 90 days of today's catalog date", () => {
