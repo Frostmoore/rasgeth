@@ -12,11 +12,25 @@
 
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, dirname, join, normalize, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
 import { loadSkills } from "@redgiant/extensions";
 import {
+  type ClaudeCodeSource,
+  type ClaudeConversationInfo,
+  type ClaudeConversationPreview,
+  type ClaudeOpened,
   hideSecrets,
   type ImportApply,
   type ImportDone,
@@ -28,11 +42,29 @@ import {
 import { complete, streamWithFallback } from "@redgiant/providers";
 import { unzip } from "fflate";
 import { BadRequestError, type RedGiantCore } from "./core.js";
+import {
+  ARCHIVE_LIMITS,
+  type ArchiveLimits,
+  extractArchive,
+  sweepImportTmp,
+  uploadFolder,
+} from "./import-archive.js";
 import { readChatExports } from "./import-chats.js";
 import { listTranscripts, readTranscript, redactTranscript } from "./import-claude-code.js";
 import {
+  ConversationExplorer,
+  checkLayout,
+  detectLayout,
+  detectLayoutDeep,
+  exploreProjects,
+  insideForbidden,
+} from "./import-explorer.js";
+import {
+  type ClaudeLayout,
   type FoundProject,
   findClaudeProjects,
+  findProjectsIn,
+  homeLayout,
   isSecretFile,
   readProject,
 } from "./import-projects.js";
@@ -58,6 +90,10 @@ export interface ImporterOptions {
   home?: () => string;
   instructions?: InstructionsStore;
   /** What a clone of the person's repositories needs (Gitea, GitHub): used as a header, never written. */
+  /** Where uploaded archives are opened (default `<data>/tmp`, next to the imports' folder). */
+  tmpDir?: string;
+  /** Caps for archives (tests make them small). */
+  archiveLimits?: ArchiveLimits;
   gitAccess?: () => { gitea?: { url: string; token: string }; github?: { token: string } };
 }
 
@@ -74,6 +110,19 @@ interface Held {
   ownerId: string;
   at: number;
   items: Map<string, Candidate & { id: string }>;
+  /** The opened Claude Code source it was read from (its temporary folder goes with it). */
+  opened?: string;
+}
+
+/** A Claude Code source opened for the explorer: where its files are, and the folder to delete when done. */
+interface OpenedClaude {
+  ownerId: string;
+  at: number;
+  layout: ClaudeLayout;
+  source: ClaudeCodeSource["kind"];
+  label: string;
+  /** An archive's temporary folder. */
+  cleanup?: string;
 }
 
 const PREVIEW_MS = 60 * 60_000;
@@ -125,12 +174,30 @@ const FILE_MAX = 4 * 1024 * 1024;
 
 export class Importer {
   private readonly previews = new Map<string, Held>();
+  private readonly openedClaude = new Map<string, OpenedClaude>();
+  private readonly explorer: ConversationExplorer;
   private migrated: Promise<void> | undefined;
 
   constructor(
     private readonly core: RedGiantCore,
     private readonly o: ImporterOptions,
-  ) {}
+  ) {
+    this.explorer = new ConversationExplorer({
+      redactText: (s) => this.core.redactor?.redactText(s).text ?? s,
+    });
+    // What an earlier run left in the temporary folder (an upload never opened, an import never finished).
+    void sweepImportTmp(this.tmpDir).catch(() => undefined);
+  }
+
+  /** The data folder's temporary folder, where archives are opened. */
+  get tmpDir(): string {
+    return this.o.tmpDir ?? join(dirname(this.o.dir), "tmp");
+  }
+
+  /** Folders Rasgeth keeps for itself: never a source. */
+  private forbidden(): string[] {
+    return [dirname(this.core.backupsDir), this.tmpDir, ...this.core.protectedFiles()];
+  }
 
   private migrate(): Promise<void> {
     this.migrated ??= this.core.db
@@ -305,6 +372,7 @@ export class Importer {
     found: FoundFile[],
     scope: Map<string, "home" | "project">,
     projects: FoundProject[] = [],
+    opened?: string,
   ): Promise<ImportPreview> {
     this.sweep();
     const chats = await readChatExports(found);
@@ -361,7 +429,7 @@ export class Importer {
       shown.push({ ...item, id, on, notes, ...(exists && { exists }) });
     }
     const id = `pv_${randomUUID().slice(0, 12)}`;
-    this.previews.set(id, { ownerId, at: Date.now(), items });
+    this.previews.set(id, { ownerId, at: Date.now(), items, ...(opened && { opened }) });
     return {
       id,
       items: shown,
@@ -374,6 +442,137 @@ export class Importer {
   private sweep() {
     const now = Date.now();
     for (const [id, p] of this.previews) if (now - p.at > PREVIEW_MS) this.previews.delete(id);
+    for (const [id, o] of this.openedClaude) if (now - o.at > PREVIEW_MS) void this.closeOpened(id);
+  }
+
+  /** The person gave up: a preview and what it was read from (an archive's folder) go. */
+  async discard(ownerId: string, previewId: string): Promise<void> {
+    const held = this.previews.get(previewId);
+    if (!held || held.ownerId !== ownerId) return;
+    this.previews.delete(previewId);
+    if (held.opened) await this.closeOpened(held.opened);
+  }
+
+  // ---- Claude Code from any place (p3.14.2) ---------------------------------------------------
+
+  /**
+   * Opens a source of Claude Code's files for the explorer: this computer's home, a folder on this computer,
+   * or an uploaded archive (opened into a temporary folder, deleted when the import is done or given up).
+   */
+  async openClaude(ownerId: string, source: ClaudeCodeSource): Promise<ClaudeOpened> {
+    this.sweep();
+    let layout: ClaudeLayout | undefined;
+    let cleanup: string | undefined;
+    let label = "~";
+    let refused: string[] = [];
+    if (source.kind === "home") {
+      layout = homeLayout((this.o.home ?? homedir)());
+    } else if (source.kind === "folder") {
+      if (!isAbsolute(source.path))
+        throw new BadRequestError(`Give the folder's full path ("${source.path}" is relative)`);
+      const real = await realpath(resolve(source.path)).catch(() => undefined);
+      if (!real || !(await stat(real)).isDirectory())
+        throw new BadRequestError(`"${source.path}" is not a folder`);
+      if (await insideForbidden(real, this.forbidden()))
+        throw new BadRequestError(
+          "That folder is Rasgeth's own data (its database, keychain and downloads are never read): choose another",
+        );
+      layout = await detectLayout(real);
+      if (!layout)
+        throw new BadRequestError(
+          "No Claude Code files in that folder: choose a home folder (with .claude.json or .claude/projects), a .claude folder, or Claude Code's projects folder",
+        );
+      await checkLayout(layout, this.forbidden());
+      label = source.path;
+    } else {
+      const dir = uploadFolder(this.tmpDir, source.uploadId);
+      const upload = join(dir, "upload.bin");
+      if (!(await stat(upload).catch(() => undefined))) throw new BadRequestError("No such upload");
+      cleanup = dir;
+      try {
+        const done = await extractArchive(
+          upload,
+          join(dir, "x"),
+          this.o.archiveLimits ?? ARCHIVE_LIMITS,
+        );
+        refused = done.refused;
+        await rm(upload, { force: true });
+        layout = await detectLayoutDeep(join(dir, "x"));
+        if (!layout)
+          throw new BadRequestError(
+            "No Claude Code files in that archive: it should hold .claude, .claude.json or the projects folder",
+          );
+      } catch (err) {
+        await rm(dir, { recursive: true, force: true });
+        throw err;
+      }
+      label = "archive";
+    }
+    const id = `cx_${randomUUID().slice(0, 12)}`;
+    this.openedClaude.set(id, {
+      ownerId,
+      at: Date.now(),
+      layout,
+      source: source.kind,
+      label,
+      ...(cleanup && { cleanup }),
+    });
+    return {
+      id,
+      source: source.kind,
+      shape: layout.shape,
+      label,
+      projects: await exploreProjects(layout),
+      refused,
+    };
+  }
+
+  private opened(ownerId: string, id: string): OpenedClaude {
+    const o = this.openedClaude.get(id);
+    if (!o || o.ownerId !== ownerId)
+      throw new BadRequestError("This source has expired: open it again");
+    o.at = Date.now();
+    return o;
+  }
+
+  /** The conversations of one project of an opened source. */
+  async claudeConversationList(
+    ownerId: string,
+    id: string,
+    projectId: string,
+  ): Promise<ClaudeConversationInfo[]> {
+    const o = this.opened(ownerId, id);
+    return this.explorer.list(o.layout, projectId, await this.core.importedOriginals(ownerId));
+  }
+
+  /** The first messages of one conversation. */
+  claudeConversationPreview(
+    ownerId: string,
+    id: string,
+    projectId: string,
+    conversationId: string,
+    limit?: number,
+  ): Promise<ClaudeConversationPreview> {
+    return this.explorer.preview(this.opened(ownerId, id).layout, projectId, conversationId, limit);
+  }
+
+  /** The projects of an opened source as an import's preview (the choices then go to `apply`). */
+  async scanOpened(ownerId: string, id: string): Promise<ImportPreview> {
+    const o = this.opened(ownerId, id);
+    return this.preview(ownerId, [], new Map(), await findProjectsIn(o.layout), id);
+  }
+
+  /** An opened source is done with: its temporary folder goes, and the previews read from it. */
+  async closeClaude(ownerId: string, id: string): Promise<void> {
+    this.opened(ownerId, id);
+    await this.closeOpened(id);
+  }
+
+  private async closeOpened(id: string): Promise<void> {
+    const o = this.openedClaude.get(id);
+    this.openedClaude.delete(id);
+    for (const [pid, p] of this.previews) if (p.opened === id) this.previews.delete(pid);
+    if (o?.cleanup) await rm(o.cleanup, { recursive: true, force: true }).catch(() => undefined);
   }
 
   // ---- doing it --------------------------------------------------------------------------------
@@ -386,9 +585,14 @@ export class Importer {
     const chosen = req.choices.filter((c) => c.on && held.items.has(c.id));
     if (chosen.length === 0) throw new BadRequestError("Nothing chosen");
     this.previews.delete(req.id);
-    return this.core.jobs.start(ownerId, "import_apply", ["import"], async (h) =>
-      this.run(ownerId, held, chosen, h),
-    );
+    return this.core.jobs.start(ownerId, "import_apply", ["import"], async (h) => {
+      try {
+        return await this.run(ownerId, held, chosen, h);
+      } finally {
+        // What was opened for it (an archive's folder) goes, whatever came of it.
+        if (held.opened) await this.closeOpened(held.opened);
+      }
+    });
   }
 
   private async run(
@@ -742,7 +946,11 @@ export class Importer {
       mode === "adopt"
         ? await this.core.projects.create(ownerId, p.name, p.path)
         : await this.core.projects.createFilled(ownerId, p.name, (dir) =>
-            mode === "copy" ? copyProject(p.path, dir) : this.clone(p.remote ?? "", dir),
+            mode === "empty"
+              ? mkdir(dir, { recursive: true }).then(() => undefined)
+              : mode === "copy"
+                ? copyProject(p.path, dir)
+                : this.clone(p.remote ?? "", dir),
           );
     undo.push({ kind: "project", projectId: project.id });
     const notes: string[] = [];
@@ -765,9 +973,18 @@ export class Importer {
         const now = (await this.core.promptOf(orchestrator)).text;
         await this.core.setPrompt(orchestrator, `${now.trimEnd()}\n\n${block}`);
       }
-      if (choice.conversations && p.claudeDir)
+      // Conversations: the ones chosen by id, or (the older choice) all that fit; none by default.
+      const only = choice.conversationIds ? new Set(choice.conversationIds) : undefined;
+      if (p.claudeDir && (only ? only.size > 0 : choice.conversations))
         notes.push(
-          await this.claudeConversations(ownerId, orchestrator.id, p.claudeDir, importId, undo),
+          await this.claudeConversations(
+            ownerId,
+            orchestrator.id,
+            p.claudeDir,
+            importId,
+            undo,
+            only,
+          ),
         );
     } else notes.push("no God to put an orchestrator under");
     // Its notes and Claude's memory of it, in the project's Knowledge.
@@ -812,13 +1029,18 @@ export class Importer {
     claudeDir: string,
     importId: string,
     undo: Undo[],
+    only?: Set<string>,
   ): Promise<string> {
     const had = await this.core.importedOriginals(ownerId);
     const redactText =
       this.core.redactor && ((s: string) => this.core.redactor?.redactText(s).text ?? s);
     let n = 0;
     let skipped = 0;
-    for (const f of await listTranscripts(claudeDir)) {
+    const files = await listTranscripts(claudeDir);
+    if (only)
+      skipped += [...only].filter((id) => !files.some((f) => f.file === `${id}.jsonl`)).length;
+    for (const f of files) {
+      if (only && !only.has(f.file.replace(/\.jsonl$/, ""))) continue;
       const t = await readTranscript(claudeDir, f).catch(() => undefined);
       const originalId = `claude-code:${f.file.replace(/\.jsonl$/, "")}`;
       if (!t || had.has(originalId)) {
@@ -1066,11 +1288,16 @@ function projectCandidate(p: FoundProject): Candidate {
   if (p.secrets.length) notes.push({ code: "secrets-out", arg: String(p.secrets.length) });
   if (p.machine.length) notes.push({ code: "machine-lines", arg: String(p.machine.length) });
   if (!p.out && !p.remote) notes.push({ code: "no-remote" });
-  const modes: ("adopt" | "copy" | "clone")[] = p.out
-    ? []
-    : p.fromRepo
-      ? ["clone"]
-      : ["adopt", "copy", ...(p.remote ? (["clone"] as const) : [])];
+  const modes: ("adopt" | "copy" | "clone" | "empty")[] =
+    p.out === "missing"
+      ? p.claudeDir || p.memory.length
+        ? ["empty"]
+        : []
+      : p.out
+        ? []
+        : p.fromRepo
+          ? ["clone"]
+          : ["adopt", "copy", ...(p.remote ? (["clone"] as const) : [])];
   const first = p.instructions[0]?.text.split(/\r?\n/).find((l) => l.trim()) ?? "";
   return {
     kind: "project",
@@ -1093,6 +1320,7 @@ function projectCandidate(p: FoundProject): Candidate {
       machine: p.machine,
       bytes: p.bytes,
       modes,
+      ...(p.claudeDir && { claudeId: basename(p.claudeDir) }),
     },
     data: p,
   };

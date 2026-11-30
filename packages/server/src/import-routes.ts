@@ -6,14 +6,24 @@
 //   POST /api/import/apply ImportApply                → Job ("import_apply", result ImportRecord)
 //   GET  /api/import/history                          → ImportRecord[]
 //   POST /api/import/:id/undo                         → ImportRecord
+//   Claude Code from any place, conversation by conversation (p3.14.2, I.6):
+//   PUT  /api/import/claude/archive                   → {uploadId, bytes} (a zip or tar.gz, streamed, ≤ 2 GB)
+//   POST /api/import/claude/open {source}             → ClaudeOpened (shape found, its projects)
+//   GET  /api/import/claude/:id/projects/:project/conversations → ClaudeConversationInfo[]
+//   GET  /api/import/claude/:id/projects/:project/conversations/:conversation/preview?limit=12
+//                                                     → ClaudeConversationPreview
+//   POST /api/import/claude/:id/scan                  → ImportPreview (apply with `conversationIds` per project)
+//   DELETE /api/import/claude/:id                     → 204 (the source and any archive folder go)
+//   DELETE /api/import/preview/:id                    → 204 (gave up: an opened archive goes too)
 //   POST /api/import/:id/memories                     → ImportPreview (memories from its chats)
 
 import { join } from "node:path";
-import { ImportApply } from "@redgiant/protocol";
+import { ClaudeCodeSource, ImportApply } from "@redgiant/protocol";
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import { BadRequestError, type RedGiantCore } from "./core.js";
 import { Importer } from "./import.js";
+import { ARCHIVE_LIMITS, saveUpload } from "./import-archive.js";
 import type { SetupService } from "./setup.js";
 
 const Scan = z.object({
@@ -25,6 +35,8 @@ const Scan = z.object({
   /** Repository addresses to bring in as whole projects (alpha 4.0). */
   repos: z.array(z.string().url().max(500)).max(50).optional(),
 });
+
+const Open = z.object({ source: ClaudeCodeSource });
 
 // biome-ignore lint/suspicious/noExplicitAny: the app's own Env, kept private in app.ts
 export function importRoutes<E extends { Variables: any }>(
@@ -51,6 +63,53 @@ export function importRoutes<E extends { Variables: any }>(
   app.post("/api/import/scan", async (c) =>
     c.json(await importer.scan(owner(c), await body(c, Scan)), 200),
   );
+  // ---- Claude Code from any place (p3.14.2) ----
+  app.put("/api/import/claude/archive", async (c) => {
+    const length = Number(c.req.header("content-length"));
+    const r = await saveUpload(
+      importer.tmpDir,
+      c.req.raw.body,
+      Number.isFinite(length) && length > 0 ? length : undefined,
+      ARCHIVE_LIMITS,
+    );
+    return c.json({ uploadId: r.id, bytes: r.bytes }, 200);
+  });
+  app.post("/api/import/claude/open", async (c) =>
+    c.json(await importer.openClaude(owner(c), (await body(c, Open)).source), 200),
+  );
+  app.get("/api/import/claude/:id/projects/:project/conversations", async (c) =>
+    c.json(
+      await importer.claudeConversationList(owner(c), c.req.param("id"), c.req.param("project")),
+      200,
+    ),
+  );
+  app.get(
+    "/api/import/claude/:id/projects/:project/conversations/:conversation/preview",
+    async (c) => {
+      const limit = Number(c.req.query("limit"));
+      return c.json(
+        await importer.claudeConversationPreview(
+          owner(c),
+          c.req.param("id"),
+          c.req.param("project"),
+          c.req.param("conversation"),
+          Number.isFinite(limit) && limit > 0 ? limit : undefined,
+        ),
+        200,
+      );
+    },
+  );
+  app.post("/api/import/claude/:id/scan", async (c) =>
+    c.json(await importer.scanOpened(owner(c), c.req.param("id")), 200),
+  );
+  app.delete("/api/import/claude/:id", async (c) => {
+    await importer.closeClaude(owner(c), c.req.param("id"));
+    return c.body(null, 204);
+  });
+  app.delete("/api/import/preview/:id", async (c) => {
+    await importer.discard(owner(c), c.req.param("id"));
+    return c.body(null, 204);
+  });
   app.post("/api/import/upload", async (c) => c.json({ id: await importer.newUpload() }, 200));
   app.put("/api/import/upload/:id", async (c) => {
     const path = c.req.query("path") ?? "";
