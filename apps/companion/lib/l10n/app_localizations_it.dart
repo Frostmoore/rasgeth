@@ -20313,7 +20313,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get moLmImprWhy_notNeeded =>
-      'Spento: a questo modello non serve. La sua memoria della conversazione sta già nella scheda video, e con il Contesto lungo leggerebbe molto più piano.';
+      'Spento per ora: con questo modello sarebbe più lento. Le sue teste di attenzione sono larghe 256, e la parte veloce del Contesto lungo non le supporta ancora.';
 
   @override
   String get moLmImprWhy_needNoDeepField =>

@@ -38,10 +38,12 @@ export interface LocalModel {
    */
   slidingWindow?: true;
   /**
-   * Its full-context layers have heads wider than 128 (Gemma 4: 256): «Long context» would only move the cache to RAM,
-   * where the engine's own attention reads it far slower, and their cache already fits in the card (Rig, 2026-11-30:
-   * Gemma 4 26B at 262k booked, stock, wrote 42 t/s after a 115k message; with the cache in RAM it read at 25 t/s
-   * instead of 2085). The switch is not offered.
+   * Its full-context layers have heads wider than 128 (Gemma 4: 256): Rasgeth's fast part of «Long context» (the hot
+   * cells in the card, its own CPU attention) takes heads of 128 only, and with llama.cpp's own CPU attention the
+   * cache in RAM is a bad trade on every card measured (Rig, 2026-11-30, 128k booked, a 17.7k message: on a simulated
+   * 8 GB card Gemma 4 12B wrote a short chat at 40 instead of 17 t/s but read the message in 6 minutes instead of
+   * 10 s and then wrote 11.7 instead of 15.3 t/s; on 12 GB stock was better everywhere). Off until those heads are
+   * supported.
    */
   wideHeads?: true;
   /** What we measured ourselves with an improvement on this model (p3.12.6). */

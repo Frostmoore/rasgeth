@@ -2202,7 +2202,7 @@ const en = {
   lmImprWhy_needSlidingWindow:
     "Off: it only works with models that have sliding-window layers, like Inkling, and this one does not.",
   lmImprWhy_notNeeded:
-    "Off: this model does not need it. Its memory of the conversation already fits in the graphics card, and with Long context it would read much more slowly.",
+    "Off for now: with this model it would be slower. Its attention heads are 256 wide, and the fast part of Long context does not support them yet.",
   lmImprWhy_missingEngine:
     "Off: the changed engine is not available (this version of {product} was released without it, or there is no network).",
   lmImprTested: "Tried by us on this model",
@@ -11169,7 +11169,7 @@ const it: Record<Key, string> = {
   lmImprWhy_needSlidingWindow:
     "Spento: funziona solo con i modelli che hanno strati a finestra, come Inkling, e questo no.",
   lmImprWhy_notNeeded:
-    "Spento: a questo modello non serve. La sua memoria della conversazione sta già nella scheda video, e con il Contesto lungo leggerebbe molto più piano.",
+    "Spento per ora: con questo modello sarebbe più lento. Le sue teste di attenzione sono larghe 256, e la parte veloce del Contesto lungo non le supporta ancora.",
   lmImprWhy_missingEngine:
     "Spento: il motore modificato non è disponibile (questa versione di {product} è uscita senza, oppure manca la rete).",
   lmImprTested: "Provato da noi su questo modello",

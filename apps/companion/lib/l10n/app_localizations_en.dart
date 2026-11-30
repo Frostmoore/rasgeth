@@ -20254,7 +20254,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moLmImprWhy_notNeeded =>
-      'Off: this model does not need it. Its memory of the conversation already fits in the graphics card, and with Long context it would read much more slowly.';
+      'Off for now: with this model it would be slower. Its attention heads are 256 wide, and the fast part of Long context does not support them yet.';
 
   @override
   String get moLmImprWhy_needNoDeepField =>

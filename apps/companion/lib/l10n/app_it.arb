@@ -5861,7 +5861,7 @@
   "moLmImprWhy_missingEngine": "Spento: il motore modificato non è disponibile (questa versione di Rasgeth è uscita senza, oppure manca la rete).",
   "moLmImprWhy_needDeepField": "Spento: serve Deep Field, che è spento. Accendilo nel riquadro del computer.",
   "moLmImprWhy_needSlidingWindow": "Spento: funziona solo con i modelli che hanno strati a finestra, come Inkling, e questo no.",
-  "moLmImprWhy_notNeeded": "Spento: a questo modello non serve. La sua memoria della conversazione sta già nella scheda video, e con il Contesto lungo leggerebbe molto più piano.",
+  "moLmImprWhy_notNeeded": "Spento per ora: con questo modello sarebbe più lento. Le sue teste di attenzione sono larghe 256, e la parte veloce del Contesto lungo non le supporta ancora.",
   "moLmImprWhy_needNoDeepField": "Spento: non funziona con Deep Field, che è acceso. Spegni Deep Field nel riquadro del computer.",
   "moLmImprWhy_needGpu": "Spento: serve una scheda video con una memoria sua. Questo computer ha solo la grafica integrata.",
   "moLmImprWhy_needMoe": "Spento: funziona solo con i modelli a esperti, e questo non lo è.",
