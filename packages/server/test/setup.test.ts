@@ -1489,7 +1489,8 @@ describe("Hugging Face models", () => {
     const longOf = (list: typeof ok, id: string) =>
       list.find((m) => m.id === id)?.improvements?.find((x) => x.id === "longContext");
     expect(longOf(ok, "inkling-2-mini")).toMatchObject({ available: true });
-    expect(longOf(ok, "gemma-4-e4b")).toMatchObject({ available: true });
+    // Gemma 4's heads are 256 wide: off until the fast part supports them (3.14.2, measured on 8/12/16 GB cards).
+    expect(longOf(ok, "gemma-4-e4b")).toMatchObject({ available: false, reason: "notNeeded" });
     const lcOff = async (over: Record<string, unknown>) =>
       longOf(
         await localModelChoices(hf, 12.8, undefined, new Set(), {

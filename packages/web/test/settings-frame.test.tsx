@@ -93,8 +93,8 @@ describe("Settings drawn as the wizard", () => {
   it("General: theme and language in segments, and a window for each square", async () => {
     const r = render(<General />);
     await waitFor(() => expect(r.container.querySelector(".wz-q")).not.toBeNull());
-    // Theme (3), the interface (2, 3.12: simple or full) and the language (2).
-    expect(r.container.querySelectorAll(".wz-seg button")).toHaveLength(7);
+    // Theme (3), the interface (2, 3.12: simple or full), the language (2) and the text size (4, 3.14.2).
+    expect(r.container.querySelectorAll(".wz-seg button")).toHaveLength(11);
     const tiles = [...r.container.querySelectorAll(".wz-tile")];
     const titles = tiles.map((x) => x.querySelector(".wz-tile-title")?.textContent);
     expect(titles).toEqual([

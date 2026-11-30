@@ -135,6 +135,9 @@ void main() {
           .first,
     );
     await tester.pumpAndSettle();
+    // 3.14.2: the text size sits between the theme and «reduce motion»: bring «Scuro» into view first.
+    await tester.ensureVisible(find.text('Scuro'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Scuro'));
     await tester.pumpAndSettle();
     expect(app.themeMode, ThemeMode.dark);
