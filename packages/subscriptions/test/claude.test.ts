@@ -176,6 +176,75 @@ describe("Claude on a subscription", () => {
     expect(asked[1]).toMatchObject({ resume: "sess-1" });
   });
 
+  it("records each answer whole with the call's real usage, before its tools run (3.14.4)", async () => {
+    // The engine's assistant messages carry the usage of the call's start (an output of a token); the real one comes
+    // with message_delta. Two blocks of one answer are one message, recorded once.
+    const sdk: ClaudeSdk = {
+      tool: (name, _d, _s, handler) => ({ name, handler }),
+      createSdkMcpServer: (o) => o,
+      query({ prompt, options }) {
+        const server = (options.mcpServers as Record<string, { tools: Tool[] }> | undefined)
+          ?.redgiant;
+        async function* run() {
+          for await (const _ of prompt) break;
+          yield { type: "system", subtype: "init", session_id: "s2" };
+          const start = (id: string) => ({
+            type: "stream_event",
+            event: { type: "message_start", message: { id } },
+          });
+          const delta = (out: number) => ({
+            type: "stream_event",
+            event: { type: "message_delta", usage: { output_tokens: out } },
+          });
+          const stopped = { type: "stream_event", event: { type: "message_stop" } };
+          const said = (id: string, content: unknown[]) => ({
+            type: "assistant",
+            parent_tool_use_id: null,
+            session_id: "s2",
+            message: {
+              id,
+              model: "claude-opus-5-5",
+              usage: { input_tokens: 10, cache_read_input_tokens: 90, output_tokens: 1 },
+              content,
+            },
+          });
+          yield start("msg_1");
+          yield said("msg_1", [{ type: "text", text: "Let me read it." }]);
+          yield said("msg_1", [
+            {
+              type: "tool_use",
+              id: "toolu_9",
+              name: "mcp__redgiant__read_file",
+              input: { path: "a.txt" },
+            },
+          ]);
+          yield delta(250);
+          yield stopped;
+          await server?.tools.find((x) => x.name === "read_file")?.handler({ path: "a.txt" }, {});
+          yield start("msg_2");
+          yield said("msg_2", [{ type: "text", text: "It says hello." }]);
+          yield delta(40);
+          yield stopped;
+          yield { type: "result", subtype: "success", session_id: "s2", result: "done" };
+        }
+        return run() as ReturnType<ClaudeSdk["query"]>;
+      },
+    };
+    const p = new ClaudeSubscriptionProvider({ token: "t", configDir: "/tmp/c", cwd: "/tmp", sdk });
+    const log: string[] = [];
+    const { t } = turn({
+      runTool: async (c) => {
+        log.push(`tool ${c.callId}`);
+        return { content: "hello", isError: false };
+      },
+      onMessage: async (m) => {
+        log.push(`message ${m.parts.map((x) => x.type).join(",")} out=${m.metrics.outputTokens}`);
+      },
+    });
+    await p.engine.turn(t);
+    expect(log).toEqual(["message text,tool_call out=250", "tool toolu_9", "message text out=40"]);
+  });
+
   it("reports a refused token as a rejected key", async () => {
     const { sdk } = fakeSdk("refused");
     const p = new ClaudeSubscriptionProvider({

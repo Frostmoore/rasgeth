@@ -284,6 +284,10 @@ export class ClaudeEngine implements Engine {
     const used = new Set<string>();
     const native = this.o.nativeWebSearch !== false;
     const offered = native ? t.tools.filter((d) => d.name !== OWN_SEARCH) : t.tools;
+    // An answer of the model is recorded once it is whole (3.14.4): its pieces (one engine message per block) wait
+    // until the model's call ends, so the message carries the call's real usage (the engine's assistant messages
+    // carry the usage of the call's start: an output of a token or two). Always before a tool of it runs.
+    let flush: () => Promise<void> = async () => {};
     const tools = offered.map((d) =>
       sdk.tool(d.name, d.description, shapeOf(d.inputSchema), async (args, extra) => {
         // The call's own id when the engine passes it along; otherwise the oldest announced one
@@ -300,6 +304,7 @@ export class ClaudeEngine implements Engine {
           announced?.shift() ||
           `call_${d.name}_${now()}_${++calls}`;
         used.add(callId);
+        await flush();
         const r = await t.runTool({ callId, name: d.name, input: args });
         return {
           content: [{ type: "text", text: r.content }],
@@ -332,6 +337,31 @@ export class ClaudeEngine implements Engine {
     let session = t.resume ?? "";
     let started = now();
     let stopReason: "end_turn" | "aborted" | "tools_added" = "end_turn";
+    type Held = {
+      id: string;
+      parts: AssistantPart[];
+      usage: Record<string, number>;
+      model?: string;
+    };
+    let held: Held | undefined;
+    let streaming: string | undefined;
+    let anon = 0;
+    const final = new Map<string, Record<string, number>>();
+    flush = async () => {
+      if (!held) return;
+      const h = held;
+      held = undefined;
+      if (h.parts.length === 0) return;
+      const usage = { ...h.usage, ...(final.get(h.id) ?? {}) };
+      final.delete(h.id);
+      await t.onMessage({
+        parts: h.parts,
+        metrics: metricsOf(usage, t.model.model, started, now()),
+        stopReason: h.parts.some((p) => p.type === "tool_call") ? "tool_use" : "end_turn",
+        model: h.model ?? t.model.model,
+      });
+      started = now();
+    };
     // Tools joined in this turn (3.9.8): the engine's list is fixed for its run, so it stops right
     // after these results (its PostToolUse hook ends the loop before the next model call) and the
     // session starts the next turn with the whole list.
@@ -383,7 +413,13 @@ export class ClaudeEngine implements Engine {
           const e = m.event as {
             type?: string;
             delta?: { type?: string; text?: string; thinking?: string };
+            message?: { id?: string };
+            usage?: Record<string, number>;
           };
+          if (e.type === "message_start" && e.message?.id) streaming = e.message.id;
+          if (e.type === "message_delta" && e.usage && streaming)
+            final.set(streaming, { ...(final.get(streaming) ?? {}), ...e.usage });
+          if (e.type === "message_stop" && held && held.id === streaming) await flush();
           if (e.type === "content_block_delta" && e.delta?.type === "text_delta" && e.delta.text)
             t.live?.({ type: "text_delta", text: e.delta.text });
           if (
@@ -420,15 +456,19 @@ export class ClaudeEngine implements Engine {
               });
             }
           }
-          if (parts.length === 0) continue;
-          await t.onMessage({
-            parts,
-            metrics: metricsOf(msg.usage, t.model.model, started, now()),
-            stopReason: parts.some((p) => p.type === "tool_call") ? "tool_use" : "end_turn",
-            model: msg.model ?? t.model.model,
-          });
-          started = now();
+          const id = (msg as { id?: string }).id ?? `anon-${++anon}`;
+          if (held && held.id !== id) await flush();
+          held ??= {
+            id,
+            parts: [],
+            usage: msg.usage ?? {},
+            ...(msg.model && { model: msg.model }),
+          };
+          held.parts.push(...parts);
+          continue;
         }
+        // Anything else of the engine after an answer (its tools' results, the end): the answer is whole.
+        if (m.type === "user" || m.type === "result") await flush();
         if (m.type === "rate_limit_event") {
           const w = eventWindows(m.rate_limit_info);
           if (w.length) this.onLimits?.(w);
@@ -454,9 +494,13 @@ export class ClaudeEngine implements Engine {
           }
         }
       }
+      await flush();
     } catch (err) {
-      if (abort.signal.aborted) stopReason = "aborted";
-      else throw err;
+      if (abort.signal.aborted) {
+        stopReason = "aborted";
+        // What the model had said before the stop is kept, as it was when every piece was recorded at once.
+        await flush().catch(() => {});
+      } else throw err;
     } finally {
       t.signal?.removeEventListener("abort", stop);
     }
