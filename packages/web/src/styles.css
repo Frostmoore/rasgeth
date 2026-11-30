@@ -531,7 +531,9 @@ pre {
   padding-top: 12px;
   position: sticky;
   bottom: 0;
-  background: inherit;
+  /* The side's own colour (inherit was transparent): with a big text size the list scrolls under it (3.14.2). */
+  background: var(--panel);
+  z-index: 1;
 }
 button.bar-settings {
   display: flex;
@@ -5110,7 +5112,7 @@ html[data-theme="dark"] :is(.wz, .wz-look) {
   margin: 0;
   min-inline-size: 0;
 }
-:is(.wz, .wz-look) .wz-seg button {
+:is(.wz, .wz-look, .smp-grp) .wz-seg button {
   border: none;
   background: transparent;
   border-radius: 10px;
@@ -5124,10 +5126,10 @@ html[data-theme="dark"] :is(.wz, .wz-look) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-:is(.wz, .wz-look) .wz-seg button:hover {
+:is(.wz, .wz-look, .smp-grp) .wz-seg button:hover {
   color: var(--text);
 }
-:is(.wz, .wz-look) .wz-seg button.on {
+:is(.wz, .wz-look, .smp-grp) .wz-seg button.on {
   background: var(--panel);
   color: var(--text);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
