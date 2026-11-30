@@ -3,6 +3,7 @@
 // Up to three choices become reply buttons, up to ten a list; the bridge numbers the rest.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { WHATSAPP_GRAPH_ROOT } from "@redgiant/protocol";
 import type { Button, Incoming, Transport } from "./bridge.js";
 
 export interface WhatsAppOptions {
@@ -64,7 +65,7 @@ export class WhatsAppTransport implements Transport {
   private on: ((m: Incoming) => Promise<void>) | undefined;
 
   constructor(private readonly o: WhatsAppOptions) {
-    this.api = (o.apiRoot ?? "https://graph.facebook.com/v21.0").replace(/\/+$/, "");
+    this.api = (o.apiRoot ?? WHATSAPP_GRAPH_ROOT).replace(/\/+$/, "");
     this.fetch = o.fetch ?? fetch;
   }
 

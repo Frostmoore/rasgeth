@@ -3,10 +3,11 @@
 // `X-Hub-Signature-256`); outgoing ones go to `/{phone-number-id}/messages`. Free text is allowed
 // only within 24 hours of the contact's last message; after that only an approved template.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { WHATSAPP_GRAPH_ROOT } from "@redgiant/protocol";
 
 export type Fetch = typeof fetch;
 
-export const GRAPH_ROOT = "https://graph.facebook.com/v21.0";
+export const GRAPH_ROOT = WHATSAPP_GRAPH_ROOT;
 
 export interface WaInbound {
   /** The contact's number (WhatsApp id). */
