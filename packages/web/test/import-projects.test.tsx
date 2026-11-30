@@ -33,6 +33,8 @@ const preview: ImportPreview = {
         notes: 3,
         memory: 2,
         conversations: 4,
+        conversationBytes: 2_500_000,
+        conversationsTooBig: 0,
         secrets: [".env"],
         machine: [{ file: "CLAUDE.md", line: 2, text: "Deploy with `ssh web1`.", why: "ssh" }],
         bytes: 5_000_000,
@@ -95,13 +97,20 @@ describe("whole projects in the import window", () => {
     expect(container.textContent).toContain("Repository: https://git.home.lan/ana/site.git");
     expect(container.textContent).toContain("Restano fuori (segreti): .env");
     expect(container.textContent).toContain("1 righe legate a questo computer");
+    // Conversations: off at first, with their count and size; the switch sends the choice.
+    expect(container.textContent).toContain("Le sue conversazioni di Claude Code (4, 2.5 MB)");
     // The way it comes: «Clone its repository», then import.
     fireEvent.click(getByText("Clona il repository"));
+    const sw = container.querySelector(
+      '[aria-label="Le sue conversazioni di Claude Code (4, 2.5 MB)"]',
+    );
+    expect(sw?.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(sw as Element);
     fireEvent.click(getByText("Importa 1", { exact: false }));
     await waitFor(() =>
       expect(calls.apply).toMatchObject({
         id: "pv_1",
-        choices: [{ id: "i1", on: true, mode: "clone" }],
+        choices: [{ id: "i1", on: true, mode: "clone", conversations: true }],
       }),
     );
   });

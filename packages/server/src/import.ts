@@ -29,6 +29,7 @@ import { complete, streamWithFallback } from "@redgiant/providers";
 import { unzip } from "fflate";
 import { BadRequestError, type RedGiantCore } from "./core.js";
 import { readChatExports } from "./import-chats.js";
+import { listTranscripts, readTranscript, redactTranscript } from "./import-claude-code.js";
 import {
   type FoundProject,
   findClaudeProjects,
@@ -764,6 +765,10 @@ export class Importer {
         const now = (await this.core.promptOf(orchestrator)).text;
         await this.core.setPrompt(orchestrator, `${now.trimEnd()}\n\n${block}`);
       }
+      if (choice.conversations && p.claudeDir)
+        notes.push(
+          await this.claudeConversations(ownerId, orchestrator.id, p.claudeDir, importId, undo),
+        );
     } else notes.push("no God to put an orchestrator under");
     // Its notes and Claude's memory of it, in the project's Knowledge.
     if ((choice.knowledge ?? true) && this.core.knowledge && (p.notes.length || p.memory.length)) {
@@ -794,6 +799,47 @@ export class Importer {
     }
     if (p.secrets.length) notes.push(`${p.secrets.length} secret files left out`);
     return { ...base, ok: true, ref: project.id, ...(notes.length && { note: notes.join("; ") }) };
+  }
+
+  /**
+   * The project's Claude Code conversations as conversations of its orchestrator: each transcript read,
+   * its secrets hidden, written as an imported conversation (a read-only past until the person writes in it).
+   * Ones brought before (same Claude Code session) are not brought twice.
+   */
+  private async claudeConversations(
+    ownerId: string,
+    agentId: string,
+    claudeDir: string,
+    importId: string,
+    undo: Undo[],
+  ): Promise<string> {
+    const had = await this.core.importedOriginals(ownerId);
+    const redactText =
+      this.core.redactor && ((s: string) => this.core.redactor?.redactText(s).text ?? s);
+    let n = 0;
+    let skipped = 0;
+    for (const f of await listTranscripts(claudeDir)) {
+      const t = await readTranscript(claudeDir, f).catch(() => undefined);
+      const originalId = `claude-code:${f.file.replace(/\.jsonl$/, "")}`;
+      if (!t || had.has(originalId)) {
+        skipped++;
+        continue;
+      }
+      const c = redactTranscript(t, redactText);
+      try {
+        const sessionId = await this.core.importConversation(
+          ownerId,
+          agentId,
+          { source: "claude-code", ...c, originalId },
+          importId,
+        );
+        undo.push({ kind: "conversation", sessionId });
+        n++;
+      } catch {
+        skipped++;
+      }
+    }
+    return `${n} conversations${skipped ? `, ${skipped} left out` : ""}`;
   }
 
   /**
@@ -1015,6 +1061,8 @@ function projectCandidate(p: FoundProject): Candidate {
   if (p.out === "worktree") notes.push({ code: "worktree" });
   if (p.out === "missing") notes.push({ code: "missing-folder" });
   if (!p.out && !p.git && p.instructions.length === 0) notes.push({ code: "not-a-project" });
+  if (p.conversationsTooBig)
+    notes.push({ code: "conversations-too-big", arg: String(p.conversationsTooBig) });
   if (p.secrets.length) notes.push({ code: "secrets-out", arg: String(p.secrets.length) });
   if (p.machine.length) notes.push({ code: "machine-lines", arg: String(p.machine.length) });
   if (!p.out && !p.remote) notes.push({ code: "no-remote" });
@@ -1039,6 +1087,8 @@ function projectCandidate(p: FoundProject): Candidate {
       notes: p.notes.length,
       memory: p.memory.length,
       conversations: p.conversations,
+      conversationBytes: p.conversationBytes,
+      conversationsTooBig: p.conversationsTooBig,
       secrets: p.secrets,
       machine: p.machine,
       bytes: p.bytes,

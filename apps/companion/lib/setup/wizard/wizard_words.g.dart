@@ -153,6 +153,9 @@ const wizardWords = <String, Map<String, String>>{
     'impProjModeHelp_clone': 'Un clone nuovo dal suo repository, con l\'accesso che hai collegato (Gitea, GitHub): la strada quando Rasgeth gira su un altro computer.',
     'impProjKnowledge': 'Note e memoria nella Conoscenza del progetto',
     'impProjKnowledgeHelp': 'Le note di memory/ (roadmap, piani, decisioni) e la memoria di Claude, consultabili dagli agenti del progetto.',
+    'impProjConversations': 'Le sue conversazioni di Claude Code ({n}, {size})',
+    'impProjConversationsHelp':
+        'Ognuna diventa una conversazione passata del suo orchestratore: le tue parole e le risposte, le chiamate agli strumenti come brevi note, senza ragionamento, con i segreti nascosti. Annullando l\'importazione spariscono.',
     'impProjRemote': 'Repository',
     'impProjGitLocal': 'Repository solo su questo computer',
     'impProjNoGit': 'Nessun repository',
@@ -520,6 +523,9 @@ const wizardWords = <String, Map<String, String>>{
     'impProjModeHelp_clone': 'A fresh clone from its repository, with the access you connected (Gitea, GitHub): the way when Rasgeth runs on another computer.',
     'impProjKnowledge': 'Notes and memory in the project\'s Knowledge',
     'impProjKnowledgeHelp': 'Its memory/ notes (roadmap, plans, decisions) and Claude\'s memory of it, searchable by the project\'s agents.',
+    'impProjConversations': 'Its Claude Code conversations ({n}, {size})',
+    'impProjConversationsHelp':
+        'Each one becomes a past conversation of its orchestrator: your words and the replies, tool calls as short notes, no thinking, secrets hidden. Taking the import back removes them.',
     'impProjRemote': 'Repository',
     'impProjGitLocal': 'Repository on this computer only',
     'impProjNoGit': 'No repository',

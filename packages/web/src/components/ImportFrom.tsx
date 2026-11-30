@@ -68,7 +68,10 @@ const when = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(lang.valu
 /** The person's choice for one item, kept apart from what the server found. */
 type Choice = Omit<ImportChoice, "id">;
 
-/** What a project would bring: its repository, instructions, notes, memory, and the lines to adapt. */
+const sizeText = (bytes: number) =>
+  bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
+
+/** What a project would bring:its repository, instructions, notes, memory, and the lines to adapt. */
 function ProjectFacts({ p }: { p: NonNullable<ImportItem["project"]> }) {
   return (
     <div class="imp-project">
@@ -179,6 +182,17 @@ function ItemRow({
                   help={t("impProjKnowledgeHelp")}
                   on={choice.knowledge ?? true}
                   onChange={(knowledge) => set({ ...choice, knowledge })}
+                />
+              )}
+              {item.project.conversations > 0 && (
+                <SwitchRow
+                  title={t("impProjConversations", {
+                    n: String(item.project.conversations),
+                    size: sizeText(item.project.conversationBytes),
+                  })}
+                  help={t("impProjConversationsHelp")}
+                  on={choice.conversations ?? false}
+                  onChange={(conversations) => set({ ...choice, conversations })}
                 />
               )}
             </>

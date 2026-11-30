@@ -73,6 +73,8 @@ export const IMPORT_NOTES = [
   "machine-lines",
   /** No repository address: it can be left where it is or copied, not cloned. */
   "no-remote",
+  /** Claude Code conversations above the size cap (`arg`: how many) stay out. */
+  "conversations-too-big",
 ] as const;
 export type ImportNoteCode = (typeof IMPORT_NOTES)[number];
 export interface ImportNote {
@@ -115,7 +117,10 @@ export interface ImportItem {
     notes: number;
     /** Claude's own memory of it. */
     memory: number;
+    /** Its Claude Code conversations that can come (brought only when chosen), their size and those left out. */
     conversations: number;
+    conversationBytes: number;
+    conversationsTooBig: number;
     secrets: string[];
     machine: { file: string; line: number; text: string; why: string }[];
     bytes: number;

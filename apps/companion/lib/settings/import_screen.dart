@@ -108,6 +108,7 @@ class _ImportScreenState extends State<ImportScreen> {
   /// A project's way in (alpha 4.0): adopt, copy or clone, and whether its notes go to the Knowledge.
   final _mode = <String, String>{};
   final _knowledge = <String, bool>{};
+  final _conversations = <String, bool>{};
   final _folder = TextEditingController();
   final _repos = TextEditingController();
   bool _scanning = false;
@@ -203,6 +204,7 @@ class _ImportScreenState extends State<ImportScreen> {
             if (i['kind'] == 'project') ...{
               'mode': _mode['${i['id']}'] ?? _modes(i).firstOrNull,
               'knowledge': _knowledge['${i['id']}'] ?? true,
+              'conversations': _conversations['${i['id']}'] ?? false,
             },
           },
     ];
@@ -545,9 +547,39 @@ class _ImportScreenState extends State<ImportScreen> {
               ],
             ),
           ),
+        if ((pr['conversations'] as num? ?? 0) > 0)
+          InkWell(
+            key: Key('imp-conversations-$id'),
+            onTap: () => setState(() => _conversations[id] = !(_conversations[id] ?? false)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        w('impProjConversations', {
+                          'n': '${pr['conversations']}',
+                          'size': _sizeText((pr['conversationBytes'] as num? ?? 0).toDouble()),
+                        }),
+                        style: TextStyle(color: c.text),
+                      ),
+                    ),
+                    RgSwitch(on: _conversations[id] ?? false),
+                  ],
+                ),
+                Text(w('impProjConversationsHelp'), style: dim),
+              ],
+            ),
+          ),
       ],
     ];
   }
+
+  String _sizeText(double bytes) => bytes < 1e6
+      ? '${(bytes / 1e3).round().clamp(1, 1 << 30)} KB'
+      : '${(bytes / 1e6).toStringAsFixed(1)} MB';
 
   String _note(Map<dynamic, dynamic> n) {
     final key = 'impNote_${n['code']}';

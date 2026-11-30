@@ -7,6 +7,7 @@
 
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { listTranscripts, MAX_TRANSCRIPT_BYTES } from "./import-claude-code.js";
 
 /** Claude Code's folder name for a project: its path with every other character than a-z, 0-9 as «-». */
 export function claudeSlug(path: string): string {
@@ -85,8 +86,13 @@ export interface FoundProject {
   notes: { file: string; size: number }[];
   /** Claude's own memory of it (`~/.claude/projects/<slug>/memory/*.md`). */
   memory: { file: string; text: string }[];
-  /** Conversations Claude Code kept (`<slug>/*.jsonl`). */
+  /** Conversations Claude Code kept that can be brought (not above the size cap). */
   conversations: number;
+  /** Their size together, and how many were left out for being too big. */
+  conversationBytes: number;
+  conversationsTooBig: number;
+  /** Where they are (Claude Code's folder of the project), read only when the person brings them. */
+  claudeDir?: string;
   /** Secret files found (relative paths): they stay out. */
   secrets: string[];
   machine: { file: string; line: number; text: string; why: MachineReason }[];
@@ -147,6 +153,8 @@ export async function readProject(path: string, claudeDir: string): Promise<Foun
     notes: [],
     memory: [],
     conversations: 0,
+    conversationBytes: 0,
+    conversationsTooBig: 0,
     secrets: [],
     machine: [],
     bytes: 0,
@@ -179,9 +187,8 @@ export async function readProject(path: string, claudeDir: string): Promise<Foun
       const text = await readText(join(claudeDir, "memory", e.name));
       if (text?.trim()) memory.push({ file: e.name, text });
     }
-  const conversations = (await readdir(claudeDir).catch(() => [] as string[])).filter((f) =>
-    f.endsWith(".jsonl"),
-  ).length;
+  const transcripts = await listTranscripts(claudeDir);
+  const fitting = transcripts.filter((t) => t.size <= MAX_TRANSCRIPT_BYTES);
   const { secrets, bytes } = await survey(path);
   const machine = instructions.flatMap((i) =>
     machineLines(i.text).map((m) => ({ file: i.file, ...m })),
@@ -193,7 +200,10 @@ export async function readProject(path: string, claudeDir: string): Promise<Foun
     instructions,
     notes: notes.sort((a, b) => a.file.localeCompare(b.file)),
     memory,
-    conversations,
+    conversations: fitting.length,
+    conversationBytes: fitting.reduce((n, t) => n + t.size, 0),
+    conversationsTooBig: transcripts.length - fitting.length,
+    ...(transcripts.length > 0 && { claudeDir }),
     secrets,
     machine,
     bytes,
