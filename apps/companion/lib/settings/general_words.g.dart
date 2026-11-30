@@ -4,10 +4,13 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.14.1';
+const newsVersion = '3.14.2';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.14.2', 'news3142Import', 'news3142ImportText'),
+  NewsRow('3.14.2', 'news3142Text', 'news3142TextText'),
+  NewsRow('3.14.2', 'news3142Long', 'news3142LongText'),
   NewsRow('3.14.1', 'news3141Voice', 'news3141VoiceText'),
   NewsRow('3.14.1', 'news3141Import', 'news3141ImportText'),
   NewsRow('3.14.1', 'news3141Wiki', 'news3141WikiText'),
@@ -493,6 +496,12 @@ const generalWords = <String, Map<String, String>>{
     'news3128ProjectsText': 'Impostazioni › Importa ora trova i progetti che Claude Code conosce su questo computer, oppure li clona da un indirizzo di repository che incolli. Ognuno arriva intero: la cartella lasciata dov\'è, copiata o clonata; il suo CLAUDE.md come istruzioni dell\'orchestratore; le note e la memoria di Claude nella Conoscenza. I file segreti restano fuori, e le righe legate al vecchio computer sono segnate perché l\'orchestratore le adatti con te. Ogni importazione si annulla.',
     'news3128Working': 'Vedi sempre quando un agente lavora',
     'news3128WorkingText': 'Mentre un agente lavora senza scrivere (legge, aspetta uno strumento), una riga in fondo alla conversazione lo dice, con i secondi e lo strumento che usa. Nell\'app la conversazione scorre fluida mentre l\'agente scrive, e il pulsante per fermarlo è uno solo. Le anteprime impaginate dei documenti tornano a funzionare su Linux quando il sito solito di LibreOffice non risponde.',
+    'news3142Import': 'Le tue conversazioni di Claude Code da dove vuoi, una per una',
+    'news3142ImportText': 'Importa › «Claude Code, scegli tu»: Rasgeth legge i file di Claude Code da questo computer, da una cartella che scegli tu (un altro disco, una vecchia home) o da un archivio .zip che carichi. Vedi le conversazioni di ogni progetto con titolo, date e dimensione, ne leggi un\'anteprima con i segreti nascosti e porti solo quelle che scegli. Un progetto la cui cartella non è su questo computer arriva come progetto nuovo e vuoto, con le sue conversazioni e note.',
+    'news3142Text': 'Scegli la dimensione del testo',
+    'news3142TextText': 'Impostazioni › Generale, e le impostazioni dell\'interfaccia semplice: quattro dimensioni del testo, da Piccolo a Molto grande, applicate subito su questo dispositivo, nella pagina e nell\'app.',
+    'news3142Long': 'Contesto lungo solo dove aiuta',
+    'news3142LongText': 'Su Gemma 4 l\'interruttore Contesto lungo è spento: le sue teste di attenzione sono larghe 256 e la parte veloce del Contesto lungo non le supporta ancora, quindi la renderebbe solo più lenta (misurato su schede da 8, 12 e 16 GB).',
     'news3141Voice': 'La voce di OpenAI continua a leggere dopo gennaio',
     'news3141VoiceText': 'OpenAI chiude i suoi vecchi modelli di lettura il 6 gennaio 2027: Rasgeth ora legge con OpenAI attraverso il modello più nuovo, gpt-realtime-2.1-mini. Se avevi scelto un modello vecchio, Impostazioni › Voce ti dice quando chiude.',
     'news3141Import': 'Le tue conversazioni di Claude Code vengono con te',
@@ -899,6 +908,12 @@ const generalWords = <String, Map<String, String>>{
     'news3128ProjectsText': 'Settings › Import now finds the projects Claude Code knows on this computer, or clones them from a repository address you paste. Each comes whole: its folder left where it is, copied or cloned; its CLAUDE.md as the orchestrator\'s instructions; its notes and Claude\'s memory in the Knowledge. Secret files stay out, and the lines tied to the old computer are marked for the orchestrator to adapt with you. Every import can be undone.',
     'news3128Working': 'You always see when an agent works',
     'news3128WorkingText': 'While an agent works without writing (reading, waiting for a tool), a line at the bottom of the conversation says so, with the seconds and the tool it uses. In the app the conversation scrolls smoothly while an agent writes, and the stop button is only one. Paged previews of documents work again on Linux when LibreOffice\'s usual site fails.',
+    'news3142Import': 'Your Claude Code conversations from anywhere, one by one',
+    'news3142ImportText': 'Import › «Claude Code, scegli tu»: read Claude Code\'s files from this computer, from a folder you choose (another disk, an old home) or from a zip you upload. You see every project\'s conversations with title, dates and size, read a preview with secrets hidden, and bring only the ones you pick. A project whose folder is not on this computer comes in as a new empty project with its conversations and notes.',
+    'news3142Text': 'Choose the text size',
+    'news3142TextText': 'Settings › General, and the simple interface\'s settings: four text sizes, from Small to Extra large, applied at once on this device, in the page and in the app.',
+    'news3142Long': 'Long context only where it helps',
+    'news3142LongText': 'On Gemma 4 the Long context switch is off: its attention heads are 256 wide and the fast part of Long context does not support them yet, so it would only make it slower (measured on 8, 12 and 16 GB cards).',
     'news3141Voice': 'OpenAI\'s voice keeps reading after January',
     'news3141VoiceText': 'OpenAI closes its old reading models on 6 January 2027: Rasgeth now reads with OpenAI through its newer realtime model, gpt-realtime-2.1-mini. If you chose an old model, Settings › Voice tells you when it closes.',
     'news3141Import': 'Your Claude Code conversations come along',

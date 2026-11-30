@@ -438,6 +438,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   experimental selective reading.
 - **3.14.1**: OpenAI's voice through its realtime model (the old reading models close in January), past
   Claude Code conversations brought in with their projects, the wiki showing the model and tokens it used.
+- **3.14.2**: Claude Code conversations from any folder or an uploaded archive, chosen one by one; the text
+  size of your choice; Long context only where it helps.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
