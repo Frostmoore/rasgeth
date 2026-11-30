@@ -24,10 +24,10 @@ import type {
 import { zipSync } from "fflate";
 import { afterEach, describe, expect, it } from "vitest";
 import { Importer } from "../src/import.js";
-import { LocalEmbedServers } from "../src/knowledge/local-embed.js";
-import { KnowledgeService } from "../src/knowledge/service.js";
 import { saveUpload, sweepImportTmp } from "../src/import-archive.js";
 import { claudeSlug } from "../src/import-projects.js";
+import { LocalEmbedServers } from "../src/knowledge/local-embed.js";
+import { KnowledgeService } from "../src/knowledge/service.js";
 import { FAKE_KEY, SESSION_A, SESSION_B } from "./claude-code-samples.js";
 import { startServer, TOKEN } from "./helpers.js";
 
