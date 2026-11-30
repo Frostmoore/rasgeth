@@ -84,6 +84,13 @@ describe("what can be turned on (p3.12.6)", () => {
       "needSlidingWindow",
     ],
     [
+      "long context on heads wider than 128 (Gemma 4): not needed, it would read slower",
+      { model: { ...swa, wideHeads: true as const } },
+      "longContext",
+      false,
+      "notNeeded",
+    ],
+    [
       "long context with Deep Field",
       { model: swa, deepField: true },
       "longContext",

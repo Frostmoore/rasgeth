@@ -40,6 +40,7 @@ String improvementWhy(AppLocalizations l, Improvement i) => switch (i.reason) {
   'needDeepField' => l.moLmImprWhy_needDeepField,
   'needNoDeepField' => l.moLmImprWhy_needNoDeepField,
   'needSlidingWindow' => l.moLmImprWhy_needSlidingWindow,
+  'notNeeded' => l.moLmImprWhy_notNeeded,
   'missingEngine' => l.moLmImprWhy_missingEngine,
   _ => '',
 };

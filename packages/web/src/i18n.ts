@@ -2200,7 +2200,9 @@ const en = {
   lmImprWhy_needNoDeepField:
     "Off: it does not work with Deep Field, which is on. Turn Deep Field off in the computer's box.",
   lmImprWhy_needSlidingWindow:
-    "Off: it only works with models that have sliding-window layers (Inkling, Gemma), and this one does not.",
+    "Off: it only works with models that have sliding-window layers, like Inkling, and this one does not.",
+  lmImprWhy_notNeeded:
+    "Off: this model does not need it. Its memory of the conversation already fits in the graphics card, and with Long context it would read much more slowly.",
   lmImprWhy_missingEngine:
     "Off: the changed engine is not available (this version of {product} was released without it, or there is no network).",
   lmImprTested: "Tried by us on this model",
@@ -11165,7 +11167,9 @@ const it: Record<Key, string> = {
   lmImprWhy_needNoDeepField:
     "Spento: non funziona con Deep Field, che è acceso. Spegni Deep Field nel riquadro del computer.",
   lmImprWhy_needSlidingWindow:
-    "Spento: funziona solo con i modelli che hanno strati a finestra (Inkling, Gemma), e questo no.",
+    "Spento: funziona solo con i modelli che hanno strati a finestra, come Inkling, e questo no.",
+  lmImprWhy_notNeeded:
+    "Spento: a questo modello non serve. La sua memoria della conversazione sta già nella scheda video, e con il Contesto lungo leggerebbe molto più piano.",
   lmImprWhy_missingEngine:
     "Spento: il motore modificato non è disponibile (questa versione di {product} è uscita senza, oppure manca la rete).",
   lmImprTested: "Provato da noi su questo modello",

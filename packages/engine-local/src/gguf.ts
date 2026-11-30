@@ -26,6 +26,11 @@ export interface GgufMeta {
   kvGrowBytesPerToken?: number;
   slidingWindow?: number;
   /**
+   * The width of an attention head's keys (`<arch>.attention.key_length`, else embedding / heads). Rasgeth's own
+   * attention of Long context takes heads of 128 only (3.14.2: Gemma 4's are 256).
+   */
+  keyLength?: number;
+  /**
    * Attention with relative positions (Inkling 2, 3.12.10): its scratch grows with the reading pass times the
    * context, about these bytes for each pair of tokens (fitted on Rig's runs with a 2.5 GB margin: 65 536 tokens fit
    * with 128-token passes, not with 256; 144 bytes for 24 heads). Unset for the others.
@@ -224,6 +229,7 @@ export async function readGgufMeta(read: ReadAt): Promise<GgufMeta> {
     experts: num("expert_count"),
     expertsUsed: num("expert_used_count"),
     kvBytesPerToken: Math.round(kvPerToken),
+    ...(keyLen > 0 && { keyLength: Math.round(keyLen) }),
     ...(num("vocab_size") > 0 && { vocabSize: num("vocab_size") }),
     ...(num("nextn_predict_layers") > 0 && { mtpLayers: num("nextn_predict_layers") }),
     ...(kvGrow !== undefined && { kvGrowBytesPerToken: Math.round(kvGrow), slidingWindow: window }),

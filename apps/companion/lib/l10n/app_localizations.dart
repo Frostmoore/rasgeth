@@ -34995,8 +34995,14 @@ abstract class AppLocalizations {
   /// No description provided for @moLmImprWhy_needSlidingWindow.
   ///
   /// In en, this message translates to:
-  /// **'Off: it only works with models that have sliding-window layers (Inkling, Gemma), and this one does not.'**
+  /// **'Off: it only works with models that have sliding-window layers, like Inkling, and this one does not.'**
   String get moLmImprWhy_needSlidingWindow;
+
+  /// No description provided for @moLmImprWhy_notNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: this model does not need it. Its memory of the conversation already fits in the graphics card, and with Long context it would read much more slowly.'**
+  String get moLmImprWhy_notNeeded;
 
   /// No description provided for @moLmImprWhy_needNoDeepField.
   ///

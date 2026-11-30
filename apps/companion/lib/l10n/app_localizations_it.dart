@@ -20309,7 +20309,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get moLmImprWhy_needSlidingWindow =>
-      'Spento: funziona solo con i modelli che hanno strati a finestra (Inkling, Gemma), e questo no.';
+      'Spento: funziona solo con i modelli che hanno strati a finestra, come Inkling, e questo no.';
+
+  @override
+  String get moLmImprWhy_notNeeded =>
+      'Spento: a questo modello non serve. La sua memoria della conversazione sta già nella scheda video, e con il Contesto lungo leggerebbe molto più piano.';
 
   @override
   String get moLmImprWhy_needNoDeepField =>

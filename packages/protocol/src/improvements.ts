@@ -26,11 +26,12 @@ export type ImprovementReason =
   | "needDeepField"
   | "needNoDeepField"
   | "needSlidingWindow"
+  | "notNeeded"
   | "missingEngine";
 
 /** What the rule needs to know: the model, the computer, and what is switched on. */
 export interface ImprovementInput {
-  model: Pick<LocalModel, "totalB" | "activeB" | "draft" | "mtp" | "slidingWindow">;
+  model: Pick<LocalModel, "totalB" | "activeB" | "draft" | "mtp" | "slidingWindow" | "wideHeads">;
   /** The computer's graphics cards, as the setup describes them. */
   gpus: { name: string; vendor: string; integrated: boolean }[];
   /** Deep Field (the SSD streaming) is on. */
@@ -104,6 +105,7 @@ export function improvementsFor(input: ImprovementInput): Improvement[] {
   const longContext = (): Improvement => {
     if (!nvidia) return off("longContext", "needNvidia", bestGpu);
     if (!input.model.slidingWindow) return off("longContext", "needSlidingWindow");
+    if (input.model.wideHeads) return off("longContext", "notNeeded");
     if (input.deepField) return off("longContext", "needNoDeepField");
     if (input.prefetchEngine !== "available") return off("longContext", "missingEngine");
     return { id: "longContext", available: true };

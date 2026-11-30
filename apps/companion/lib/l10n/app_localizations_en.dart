@@ -20250,7 +20250,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moLmImprWhy_needSlidingWindow =>
-      'Off: it only works with models that have sliding-window layers (Inkling, Gemma), and this one does not.';
+      'Off: it only works with models that have sliding-window layers, like Inkling, and this one does not.';
+
+  @override
+  String get moLmImprWhy_notNeeded =>
+      'Off: this model does not need it. Its memory of the conversation already fits in the graphics card, and with Long context it would read much more slowly.';
 
   @override
   String get moLmImprWhy_needNoDeepField =>

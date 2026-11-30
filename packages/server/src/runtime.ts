@@ -295,6 +295,9 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
       hardware(),
     ]);
     if (!meta?.slidingWindow || !meta.kvGrowBytesPerToken) return undefined;
+    // Heads other than 128 (Gemma 4: 256): the cache would go to RAM with none of our attention to read it, and the
+    // engine's own reads it far slower (Rig, 2026-11-30: 25 against 2085 t/s on a 115k message). Left as it is.
+    if (meta.keyLength !== undefined && meta.keyLength !== 128) return undefined;
     if (hw.suggestion.kind !== "gpu" || hw.suggestion.vramGb <= 0) return undefined;
     const hot = hotCells(
       {

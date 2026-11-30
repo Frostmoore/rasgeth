@@ -77,6 +77,7 @@ describe("GGUF header (2026-11-03)", () => {
       expertsUsed: 8,
       // 48 layers × 4 KV heads × (128 + 128) × 2 bytes
       kvBytesPerToken: 98304,
+      keyLength: 128,
     });
   });
 
@@ -122,6 +123,8 @@ describe("GGUF header (2026-11-03)", () => {
     const m = await readGgufMeta(async (o, n) => inkling.subarray(o, o + n));
     // Layers 5, 11, 17, 23 see everything; 11 and 17 run three times: 8 passes x 4096 bytes.
     expect(m).toMatchObject({ kvGrowBytesPerToken: 32768, slidingWindow: 1024, pairBytes: 144 });
+    // 3.14.2: the width of a head's keys, what Rasgeth's own attention of Long context needs (128).
+    expect(m.keyLength).toBeGreaterThan(0);
     // Qwen 3.5+: only every fourth layer has attention (measured header: 20480 bytes a token).
     const qwen = gguf([
       ["general.architecture", 8, "qwen35moe"],

@@ -37,6 +37,13 @@ export interface LocalModel {
    * with the context, so «Long context» can keep it in RAM. Set only for families whose header says so.
    */
   slidingWindow?: true;
+  /**
+   * Its full-context layers have heads wider than 128 (Gemma 4: 256): «Long context» would only move the cache to RAM,
+   * where the engine's own attention reads it far slower, and their cache already fits in the card (Rig, 2026-11-30:
+   * Gemma 4 26B at 262k booked, stock, wrote 42 t/s after a 115k message; with the cache in RAM it read at 25 t/s
+   * instead of 2085). The switch is not offered.
+   */
+  wideHeads?: true;
   /** What we measured ourselves with an improvement on this model (p3.12.6). */
   tested?: TestedResult[];
   /** An engine set up for this model that we measured faster (3.12.10, tested-improvements.ts). */
@@ -66,6 +73,7 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
   {
     id: "gemma-4-e2b",
     slidingWindow: true,
+    wideHeads: true,
     name: "Gemma 4 E2B",
     repo: "unsloth/gemma-4-E2B-it-GGUF",
     totalB: 5,
@@ -83,6 +91,7 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
   {
     id: "gemma-4-e4b",
     slidingWindow: true,
+    wideHeads: true,
     name: "Gemma 4 E4B",
     repo: "unsloth/gemma-4-E4B-it-GGUF",
     totalB: 8,
@@ -116,6 +125,7 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
   {
     id: "gemma-4-12b",
     slidingWindow: true,
+    wideHeads: true,
     name: "Gemma 4 12B",
     repo: "unsloth/gemma-4-12b-it-GGUF",
     totalB: 12,
@@ -134,6 +144,7 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
   {
     id: "gemma-4-26b",
     slidingWindow: true,
+    wideHeads: true,
     name: "Gemma 4 26B A4B",
     repo: "unsloth/gemma-4-26B-A4B-it-GGUF",
     totalB: 26,
@@ -194,6 +205,7 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
   {
     id: "gemma-4-31b",
     slidingWindow: true,
+    wideHeads: true,
     name: "Gemma 4 31B",
     repo: "unsloth/gemma-4-31B-it-GGUF",
     totalB: 31,
