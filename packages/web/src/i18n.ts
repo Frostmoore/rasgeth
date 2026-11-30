@@ -2725,7 +2725,8 @@ const en = {
   news3143Import: "Importing projects again works, and their notes reach the Knowledge",
   news3143ImportText:
     "A project imported, undone and imported again comes in as «name 2» instead of failing; Claude Code's memory of a project now reaches the project's Knowledge also on Docker installs; the import explains why links inside an archive are not opened (and what to do on Windows); the app's bar no longer lists an archived project's agents «without a project».",
-  news3144Small: "The wiki starts by itself, Claude subscription tokens are right, the Knowledge is one step away in the app",
+  news3144Small:
+    "The wiki starts by itself, Claude subscription tokens are right, the Knowledge is one step away in the app",
   news3144SmallText:
     "Turning on the wiki of an existing collection writes it at once, without waiting for a new note; with the Claude subscription every answer counts all its tokens (before, only the start was counted); in the app the Knowledge opens from the Projects tab, from «You» and, on a computer, from the menu, the bar and the palette; the embedded Postgres moves to 18.7.",
   news3142Import: "Your Claude Code conversations from anywhere, one by one",
@@ -11727,7 +11728,8 @@ const it: Record<Key, string> = {
   news3143Import: "Reimportare un progetto funziona, e le sue note arrivano nella Conoscenza",
   news3143ImportText:
     "Un progetto importato, annullato e importato di nuovo arriva come «nome 2» invece di dare errore; la memoria di Claude Code di un progetto ora arriva nella Conoscenza del progetto anche nelle installazioni Docker; l'importazione spiega perché non apre i collegamenti dentro un archivio (e cosa fare su Windows); la barra dell'app non mostra più «senza progetto» gli agenti di un progetto archiviato.",
-  news3144Small: "La wiki parte da sola, i token dell'abbonamento Claude sono giusti, la Conoscenza è a un passo nell'app",
+  news3144Small:
+    "La wiki parte da sola, i token dell'abbonamento Claude sono giusti, la Conoscenza è a un passo nell'app",
   news3144SmallText:
     "Accendere la wiki di una raccolta che c'era già la scrive subito, senza aspettare una nota nuova; con l'abbonamento Claude ogni risposta conta tutti i suoi token (prima si vedevano solo quelli dell'inizio); nell'app la Conoscenza si apre dalla scheda Progetti, da «Tu» e, sul computer, dal menu, dalla barra e dalla palette; il Postgres incorporato passa alla 18.7.",
   news3142Import: "Le tue conversazioni di Claude Code da dove vuoi, una per una",
