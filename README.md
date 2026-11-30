@@ -440,6 +440,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   Claude Code conversations brought in with their projects, the wiki showing the model and tokens it used.
 - **3.14.2**: Claude Code conversations from any folder or an uploaded archive, chosen one by one; the text
   size of your choice; Long context only where it helps.
+- **3.14.3**: importing a project again works, Claude Code's notes reach the Knowledge on Docker installs, archive
+  links explained, the app's bar tidy after an undo.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

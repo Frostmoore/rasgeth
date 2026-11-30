@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.14.2';
+const newsVersion = '3.14.3';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.14.3', 'news3143Import', 'news3143ImportText'),
   NewsRow('3.14.2', 'news3142Import', 'news3142ImportText'),
   NewsRow('3.14.2', 'news3142Text', 'news3142TextText'),
   NewsRow('3.14.2', 'news3142Long', 'news3142LongText'),
@@ -496,6 +497,8 @@ const generalWords = <String, Map<String, String>>{
     'news3128ProjectsText': 'Impostazioni › Importa ora trova i progetti che Claude Code conosce su questo computer, oppure li clona da un indirizzo di repository che incolli. Ognuno arriva intero: la cartella lasciata dov\'è, copiata o clonata; il suo CLAUDE.md come istruzioni dell\'orchestratore; le note e la memoria di Claude nella Conoscenza. I file segreti restano fuori, e le righe legate al vecchio computer sono segnate perché l\'orchestratore le adatti con te. Ogni importazione si annulla.',
     'news3128Working': 'Vedi sempre quando un agente lavora',
     'news3128WorkingText': 'Mentre un agente lavora senza scrivere (legge, aspetta uno strumento), una riga in fondo alla conversazione lo dice, con i secondi e lo strumento che usa. Nell\'app la conversazione scorre fluida mentre l\'agente scrive, e il pulsante per fermarlo è uno solo. Le anteprime impaginate dei documenti tornano a funzionare su Linux quando il sito solito di LibreOffice non risponde.',
+    'news3143Import': 'Reimportare un progetto funziona, e le sue note arrivano nella Conoscenza',
+    'news3143ImportText': 'Un progetto importato, annullato e importato di nuovo arriva come «nome 2» invece di dare errore; la memoria di Claude Code di un progetto ora arriva nella Conoscenza del progetto anche nelle installazioni Docker; l\'importazione spiega perché non apre i collegamenti dentro un archivio (e cosa fare su Windows); la barra dell\'app non mostra più «senza progetto» gli agenti di un progetto archiviato.',
     'news3142Import': 'Le tue conversazioni di Claude Code da dove vuoi, una per una',
     'news3142ImportText': 'Importa › «Claude Code, scegli tu»: Rasgeth legge i file di Claude Code da questo computer, da una cartella che scegli tu (un altro disco, una vecchia home) o da un archivio .zip che carichi. Vedi le conversazioni di ogni progetto con titolo, date e dimensione, ne leggi un\'anteprima con i segreti nascosti e porti solo quelle che scegli. Un progetto la cui cartella non è su questo computer arriva come progetto nuovo e vuoto, con le sue conversazioni e note.',
     'news3142Text': 'Scegli la dimensione del testo',
@@ -908,6 +911,8 @@ const generalWords = <String, Map<String, String>>{
     'news3128ProjectsText': 'Settings › Import now finds the projects Claude Code knows on this computer, or clones them from a repository address you paste. Each comes whole: its folder left where it is, copied or cloned; its CLAUDE.md as the orchestrator\'s instructions; its notes and Claude\'s memory in the Knowledge. Secret files stay out, and the lines tied to the old computer are marked for the orchestrator to adapt with you. Every import can be undone.',
     'news3128Working': 'You always see when an agent works',
     'news3128WorkingText': 'While an agent works without writing (reading, waiting for a tool), a line at the bottom of the conversation says so, with the seconds and the tool it uses. In the app the conversation scrolls smoothly while an agent writes, and the stop button is only one. Paged previews of documents work again on Linux when LibreOffice\'s usual site fails.',
+    'news3143Import': 'Importing projects again works, and their notes reach the Knowledge',
+    'news3143ImportText': 'A project imported, undone and imported again comes in as «name 2» instead of failing; Claude Code\'s memory of a project now reaches the project\'s Knowledge also on Docker installs; the import explains why links inside an archive are not opened (and what to do on Windows); the app\'s bar no longer lists an archived project\'s agents «without a project».',
     'news3142Import': 'Your Claude Code conversations from anywhere, one by one',
     'news3142ImportText': 'Import › «Claude Code, scegli tu»: read Claude Code\'s files from this computer, from a folder you choose (another disk, an old home) or from a zip you upload. You see every project\'s conversations with title, dates and size, read a preview with secrets hidden, and bring only the ones you pick. A project whose folder is not on this computer comes in as a new empty project with its conversations and notes.',
     'news3142Text': 'Choose the text size',
