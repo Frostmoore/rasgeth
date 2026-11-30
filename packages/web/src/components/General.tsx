@@ -32,6 +32,7 @@ import {
 import { attempt, getApi, setUiMode, signOut, uiMode } from "../state.js";
 import { setTheme, theme } from "../theme.js";
 import { AccentPicker } from "./AccentPicker.js";
+import { TextSizePicker } from "./TextSizePicker.js";
 import { explain } from "./Brain.js";
 import { askConfirm } from "./dialogs.js";
 import { AgentLanguagePicker } from "./LanguagePicker.js";
@@ -505,6 +506,9 @@ export function General() {
         </Row>
         <Row title={t("accentTitle")} help={t("accentHelp")}>
           <AccentPicker />
+        </Row>
+        <Row title={t("textSizeTitle")} help={t("textSizeHelp")}>
+          <TextSizePicker />
         </Row>
         <Row title={t("uiLangTitle")} help={t("uiLangHelp")}>
           <Seg

@@ -124,7 +124,7 @@ describe("answers to read («Lettura comoda»)", () => {
     return css.slice(at, css.indexOf("}", at));
   };
   it("bigger text, room between lines and paragraphs", () => {
-    expect(rule(".md.md-read")).toContain("font-size: 17px");
+    expect(rule(".md.md-read")).toContain("font-size: calc(17px * var(--text-scale, 1))");
     expect(rule(".md.md-read")).toContain("line-height: 1.55");
     expect(rule(".md-read p")).toContain("margin: 0 0 16px");
   });
@@ -133,9 +133,9 @@ describe("answers to read («Lettura comoda»)", () => {
     expect(h).toContain("border-left: 4px solid var(--accent)");
     expect(h).toContain("font-weight: 700");
     expect(h).not.toContain("color:");
-    expect(rule(".md-read h1")).toContain("font-size: 24px");
-    expect(rule(".md-read h2")).toContain("font-size: 20.5px");
-    expect(rule(".md-read h3")).toContain("font-size: 18.5px");
+    expect(rule(".md-read h1")).toContain("font-size: calc(24px * var(--text-scale, 1))");
+    expect(rule(".md-read h2")).toContain("font-size: calc(20.5px * var(--text-scale, 1))");
+    expect(rule(".md-read h3")).toContain("font-size: calc(18.5px * var(--text-scale, 1))");
     expect(rule(".md-read h3")).toContain("border-left-width: 3px");
   });
   it("marks and links in the accent, bold simply bold", () => {

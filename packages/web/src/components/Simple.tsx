@@ -106,6 +106,7 @@ import {
 import { setTheme, theme } from "../theme.js";
 import { setVoiceSettings, voiceSettings } from "../voice/settings.js";
 import { AccentPicker } from "./AccentPicker.js";
+import { TextSizePicker } from "./TextSizePicker.js";
 import { WidgetCard } from "./ArtifactFrame.js";
 import { useArmed } from "./armed.js";
 import { FileCard } from "./Chat.js";
@@ -1460,6 +1461,9 @@ function SettingsScreen() {
             </SetRow>
             <SetRow title={t("smpColour")} stack>
               <AccentPicker />
+            </SetRow>
+            <SetRow title={t("textSizeTitle")} stack>
+              <TextSizePicker />
             </SetRow>
             <SetRow title={t("smpLanguage")} stack>
               <Seg
