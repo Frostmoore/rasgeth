@@ -11,6 +11,10 @@ import {
   type BlockDisk,
   type CalendarInfo,
   type ClientMessage,
+  type ClaudeCodeSource,
+  type ClaudeConversationInfo,
+  type ClaudeConversationPreview,
+  type ClaudeOpened,
   type CloudEmbeddingModel,
   type DeviceView,
   type EmuDeviceView,
@@ -1407,6 +1411,48 @@ export class Api {
     this.call<ImportRecord>("POST", `/api/import/${encodeURIComponent(id)}/undo`);
   importMemories = (id: string) =>
     this.call<ImportPreview>("POST", `/api/import/${encodeURIComponent(id)}/memories`);
+  // Claude Code from any place, conversation by conversation (p3.14.2, I.6).
+  claudeOpen = (source: ClaudeCodeSource) =>
+    this.call<ClaudeOpened>("POST", "/api/import/claude/open", { source });
+  claudeConversations = (id: string, project: string) =>
+    this.call<ClaudeConversationInfo[]>(
+      "GET",
+      `/api/import/claude/${encodeURIComponent(id)}/projects/${encodeURIComponent(project)}/conversations`,
+    );
+  claudePreview = (id: string, project: string, conversation: string) =>
+    this.call<ClaudeConversationPreview>(
+      "GET",
+      `/api/import/claude/${encodeURIComponent(id)}/projects/${encodeURIComponent(project)}/conversations/${encodeURIComponent(conversation)}/preview?limit=12`,
+    );
+  claudeScan = (id: string) =>
+    this.call<ImportPreview>("POST", `/api/import/claude/${encodeURIComponent(id)}/scan`);
+  claudeClose = (id: string) => this.call("DELETE", `/api/import/claude/${encodeURIComponent(id)}`);
+  importDiscard = (previewId: string) =>
+    this.call("DELETE", `/api/import/preview/${encodeURIComponent(previewId)}`);
+  /** A zip or tar.gz of `.claude`, sent as it is, with its progress. */
+  claudeArchive(
+    file: Blob,
+    progress: (done: number, total: number) => void,
+  ): Promise<{ uploadId: string; bytes: number }> {
+    return new Promise((ok, ko) => {
+      const x = new XMLHttpRequest();
+      x.open("PUT", "/api/import/claude/archive");
+      x.setRequestHeader("authorization", `Bearer ${this.token}`);
+      x.setRequestHeader("content-type", "application/octet-stream");
+      x.upload.onprogress = (e) => progress(e.loaded, e.total || file.size);
+      x.onerror = () => ko(new ApiError(0, "Network error"));
+      x.onload = () => {
+        let data: { error?: string; uploadId?: string; bytes?: number } = {};
+        try {
+          data = JSON.parse(x.responseText) as typeof data;
+        } catch {}
+        if (x.status >= 400 || !data.uploadId)
+          ko(new ApiError(x.status, data.error ?? x.statusText));
+        else ok({ uploadId: data.uploadId, bytes: data.bytes ?? file.size });
+      };
+      x.send(file);
+    });
+  }
   /** One picked file into an upload (a .zip is opened there), with its progress. */
   importFile(
     id: string,

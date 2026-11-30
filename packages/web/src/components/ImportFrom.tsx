@@ -28,6 +28,7 @@ import {
   IconUser,
 } from "../icons.js";
 import { agents, attempt, getApi, lastError } from "../state.js";
+import { type ClaudePicked, ClaudeWindow } from "./ImportClaude.js";
 import { Acts, Head, Seg, Sub, Switch, SwitchRow, Tile, Tiles, WzPage } from "./SettingsKit.js";
 import { Advanced, DropChoice, Field, JobView, Modal, Progress, useJob } from "./ui.js";
 
@@ -184,7 +185,13 @@ function ItemRow({
                   onChange={(knowledge) => set({ ...choice, knowledge })}
                 />
               )}
-              {item.project.conversations > 0 && (
+              {item.project.conversations > 0 && choice.conversationIds && (
+                <p class="imp-hint">
+                  <IconChat size={14} />{" "}
+                  {t("impClPickedLine", { n: String(choice.conversationIds.length) })}
+                </p>
+              )}
+              {item.project.conversations > 0 && !choice.conversationIds && (
                 <SwitchRow
                   title={t("impProjConversations", {
                     n: String(item.project.conversations),
@@ -271,18 +278,43 @@ const PAGE = 60;
 /** Everything found, kind by kind: the person chooses, then «Import». */
 function PreviewWindow({
   preview,
+  picked,
   onClose,
   onStarted,
 }: {
   preview: ImportPreview;
+  /** From the Claude Code explorer: the conversations ticked one by one and the projects brought empty. */
+  picked?: ClaudePicked | undefined;
   onClose: () => void;
   onStarted: (jobId: string) => void;
 }) {
   const [choices, setChoices] = useState<Record<string, Choice>>(() =>
     Object.fromEntries(
-      preview.items.map((i) => [i.id, { on: i.on, ...(i.target && { target: i.target }) }]),
+      preview.items.map((i) => {
+        const base: Choice = { on: i.on, ...(i.target && { target: i.target }) };
+        const cid = i.project?.claudeId;
+        if (!picked || !cid) return [i.id, base];
+        const ids = picked.ids[cid] ?? [];
+        const empty = picked.empty[cid] === true;
+        return [
+          i.id,
+          {
+            ...base,
+            conversationIds: ids,
+            ...(empty && { mode: "empty" as const }),
+            ...((empty || ids.length > 0) && { on: true }),
+          },
+        ];
+      }),
     ),
   );
+  const leave = () => {
+    if (picked)
+      void getApi()
+        .importDiscard(preview.id)
+        .catch(() => {});
+    onClose();
+  };
   const present = KINDS.filter((k) => preview.items.some((i) => i.kind === k));
   const [kind, setKind] = useState<ImportKind | "all">("all");
   const [query, setQuery] = useState("");
@@ -324,10 +356,10 @@ function PreviewWindow({
       class="imp-window"
       title={t("impFoundTitle")}
       sub={t("impFoundSub", { n: String(preview.items.length), files: String(preview.read) })}
-      onClose={onClose}
+      onClose={leave}
       foot={
         <Acts>
-          <button type="button" class="wz-btn quiet" onClick={onClose}>
+          <button type="button" class="wz-btn quiet" onClick={leave}>
             {t("cancel")}
           </button>
           <button
@@ -675,7 +707,8 @@ export function ImportFrom({ compact = false }: { compact?: boolean }) {
     | null
     | { scan: true }
     | { uploading: { done: number; total: number } }
-    | { preview: ImportPreview }
+    | { preview: ImportPreview; picked?: ClaudePicked }
+    | { claude: true }
     | { job: string }
   >(null);
   const [history, setHistory] = useState<ImportRecord[]>([]);
@@ -721,6 +754,13 @@ export function ImportFrom({ compact = false }: { compact?: boolean }) {
       />
       <Tile
         on={false}
+        icon={<IconChat />}
+        title={t("impWayClaude")}
+        text={t("impWayClaudeText")}
+        onClick={() => setOpen({ claude: true })}
+      />
+      <Tile
+        on={false}
         icon={<IconFolder />}
         title={t("impWayFolder")}
         text={t("impWayFolderText")}
@@ -763,6 +803,12 @@ export function ImportFrom({ compact = false }: { compact?: boolean }) {
       {open && "scan" in open && (
         <ScanWindow onClose={() => setOpen(null)} onPreview={(p) => setOpen({ preview: p })} />
       )}
+      {open && "claude" in open && (
+        <ClaudeWindow
+          onClose={() => setOpen(null)}
+          onPreview={(p, from) => setOpen({ preview: p, picked: from.picked })}
+        />
+      )}
       {open && "uploading" in open && (
         <Modal title={t("impUploading")} onClose={() => {}}>
           <Progress
@@ -778,6 +824,7 @@ export function ImportFrom({ compact = false }: { compact?: boolean }) {
       {open && "preview" in open && (
         <PreviewWindow
           preview={open.preview}
+          picked={open.picked}
           onClose={() => setOpen(null)}
           onStarted={(job) => setOpen({ job })}
         />

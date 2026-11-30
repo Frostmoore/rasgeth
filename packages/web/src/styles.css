@@ -14704,6 +14704,148 @@ button.vw-archive-row:hover {
 .imp-history .st-row small {
   overflow-wrap: anywhere;
 }
+/* p3.14.2: Claude Code from any place, conversation by conversation */
+.imp-proj-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.imp-proj-hd:disabled {
+  cursor: default;
+}
+.imp-proj-hd .imp-item-text small {
+  display: block;
+}
+.imp-away {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.imp-convs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.imp-convs .imp-tools {
+  margin-bottom: 0;
+}
+.imp-conv {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 10px 12px;
+  min-width: 0;
+}
+.imp-conv.on {
+  border-color: var(--accent);
+}
+.imp-conv.big {
+  opacity: 0.65;
+}
+.imp-conv-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.imp-conv-hd .imp-item-text b {
+  font-size: 15px;
+}
+.imp-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.imp-pills:empty {
+  display: none;
+}
+.imp-conv-body {
+  margin-top: 10px;
+}
+.imp-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+}
+.imp-bub {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.imp-bub.user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.imp-bub small {
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+.imp-bub p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.imp-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 28px 16px;
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--dim);
+  font: inherit;
+  cursor: pointer;
+}
+.imp-drop b {
+  color: var(--text);
+  font-size: 16px;
+  text-align: center;
+}
+.imp-drop.over,
+.imp-drop:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.imp-sending {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.imp-hints {
+  align-items: center;
+  margin-top: 8px;
+}
+.imp-hints .wz-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.imp-refused {
+  margin: 8px 0;
+}
 .xw-summary {
   margin: 10px 0;
 }
@@ -14717,6 +14859,15 @@ button.vw-archive-row:hover {
 @media (max-width: 640px) {
   .imp-tools input[type="search"] {
     flex-basis: 100%;
+  }
+  .imp-conv-hd {
+    flex-wrap: wrap;
+  }
+  .imp-conv-hd .imp-item-text {
+    flex-basis: 100%;
+  }
+  .imp-bub {
+    max-width: 96%;
   }
 }
 
