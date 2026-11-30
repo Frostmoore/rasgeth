@@ -836,12 +836,15 @@ export class KnowledgeService {
     const real = await realpath(resolve(path)).catch(() => undefined);
     if (!real) throw new KnowledgeError("bad_source", `No such folder or file: ${path}`);
     // A collection's wiki pages (3.14.0) live in the data folder, and are a source of it.
-    // Only the wiki folder of the SAME collection (never another one's, nor its parents).
+    // Only the SAME collection's own folders (never another one's, nor their parents): its wiki pages (3.14.0) and
+    // the notes an import copied for it (3.14.3, `importedNotesDir`: Claude Code's memory of a project).
     if (collectionId) {
-      const wikis = await realpath(
-        join(this.deps.dataDir, "knowledge", collectionId, "wiki"),
-      ).catch(() => undefined);
-      if (wikis && within(wikis, real)) return real;
+      for (const sub of ["wiki", "imported"]) {
+        const own = await realpath(join(this.deps.dataDir, "knowledge", collectionId, sub)).catch(
+          () => undefined,
+        );
+        if (own && within(own, real)) return real;
+      }
     }
     for (const f of [this.deps.dataDir, ...(this.deps.forbidden ?? [])]) {
       const keep = await realpath(resolve(f)).catch(() => resolve(f));
@@ -854,6 +857,11 @@ export class KnowledgeService {
         );
     }
     return real;
+  }
+
+  /** Where an import keeps the notes it copied for a collection (3.14.3): inside the collection's own folder. */
+  importedNotesDir(collectionId: string): string {
+    return join(this.deps.dataDir, "knowledge", collectionId, "imported");
   }
 
   /** A folder as a source holds it (real path), after the same checks. */

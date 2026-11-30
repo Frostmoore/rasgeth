@@ -1008,8 +1008,10 @@ export class Importer {
             "import",
           );
         if (p.memory.length) {
-          // Outside the project's folder (it may be the person's own repository): kept with the imports.
-          const dir = join(this.o.dir, importId, project.id, "claude-memory");
+          // Outside the project's folder (it may be the person's own repository): in the collection's own folder,
+          // the one place inside Rasgeth's data the Knowledge reads (3.14.3: the imports' folder was refused, so on
+          // Docker installs Claude's memory never reached the Knowledge).
+          const dir = kb.importedNotesDir(collection.id);
           await mkdir(dir, { recursive: true });
           for (const m of p.memory) await writeFile(join(dir, basename(m.file)), m.text);
           await kb.addSource(ownerId, collection.id, { kind: "folder", path: dir }, "import");

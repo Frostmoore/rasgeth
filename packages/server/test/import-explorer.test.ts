@@ -1,6 +1,16 @@
 // Claude Code from any place, conversation by conversation (p3.14.2, I.6): sources (this computer, a folder,
 // an uploaded archive), the explorer's lists and previews, the apply with a selection and undo.
-import { mkdir, mkdtemp, readdir, rm, stat, truncate, utimes, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  truncate,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -14,6 +24,8 @@ import type {
 import { zipSync } from "fflate";
 import { afterEach, describe, expect, it } from "vitest";
 import { Importer } from "../src/import.js";
+import { LocalEmbedServers } from "../src/knowledge/local-embed.js";
+import { KnowledgeService } from "../src/knowledge/service.js";
 import { saveUpload, sweepImportTmp } from "../src/import-archive.js";
 import { claudeSlug } from "../src/import-projects.js";
 import { FAKE_KEY, SESSION_A, SESSION_B } from "./claude-code-samples.js";
@@ -344,6 +356,61 @@ describe("the explorer (I.6)", () => {
     expect(rec3.done[0]?.ref).not.toBe(rec.done[0]?.ref);
     expect((await s.core.projects.get("me", rec3.done[0]?.ref ?? ""))?.name).toBe("site 2");
     expect(await rows(rec3.done[0]?.ref ?? "")).toEqual(["Fix the deploy script"]);
+  });
+
+  it("puts Claude's memory of a project in its Knowledge, with the imports inside Rasgeth's data (Docker)", async () => {
+    // On Coder (2026-11-30) the notes were copied under <data>/imports and the Knowledge refused that folder
+    // (Rasgeth's own data): Claude's memory never reached the Knowledge. They go in the collection's own folder now.
+    let k: KnowledgeService | undefined;
+    const s = await startServer(
+      () => ({ text: "ok" }),
+      undefined,
+      {},
+      undefined,
+      undefined,
+      async (core, sdir) => {
+        k = new KnowledgeService({
+          db: core.db,
+          store: core.store,
+          jobs: core.jobs,
+          dataDir: sdir,
+          local: new LocalEmbedServers({ dataDir: join(sdir, "models"), jobs: core.jobs }),
+          keyedFetch: () => async () => new Response("{}"),
+          scopeRoot: (o, scope) => core.scopeFolder(o, scope),
+          places: (o) => core.knowledgePlaces(o),
+          manual: true,
+        });
+        await k.start();
+        core.knowledge = k;
+        return {};
+      },
+    );
+    cleanup.push(async () => {
+      await k?.stop();
+      await s.close();
+    });
+    await s.api("POST", "/api/agents", { kind: "god", parentId: null, name: "God" });
+    const importer = new Importer(s.core, { dir: join(s.dir, "imports") });
+    const { home } = await fakeHome();
+    const o = await importer.openClaude("me", { kind: "folder", path: home });
+    const pv = await importer.scanOpened("me", o.id);
+    const away = pv.items.find((i) => i.kind === "project" && i.name === "old-shop");
+    const rec = await finish(
+      s,
+      importer.apply("me", {
+        id: pv.id,
+        choices: [{ id: away?.id ?? "", on: true, mode: "empty", conversationIds: [] }],
+      }),
+    );
+    expect(rec.done[0]?.error).toBeUndefined();
+    expect(rec.done[0]?.note ?? "").not.toContain("Knowledge:");
+    const cols = await (k as KnowledgeService).collections("me");
+    const col = cols.find((c) => c.name === "old-shop (Claude Code)");
+    expect(col).toBeDefined();
+    const dir = (k as KnowledgeService).importedNotesDir(col?.id ?? "");
+    expect(await readFile(join(dir, "MEMORY.md"), "utf8")).toBe("The shop sold teapots.\n");
+    const sources = await (k as KnowledgeService).sources("me", col?.id ?? "");
+    expect(sources.some((x) => x.spec.kind === "folder" && x.state !== "failed")).toBe(true);
   });
 
   it("brings nothing of the conversations unless they are chosen", async () => {
