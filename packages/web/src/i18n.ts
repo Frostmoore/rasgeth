@@ -2722,7 +2722,7 @@ const en = {
   renameOk: "Got it",
   news3142Import: "Your Claude Code conversations from anywhere, one by one",
   news3142ImportText:
-    "Import › «Claude Code, scegli tu»: read Claude Code's files from this computer, from a folder you choose (another disk, an old home) or from a zip you upload. You see every project's conversations with title, dates and size, read a preview with secrets hidden, and bring only the ones you pick. A project whose folder is not on this computer comes in as a new empty project with its conversations and notes.",
+    "Import › «Claude Code, scegli tu»: {product} reads Claude Code's files from this computer, from a folder you choose (another disk, an old home) or from a zip you upload. You see every project's conversations with title, dates and size, read a preview with secrets hidden, and bring only the ones you pick. A project whose folder is not on this computer comes in as a new empty project with its conversations and notes.",
   news3142Text: "Choose the text size",
   news3142TextText:
     "Settings › General, and the simple interface's settings: four text sizes, from Small to Extra large, applied at once on this device, in the page and in the app.",
