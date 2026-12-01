@@ -341,6 +341,9 @@ export function godotDataDir(
 export const templatesDirOf = (dataDir: string, version: string) =>
   (dataDir.includes("\\") ? win32 : posix).join(dataDir, "export_templates", `${version}.stable`);
 
+const templateFile = (dir: string, name: string) =>
+  (dir.includes("\\") ? win32 : posix).join(dir, name);
+
 /** Whether the templates of this version are in place (their `version.txt` is the sign). */
 export const templatesReady = (
   exe: string,
@@ -348,7 +351,7 @@ export const templatesReady = (
   exists: (p: string) => boolean = existsSync,
   platform: string = process.platform,
 ): boolean =>
-  exists(join(templatesDirOf(godotDataDir(exe, platform, exists), version), "version.txt"));
+  exists(templateFile(templatesDirOf(godotDataDir(exe, platform, exists), version), "version.txt"));
 
 export interface GodotAsk {
   /** Asks the person (their rules, every channel): true for «yes». */

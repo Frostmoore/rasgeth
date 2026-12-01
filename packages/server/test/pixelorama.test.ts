@@ -455,7 +455,7 @@ describe("exporting with the program", () => {
     const frames = await exportFrames(p, join(root, "hero.pxo"), join(root, "o2"), {
       run: realRun,
     });
-    expect(frames.map((f) => f.split("/").pop())).toEqual([
+    expect(frames.map((f) => f.split(/[\\/]/).pop())).toEqual([
       "hero_1.png",
       "hero_2.png",
       "hero_3.png",
