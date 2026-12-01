@@ -25,11 +25,12 @@ export interface NodeGrantRule {
 /**
  * - `see`: its name, status and capabilities;
  * - `use`: its capabilities (commands in a sandbox there, its models, its storage);
+ * - `claude`: read the person's Claude Code conversations on it (to import them): only who manages it;
  * - `grant`: give or change who may command it;
  * - `revoke`: take a grant away;
  * - `unpair`: break the pair between two machines.
  */
-export type NodeAction = "see" | "use" | "grant" | "revoke" | "unpair";
+export type NodeAction = "see" | "use" | "claude" | "grant" | "revoke" | "unpair";
 
 const known = (g: NodeGraph, id: string) => Object.hasOwn(g.parentOf, id);
 
@@ -81,6 +82,7 @@ export function nodeCan(
       );
     case "use":
       return rights.has("use");
+    case "claude":
     case "grant":
       return rights.has("admin");
     case "revoke":

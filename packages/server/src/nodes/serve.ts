@@ -12,7 +12,9 @@
 //  - a truly dangerous command runs only if the asking side says its person said yes to exactly
 //    that (its own critical check asked them), else it is refused here;
 //  - models: this machine's providers answer with their own keys, which never leave;
-//  - storage: files in a folder of this machine kept for the asker, nowhere else.
+//  - storage: files in a folder of this machine kept for the asker, nowhere else;
+//  - claude (I.6): the Claude Code conversations of its user, packed (only transcripts, notes and
+//    `.claude.json`, no links) for a machine that manages this one.
 import { mkdir, readdir, rm, stat, statfs } from "node:fs/promises";
 import { arch, cpus, freemem, homedir, loadavg, type as osType, release, totalmem } from "node:os";
 import { join, resolve, sep } from "node:path";
@@ -21,6 +23,7 @@ import type { EmulatorReport, NodeCapabilities } from "@redgiant/protocol";
 import type { CompletionRequest, ProviderRegistry } from "@redgiant/providers";
 import type { Workspace } from "@redgiant/tools";
 import type { DeviceAccess } from "../emulators/devices.js";
+import { packClaude } from "./claude-pack.js";
 import { nodeDeviceHandler } from "./device.js";
 import { type NodeMediaOptions, nodeMediaHandler } from "./media.js";
 import { fileHash, putPiece, readPiece } from "./pieces.js";
@@ -91,7 +94,24 @@ export function nodeHandlers(o: NodeServeOptions): NodeHandlers {
       dir: join(o.dataDir, "devices"),
       lends: (ownerId) => offers(ownerId).sandbox,
     });
+  // I.6: this machine's Claude Code files, packed once and sent in pieces (admin only: `nodeCan` «claude»).
+  const claude: NodeHandlers["claude"] = async (c, raw) => {
+    const b = raw as { action?: string; offset?: number };
+    const file = join(o.dataDir, "claude", safe(c.from), "pack.tar.gz");
+    switch (b.action) {
+      case "pack":
+        return packClaude(o.home ?? homedir(), file);
+      case "get":
+        return readPiece(file, Number(b.offset) || 0);
+      case "done":
+        await rm(file, { force: true });
+        return { ok: true };
+      default:
+        throw new NodeError("invalid", "Unknown action");
+    }
+  };
   return {
+    claude,
     ...(media && { media }),
     ...(device && { device }),
     async capabilities(ownerId) {

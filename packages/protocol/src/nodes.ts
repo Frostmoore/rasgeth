@@ -310,3 +310,42 @@ export function renderWhere(o: {
   if (o.machines.length <= 1) return { kind: "use", id: "here", remember: false };
   return { kind: "ask", ...(asked && { suggested: asked.id }) };
 }
+
+/** A machine the Claude Code import can read from (I.6): why it cannot, when it cannot. */
+export interface ClaudeNodeChoice {
+  fingerprint: string;
+  name: string;
+  /** Online and managed by this machine: the person's Claude Code files can be asked for. */
+  ok: boolean;
+  reason?: "offline" | "no-admin";
+}
+
+/**
+ * The paired machines the import explorer lists as «another machine» (I.6): every node of the tree and the
+ * parent, each readable only when it is online and this machine has the `admin` right on it (a node's
+ * own `grants`, as it reported them; the node decides again when asked).
+ */
+export function claudeNodes(
+  state: Pick<NodesState, "self" | "tree" | "parent">,
+): ClaudeNodeChoice[] {
+  const me = state.self.fingerprint;
+  const seen = new Set<string>();
+  const out: ClaudeNodeChoice[] = [];
+  const add = (n: NodeView) => {
+    if (n.relation !== "self" && !seen.has(n.fingerprint)) {
+      seen.add(n.fingerprint);
+      const admin = n.grants.some((g) => g.controller === me && g.rights.includes("admin"));
+      const reason = n.status !== "online" ? "offline" : !admin ? "no-admin" : undefined;
+      out.push({
+        fingerprint: n.fingerprint,
+        name: n.name,
+        ok: reason === undefined,
+        ...(reason && { reason }),
+      });
+    }
+    for (const c of n.children) add(c);
+  };
+  if (state.parent) add(state.parent);
+  for (const c of state.tree.children) add(c);
+  return out;
+}

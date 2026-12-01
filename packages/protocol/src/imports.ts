@@ -210,12 +210,14 @@ export interface ImportRecord {
 /**
  * Where Claude Code's files are read from: `home` this computer's home (as before), `folder` a folder the
  * person chose on the server's computer (a home folder, a `.claude` folder or Claude Code's `projects`
- * folder), `archive` a zip or tar.gz the person uploaded (`PUT /api/import/claude/archive`).
+ * folder), `archive` a zip or tar.gz the person uploaded (`PUT /api/import/claude/archive`), `node` the Claude
+ * Code files of another machine paired as a node (its fingerprint; the node needs the `admin` right there).
  */
 export const ClaudeCodeSource = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("home") }),
   z.object({ kind: z.literal("folder"), path: z.string().min(1).max(1000) }),
   z.object({ kind: z.literal("archive"), uploadId: z.string().min(1).max(60) }),
+  z.object({ kind: z.literal("node"), node: z.string().min(10).max(100) }),
 ]);
 export type ClaudeCodeSource = z.infer<typeof ClaudeCodeSource>;
 

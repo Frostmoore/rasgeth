@@ -122,6 +122,7 @@ export type NodeOp =
   | "storage"
   | "media"
   | "device"
+  | "claude"
   | "cancel"
   | "grant.set"
   | "grant.revoke"
@@ -139,6 +140,8 @@ const OP_ACTION: Record<NodeOp, NodeAction> = {
   media: "use",
   // 3.11: its emulators and phones (looked at, driven, apps installed on its emulators only).
   device: "use",
+  // I.6: packs this machine's Claude Code files for an import elsewhere: only who manages it.
+  claude: "claude",
   // Stops one of the asker's own operations (by its id): nothing else can be named.
   cancel: "see",
   "grant.set": "grant",
@@ -201,6 +204,8 @@ export interface NodeHandlers {
   media?(c: NodeCaller, body: unknown): Promise<unknown>;
   /** 3.11: its devices (list, watch in pieces, input, a few commands, installs on emulators). */
   device?(c: NodeCaller, body: unknown): Promise<unknown>;
+  /** I.6: this machine's Claude Code files packed (`pack`) and sent in pieces (`get`), for an import. */
+  claude?(c: NodeCaller, body: unknown): Promise<unknown>;
 }
 
 export interface NodesOptions {
@@ -958,7 +963,7 @@ export class Nodes {
       return reply({
         ok: false,
         code: "forbidden",
-        message: `${await this.name(ownerId)} refused: ${fromName} may not ${action === "use" ? "use" : action} this machine (the person decides who may command it, in Settings > Nodes there)`,
+        message: `${await this.name(ownerId)} refused: ${fromName} may not ${action === "claude" ? "read the Claude Code conversations of" : action === "use" ? "use" : action} this machine (the person decides who may command it, in Settings > Nodes there)`,
       });
     }
     const opId =
@@ -998,6 +1003,7 @@ export class Nodes {
     const quiet =
       op === "status" ||
       op === "fs" ||
+      (op === "claude" && body.action !== "pack") ||
       (op === "device" && body.action !== "install" && body.action !== "stop") ||
       (op === "media" &&
         (body.action === "state" ||
@@ -1072,6 +1078,8 @@ export class Nodes {
         return need(h.media)(c, body);
       case "device":
         return need(h.device)(c, body);
+      case "claude":
+        return need(h.claude)(c, body);
       case "cancel":
         return { stopped: false };
       case "grant.set": {
@@ -1691,6 +1699,7 @@ function describe(op: NodeOp, body: Record<string, unknown>): string {
     );
   if (op === "complete") return `model ${String(body.provider ?? "")}/${String(body.model ?? "")}`;
   if (op === "storage") return `storage ${String(body.action ?? "")} ${String(body.name ?? "")}`;
+  if (op === "claude") return `claude files ${String(body.action ?? "")}`;
   if (op === "fs") return `files ${String(body.action ?? "")} ${String(body.path ?? "")}`;
   if (op === "device")
     return `device ${String(body.action ?? "")} ${String(body.id ?? "")}`.slice(0, 500);

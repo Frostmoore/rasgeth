@@ -79,6 +79,11 @@ const table: Row[] = [
     true,
   ],
   ["use is not admin", pairing, "S", "C", "grant", false],
+  // Reading the person's Claude Code conversations there (I.6): who manages it, not «use» alone.
+  ["admin reads Claude Code files", pairing, "S", "M", "claude", true],
+  ["use alone does not read Claude Code files", pairing, "S", "C", "claude", false],
+  ["no grant, no Claude Code files", [], "S", "R", "claude", false],
+  ["a machine reads its own Claude Code files", [], "R", "R", "claude", true],
   ["admin may grant", pairing, "S", "M", "grant", true],
   // Revoking: the machine itself, whoever manages it.
   ["target revokes", pairing, "R", "R", "revoke", true],

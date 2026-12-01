@@ -11,7 +11,8 @@
 // both). Every import is recorded and can be taken back.
 
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import { createWriteStream } from "node:fs";
 import {
   cp,
   mkdir,
@@ -76,6 +77,7 @@ import {
   wanted,
 } from "./import-readers.js";
 import type { JobHandle } from "./jobs.js";
+import { NodeError } from "./nodes/service.js";
 import { looksSecret, sameFact } from "./shared-memory.js";
 
 /** Where the person's instructions for every agent are kept (the setup's settings). */
@@ -465,6 +467,7 @@ export class Importer {
     let cleanup: string | undefined;
     let label = "~";
     let refused: string[] = [];
+    let nodeRefused: string[] = [];
     if (source.kind === "home") {
       layout = homeLayout((this.o.home ?? homedir)());
     } else if (source.kind === "folder") {
@@ -485,7 +488,14 @@ export class Importer {
       await checkLayout(layout, this.forbidden());
       label = source.path;
     } else {
-      const dir = uploadFolder(this.tmpDir, source.uploadId);
+      let uploadId: string;
+      if (source.kind === "node") {
+        const got = await this.fetchFromNode(ownerId, source.node);
+        uploadId = got.uploadId;
+        label = got.label;
+        nodeRefused = got.refused;
+      } else uploadId = source.uploadId;
+      const dir = uploadFolder(this.tmpDir, uploadId);
       const upload = join(dir, "upload.bin");
       if (!(await stat(upload).catch(() => undefined))) throw new BadRequestError("No such upload");
       cleanup = dir;
@@ -495,7 +505,7 @@ export class Importer {
           join(dir, "x"),
           this.o.archiveLimits ?? ARCHIVE_LIMITS,
         );
-        refused = done.refused;
+        refused = [...nodeRefused, ...done.refused].slice(0, 20);
         await rm(upload, { force: true });
         layout = await detectLayoutDeep(join(dir, "x"));
         if (!layout)
@@ -506,7 +516,7 @@ export class Importer {
         await rm(dir, { recursive: true, force: true });
         throw err;
       }
-      label = "archive";
+      if (source.kind !== "node") label = "archive";
     }
     const id = `cx_${randomUUID().slice(0, 12)}`;
     this.openedClaude.set(id, {
@@ -525,6 +535,73 @@ export class Importer {
       projects: await exploreProjects(layout),
       refused,
     };
+  }
+
+  /**
+   * The Claude Code files of another machine paired as a node (the `claude` operation: it needs the `admin`
+   * right there), brought into a new upload like an archive's. The node packs only transcripts, notes and
+   * `.claude.json`; the copy is checked against its SHA-256 and then opened as any archive.
+   */
+  private async fetchFromNode(
+    ownerId: string,
+    node: string,
+  ): Promise<{ uploadId: string; label: string; refused: string[] }> {
+    const nodes = this.core.nodes;
+    const ask = async (body: Record<string, unknown>, timeoutMs = 120_000) => {
+      try {
+        return await nodes.request(ownerId, node, "claude", body, {
+          timeoutMs,
+          log: { what: `Claude Code files (${String(body.action)})` },
+        });
+      } catch (err) {
+        if (err instanceof NodeError) throw new BadRequestError(err.message);
+        throw err;
+      }
+    };
+    const st = await nodes.state(ownerId);
+    const find = (n: (typeof st)["tree"]): string | undefined =>
+      n.fingerprint === node ? n.name : n.children.map(find).find(Boolean);
+    const label = find(st.tree) ?? (st.parent?.fingerprint === node ? st.parent.name : undefined);
+    if (!label) throw new BadRequestError("That machine is not paired with this one");
+    const packed = (await ask({ action: "pack" }, 10 * 60_000)) as {
+      size: number;
+      sha256: string;
+      refused?: string[];
+    };
+    if (!(packed.size > 0) || packed.size > UPLOAD_MAX)
+      throw new BadRequestError("The Claude Code files on that machine are too big to bring");
+    const uploadId = `ar_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+    const dir = uploadFolder(this.tmpDir, uploadId);
+    await mkdir(dir, { recursive: true });
+    try {
+      const out = createWriteStream(join(dir, "upload.bin"));
+      const hash = createHash("sha256");
+      let at = 0;
+      try {
+        for (;;) {
+          const piece = (await ask({ action: "get", offset: at })) as {
+            data: string;
+            done: boolean;
+          };
+          const buf = Buffer.from(piece.data, "base64");
+          hash.update(buf);
+          if (!out.write(buf)) await new Promise((ok) => out.once("drain", ok));
+          at += buf.length;
+          if (piece.done || buf.length === 0) break;
+          if (at > UPLOAD_MAX) throw new BadRequestError("The archive is too big");
+        }
+      } finally {
+        await new Promise((ok) => out.end(ok));
+      }
+      if (hash.digest("hex") !== packed.sha256 || at !== packed.size)
+        throw new BadRequestError("The copy from that machine did not arrive whole: try again");
+    } catch (err) {
+      await rm(dir, { recursive: true, force: true });
+      throw err;
+    } finally {
+      await ask({ action: "done" }, 15_000).catch(() => undefined);
+    }
+    return { uploadId, label, refused: packed.refused ?? [] };
   }
 
   private opened(ownerId: string, id: string): OpenedClaude {

@@ -508,6 +508,8 @@ export interface CoreOptions {
    * Nodes (G39.4): this machine's name, and for tests how addresses are reached, the pauses
    * between reconnections and how long an offline node is waited for.
    */
+  /** The home whose Claude Code files this machine lends to a node that manages it (tests; default: the user's). */
+  nodeHome?: string;
   nodes?: Pick<NodesOptions, "dial" | "reconnectMs" | "waitMs" | "pollMs" | "hostName">;
   /** Email for the agents (G38.1): how mailboxes are reached and mail leaves (tests: servers in the process). */
   mailClient?: MailClient;
@@ -1650,6 +1652,7 @@ export class RedGiantCore implements OrchestrationHost {
       store: this.store,
       handlers: nodeHandlers({
         dataDir: join(dirname(o.workspacesDir), "nodes"),
+        ...(o.nodeHome && { home: o.nodeHome }),
         media: {
           machine: this.mediaMachine,
           ...(o.videoMedia?.run && { run: o.videoMedia.run }),
