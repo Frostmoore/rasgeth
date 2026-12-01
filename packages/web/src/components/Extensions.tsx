@@ -869,7 +869,7 @@ export function PixeloramaTile() {
   useEffect(() => {
     if (job?.state === "done") load();
   }, [job?.state]);
-  if (!s) return null;
+  if (!s?.pixelorama) return null;
   const p = s.pixelorama;
   const running = job?.state === "running";
   const install = async () => {

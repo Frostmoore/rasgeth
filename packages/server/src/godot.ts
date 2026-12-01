@@ -19,7 +19,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, posix, relative, sep } from "node:path";
+import { dirname, join, posix, relative, sep, win32 } from "node:path";
 import type { Tool, ToolContext } from "@redgiant/agent";
 import { PRODUCT_NAME } from "@redgiant/protocol";
 import type { Workspace } from "@redgiant/tools";
@@ -323,17 +323,23 @@ export function godotDataDir(
   env: NodeJS.ProcessEnv = process.env,
   home: string = homedir(),
 ): string {
+  // The path style follows the program's platform (a Windows path on Linux must not be joined
+  // with «/»); a program path written with backslashes is in Windows style whatever the platform.
+  const pm = platform === "win32" || exe.includes("\\") ? win32 : posix;
   const beside =
-    platform === "darwin" ? exe.replace(/\/Godot\.app\/Contents\/MacOS\/[^/]+$/, "") : dirname(exe);
-  if (exists(join(beside, "._sc_"))) return join(beside, "editor_data");
-  if (platform === "win32") return join(env.APPDATA ?? join(home, "AppData", "Roaming"), "Godot");
-  if (platform === "darwin") return join(home, "Library", "Application Support", "Godot");
-  return join(env.XDG_DATA_HOME ?? join(home, ".local", "share"), "godot");
+    platform === "darwin"
+      ? exe.replace(/[\\/]Godot\.app[\\/]Contents[\\/]MacOS[\\/][^\\/]+$/, "")
+      : pm.dirname(exe);
+  if (exists(pm.join(beside, "._sc_"))) return pm.join(beside, "editor_data");
+  if (platform === "win32")
+    return pm.join(env.APPDATA ?? pm.join(home, "AppData", "Roaming"), "Godot");
+  if (platform === "darwin") return pm.join(home, "Library", "Application Support", "Godot");
+  return pm.join(env.XDG_DATA_HOME ?? pm.join(home, ".local", "share"), "godot");
 }
 
 /** The folder of a version's export templates («4.7.2.stable»). */
 export const templatesDirOf = (dataDir: string, version: string) =>
-  join(dataDir, "export_templates", `${version}.stable`);
+  (dataDir.includes("\\") ? win32 : posix).join(dataDir, "export_templates", `${version}.stable`);
 
 /** Whether the templates of this version are in place (their `version.txt` is the sign). */
 export const templatesReady = (

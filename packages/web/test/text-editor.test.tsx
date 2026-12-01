@@ -10,6 +10,12 @@ import { setLang } from "../src/i18n.js";
 import { agents, applyMessage } from "../src/state.js";
 import { looseJson, syntaxProblems } from "../src/viewers/syntax.js";
 
+// jsdom has no layout: CodeMirror measures text through Range.getClientRects (it logged errors).
+if (typeof Range !== "undefined") {
+  Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect();
+}
+
 const calls: unknown[] = [];
 const fakeApi = {
   editorDiff: async (file: unknown, what: unknown) => {

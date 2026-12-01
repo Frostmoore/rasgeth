@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LocalWorkspace } from "@redgiant/tools";
@@ -37,6 +37,7 @@ import {
   naturalOrder,
   pixeloramaArgs,
 } from "../src/pixelorama.js";
+import { writeFakeProgram } from "./fake-program.js";
 
 const ctx = { ownerId: "me", projectId: null, agentId: "a", sessionId: "s" } as never;
 const text = (r: unknown) => (typeof r === "string" ? r : (r as { content: string }).content);
@@ -87,10 +88,9 @@ async function fakeProgram(dir: string, name = "Pixelorama.x86_64"): Promise<str
   await mkdir(dir, { recursive: true });
   const exe = join(dir, name);
   const png = COLORS.map((c) => solid(c));
-  await writeFile(
+  await writeFakeProgram(
     exe,
-    `#!${process.execPath}
-const fs = require("node:fs");
+    `const fs = require("node:fs");
 const a = process.argv.slice(2);
 const png = ${JSON.stringify(png)};
 if (a.includes("--version")) { console.log("Pixelorama v1.2.4"); process.exit(0); }
@@ -105,7 +105,6 @@ else {
 }
 `,
   );
-  await chmod(exe, 0o755);
   return exe;
 }
 
@@ -232,7 +231,8 @@ describe("downloading Pixelorama", () => {
         join(data, "tools/pixelorama"),
       ],
     });
-    expect((await stat(exe)).mode & 0o111).not.toBe(0);
+    // Windows has no execute bit.
+    if (process.platform !== "win32") expect((await stat(exe)).mode & 0o111).not.toBe(0);
     expect(existsSync(join(data, "tools/pixelorama/package.tar.gz"))).toBe(false);
     expect(findProgram("pixelorama", data, { PATH: "" }, "linux")).toBe(exe);
   });

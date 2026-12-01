@@ -496,7 +496,8 @@ describe("downloading Godot", () => {
       join(data, "tools/godot"),
     ]);
     expect(existsSync(join(data, "tools/godot/._sc_"))).toBe(true);
-    expect(statSync(exe).mode & 0o111).not.toBe(0);
+    // Windows has no execute bit.
+    if (process.platform !== "win32") expect(statSync(exe).mode & 0o111).not.toBe(0);
     expect(existsSync(join(data, "tools/godot/package.zip"))).toBe(false);
     expect(findProgram("godot", data, { PATH: "" }, "linux")).toBe(exe);
     expect(findProgram("godot", data, { PATH: "", REDGIANT_GODOT: exe }, "linux", () => true)).toBe(
@@ -718,7 +719,7 @@ describe("the godot tool", () => {
         return yes;
       },
       show: async (abs, title) => {
-        shown.push(`${abs.replace(ws.root, "")} | ${title}`);
+        shown.push(`${abs.replace(ws.root, "").replaceAll("\\", "/")} | ${title}`);
       },
       ...o,
     });

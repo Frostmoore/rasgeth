@@ -3,7 +3,7 @@
 // is a screen. The program is a small shell script that answers like Godot would; nothing downloads.
 
 import { existsSync } from "node:fs";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
@@ -12,6 +12,7 @@ import { BadRequestError, NotFoundError } from "../src/core.js";
 import { GodotTemplates } from "../src/godot.js";
 import { godotRoutes, hasScreen } from "../src/godot-routes.js";
 import { Jobs } from "../src/jobs.js";
+import { writeFakeProgram } from "./fake-program.js";
 
 let root: string;
 let exe: string;
@@ -28,18 +29,19 @@ beforeEach(async () => {
   await mkdir(join(root, "bin"), { recursive: true });
   exe = join(root, "bin", "Godot_v4.7.2-stable_linux.x86_64");
   // `--version` answers; an export writes its output file (the last argument).
-  await writeFile(
+  await writeFakeProgram(
     exe,
     [
-      "#!/bin/sh",
-      'case "$*" in *--version*) echo "4.7.2.stable.official.abc"; exit 0;; esac',
+      'const fs = require("node:fs"), path = require("node:path");',
+      "const a = process.argv.slice(2);",
+      'if (a.join(" ").includes("--version")) { console.log("4.7.2.stable.official.abc"); process.exit(0); }',
       // The output path is relative to the project folder (--path), as Godot reads it.
-      'p=.; prev=; for a in "$@"; do [ "$prev" = --path ] && p="$a"; prev="$a"; last="$a"; done',
-      'cd "$p" && mkdir -p "$(dirname "$last")" && echo "<html>game</html>" > "$last" && echo wasm > "$(dirname "$last")/index.wasm"',
+      'const i = a.indexOf("--path"); const p = i >= 0 ? a[i + 1] : ".";',
+      "const out = path.resolve(p, a[a.length - 1]); fs.mkdirSync(path.dirname(out), { recursive: true });",
+      'fs.writeFileSync(out, "<html>game</html>\\n"); fs.writeFileSync(path.join(path.dirname(out), "index.wasm"), "wasm\\n");',
       "",
     ].join("\n"),
   );
-  await chmod(exe, 0o755);
   await writeFile(join(root, "bin", "._sc_"), "");
 });
 afterEach(async () => {
@@ -210,9 +212,9 @@ describe("godot routes", () => {
   });
 
   it("preview: a failed export fails the job with Godot's words", async () => {
-    await writeFile(
+    await writeFakeProgram(
       exe,
-      '#!/bin/sh\necho "ERROR: No export template found at the expected path: web_nothreads_debug.zip"\nexit 1\n',
+      'console.log("ERROR: No export template found at the expected path: web_nothreads_debug.zip"); process.exit(1);',
     );
     const a = await setup({ templates: true });
     const r = await a.call("POST", "/api/godot/preview", {
