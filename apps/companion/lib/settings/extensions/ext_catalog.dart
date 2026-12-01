@@ -50,11 +50,9 @@ class CatalogEntry {
   String get homepage => '${j['homepage'] ?? ''}';
   Json? get userUrl => j['userUrl'] as Json?;
   bool get unverified => j['unverified'] == true;
-  String? note(String lang) =>
-      j['note'] == null ? null : inLang(j['note'], lang);
+  String? note(String lang) => j['note'] == null ? null : inLang(j['note'], lang);
   List<CatalogField> get fields => [
-    for (final f in (auth['fields'] as List? ?? const []))
-      CatalogField(f as Json),
+    for (final f in (auth['fields'] as List? ?? const [])) CatalogField(f as Json),
   ];
   Object? get guide => auth['guide'];
   bool get needsKey => authType == 'header' || authType == 'env';
@@ -65,21 +63,11 @@ final List<CatalogEntry> mcpCatalog = [
   for (final e in _data['catalog'] as List) CatalogEntry(e as Json),
 ];
 
-CatalogEntry? catalogEntry(String id) =>
-    mcpCatalog.where((e) => e.id == id).firstOrNull;
+CatalogEntry? catalogEntry(String id) => mcpCatalog.where((e) => e.id == id).firstOrNull;
 
 /// The kinds, in the page's order, that have at least one service.
 final List<String> catalogCategories = [
-  for (final c in const [
-    'code',
-    'docs',
-    'web',
-    'data',
-    'work',
-    'design',
-    'cloud',
-    'home',
-  ])
+  for (final c in const ['code', 'docs', 'web', 'data', 'work', 'design', 'cloud', 'home'])
     if (mcpCatalog.any((e) => e.category == c)) c,
 ];
 
@@ -117,10 +105,7 @@ Json catalogConfig(CatalogEntry entry, CatalogInput given) {
       throw FormatException('${entry.name} needs its address');
     }
     final path = '${userUrl['path']}';
-    transport = {
-      'type': 'http',
-      'url': base.endsWith(path) ? base : '$base$path',
-    };
+    transport = {'type': 'http', 'url': base.endsWith(path) ? base : '$base$path'};
   }
   if (transport['type'] == 'http' && (type == 'oauth' || type == 'app')) {
     transport = {...transport, 'oauth': true};
@@ -137,8 +122,7 @@ Json catalogConfig(CatalogEntry entry, CatalogInput given) {
         'app': {
           'clientId': id,
           if (secret.isNotEmpty) 'clientSecret': secret,
-          if (a['scope'] is String && (a['scope'] as String).isNotEmpty)
-            'scope': a['scope'],
+          if (a['scope'] is String && (a['scope'] as String).isNotEmpty) 'scope': a['scope'],
           if (a['authParams'] is Map) 'authParams': a['authParams'],
         },
       },
@@ -148,8 +132,7 @@ Json catalogConfig(CatalogEntry entry, CatalogInput given) {
     final env = <String, String>{};
     for (final f in entry.fields) {
       final v = (given.fields[f.env] ?? '').trim();
-      if (v.isEmpty && !f.optional)
-        throw FormatException('${entry.name} needs ${f.label('en')}');
+      if (v.isEmpty && !f.optional) throw FormatException('${entry.name} needs ${f.label('en')}');
       if (v.isNotEmpty) env[f.env] = v;
     }
     return {
@@ -172,9 +155,7 @@ Json catalogConfig(CatalogEntry entry, CatalogInput given) {
 
 // ---- generation (G25.3) ----
 
-final List<String> mediaKinds = [
-  for (final k in (_data['media'] as Json)['kinds'] as List) '$k',
-];
+final List<String> mediaKinds = [for (final k in (_data['media'] as Json)['kinds'] as List) '$k'];
 
 class MediaModel {
   const MediaModel(
@@ -221,12 +202,10 @@ class MediaProvider {
 }
 
 final List<MediaProvider> mediaProviders = [
-  for (final p in (_data['media'] as Json)['providers'] as List)
-    MediaProvider(p as Json),
+  for (final p in (_data['media'] as Json)['providers'] as List) MediaProvider(p as Json),
 ];
 
-MediaProvider? mediaProvider(String id) =>
-    mediaProviders.where((p) => p.id == id).firstOrNull;
+MediaProvider? mediaProvider(String id) => mediaProviders.where((p) => p.id == id).firstOrNull;
 
 // ---- the keychain (G42.12) ----
 
@@ -243,10 +222,7 @@ String vaultName(String service) {
     final i = from.indexOf(ch);
     b.write(i >= 0 ? to[i].toLowerCase() : ch);
   }
-  var s = b
-      .toString()
-      .replaceAll(RegExp('[^a-z0-9]+'), '_')
-      .replaceAll(RegExp(r'^_+|_+$'), '');
+  var s = b.toString().replaceAll(RegExp('[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
   if (s.length > 40) s = s.substring(0, 40);
   return s;
 }

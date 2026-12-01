@@ -96,8 +96,8 @@ function ModelInfo({ model }: { model: MediaModel | undefined }) {
           : t("mediaModelCostUnknown")}
       </p>
       <p class="ui-help">
-        {model.licence
-          ? t("mediaModelLicence", { licence: t(`mediaModelLicence_${model.licence}`) })
+        {model.licence === "commercial"
+          ? t("mediaModelLicence", { licence: t("mediaModelLicence_commercial") })
           : t("mediaModelLicenceUnknown")}
       </p>
     </div>

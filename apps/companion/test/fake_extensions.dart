@@ -25,6 +25,7 @@ class FakeExtensions {
   /// Pixelorama (3.15.0): whether it is on the fake server's computer, and the person's Aseprite.
   bool pixelFound = false;
   bool pixelAseprite = false;
+
   /// The Design pack's skills (3.15.0): the ones in place on this fake server.
   static const packNames = [
     'design-md',
