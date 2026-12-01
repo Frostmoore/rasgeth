@@ -1619,6 +1619,22 @@ await writeFile(
   '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240"><rect width="480" height="240" rx="16" fill="#1c1f26"/><circle cx="120" cy="120" r="70" fill="#ef4b3a"/><text x="220" y="130" font-family="sans-serif" font-size="32" fill="#e8e6e3">Rasgeth</text></svg>',
 );
 await writeFile(join(project.path, "docs", "report.pdf"), demoPdf("Demo report: all tests pass."));
+// 3.15.0 (G41.10): a Godot project, one made with an older Godot, and, standing in for the web export
+// «Prova il gioco» makes (no Godot is downloaded in the demo), a page that draws a little game.
+const godotProject = (features) =>
+  `config_version=5\n\n[application]\n\nconfig/name="Pong"\nrun/main_scene="res://main.tscn"\nconfig/features=PackedStringArray("${features}")\n`;
+await mkdir(join(project.path, "game", "build", "web"), { recursive: true });
+await mkdir(join(project.path, "old-game"), { recursive: true });
+await writeFile(join(project.path, "game", "project.godot"), godotProject("4.7"));
+await writeFile(join(project.path, "old-game", "project.godot"), godotProject("4.3"));
+await writeFile(
+  join(project.path, "game", "main.gd"),
+  "extends Node2D\n\nvar speed := 240.0\n\nfunc _process(delta: float) -> void:\n\tposition.x += speed * delta\n",
+);
+await writeFile(
+  join(project.path, "game", "build", "web", "index.html"),
+  `<!doctype html><meta charset="utf-8"><title>Pong</title><style>html,body{margin:0;height:100%;background:#10131a;display:grid;place-items:center}canvas{width:min(96vw,640px);aspect-ratio:4/3;border:2px solid #2c3140;border-radius:6px}</style><canvas id="c" width="640" height="480"></canvas><script>const c=document.getElementById("c").getContext("2d");let x=320,y=240,dx=3,dy=2.2,p=240;function f(){c.fillStyle="#10131a";c.fillRect(0,0,640,480);c.fillStyle="#e8e6e3";for(let i=0;i<480;i+=32)c.fillRect(318,i,4,16);c.fillRect(24,p-40,12,80);c.fillRect(604,480-p-40,12,80);c.beginPath();c.arc(x,y,9,0,7);c.fill();x+=dx;y+=dy;if(x<40||x>600)dx=-dx;if(y<10||y>470)dy=-dy;p=240+Math.sin(x/60)*120;requestAnimationFrame(f)}f()</script>`,
+);
 await writeFile(
   join(project.path, "src", "app.py"),
   'def main():\n    print("Hello Rasgeth")\n\n\nif __name__ == "__main__":\n    main()\n',

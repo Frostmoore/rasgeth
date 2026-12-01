@@ -13224,8 +13224,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String xtGodotHelp(String size, String templates) {
-    return 'Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512 ($size). Its export templates ($templates) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».';
+  String xtGodotHelp(String templates) {
+    return 'Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512. Its export templates ($templates) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».';
   }
 
   @override
@@ -13238,7 +13238,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String xtGodotInstall(String size) {
-    return 'Download Godot ($size)';
+    return 'Download Godot (about $size)';
   }
 
   @override

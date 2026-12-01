@@ -307,7 +307,7 @@ class FakeExtensions {
         'found': godotFound,
         if (godotFound) 'version': '4.7.2',
         'canDownload': true,
-        'size': 'about 78-170 MB',
+        'size': '78-170 MB',
         'templates': godotTemplates,
         'templatesSize': '1.3 GB',
         'display': false,

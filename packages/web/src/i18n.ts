@@ -8173,7 +8173,7 @@ const en = {
   gameTemplatesText:
     "Trying a game needs Godot's export templates, about {size}, downloaded once from godotengine.org. Download them now?",
   gameTemplatesYes: "Download ({size})",
-  gameFirstTime: "The first time, Godot is downloaded ({size}).",
+  gameFirstTime: "The first time, Godot is downloaded (about {size}).",
   gameVersionWarn:
     "This project was made with Godot {asked} and this is Godot {have}: it may be changed when opened. Keep a copy.",
   gameNoGodot: "There is no Godot build for this computer: install it from godotengine.org.",
@@ -8184,11 +8184,11 @@ const en = {
   godotOn: "Godot {version} ready",
   godotOff: "Not downloaded yet",
   godotHelp:
-    "Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512 ({size}). Its export templates ({templates}) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».",
+    "Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512. Its export templates ({templates}) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».",
   godotVersionUsed: "Version used: {version}",
   godotTemplatesOk: "Export templates: downloaded",
   godotTemplatesNo: "Export templates: not yet ({size}, asked at the first export)",
-  godotInstall: "Download Godot ({size})",
+  godotInstall: "Download Godot (about {size})",
   godotInstalling: "Downloading Godot…",
   godotCannot: "There is no Godot build for this computer.",
   kit_computer: "Computer",
@@ -17289,7 +17289,7 @@ const it: Record<Key, string> = {
   gameTemplatesText:
     "Per provare un gioco servono i modelli di esportazione di Godot, circa {size}, scaricati una volta sola da godotengine.org. Li scarico adesso?",
   gameTemplatesYes: "Scarica ({size})",
-  gameFirstTime: "La prima volta si scarica Godot ({size}).",
+  gameFirstTime: "La prima volta si scarica Godot (circa {size}).",
   gameVersionWarn:
     "Questo progetto è stato fatto con Godot {asked} e questo è Godot {have}: all'apertura potrebbe cambiare. Tieni una copia.",
   gameNoGodot: "Non c'è un Godot pronto per questo computer: installalo da godotengine.org.",
@@ -17300,12 +17300,12 @@ const it: Record<Key, string> = {
   godotOn: "Godot {version} pronto",
   godotOff: "Non ancora scaricato",
   godotHelp:
-    "Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato ({size}). I modelli di esportazione ({templates}) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».",
+    "Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato. I modelli di esportazione ({templates}) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».",
   godotVersionUsed: "Versione usata: {version}",
   godotTemplatesOk: "Modelli di esportazione: scaricati",
   godotTemplatesNo:
     "Modelli di esportazione: non ancora ({size}, chiesti alla prima esportazione)",
-  godotInstall: "Scarica Godot ({size})",
+  godotInstall: "Scarica Godot (circa {size})",
   godotInstalling: "Scarico Godot…",
   godotCannot: "Non c'è un Godot pronto per questo computer.",
   kit_computer: "Computer",

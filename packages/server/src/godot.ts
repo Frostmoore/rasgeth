@@ -614,6 +614,8 @@ export class GodotTemplates implements TemplatesHost {
 // ---------------------------------------------------------------- The tool
 
 export const TEMPLATES_SIZE = "1.3 GB";
+/** About how much Godot itself weighs to download (the zip of each system, 78-170 MB). */
+export const GODOT_SIZE = "78-170 MB";
 
 const num = (min: number, max: number) =>
   z.preprocess(

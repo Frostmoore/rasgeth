@@ -18,12 +18,12 @@ import {
   GODOT_VERSION,
   godotVersion,
   type Launcher,
-  PROGRAMS,
   type Runner,
 } from "./convert-programs.js";
 import { rootOf } from "./convert-routes.js";
 import { BadRequestError, NotFoundError, type RedGiantCore } from "./core.js";
 import {
+  GODOT_SIZE,
   godotArgs,
   inProject,
   parseGodotVersion,
@@ -84,7 +84,7 @@ export function godotRoutes<E extends { Variables: any }>(
       found: !!exe,
       ...(version && { version }),
       canDownload: core.programs.canDownload("godot"),
-      size: PROGRAMS.godot.size.split(" (")[0] ?? "",
+      size: GODOT_SIZE,
       templates: exe ? templatesReady(exe, godotVersion()) : false,
       templatesSize: TEMPLATES_SIZE,
       display: display(),

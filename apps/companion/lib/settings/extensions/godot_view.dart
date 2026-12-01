@@ -52,6 +52,10 @@ class _GodotViewState extends State<GodotView> {
 
   RedGiantClient? get _client => AppScope.read(context).client;
 
+  /// «1.3 GB» as Italians write it («1,3 GB»).
+  String _num(String size) =>
+      Localizations.localeOf(context).languageCode == 'it' ? size.replaceAll('.', ',') : size;
+
   Future<void> _load() async {
     final c = _client;
     if (c == null) return;
@@ -151,7 +155,7 @@ class _GodotViewState extends State<GodotView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          l.xtGodotHelp(s.size, s.templatesSize),
+          l.xtGodotHelp(_num(s.templatesSize)),
           key: const Key('xt-godot-help'),
           style: TextStyle(color: c.dim, height: 1.45),
         ),
@@ -159,7 +163,7 @@ class _GodotViewState extends State<GodotView> {
         Text(l.xtGodotVersionUsed(s.version ?? s.wanted), style: TextStyle(color: c.text)),
         const SizedBox(height: 4),
         Text(
-          s.templates ? l.xtGodotTemplatesOk : l.xtGodotTemplatesNo(s.templatesSize),
+          s.templates ? l.xtGodotTemplatesOk : l.xtGodotTemplatesNo(_num(s.templatesSize)),
           key: const Key('xt-godot-templates'),
           style: TextStyle(color: c.dim),
         ),

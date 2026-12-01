@@ -3803,12 +3803,9 @@
       }
     }
   },
-  "xtGodotHelp": "Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato ({size}). I modelli di esportazione ({templates}) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».",
+  "xtGodotHelp": "Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato. I modelli di esportazione ({templates}) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».",
   "@xtGodotHelp": {
     "placeholders": {
-      "size": {
-        "type": "String"
-      },
       "templates": {
         "type": "String"
       }
@@ -3823,7 +3820,7 @@
       }
     }
   },
-  "xtGodotInstall": "Scarica Godot ({size})",
+  "xtGodotInstall": "Scarica Godot (circa {size})",
   "@xtGodotInstall": {
     "placeholders": {
       "size": {

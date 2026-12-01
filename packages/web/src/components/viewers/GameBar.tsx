@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { GodotInfo } from "../../api.js";
 import { followJobInApp } from "../../embed.js";
-import { t } from "../../i18n.js";
+import { lang, t } from "../../i18n.js";
 import { IconExternal, IconPlay } from "../../icons.js";
 import { getApi, openCanvas } from "../../state.js";
 import { askConfirm } from "../dialogs.js";
@@ -50,9 +50,10 @@ export function GameBar({ scope, path }: { scope: string; path: string }) {
     try {
       let r = await getApi().godotPreview(scope, path, false);
       if ("needs" in r) {
+        const size = lang.value === "it" ? r.size.replace(".", ",") : r.size;
         const yes = await askConfirm(t("gameTemplatesTitle"), {
-          text: t("gameTemplatesText", { size: r.size }),
-          yes: t("gameTemplatesYes", { size: r.size }),
+          text: t("gameTemplatesText", { size }),
+          yes: t("gameTemplatesYes", { size }),
         });
         if (!yes) return;
         r = await getApi().godotPreview(scope, path, true);

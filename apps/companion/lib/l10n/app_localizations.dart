@@ -22746,8 +22746,8 @@ abstract class AppLocalizations {
   /// No description provided for @xtGodotHelp.
   ///
   /// In en, this message translates to:
-  /// **'Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512 ({size}). Its export templates ({templates}) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».'**
-  String xtGodotHelp(String size, String templates);
+  /// **'Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512. Its export templates ({templates}) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».'**
+  String xtGodotHelp(String templates);
 
   /// No description provided for @xtGodotTemplatesOk.
   ///
@@ -22764,7 +22764,7 @@ abstract class AppLocalizations {
   /// No description provided for @xtGodotInstall.
   ///
   /// In en, this message translates to:
-  /// **'Download Godot ({size})'**
+  /// **'Download Godot (about {size})'**
   String xtGodotInstall(String size);
 
   /// No description provided for @xtGodotInstalling.

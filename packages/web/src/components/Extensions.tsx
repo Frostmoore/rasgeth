@@ -764,6 +764,9 @@ function MediaTiles() {
  * Godot, the game engine (3.15.0, G41.10): what it is, whether it is on this computer and its
  * download with a bar. Its export templates (1.3 GB) come only at the first export, after a yes.
  */
+/** «1.3 GB» as Italians write it («1,3 GB»). */
+const num = (size: string) => (lang.value === "it" ? size.replace(".", ",") : size);
+
 /** The engine's own name (a name, not a word). */
 const ENGINE = "Godot";
 
@@ -807,12 +810,12 @@ export function GodotTile() {
       {open && (
         <Modal title={t("godotTitle")} onClose={() => setOpen(false)}>
           <div class="wz-panel-in">
-            <p class="dim">{t("godotHelp", { size: s.size, templates: s.templatesSize })}</p>
+            <p class="dim">{t("godotHelp", { templates: num(s.templatesSize) })}</p>
             <p>{t("godotVersionUsed", { version: s.version ?? s.wanted })}</p>
             <p class="dim">
               {s.templates
                 ? t("godotTemplatesOk")
-                : t("godotTemplatesNo", { size: s.templatesSize })}
+                : t("godotTemplatesNo", { size: num(s.templatesSize) })}
             </p>
             {!s.canDownload && !s.found && <p class="notice error">{t("godotCannot")}</p>}
             {job && job.state !== "done" && <JobView job={job} cancellable />}

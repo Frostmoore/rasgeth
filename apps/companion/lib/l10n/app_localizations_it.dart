@@ -13264,8 +13264,8 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String xtGodotHelp(String size, String templates) {
-    return 'Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato ($size). I modelli di esportazione ($templates) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».';
+  String xtGodotHelp(String templates) {
+    return 'Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato. I modelli di esportazione ($templates) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».';
   }
 
   @override
@@ -13278,7 +13278,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String xtGodotInstall(String size) {
-    return 'Scarica Godot ($size)';
+    return 'Scarica Godot (circa $size)';
   }
 
   @override

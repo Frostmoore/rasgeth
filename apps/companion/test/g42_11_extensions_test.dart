@@ -296,8 +296,8 @@ void main() {
       expect(find.textContaining('godotengine.org'), findsOneWidget);
       expect(find.textContaining('solo se dici di sì'), findsOneWidget);
       expect(find.byKey(const Key('xt-godot-templates')), findsOneWidget);
-      expect(find.textContaining('Modelli di esportazione: non ancora (1.3 GB'), findsOneWidget);
-      expect(find.textContaining('Scarica Godot (about 78-170 MB)'), findsOneWidget);
+      expect(find.textContaining('Modelli di esportazione: non ancora (1,3 GB'), findsOneWidget);
+      expect(find.textContaining('Scarica Godot (circa 78-170 MB)'), findsOneWidget);
       await tap(tester, 'xt-godot-install');
       expect(ext.calls, contains('POST /api/godot/install'));
       // The job's bar: bytes, of how many, and the speed.

@@ -55,7 +55,7 @@ const base: GodotInfo = {
   found: true,
   version: "4.7.2",
   canDownload: true,
-  size: "about 78-170 MB",
+  size: "78-170 MB",
   templates: true,
   templatesSize: "1.3 GB",
   display: false,
@@ -152,7 +152,7 @@ describe("«Prova il gioco» (3.15.0)", () => {
       done: (y: boolean) => void;
     };
     expect(ask.title).toBe("Scaricare i modelli di esportazione?");
-    expect(ask.text).toContain("1.3 GB");
+    expect(ask.text).toContain("1,3 GB");
     ask.done(false);
     // The dialog's own window removes it; the bar is free again.
     await waitFor(() =>
@@ -197,7 +197,7 @@ describe("«Prova il gioco» (3.15.0)", () => {
     await waitFor(() =>
       expect(r.getByText(/fatto con Godot 4\.3 e questo è Godot 4\.7\.2/)).toBeTruthy(),
     );
-    expect(r.getByText(/La prima volta si scarica Godot \(about 78-170 MB\)/)).toBeTruthy();
+    expect(r.getByText(/La prima volta si scarica Godot \(circa 78-170 MB\)/)).toBeTruthy();
     // Without a build for this computer there is nothing to try.
     cleanup();
     info = { ...base, found: false, canDownload: false };
@@ -226,8 +226,8 @@ describe("Godot in the Extensions page (3.15.0)", () => {
     await waitFor(() => expect(r.getByText("Godot (giochi)")).toBeTruthy());
     expect(r.getByText("Non ancora scaricato")).toBeTruthy();
     fireEvent.click(r.getByText("Non ancora scaricato"));
-    await waitFor(() => expect(r.getByText(/Scarica Godot \(about 78-170 MB\)/)).toBeTruthy());
-    expect(r.getByText(/Modelli di esportazione: non ancora \(1\.3 GB/)).toBeTruthy();
+    await waitFor(() => expect(r.getByText(/Scarica Godot \(circa 78-170 MB\)/)).toBeTruthy());
+    expect(r.getByText(/Modelli di esportazione: non ancora \(1,3 GB/)).toBeTruthy();
     fireEvent.click(r.getByText(/Scarica Godot/));
     await waitFor(() => expect(calls.some(([n]) => n === "godotInstall")).toBe(true));
   });

@@ -9818,12 +9818,9 @@
       }
     }
   },
-  "xtGodotHelp": "Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512 ({size}). Its export templates ({templates}) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».",
+  "xtGodotHelp": "Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512. Its export templates ({templates}) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».",
   "@xtGodotHelp": {
     "placeholders": {
-      "size": {
-        "type": "String"
-      },
       "templates": {
         "type": "String"
       }
@@ -9838,7 +9835,7 @@
       }
     }
   },
-  "xtGodotInstall": "Download Godot ({size})",
+  "xtGodotInstall": "Download Godot (about {size})",
   "@xtGodotInstall": {
     "placeholders": {
       "size": {
