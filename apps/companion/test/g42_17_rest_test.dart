@@ -296,7 +296,7 @@ void main() {
   testWidgets('what is new on a computer: the window of the page, only what is newer, once', (
     tester,
   ) async {
-    final prefs = MemoryAppPrefs()..values['newsSeen'] = '3.14.5';
+    final prefs = MemoryAppPrefs()..values['newsSeen'] = '3.15.0';
     Future<AppController> open() async {
       final app = AppController(
         tokens: MemoryTokenStore(),
@@ -319,10 +319,10 @@ void main() {
     expect(find.byKey(const Key('news-band')), findsNothing);
     // Only the releases after the one this device saw, newest first.
     expect(find.text('Le novità di Rasgeth $newsVersion'), findsOneWidget);
-    expect(find.text('Versione 3.15.0'), findsOneWidget);
-    expect(find.text('Versione 3.14.5'), findsNothing);
-    expect(find.byKey(const Key('news-news3150Make')), findsOneWidget);
-    expect(find.byKey(const Key('news-news3145Node')), findsNothing);
+    expect(find.text('Versione 3.15.1'), findsOneWidget);
+    expect(find.text('Versione 3.15.0'), findsNothing);
+    expect(find.byKey(const Key('news-news3151Fix')), findsOneWidget);
+    expect(find.byKey(const Key('news-news3150Make')), findsNothing);
     final ok = find.byKey(const Key('news-ok'));
     await tester.scrollUntilVisible(
       ok,
