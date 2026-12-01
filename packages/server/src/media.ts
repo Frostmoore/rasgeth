@@ -2,7 +2,7 @@
 // over plain HTTP with their key. Each provider's way was checked against its documentation on
 // 2026-11-02: some answer at once (base64 or bytes), others give a task to poll and a short-lived
 // link to download. The result comes back as bytes, saved by the caller in the workspace.
-import type { MediaChoice, MediaKind } from "@redgiant/protocol";
+import { type MediaChoice, type MediaKind, mediaProvider } from "@redgiant/protocol";
 import { generateImage } from "./images.js";
 import { realtimeSpeech } from "./realtime-speech.js";
 
@@ -17,6 +17,9 @@ export interface MediaRequest {
   instructions?: string | undefined;
   /** A first frame or a reference picture. */
   image?: { data: Buffer; mime: string } | undefined;
+  /** 3D models: with colours (default yes) and how much detail. */
+  texture?: boolean | undefined;
+  quality?: "draft" | "standard" | "high" | undefined;
 }
 
 export interface MediaResult {
@@ -56,6 +59,7 @@ const EXT: Record<string, string> = {
   "image/webp": "webp",
   "video/mp4": "mp4",
   "audio/mpeg": "mp3",
+  "model/gltf-binary": "glb",
   "audio/wav": "wav",
   "audio/x-wav": "wav",
 };
@@ -142,6 +146,16 @@ function interactionOutput(
           return { data: Buffer.from(c.data, "base64"), mime: c.mime_type ?? "" };
   throw new MediaError(`Google gave no ${type} (the request may have been refused)`);
 }
+
+const glbResult = (data: Buffer, costUsd: number | null): MediaResult => {
+  if (data.length < 12 || data.readUInt32LE(0) !== 0x46546c67)
+    throw new MediaError("The provider's file is not a GLB");
+  return { data, mime: "model/gltf-binary", ext: "glb", costUsd };
+};
+
+/** The estimate the protocol keeps for a 3D model, when the provider's page gave one. */
+const costOf = (c: MediaChoice) =>
+  mediaProvider(c.provider)?.models.model?.find((m) => m.id === c.model)?.costUsd ?? null;
 
 const GOOGLE = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
@@ -499,6 +513,189 @@ export async function makeMedia(
         ext: "mp3",
         costUsd: null,
       };
+    }
+
+    case "fal:model": {
+      // fal's queue (https://fal.ai/docs/model-apis/model-endpoints/queue, read 2026-12-01):
+      // POST queue.fal.run/<endpoint> answers with status_url, response_url and cancel_url, used
+      // as given (only on fal's own host: the key never goes anywhere else).
+      if (!req.image) throw new MediaError("fal's 3D models take a picture");
+      const uri = `data:${req.image.mime};base64,${req.image.data.toString("base64")}`;
+      const q = req.quality ?? "standard";
+      const hunyuan = choice.model.includes("hunyuan");
+      const body = hunyuan
+        ? {
+            // https://fal.ai/models/fal-ai/hunyuan3d-v3/image-to-3d/api, read 2026-12-01
+            input_image_url: uri,
+            enable_pbr: req.texture !== false,
+            generate_type: req.texture === false ? "Geometry" : "Normal",
+            face_count: q === "draft" ? 40000 : q === "high" ? 1_000_000 : 500_000,
+          }
+        : {
+            // https://fal.ai/models/fal-ai/trellis/api, read 2026-12-01
+            image_url: uri,
+            texture_size: q === "draft" ? "512" : q === "high" ? "2048" : "1024",
+          };
+      const falHeaders = { Authorization: `Key ${ctx.key}` };
+      const r = await json(`https://queue.fal.run/${choice.model}`, body, falHeaders);
+      if (!r.ok) await failed(r, "fal");
+      const job = (await r.json()) as {
+        status_url?: string;
+        response_url?: string;
+        cancel_url?: string;
+      };
+      const own = (u?: string) => {
+        if (!u) throw new MediaError("fal gave no task");
+        const h = new URL(u);
+        if (h.protocol !== "https:" || !/(^|\.)fal\.run$/.test(h.hostname))
+          throw new MediaError("fal pointed outside its own address");
+        return u;
+      };
+      const statusUrl = own(job.status_url);
+      const resultUrl = own(job.response_url);
+      const cancelUrl = job.cancel_url ? own(job.cancel_url) : undefined;
+      try {
+        await poll(ctx, 3000, async (round) => {
+          ctx.progress?.(Math.min(90, 5 + round * 4));
+          const s = await f(statusUrl, {
+            headers: falHeaders,
+            ...(ctx.signal && { signal: ctx.signal }),
+          });
+          if (!s.ok) await failed(s, "fal");
+          const j = (await s.json()) as { status?: string; error?: string };
+          if (j.status !== "COMPLETED") return undefined;
+          if (j.error) throw new MediaError(`fal: ${j.error}`);
+          return true;
+        });
+      } catch (err) {
+        // The person stopped it: told to fal too (best effort, it may still finish).
+        if (ctx.signal?.aborted && cancelUrl)
+          await f(cancelUrl, { method: "PUT", headers: falHeaders }).catch(() => {});
+        throw err;
+      }
+      const out = await f(resultUrl, {
+        headers: falHeaders,
+        ...(ctx.signal && { signal: ctx.signal }),
+      });
+      if (!out.ok) await failed(out, "fal");
+      const j = (await out.json()) as {
+        model_mesh?: { url?: string };
+        model_glb?: { url?: string };
+      };
+      const url = j.model_glb?.url ?? j.model_mesh?.url;
+      if (!url) throw new MediaError("fal gave no 3D file");
+      const m = await download(f, url);
+      return glbResult(m.data, costOf(choice));
+    }
+
+    case "meshy:model": {
+      // https://docs.meshy.ai/en/api/image-to-3d and /text-to-3d, read 2026-12-01.
+      const base = "https://api.meshy.ai/openapi";
+      const q = req.quality ?? "standard";
+      const texture = req.texture !== false;
+      const create = async (path: string, body: unknown) => {
+        const r = await json(`${base}${path}`, body, bearer);
+        if (!r.ok) await failed(r, "Meshy");
+        const { result } = (await r.json()) as { result?: string };
+        if (!result) throw new MediaError("Meshy gave no task");
+        return result;
+      };
+      const wait = (path: string, from: number, to: number) =>
+        poll(ctx, 5000, async (round) => {
+          const s = await f(`${base}${path}`, {
+            headers: bearer,
+            ...(ctx.signal && { signal: ctx.signal }),
+          });
+          if (!s.ok) await failed(s, "Meshy");
+          const j = (await s.json()) as {
+            status?: string;
+            progress?: number;
+            model_urls?: { glb?: string };
+            task_error?: { message?: string } | string | null;
+          };
+          ctx.progress?.(
+            typeof j.progress === "number"
+              ? Math.round(from + ((to - from) * j.progress) / 100)
+              : Math.min(to, from + round * 3),
+          );
+          if (j.status === "FAILED" || j.status === "CANCELED") {
+            const e = j.task_error;
+            throw new MediaError(
+              `Meshy: ${(typeof e === "string" ? e : e?.message) || j.status.toLowerCase()}`,
+            );
+          }
+          return j.status === "SUCCEEDED" && j.model_urls?.glb ? j.model_urls.glb : undefined;
+        });
+      let glb: string;
+      if (req.image) {
+        const id = await create("/v1/image-to-3d", {
+          image_url: `data:${req.image.mime};base64,${req.image.data.toString("base64")}`,
+          should_texture: texture,
+          ...(texture && { enable_pbr: true }),
+          ...(q === "high" && { geometry_resolution: "2k" }),
+          ...(q === "draft" && { target_polycount: 10000 }),
+        });
+        glb = await wait(`/v1/image-to-3d/${id}`, 5, 95);
+      } else {
+        const preview = await create("/v2/text-to-3d", {
+          mode: "preview",
+          prompt: req.prompt.slice(0, 800),
+          ...(q === "draft" && { target_polycount: 10000 }),
+        });
+        glb = await wait(`/v2/text-to-3d/${preview}`, 5, texture ? 45 : 95);
+        if (texture) {
+          const refine = await create("/v2/text-to-3d", {
+            mode: "refine",
+            preview_task_id: preview,
+            enable_pbr: true,
+          });
+          glb = await wait(`/v2/text-to-3d/${refine}`, 50, 95);
+        }
+      }
+      const m = await download(f, glb);
+      return glbResult(m.data, null);
+    }
+
+    case "tripo:model": {
+      // https://developers.tripo3d.ai/en/docs/quick-start, read 2026-12-01: text to model only.
+      if (req.image) throw new MediaError("Tripo is used here for text only: no picture input");
+      const base = "https://openapi.tripo3d.ai/v3";
+      const texture = req.texture !== false;
+      const r = await json(
+        `${base}/generation/text-to-model`,
+        {
+          prompt: req.prompt,
+          model: choice.model,
+          texture,
+          pbr: texture,
+          ...(texture && req.quality === "high" && { texture_quality: "detailed" }),
+        },
+        bearer,
+      );
+      if (!r.ok) await failed(r, "Tripo");
+      const task = ((await r.json()) as { data?: { task_id?: string } }).data?.task_id;
+      if (!task) throw new MediaError("Tripo gave no task");
+      const url = await poll(ctx, 3000, async (round) => {
+        const s = await f(`${base}/tasks/${encodeURIComponent(task)}`, {
+          headers: bearer,
+          ...(ctx.signal && { signal: ctx.signal }),
+        });
+        if (!s.ok) await failed(s, "Tripo");
+        const d = (
+          (await s.json()) as {
+            data?: { status?: string; progress?: number; output?: { model_url?: string } };
+          }
+        ).data;
+        ctx.progress?.(
+          typeof d?.progress === "number" ? Math.min(95, d.progress) : Math.min(90, 5 + round * 4),
+        );
+        if (d?.status && ["failed", "cancelled", "banned", "expired"].includes(d.status))
+          throw new MediaError(`Tripo: the task ${d.status}`);
+        return d?.status === "success" && d.output?.model_url ? d.output.model_url : undefined;
+      });
+      // The link lasts five minutes: taken at once.
+      const m = await download(f, url);
+      return glbResult(m.data, null);
     }
   }
   throw new MediaError(`${choice.provider} cannot make ${req.kind}`);

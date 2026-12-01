@@ -13283,6 +13283,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'Short sounds from a description: a door, rain, a crowd, an engine.';
 
   @override
+  String get xtMedia_model => '3D models';
+
+  @override
+  String get xtMedia_model_help =>
+      'A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose (the tool model_generation). It opens in the canvas, where you can edit it. Pay the provider for each one.';
+
+  @override
+  String xtMediaModelCost(String cost, String date) {
+    return 'About $cost each (the provider\'s page, $date)';
+  }
+
+  @override
+  String get xtMediaModelCostUnknown =>
+      'The provider\'s page gives no price in dollars: see your account';
+
+  @override
+  String xtMediaModelLicence(String licence) {
+    return 'Use of the result: $licence';
+  }
+
+  @override
+  String get xtMediaModelLicenceUnknown => 'Use of the result: see the provider\'s terms';
+
+  @override
+  String get xtMediaModelLicence_commercial => 'commercial use (the provider\'s model page)';
+
+  @override
+  String get xtMediaModelTakes_text => 'from a description';
+
+  @override
+  String get xtMediaModelTakes_image => 'from a picture';
+
+  @override
   String get xtMedia_speech => 'Voice';
 
   @override

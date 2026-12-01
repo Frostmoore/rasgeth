@@ -41,6 +41,7 @@ import {
   IconCompass,
   IconCopy,
   IconCpu,
+  IconCube,
   IconDownload,
   IconFile,
   IconImage,
@@ -694,12 +695,13 @@ function Connected({
   );
 }
 
-const MEDIA_ICON: Record<MediaKind, () => JSX.Element> = {
+export const MEDIA_ICON: Record<MediaKind, () => JSX.Element> = {
   image: () => <IconCanvas />,
   video: () => <IconPlay />,
   speech: () => <IconMic />,
   music: () => <IconSpark />,
   sound: () => <IconBell />,
+  model: () => <IconCube />,
 };
 
 /** The agents' tools that make pictures, video and sound (G25.3): one square per kind. */

@@ -13323,6 +13323,39 @@ class AppLocalizationsIt extends AppLocalizations {
       'Suoni brevi da una descrizione: una porta, la pioggia, una folla, un motore.';
 
   @override
+  String get xtMedia_model => 'Modelli 3D';
+
+  @override
+  String get xtMedia_model_help =>
+      'Un modello 3D (un .glb) da una descrizione o da un\'immagine, fatto nel cloud dal motore che scegli (lo strumento model_generation). Si apre nel canvas, dove puoi modificarlo. Si paga al fornitore per ognuno.';
+
+  @override
+  String xtMediaModelCost(String cost, String date) {
+    return 'Circa $cost ciascuno (pagina del fornitore, $date)';
+  }
+
+  @override
+  String get xtMediaModelCostUnknown =>
+      'La pagina del fornitore non dà un prezzo in dollari: guarda il tuo account';
+
+  @override
+  String xtMediaModelLicence(String licence) {
+    return 'Uso del risultato: $licence';
+  }
+
+  @override
+  String get xtMediaModelLicenceUnknown => 'Uso del risultato: vedi le condizioni del fornitore';
+
+  @override
+  String get xtMediaModelLicence_commercial => 'uso commerciale (pagina del modello del fornitore)';
+
+  @override
+  String get xtMediaModelTakes_text => 'da una descrizione';
+
+  @override
+  String get xtMediaModelTakes_image => 'da un\'immagine';
+
+  @override
   String get xtMedia_speech => 'Voce';
 
   @override

@@ -151,6 +151,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   // in the video kit with video_generation (off by default, the agent switches it on).
   one("video", "canvas", "video"),
   one("audio_generation", "canvas", "audio"),
+  // 3D models in the cloud (G41.8): a .glb opened in the canvas; in the 3D kit with blender.
+  one("model_generation", "canvas", "3d"),
   // Email (G38.1): the mailboxes the person opened to the agents; sending always asks them.
   one("mail_search", "mail", "mail"),
   one("mail_read", "mail", "mail"),

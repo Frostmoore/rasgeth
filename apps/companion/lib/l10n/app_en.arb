@@ -9856,6 +9856,26 @@
   "xtMedia_music_help": "Songs and pieces from a description, with or without singing.",
   "xtMedia_sound": "Sound effects",
   "xtMedia_sound_help": "Short sounds from a description: a door, rain, a crowd, an engine.",
+  "xtMedia_model": "3D models",
+  "xtMedia_model_help": "A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose (the tool model_generation). It opens in the canvas, where you can edit it. Pay the provider for each one.",
+  "xtMediaModelCost": "About {cost} each (the provider's page, {date})",
+  "@xtMediaModelCost": {
+    "placeholders": {
+      "cost": {"type": "String"},
+      "date": {"type": "String"}
+    }
+  },
+  "xtMediaModelCostUnknown": "The provider's page gives no price in dollars: see your account",
+  "xtMediaModelLicence": "Use of the result: {licence}",
+  "@xtMediaModelLicence": {
+    "placeholders": {
+      "licence": {"type": "String"}
+    }
+  },
+  "xtMediaModelLicenceUnknown": "Use of the result: see the provider's terms",
+  "xtMediaModelLicence_commercial": "commercial use (the provider's model page)",
+  "xtMediaModelTakes_text": "from a description",
+  "xtMediaModelTakes_image": "from a picture",
   "xtMedia_speech": "Voice",
   "xtMedia_speech_help": "A text read aloud, with the voice you choose.",
   "xtMedia_video": "Videos",

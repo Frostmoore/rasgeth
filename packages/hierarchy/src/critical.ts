@@ -1226,6 +1226,7 @@ const OUTBOUND = (name: string) =>
     "image_generation",
     "video_generation",
     "audio_generation",
+    "model_generation",
     // Email (G38.1): what is sent, and a draft kept on the mail server.
     "mail_send",
     "mail_draft",

@@ -2,9 +2,10 @@
  * Making pictures, videos and sounds (G25.3): three tools every agent has (image_generation,
  * video_generation, audio_generation), each done by the provider and model the person chose
  * among those able to, with that provider's key. Audio is three things: speech, music, sound
- * effects, each with its own choice.
+ * effects, each with its own choice. A fourth tool, model_generation (G41.8), makes a 3D model
+ * (a .glb) from a description or a picture, through the kind `model`.
  */
-export const MEDIA_KINDS = ["image", "video", "speech", "music", "sound"] as const;
+export const MEDIA_KINDS = ["image", "video", "speech", "music", "sound", "model"] as const;
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
 export interface MediaModel {
@@ -13,6 +14,14 @@ export interface MediaModel {
   label: string;
   /** The provider closes it on this day (yyyy-mm-dd). */
   closes?: string;
+  /** 3D models (`model`): what the engine takes in, text and/or a picture. */
+  takes?: readonly ("text" | "image")[];
+  /** 3D models: what one model costs, in dollars, as the provider's page said on `costOn`. */
+  costUsd?: number;
+  /** yyyy-mm-dd of the page `costUsd` was read on. */
+  costOn?: string;
+  /** 3D models: what the provider's page says about using the output, as a word the pages translate ("commercial"). */
+  licence?: string;
 }
 
 export interface MediaProvider {
@@ -87,6 +96,15 @@ const GEMINI_VOICES = [
   "Sadaltager",
   "Sulafat",
 ].map((v) => ({ id: v, label: v }));
+
+/**
+ * 3D engines (G41.8), read from each provider's public documentation on 2026-12-01:
+ * fal: fal.ai/models/fal-ai/trellis/api and fal.ai/models/fal-ai/hunyuan3d-v3/image-to-3d/api
+ * (price and "Commercial use" from fal.ai/models/fal-ai/trellis); Meshy: docs.meshy.ai/en/api/
+ * image-to-3d and text-to-3d (credits, no dollar price on those pages); Tripo:
+ * developers.tripo3d.ai/en/docs/quick-start (text to model only: its image input is not documented
+ * there, so it is left out).
+ */
 
 /**
  * Who makes what, checked against each provider's documentation on 2026-11-02. OpenAI's Sora
@@ -197,6 +215,49 @@ export const MEDIA_PROVIDERS: readonly MediaProvider[] = [
         { id: "music_v2", label: "Eleven Music v2" },
       ],
       sound: [{ id: "eleven_text_to_sound_v3", label: "Sound Effects v3" }],
+    },
+  },
+  {
+    id: "fal",
+    name: "fal",
+    keyUrl: "https://fal.ai/dashboard/keys",
+    keyExample: "key-id:secret",
+    models: {
+      model: [
+        {
+          id: "fal-ai/trellis",
+          label: "TRELLIS",
+          takes: ["image"],
+          costUsd: 0.02,
+          costOn: "2026-12-01",
+          licence: "commercial",
+        },
+        {
+          id: "fal-ai/hunyuan3d-v3/image-to-3d",
+          label: "Hunyuan3D v3",
+          takes: ["image"],
+        },
+      ],
+    },
+  },
+  {
+    id: "meshy",
+    name: "Meshy",
+    keyUrl: "https://www.meshy.ai/settings/api",
+    keyExample: "msy_…",
+    models: {
+      model: [
+        { id: "meshy-latest", label: "Meshy", takes: ["text", "image"] },
+      ],
+    },
+  },
+  {
+    id: "tripo",
+    name: "Tripo",
+    keyUrl: "https://platform.tripo3d.ai/api-keys",
+    keyExample: "tsk_…",
+    models: {
+      model: [{ id: "v3.1-20260211", label: "Tripo v3.1", takes: ["text"] }],
     },
   },
 ];

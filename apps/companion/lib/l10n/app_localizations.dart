@@ -22845,6 +22845,60 @@ abstract class AppLocalizations {
   /// **'Short sounds from a description: a door, rain, a crowd, an engine.'**
   String get xtMedia_sound_help;
 
+  /// No description provided for @xtMedia_model.
+  ///
+  /// In en, this message translates to:
+  /// **'3D models'**
+  String get xtMedia_model;
+
+  /// No description provided for @xtMedia_model_help.
+  ///
+  /// In en, this message translates to:
+  /// **'A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose (the tool model_generation). It opens in the canvas, where you can edit it. Pay the provider for each one.'**
+  String get xtMedia_model_help;
+
+  /// No description provided for @xtMediaModelCost.
+  ///
+  /// In en, this message translates to:
+  /// **'About {cost} each (the provider\'s page, {date})'**
+  String xtMediaModelCost(String cost, String date);
+
+  /// No description provided for @xtMediaModelCostUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider\'s page gives no price in dollars: see your account'**
+  String get xtMediaModelCostUnknown;
+
+  /// No description provided for @xtMediaModelLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Use of the result: {licence}'**
+  String xtMediaModelLicence(String licence);
+
+  /// No description provided for @xtMediaModelLicenceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Use of the result: see the provider\'s terms'**
+  String get xtMediaModelLicenceUnknown;
+
+  /// No description provided for @xtMediaModelLicence_commercial.
+  ///
+  /// In en, this message translates to:
+  /// **'commercial use (the provider\'s model page)'**
+  String get xtMediaModelLicence_commercial;
+
+  /// No description provided for @xtMediaModelTakes_text.
+  ///
+  /// In en, this message translates to:
+  /// **'from a description'**
+  String get xtMediaModelTakes_text;
+
+  /// No description provided for @xtMediaModelTakes_image.
+  ///
+  /// In en, this message translates to:
+  /// **'from a picture'**
+  String get xtMediaModelTakes_image;
+
   /// No description provided for @xtMedia_speech.
   ///
   /// In en, this message translates to:

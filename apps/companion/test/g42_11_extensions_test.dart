@@ -379,6 +379,29 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('3D models: the engine, its key, then cost with its date and the licence', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(tester, const ExtensionsScreen());
+      expect(find.byKey(const Key('xt-media-tile-model')), findsOneWidget);
+      await tap(tester, 'xt-media-tile-model');
+      expect(find.byKey(const Key('xt-media-provider-fal')), findsOneWidget);
+      expect(find.byKey(const Key('xt-media-provider-meshy')), findsOneWidget);
+      expect(find.byKey(const Key('xt-media-provider-tripo')), findsOneWidget);
+      await tap(tester, 'xt-media-provider-fal');
+      final choice = ext.bodies['PUT /api/setup/media/model']! as Map<String, dynamic>;
+      expect(choice['choice'], {'provider': 'fal', 'model': 'fal-ai/trellis'});
+      await type(tester, 'xt-media-key', 'key-abcdefghijkl');
+      await tap(tester, 'xt-media-key-save');
+      expect(find.byKey(const Key('xt-media-model')), findsOneWidget);
+      expect(find.byKey(const Key('xt-media-model-info')), findsOneWidget);
+      expect(find.textContaining('\$0.02'), findsOneWidget);
+      expect(find.textContaining('2026\u201112\u201101'), findsOneWidget);
+      expect(find.textContaining('commercial'), findsOneWidget);
+      await done(tester);
+    });
+
     testWidgets('a magic integration: the missing key added in its window, then installed', (
       tester,
     ) async {

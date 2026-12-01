@@ -383,7 +383,7 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     await openAutoWindow<void>(
       context,
       title: mediaKindLabel(l, kind),
-      key: Key('xt-media-$kind'),
+      key: Key('xt-media-window-$kind'),
       child: (ctx, close) => MediaKindView(kind: kind, onChanged: _load, close: close),
     );
   }

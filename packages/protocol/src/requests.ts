@@ -603,6 +603,10 @@ const SENTENCES: Record<string, Record<Lang, Sentence>> = {
     it: () => "Crea un audio",
     en: () => "Makes an audio clip",
   },
+  model_generation: {
+    it: () => "Crea un modello 3D",
+    en: () => "Makes a 3D model",
+  },
 };
 
 /** The tools `requestSentence` knows by name (the rest: services' tools, then the fallback). */

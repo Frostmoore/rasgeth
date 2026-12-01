@@ -21,6 +21,7 @@ RgIcons mediaKindIcon(String k) => switch (k) {
   'video' => RgIcons.play,
   'speech' => RgIcons.mic,
   'music' => RgIcons.spark,
+  'model' => RgIcons.canvas,
   _ => RgIcons.bell,
 };
 
@@ -29,6 +30,7 @@ String mediaKindLabel(AppLocalizations l, String k) => switch (k) {
   'video' => l.xtMedia_video,
   'speech' => l.xtMedia_speech,
   'music' => l.xtMedia_music,
+  'model' => l.xtMedia_model,
   _ => l.xtMedia_sound,
 };
 
@@ -37,6 +39,7 @@ String mediaKindHelp(AppLocalizations l, String k) => switch (k) {
   'video' => l.xtMedia_video_help,
   'speech' => l.xtMedia_speech_help,
   'music' => l.xtMedia_music_help,
+  'model' => l.xtMedia_model_help,
   _ => l.xtMedia_sound_help,
 };
 
@@ -195,6 +198,38 @@ class _MediaKindViewState extends State<MediaKindView> {
     );
   }
 
+  /// The 3D engine's estimated cost with its date, what it takes in and the licence of the result.
+  Widget _modelInfo(AppLocalizations l, MediaModel? m) {
+    if (m == null) return const SizedBox.shrink();
+    final c = RgColors.of(context);
+    final cost = m.costUsd != null && m.costOn != null
+        ? l.xtMediaModelCost(
+            '\$${m.costUsd!.toStringAsFixed(2)}',
+            m.costOn!.replaceAll('-', '\u2011'),
+          )
+        : l.xtMediaModelCostUnknown;
+    final licence = m.licence != null
+        ? l.xtMediaModelLicence(
+            m.licence == 'commercial' ? l.xtMediaModelLicence_commercial : m.licence!,
+          )
+        : l.xtMediaModelLicenceUnknown;
+    final takes = m.takes
+        .map((t) => t == 'image' ? l.xtMediaModelTakes_image : l.xtMediaModelTakes_text)
+        .join(' · ');
+    return Padding(
+      key: const Key('xt-media-model-info'),
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (takes.isNotEmpty) Text(takes, style: TextStyle(color: c.dim, fontSize: 12.5)),
+          Text(cost, style: TextStyle(color: c.dim, fontSize: 12.5)),
+          Text(licence, style: TextStyle(color: c.dim, fontSize: 12.5)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -326,6 +361,8 @@ class _MediaKindViewState extends State<MediaKindView> {
             value: '${saved['model']}',
             onChanged: (v) => _save({...saved, 'model': v}),
           ),
+          if (kind == 'model')
+            _modelInfo(l, models.where((m) => m.id == saved['model']).firstOrNull),
           if (kind == 'speech' && (_voices?.isNotEmpty ?? false)) ...[
             const SizedBox(height: 10),
             PickBox<String>(

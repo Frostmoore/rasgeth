@@ -4,6 +4,7 @@
 import {
   MEDIA_PROVIDERS,
   type MediaKind,
+  type MediaModel,
   mediaProvider,
   providersByDefault,
   stillOpen,
@@ -75,6 +76,31 @@ function KeyField({
       </a>
       {error && <span class="notice error">{error}</span>}
     </form>
+  );
+}
+
+/** The 3D engine's estimated cost with its date, what it takes in and the licence of the output. */
+function ModelInfo({ model }: { model: MediaModel | undefined }) {
+  if (!model) return null;
+  return (
+    <div class="media-model-info" data-testid="media-model-info">
+      {model.takes && (
+        <p class="ui-help">{model.takes.map((k) => t(`mediaModelTakes_${k}`)).join(" · ")}</p>
+      )}
+      <p class="ui-help">
+        {model.costUsd !== undefined && model.costOn
+          ? t("mediaModelCost", {
+              cost: `$${model.costUsd.toFixed(2)}`,
+              date: model.costOn.replaceAll("-", "\u2011"),
+            })
+          : t("mediaModelCostUnknown")}
+      </p>
+      <p class="ui-help">
+        {model.licence
+          ? t("mediaModelLicence", { licence: t(`mediaModelLicence_${model.licence}`) })
+          : t("mediaModelLicenceUnknown")}
+      </p>
+    </div>
   );
 }
 
@@ -201,6 +227,7 @@ export function KindRow({
                 onChange={(model) => save({ ...saved, model })}
               />
             </Field>
+            {kind === "model" && <ModelInfo model={chosen} />}
             {kind === "speech" && voices && voices.length > 0 && (
               <Field label={t("mediaVoice")}>
                 <DropChoice
