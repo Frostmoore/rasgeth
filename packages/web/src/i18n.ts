@@ -2774,6 +2774,9 @@ const en = {
   news3151Fix: "3D models with fal work, and Pixelorama exports real files",
   news3151FixText:
     "With fal, 3D model generation stopped: the texture size went out in the wrong format and fal refused the request. Now the model arrives. Pixelorama exports the frames of real .pxo files too: the program crashes while quitting, but the pictures are already made and Rasgeth keeps them. Godot finds its export templates on Windows too, and on a Mac with a portable copy.",
+  news3152Room: "The Knowledge in the room's bar, and God knows when to open a project",
+  news3152RoomText:
+    "In the computer app the Knowledge is a section of the top bar, next to Team and Projects, the whole page; the round button under the home one is gone. God judges each request: small things (a picture, a 3D model, a short text, a search) it does at once; real work, with several steps or to keep up (a site, a platform, an app), goes into a project with its orchestrator, which shares it among the agents. When unsure, it asks you.",
   news3142Import: "Your Claude Code conversations from anywhere, one by one",
   news3142ImportText:
     "Import › «Claude Code, scegli tu»: {product} reads Claude Code's files from this computer, from a folder you choose (another disk, an old home) or from a zip you upload. You see every project's conversations with title, dates and size, read a preview with secrets hidden, and bring only the ones you pick. A project whose folder is not on this computer comes in as a new empty project with its conversations and notes.",
@@ -11905,6 +11908,9 @@ const it: Record<Key, string> = {
   news3151Fix: "I modelli 3D con fal funzionano, e Pixelorama esporta i file veri",
   news3151FixText:
     "Con fal la generazione dei modelli 3D si fermava: la dimensione della texture partiva nel formato sbagliato e fal rifiutava la richiesta. Ora il modello arriva. Pixelorama esporta i fotogrammi anche dei file .pxo veri: il programma va in crash mentre si chiude, ma le immagini sono già pronte e Rasgeth le tiene. Godot trova i suoi modelli di esportazione anche su Windows e sul Mac con una copia portatile.",
+  news3152Room: "La Conoscenza nella barra della sala, e God che sa quando aprire un progetto",
+  news3152RoomText:
+    "Nell'app sul computer la Conoscenza è una sezione della barra in alto, accanto a Squadra e Progetti, a tutta pagina; il pulsante rotondo sotto la casetta non c'è più. God giudica ogni richiesta: le cose piccole (un'immagine, un modello 3D, un testo breve, una ricerca) le fa lui subito; i lavori veri, con più passi o da mantenere (un sito, una piattaforma, un'app), li mette in un progetto con il suo orchestratore, che li divide tra gli agenti. Nel dubbio te lo chiede.",
   news3142Import: "Le tue conversazioni di Claude Code da dove vuoi, una per una",
   news3142ImportText:
     "Importa › «Claude Code, scegli tu»: {product} legge i file di Claude Code da questo computer, da una cartella che scegli tu (un altro disco, una vecchia home) o da un archivio .zip che carichi. Vedi le conversazioni di ogni progetto con titolo, date e dimensione, ne leggi un'anteprima con i segreti nascosti e porti solo quelle che scegli. Un progetto la cui cartella non è su questo computer arriva come progetto nuovo e vuoto, con le sue conversazioni e note.",

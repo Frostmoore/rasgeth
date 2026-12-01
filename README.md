@@ -450,6 +450,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   Pixelorama and atlases for Godot, the Design pack of eight skills.
 - **3.15.1**: fal 3D models work (texture size as a number), Pixelorama keeps the export of real .pxo files,
   Godot's export templates found on Windows and on a Mac with a portable copy.
+- **3.15.2**: the Knowledge as a section of the app's room, God doing small things itself and opening a project
+  for real work.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
