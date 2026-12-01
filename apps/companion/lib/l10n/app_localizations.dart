@@ -62,7 +62,8 @@ import 'app_localizations_it.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -91,7 +93,10 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('it')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('it'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -9667,7 +9672,12 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{done} of {total} · {speed}/s · {left} left'**
-  String chatFileDownloadOf(String done, String total, String speed, String left);
+  String chatFileDownloadOf(
+    String done,
+    String total,
+    String speed,
+    String left,
+  );
 
   /// No description provided for @chatFileDownloadSoFar.
   ///
@@ -22773,6 +22783,54 @@ abstract class AppLocalizations {
   /// **'Short sounds from a description: a door, rain, a crowd, an engine.'**
   String get xtMedia_sound_help;
 
+  /// No description provided for @xtMedia_model.
+  ///
+  /// In en, this message translates to:
+  /// **'3D models'**
+  String get xtMedia_model;
+
+  /// No description provided for @xtMedia_model_help.
+  ///
+  /// In en, this message translates to:
+  /// **'A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose (the tool model_generation). It opens in the canvas, where you can edit it. Pay the provider for each one.'**
+  String get xtMedia_model_help;
+
+  /// No description provided for @xtMediaModelCost.
+  ///
+  /// In en, this message translates to:
+  /// **'About {cost} each (the provider\'s page, {date})'**
+  String xtMediaModelCost(String cost, String date);
+
+  /// No description provided for @xtMediaModelCostUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider\'s page gives no price in dollars: see your account'**
+  String get xtMediaModelCostUnknown;
+
+  /// No description provided for @xtMediaModelLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Use of the result: {licence}'**
+  String xtMediaModelLicence(String licence);
+
+  /// No description provided for @xtMediaModelLicenceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Use of the result: see the provider\'s terms'**
+  String get xtMediaModelLicenceUnknown;
+
+  /// No description provided for @xtMediaModelTakes_text.
+  ///
+  /// In en, this message translates to:
+  /// **'from a description'**
+  String get xtMediaModelTakes_text;
+
+  /// No description provided for @xtMediaModelTakes_image.
+  ///
+  /// In en, this message translates to:
+  /// **'from a picture'**
+  String get xtMediaModelTakes_image;
+
   /// No description provided for @xtMedia_speech.
   ///
   /// In en, this message translates to:
@@ -30001,7 +30059,12 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{file} · {size} · {projects} projects, {conversations} conversations, memories and settings'**
-  String syUpdBrkChecked(String conversations, String file, String projects, String size);
+  String syUpdBrkChecked(
+    String conversations,
+    String file,
+    String projects,
+    String size,
+  );
 
   /// No description provided for @syUpdBrkDockerCopy.
   ///
@@ -30205,7 +30268,12 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'There is a backup of {date} (Rasgeth {version}): {projects} projects and {conversations} conversations. Put everything back now?'**
-  String syUpdFoundLead(String conversations, String date, String projects, String version);
+  String syUpdFoundLead(
+    String conversations,
+    String date,
+    String projects,
+    String version,
+  );
 
   /// No description provided for @syUpdFoundRestore.
   ///
@@ -35899,7 +35967,8 @@ abstract class AppLocalizations {
   String get textSizePreview;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -35908,7 +35977,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'it'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

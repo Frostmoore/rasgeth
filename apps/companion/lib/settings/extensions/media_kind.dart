@@ -21,6 +21,7 @@ RgIcons mediaKindIcon(String k) => switch (k) {
   'video' => RgIcons.play,
   'speech' => RgIcons.mic,
   'music' => RgIcons.spark,
+  'model' => RgIcons.canvas,
   _ => RgIcons.bell,
 };
 
@@ -29,6 +30,7 @@ String mediaKindLabel(AppLocalizations l, String k) => switch (k) {
   'video' => l.xtMedia_video,
   'speech' => l.xtMedia_speech,
   'music' => l.xtMedia_music,
+  'model' => l.xtMedia_model,
   _ => l.xtMedia_sound,
 };
 
@@ -37,6 +39,7 @@ String mediaKindHelp(AppLocalizations l, String k) => switch (k) {
   'video' => l.xtMedia_video_help,
   'speech' => l.xtMedia_speech_help,
   'music' => l.xtMedia_music_help,
+  'model' => l.xtMedia_model_help,
   _ => l.xtMedia_sound_help,
 };
 
@@ -98,7 +101,9 @@ class _MediaKindViewState extends State<MediaKindView> {
       if (!mounted) return;
       setState(() => _s = s);
       final saved = s.choice(kind);
-      if (kind == 'speech' && saved != null && s.hasKey('${saved['provider']}')) {
+      if (kind == 'speech' &&
+          saved != null &&
+          s.hasKey('${saved['provider']}')) {
         final v = await c
             .mediaVoices('${saved['provider']}')
             .catchError((_) => <(String, String)>[]);
@@ -149,7 +154,11 @@ class _MediaKindViewState extends State<MediaKindView> {
     }
   });
 
-  Widget _keyField(AppLocalizations l, MediaProvider p, {required bool linked}) {
+  Widget _keyField(
+    AppLocalizations l,
+    MediaProvider p, {
+    required bool linked,
+  }) {
     final c = RgColors.of(context);
     if (linked && !_changingKey) {
       return Row(
@@ -158,7 +167,10 @@ class _MediaKindViewState extends State<MediaKindView> {
           RgIcon(RgIcons.check, size: 16, color: c.ok),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(l.xtMediaKeyLinked(p.name), style: TextStyle(color: c.text)),
+            child: Text(
+              l.xtMediaKeyLinked(p.name),
+              style: TextStyle(color: c.text),
+            ),
           ),
           TextButton(
             onPressed: () => setState(() => _changingKey = true),
@@ -195,6 +207,38 @@ class _MediaKindViewState extends State<MediaKindView> {
     );
   }
 
+  /// The 3D engine's estimated cost with its date, what it takes in and the licence of the result.
+  Widget _modelInfo(AppLocalizations l, MediaModel? m) {
+    if (m == null) return const SizedBox.shrink();
+    final c = RgColors.of(context);
+    final cost = m.costUsd != null && m.costOn != null
+        ? l.xtMediaModelCost('\$${m.costUsd!.toStringAsFixed(2)}', m.costOn!)
+        : l.xtMediaModelCostUnknown;
+    final licence = m.licence != null
+        ? l.xtMediaModelLicence(m.licence!)
+        : l.xtMediaModelLicenceUnknown;
+    final takes = m.takes
+        .map(
+          (t) => t == 'image'
+              ? l.xtMediaModelTakes_image
+              : l.xtMediaModelTakes_text,
+        )
+        .join(' · ');
+    return Padding(
+      key: const Key('xt-media-model-info'),
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (takes.isNotEmpty)
+            Text(takes, style: TextStyle(color: c.dim, fontSize: 12.5)),
+          Text(cost, style: TextStyle(color: c.dim, fontSize: 12.5)),
+          Text(licence, style: TextStyle(color: c.dim, fontSize: 12.5)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -203,12 +247,17 @@ class _MediaKindViewState extends State<MediaKindView> {
     if (s == null) {
       return Column(
         children: [
-          if (_error != null) AutoNotice(_error!, error: true) else const LinearProgressIndicator(),
+          if (_error != null)
+            AutoNotice(_error!, error: true)
+          else
+            const LinearProgressIndicator(),
         ],
       );
     }
     final saved = s.choice(kind);
-    final provider = saved == null ? null : mediaProvider('${saved['provider']}');
+    final provider = saved == null
+        ? null
+        : mediaProvider('${saved['provider']}');
     final able = [
       for (final p in mediaProviders)
         if (p.models(kind).isNotEmpty) p,
@@ -219,7 +268,10 @@ class _MediaKindViewState extends State<MediaKindView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(mediaKindHelp(l, kind), style: TextStyle(color: c.dim, height: 1.45)),
+        Text(
+          mediaKindHelp(l, kind),
+          style: TextStyle(color: c.dim, height: 1.45),
+        ),
         const SizedBox(height: 10),
         Align(
           alignment: Alignment.centerLeft,
@@ -236,7 +288,10 @@ class _MediaKindViewState extends State<MediaKindView> {
                   : saved != null
                   ? l.xtMediaNeedsKey
                   : l.xtMediaOff,
-              style: TextStyle(color: ready ? c.ok : c.dim, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                color: ready ? c.ok : c.dim,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -250,7 +305,9 @@ class _MediaKindViewState extends State<MediaKindView> {
                 color: saved?['provider'] == p.id ? c.accentSoft : c.panel,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(color: saved?['provider'] == p.id ? c.accent : c.line),
+                  side: BorderSide(
+                    color: saved?['provider'] == p.id ? c.accent : c.line,
+                  ),
                 ),
                 child: InkWell(
                   key: Key('xt-media-provider-${p.id}'),
@@ -266,7 +323,10 @@ class _MediaKindViewState extends State<MediaKindView> {
                             children: [
                               Text(
                                 p.name,
-                                style: TextStyle(color: c.text, fontWeight: FontWeight.w800),
+                                style: TextStyle(
+                                  color: c.text,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -302,7 +362,10 @@ class _MediaKindViewState extends State<MediaKindView> {
         ],
         if (step == 2 && provider != null) ...[
           AutoLb(l.xtMediaStep2(provider.name)),
-          Text('1. ${l.xtMediaKeyStep1(provider.name)}', style: TextStyle(color: c.text)),
+          Text(
+            '1. ${l.xtMediaKeyStep1(provider.name)}',
+            style: TextStyle(color: c.text),
+          ),
           OutsideLink(label: l.xtMediaGetKey, url: provider.keyUrl),
           Text('2. ${l.xtMediaKeyStep2}', style: TextStyle(color: c.text)),
           const SizedBox(height: 6),
@@ -326,12 +389,20 @@ class _MediaKindViewState extends State<MediaKindView> {
             value: '${saved['model']}',
             onChanged: (v) => _save({...saved, 'model': v}),
           ),
+          if (kind == 'model')
+            _modelInfo(
+              l,
+              models.where((m) => m.id == saved['model']).firstOrNull,
+            ),
           if (kind == 'speech' && (_voices?.isNotEmpty ?? false)) ...[
             const SizedBox(height: 10),
             PickBox<String>(
               label: l.xtMediaVoice,
               boxKey: const Key('xt-media-voice'),
-              options: [if (saved['voice'] == null) ('', l.xtMediaVoiceFirst), ..._voices!],
+              options: [
+                if (saved['voice'] == null) ('', l.xtMediaVoiceFirst),
+                ..._voices!,
+              ],
               value: '${saved['voice'] ?? ''}',
               onChanged: (v) => _save({...saved, 'voice': v}),
             ),
@@ -356,7 +427,12 @@ class _MediaKindViewState extends State<MediaKindView> {
         ],
         if (_error != null) AutoNotice(_error!, error: true),
         WindowActs(
-          children: [FilledButton(onPressed: () => widget.close(), child: Text(l.xtWzDoneBtn))],
+          children: [
+            FilledButton(
+              onPressed: () => widget.close(),
+              child: Text(l.xtWzDoneBtn),
+            ),
+          ],
         ),
       ],
     );

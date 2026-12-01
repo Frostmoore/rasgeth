@@ -78,13 +78,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatNew => 'New conversation';
 
   @override
-  String get chatEmpty => 'Your conversations with Chat, day by day, show here.';
+  String get chatEmpty =>
+      'Your conversations with Chat, day by day, show here.';
 
   @override
-  String get inboxEmpty => 'Nothing to decide: when an agent asks you something, it shows here.';
+  String get inboxEmpty =>
+      'Nothing to decide: when an agent asks you something, it shows here.';
 
   @override
-  String get activityEmpty => 'Tasks in progress and done, grouped by agent, show here.';
+  String get activityEmpty =>
+      'Tasks in progress and done, grouped by agent, show here.';
 
   @override
   String get sectionAppearance => 'Appearance';
@@ -105,7 +108,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accentLabel => 'Accent colour';
 
   @override
-  String get accentHint => 'The colour of buttons, links and the headings\' bar, in both themes.';
+  String get accentHint =>
+      'The colour of buttons, links and the headings\' bar, in both themes.';
 
   @override
   String get accentRed => 'Rasgeth red';
@@ -135,7 +139,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reduceMotion => 'Reduce motion';
 
   @override
-  String get reduceMotionHint => 'The mascots stay still; their state shows by its sign.';
+  String get reduceMotionHint =>
+      'The mascots stay still; their state shows by its sign.';
 
   @override
   String get sectionServer => 'Rasgeth';
@@ -179,13 +184,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errTooMany => 'Too many tries: try again in a few minutes.';
 
   @override
-  String get errNoPassword => 'This Rasgeth has no password yet: complete its first start.';
+  String get errNoPassword =>
+      'This Rasgeth has no password yet: complete its first start.';
 
   @override
-  String get errServerTooOld => 'This Rasgeth is too old for the app: update it.';
+  String get errServerTooOld =>
+      'This Rasgeth is too old for the app: update it.';
 
   @override
-  String get errServerTooNew => 'This app is too old for this Rasgeth: update the app.';
+  String get errServerTooNew =>
+      'This app is too old for this Rasgeth: update the app.';
 
   @override
   String errGeneric(String message) {
@@ -449,10 +457,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get errCertificate => 'The certificate is not this Rasgeth\'s: the app did not go on.';
+  String get errCertificate =>
+      'The certificate is not this Rasgeth\'s: the app did not go on.';
 
   @override
-  String get errBusy => 'Another device is setting this Rasgeth up: one at a time.';
+  String get errBusy =>
+      'Another device is setting this Rasgeth up: one at a time.';
 
   @override
   String get errSignInAgain => 'Sign in again with the password.';
@@ -478,7 +488,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rasgeth\'s whole Settings page, inside the app, signed in with this device.';
 
   @override
-  String get allSettingsBrowser => 'Opens Rasgeth\'s page in the browser: sign in there as usual.';
+  String get allSettingsBrowser =>
+      'Opens Rasgeth\'s page in the browser: sign in there as usual.';
 
   @override
   String get allSettingsNoHttps =>
@@ -588,7 +599,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fsJoining => 'Joining the temporary network…';
 
   @override
-  String get fsJoiningSheet => 'Choose Rasgeth-Setup in the window the system shows.';
+  String get fsJoiningSheet =>
+      'Choose Rasgeth-Setup in the window the system shows.';
 
   @override
   String get fsConnecting => 'Looking for Rasgeth on the network…';
@@ -608,16 +620,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fsNetworkPassword => 'Password';
 
   @override
-  String get fsWhereAndroid => 'Settings › Network › Wi-Fi: tap Rasgeth-Setup-…';
+  String get fsWhereAndroid =>
+      'Settings › Network › Wi-Fi: tap Rasgeth-Setup-…';
 
   @override
   String get fsWhereIos => 'Settings › Wi-Fi: tap Rasgeth-Setup-…';
 
   @override
-  String get fsWhereMac => 'The Wi-Fi menu at the top right of the screen: choose Rasgeth-Setup-…';
+  String get fsWhereMac =>
+      'The Wi-Fi menu at the top right of the screen: choose Rasgeth-Setup-…';
 
   @override
-  String get fsWhereWindows => 'The Wi-Fi icon at the bottom right: choose Rasgeth-Setup-…';
+  String get fsWhereWindows =>
+      'The Wi-Fi icon at the bottom right: choose Rasgeth-Setup-…';
 
   @override
   String get fsWhereOther => 'The system\'s Wi-Fi list: choose Rasgeth-Setup-…';
@@ -638,17 +653,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'This Rasgeth does not let a new access be created from here: finish from its page.';
 
   @override
-  String get fsErrCancelled => 'The network was not joined. Try again, or join by hand.';
+  String get fsErrCancelled =>
+      'The network was not joined. Try again, or join by hand.';
 
   @override
   String get fsErrDenied =>
       'The app needs the permission for nearby devices to join the network: allow it, or join by hand.';
 
   @override
-  String get fsErrJoinFailed => 'The system could not join the network: join by hand.';
+  String get fsErrJoinFailed =>
+      'The system could not join the network: join by hand.';
 
   @override
-  String get fsErrNoName => 'Choose the network, or type its four last characters.';
+  String get fsErrNoName =>
+      'Choose the network, or type its four last characters.';
 
   @override
   String get fsAccessTitle => 'Create your access';
@@ -683,7 +701,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fsSignInTitle => 'Sign in';
 
   @override
-  String get fsSignInLead => 'This Rasgeth has its password already: type it to go on.';
+  String get fsSignInLead =>
+      'This Rasgeth has its password already: type it to go on.';
 
   @override
   String get fsMaintenanceTitle => 'Rasgeth lost its network';
@@ -781,7 +800,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fsClaude => 'Claude Pro or Max';
 
   @override
-  String get fsClaudeText => 'Anthropic\'s page in the browser, then the code it shows';
+  String get fsClaudeText =>
+      'Anthropic\'s page in the browser, then the code it shows';
 
   @override
   String get fsClaudeOpen => 'Open Anthropic\'s page';
@@ -799,7 +819,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fsChatgptOpen => 'Open OpenAI\'s page';
 
   @override
-  String get fsChatgptCode => 'Type this code on the page; the app notices when it is done.';
+  String get fsChatgptCode =>
+      'Type this code on the page; the app notices when it is done.';
 
   @override
   String get fsChatgptOpenAgain => 'Open the page again';
@@ -808,7 +829,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fsKey => 'A key of a provider';
 
   @override
-  String get fsKeyText => 'Anthropic, OpenAI, Gemini, OpenRouter…: paid per use';
+  String get fsKeyText =>
+      'Anthropic, OpenAI, Gemini, OpenRouter…: paid per use';
 
   @override
   String fsKeyOf(String name) {
@@ -885,7 +907,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeErrBadSsid => 'A network\'s name has 1 to 32 characters.';
 
   @override
-  String get homeErrBusy => 'Rasgeth is already joining a network: wait a moment.';
+  String get homeErrBusy =>
+      'Rasgeth is already joining a network: wait a moment.';
 
   @override
   String get homeErrWifiOff => 'Wi-Fi is not running on Rasgeth.';
@@ -908,7 +931,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outsideOwnName => 'Your own name (Caddy)';
 
   @override
-  String get pushOff => 'Not on yet for this device: turn them on in You, Notifications.';
+  String get pushOff =>
+      'Not on yet for this device: turn them on in You, Notifications.';
 
   @override
   String pushOn(String target) {
@@ -1091,7 +1115,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamFilterLabel => 'Show';
 
   @override
-  String get teamNoFavourites => 'No favourites yet: press and hold an agent to add it.';
+  String get teamNoFavourites =>
+      'No favourites yet: press and hold an agent to add it.';
 
   @override
   String get teamNoneInProject => 'No agent has worked in this project.';
@@ -1150,7 +1175,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxSwipeHint => 'Swipe right to say yes, left to say no.';
 
   @override
-  String get inboxCriticalHint => 'Truly dangerous: no swiping, it opens full screen.';
+  String get inboxCriticalHint =>
+      'Truly dangerous: no swiping, it opens full screen.';
 
   @override
   String inboxSaidYes(String name) {
@@ -1186,10 +1212,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelWayOr => 'or';
 
   @override
-  String get modelHintSubscription => 'Within your plan\'s limits: nothing is paid per use.';
+  String get modelHintSubscription =>
+      'Within your plan\'s limits: nothing is paid per use.';
 
   @override
-  String get modelHintKey => 'Paid per use with your API key: it counts toward the spending cap.';
+  String get modelHintKey =>
+      'Paid per use with your API key: it counts toward the spending cap.';
 
   @override
   String modelHintNode(String node) {
@@ -1197,7 +1225,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get modelHintLocal => 'Runs on a computer of yours: nothing is paid per use.';
+  String get modelHintLocal =>
+      'Runs on a computer of yours: nothing is paid per use.';
 
   @override
   String get modelHintOther => 'Through a connected provider.';
@@ -1221,7 +1250,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agentJustAnswered => 'It has just answered you.';
 
   @override
-  String get agentBlockedNow => 'It is blocked: open the conversation to see why.';
+  String get agentBlockedNow =>
+      'It is blocked: open the conversation to see why.';
 
   @override
   String get effortLow => 'Low';
@@ -1341,7 +1371,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionModelTitle => 'Model of this conversation';
 
   @override
-  String get sessionModelBusy => 'It is working: the model changes once it has finished.';
+  String get sessionModelBusy =>
+      'It is working: the model changes once it has finished.';
 
   @override
   String get asideChip => 'Meanwhile';
@@ -1475,7 +1506,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newAgentRole => 'Its job, in your own words';
 
   @override
-  String get newAgentRoleHint => 'For example: writes the tests and checks they pass';
+  String get newAgentRoleHint =>
+      'For example: writes the tests and checks they pass';
 
   @override
   String get newAgentMascotPreview => 'Its mascot';
@@ -1536,7 +1568,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get newAgentNeedsGod => 'God is needed to make agents: finish the first start first.';
+  String get newAgentNeedsGod =>
+      'God is needed to make agents: finish the first start first.';
 
   @override
   String get mascotChange => 'Change mascot';
@@ -1605,7 +1638,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promptReset => 'Restore the built-in ones';
 
   @override
-  String get promptResetConfirm => 'Go back to the built-in instructions? Your text will be lost.';
+  String get promptResetConfirm =>
+      'Go back to the built-in instructions? Your text will be lost.';
 
   @override
   String get promptUndo => 'Undo the changes';
@@ -1618,7 +1652,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'A model reads them again and proposes a clearer version. You see what changes before using it; nothing is saved until you save.';
 
   @override
-  String get refineWish => 'What do you want to change? (you can leave it empty)';
+  String get refineWish =>
+      'What do you want to change? (you can leave it empty)';
 
   @override
   String get refineWishPlaceholder =>
@@ -1630,7 +1665,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get refineNoEstimate => 'No estimate: check that the model is still connected.';
+  String get refineNoEstimate =>
+      'No estimate: check that the model is still connected.';
 
   @override
   String refineSpent(String what) {
@@ -1675,10 +1711,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refineSame => 'The model left them as they were.';
 
   @override
-  String get refineErr_budget => 'The budget is used up: raise it in Settings, Budget.';
+  String get refineErr_budget =>
+      'The budget is used up: raise it in Settings, Budget.';
 
   @override
-  String get refineErr_no_model => 'No model is connected: connect one in Settings, Models.';
+  String get refineErr_no_model =>
+      'No model is connected: connect one in Settings, Models.';
 
   @override
   String get refineErr_no_answer =>
@@ -1695,7 +1733,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsTitle => 'Notifications';
 
   @override
-  String get notificationsSub => 'How this device hears from Rasgeth when the app is closed';
+  String get notificationsSub =>
+      'How this device hears from Rasgeth when the app is closed';
 
   @override
   String get voiceTitle => 'Voice';
@@ -1722,7 +1761,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyAnswerFailedTitle => 'The answer did not go';
 
   @override
-  String get notifyAnswerFailedBody => 'Open the app to answer: the request is still waiting.';
+  String get notifyAnswerFailedBody =>
+      'Open the app to answer: the request is still waiting.';
 
   @override
   String notifyAsksPermission(String name) {
@@ -1735,7 +1775,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notifyCriticalTitle => 'A truly dangerous request: open it to decide';
+  String get notifyCriticalTitle =>
+      'A truly dangerous request: open it to decide';
 
   @override
   String get notifyTestTitle => 'Notification test';
@@ -1779,7 +1820,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The distributor gave an address, but Rasgeth could not be reached: the app tries again at the next start.';
 
   @override
-  String get pushFailedNetwork => 'The distributor has no network now: try again in a moment.';
+  String get pushFailedNetwork =>
+      'The distributor has no network now: try again in a moment.';
 
   @override
   String get pushFailedVapid =>
@@ -1818,7 +1860,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The distributor brings Rasgeth\'s notifications to this phone, encrypted: you choose it (ntfy, your own ntfy, Sunup…), no Google or Rasgeth cloud in between.';
 
   @override
-  String get pushNoDistributor => 'There is no UnifiedPush distributor on this phone.';
+  String get pushNoDistributor =>
+      'There is no UnifiedPush distributor on this phone.';
 
   @override
   String get pushNoDistributorMeans =>
@@ -1896,7 +1939,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceVoiceHead => 'Voice';
 
   @override
-  String get voiceAccountVoice => 'The voice is the one of the account with the key.';
+  String get voiceAccountVoice =>
+      'The voice is the one of the account with the key.';
 
   @override
   String get voiceVolumeHead => 'Volume';
@@ -1945,17 +1989,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceWriting => 'Writing down what you said…';
 
   @override
-  String get voiceTooShort => 'Too short: hold the microphone down while you speak.';
+  String get voiceTooShort =>
+      'Too short: hold the microphone down while you speak.';
 
   @override
-  String get voiceHeardNothing => 'I did not hear any words: try again closer to the phone.';
+  String get voiceHeardNothing =>
+      'I did not hear any words: try again closer to the phone.';
 
   @override
   String get voiceMicDenied =>
       'The microphone is not allowed: allow it in the system\'s settings for Rasgeth.';
 
   @override
-  String get voiceMicFailed => 'The microphone did not start: is another app using it?';
+  String get voiceMicFailed =>
+      'The microphone did not start: is another app using it?';
 
   @override
   String get voiceErrNoService =>
@@ -2002,10 +2049,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get voiceErrProvider => 'This provider cannot do it: choose another one.';
+  String get voiceErrProvider =>
+      'This provider cannot do it: choose another one.';
 
   @override
-  String get voiceErrServer => 'Rasgeth cannot be reached: check the connection.';
+  String get voiceErrServer =>
+      'Rasgeth cannot be reached: check the connection.';
 
   @override
   String get voiceErrOther => 'The voice did not work: try again.';
@@ -2037,7 +2086,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get advancedTerminals => 'My agents\' terminals';
 
   @override
-  String get advancedTerminalsHint => 'Read only; my own terminal has the row of extra keys.';
+  String get advancedTerminalsHint =>
+      'Read only; my own terminal has the row of extra keys.';
 
   @override
   String get codeTabTasks => 'Tasks';
@@ -2058,16 +2108,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get codeTabGit => 'Git';
 
   @override
-  String get codeArchived => 'Archived project: read only until you restore it.';
+  String get codeArchived =>
+      'Archived project: read only until you restore it.';
 
   @override
   String get codeArchivedShort => 'archived';
 
   @override
-  String get codeChangedMeanwhile => 'The file changed since you opened it: open it again.';
+  String get codeChangedMeanwhile =>
+      'The file changed since you opened it: open it again.';
 
   @override
-  String get codeUnreachable => 'Rasgeth cannot be reached: check the connection.';
+  String get codeUnreachable =>
+      'Rasgeth cannot be reached: check the connection.';
 
   @override
   String get codeLoadFailed => 'It did not load: pull down to try again.';
@@ -2311,7 +2364,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get codeTextBigger => 'Bigger text';
 
   @override
-  String get codeTermReadOnly => 'Read only: the commands the agent ran and what they printed.';
+  String get codeTermReadOnly =>
+      'Read only: the commands the agent ran and what they printed.';
 
   @override
   String get codeTermNoCommands => 'No commands yet.';
@@ -2320,7 +2374,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get codeReload => 'Load again';
 
   @override
-  String get codeTermIntro => 'A shell in the project\'s sandbox, like the page\'s terminal.';
+  String get codeTermIntro =>
+      'A shell in the project\'s sandbox, like the page\'s terminal.';
 
   @override
   String get codeTermOpen => 'Open the terminal';
@@ -2423,7 +2478,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedTagsPlaceholder => 'New tags, separated by commas';
 
   @override
-  String get savedDone => 'Saved: it is in your saved items, with the conversation it comes from.';
+  String get savedDone =>
+      'Saved: it is in your saved items, with the conversation it comes from.';
 
   @override
   String get savedOpenArchive => 'Open';
@@ -2486,10 +2542,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedUnknownOrigin => 'A conversation';
 
   @override
-  String get savedFromDailyChat => 'It comes from the daily chat of the page: open it there.';
+  String get savedFromDailyChat =>
+      'It comes from the daily chat of the page: open it there.';
 
   @override
-  String get savedNotThere => 'The message is not in the conversation any more.';
+  String get savedNotThere =>
+      'The message is not in the conversation any more.';
 
   @override
   String get savedExport => 'Export as Markdown';
@@ -2790,10 +2848,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get upd2Step_installer => 'Download the installer';
 
   @override
-  String get upd2StepText_check => 'Only a version signed by Rasgeth is installed.';
+  String get upd2StepText_check =>
+      'Only a version signed by Rasgeth is installed.';
 
   @override
-  String get upd2StepText_download => 'Rasgeth keeps working while it downloads.';
+  String get upd2StepText_download =>
+      'Rasgeth keeps working while it downloads.';
 
   @override
   String get upd2StepText_files => 'The programs of the system around Rasgeth.';
@@ -2818,10 +2878,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get upd2StepText_scan => 'So only what changed is downloaded.';
 
   @override
-  String get upd2StepText_build => 'The new version is prepared beside the current one.';
+  String get upd2StepText_build =>
+      'The new version is prepared beside the current one.';
 
   @override
-  String get upd2StepText_installer => 'The whole program: it installs over the current one.';
+  String get upd2StepText_installer =>
+      'The whole program: it installs over the current one.';
 
   @override
   String get upd2Why_download => 'The new version could not be downloaded.';
@@ -2848,7 +2910,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get upd2Why_no_images => 'This version has nothing for this machine\'s processor.';
+  String get upd2Why_no_images =>
+      'This version has nothing for this machine\'s processor.';
 
   @override
   String upd2WhyText_no_images(String from) {
@@ -2856,7 +2919,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get upd2Why_breaking => 'This version cannot be installed over the current one.';
+  String get upd2Why_breaking =>
+      'This version cannot be installed over the current one.';
 
   @override
   String upd2WhyText_breaking(String from) {
@@ -3082,7 +3146,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deskFilesCount(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n files', one: '1 file');
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n files',
+      one: '1 file',
+    );
     return '$_temp0';
   }
 
@@ -3273,7 +3342,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deskNoGitShort => 'no git';
 
   @override
-  String get deskNoKeysHere => 'No keys here: credentials stay on the egress routes';
+  String get deskNoKeysHere =>
+      'No keys here: credentials stay on the egress routes';
 
   @override
   String get deskNoProject => 'Without a project';
@@ -3386,7 +3456,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deskPushAsked => 'Asked in «For you»: the push goes once you say yes';
+  String get deskPushAsked =>
+      'Asked in «For you»: the push goes once you say yes';
 
   @override
   String get deskQuickChat => 'Quick Chat';
@@ -3471,7 +3542,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deskStopOpen => 'Stop the open agent';
 
   @override
-  String get deskStreamHint => 'Paused under the pointer · a click opens the Log';
+  String get deskStreamHint =>
+      'Paused under the pointer · a click opens the Log';
 
   @override
   String deskSubagents(int n) {
@@ -3635,7 +3707,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get limitsWeekShort => '7d';
 
   @override
-  String get deskSendMessage => 'Send the message (in the conversations\' fields)';
+  String get deskSendMessage =>
+      'Send the message (in the conversations\' fields)';
 
   @override
   String get deskFullWindow => 'Full window';
@@ -3771,7 +3844,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asMascot => 'Mascot';
 
   @override
-  String get asMascotHelp => 'Renaming it never changes its face: only you change it, here.';
+  String get asMascotHelp =>
+      'Renaming it never changes its face: only you change it, here.';
 
   @override
   String get asMascotGod =>
@@ -3825,7 +3899,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asMode => 'How freely it works';
 
   @override
-  String get asModeHelp => 'Whatever sends, publishes, deletes or pays always waits for you.';
+  String get asModeHelp =>
+      'Whatever sends, publishes, deletes or pays always waits for you.';
 
   @override
   String get asMode_auto => 'On its own';
@@ -3840,13 +3915,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get asMode_readonly => 'Read only';
 
   @override
-  String get asModeExplain_auto => 'Works on its own and asks only for what is dangerous.';
+  String get asModeExplain_auto =>
+      'Works on its own and asks only for what is dangerous.';
 
   @override
-  String get asModeExplain_manual => 'Asks you before every change to files or commands.';
+  String get asModeExplain_manual =>
+      'Asks you before every change to files or commands.';
 
   @override
-  String get asModeExplain_plan => 'Writes a plan first and starts once you approve it.';
+  String get asModeExplain_plan =>
+      'Writes a plan first and starts once you approve it.';
 
   @override
   String get asModeExplain_readonly => 'Reads and answers, changes nothing.';
@@ -3871,7 +3949,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get asMemProjectHelp => 'Every agent working on this project reads it.';
+  String get asMemProjectHelp =>
+      'Every agent working on this project reads it.';
 
   @override
   String get asMemNone => 'This agent keeps no memory of its own.';
@@ -4224,17 +4303,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'The conversation was summarised here (the earlier part, made ahead of time)';
 
   @override
-  String get cvCompactionManual => 'The conversation was summarised here, as you asked';
+  String get cvCompactionManual =>
+      'The conversation was summarised here, as you asked';
 
   @override
-  String get cvCompactionEmergency => 'The conversation was summarised here: the window was full';
+  String get cvCompactionEmergency =>
+      'The conversation was summarised here: the window was full';
 
   @override
   String get cvCompactionEngine =>
       'The subscription\'s engine summarised its conversation here (by itself)';
 
   @override
-  String get cvCompactionUndone => 'Summary undone: the whole conversation is back';
+  String get cvCompactionUndone =>
+      'Summary undone: the whole conversation is back';
 
   @override
   String get cvUndo => 'Undo';
@@ -4305,7 +4387,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvUnqueue => 'Take it back (if the agent has not read it yet)';
 
   @override
-  String get cvSentWhileWorking => 'Sent while the agent works: it reads it as soon as it can';
+  String get cvSentWhileWorking =>
+      'Sent while the agent works: it reads it as soon as it can';
 
   @override
   String cvWriteWhileWorking(String name) {
@@ -4318,10 +4401,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cvStopWhenBack => 'The connection is lost: «Stop» goes as soon as it is back.';
+  String get cvStopWhenBack =>
+      'The connection is lost: «Stop» goes as soon as it is back.';
 
   @override
-  String get cvSendQueued => 'Send: it is read as soon as the current work allows';
+  String get cvSendQueued =>
+      'Send: it is read as soon as the current work allows';
 
   @override
   String get cvInterrupt => 'Stop';
@@ -4346,13 +4431,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvViaVoice => 'said by voice';
 
   @override
-  String get cvViaVoiceHint => 'Said hands-free; the agent was asked for an answer to read aloud';
+  String get cvViaVoiceHint =>
+      'Said hands-free; the agent was asked for an answer to read aloud';
 
   @override
   String get cvViaArtifact => 'from a widget';
 
   @override
-  String get cvViaArtifactHint => 'Sent by a button you clicked in an artifact or a widget';
+  String get cvViaArtifactHint =>
+      'Sent by a button you clicked in an artifact or a widget';
 
   @override
   String cvCanvasOpened(String name) {
@@ -4602,7 +4689,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetKeep => 'Keep it';
 
   @override
-  String get widgetKeepHint => 'Saved as an artifact in artefatti/, and opened in the Canvas';
+  String get widgetKeepHint =>
+      'Saved as an artifact in artefatti/, and opened in the Canvas';
 
   @override
   String get widgetKeptShort => 'Kept';
@@ -4616,7 +4704,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetAsks => 'It wants to send to the chat:';
 
   @override
-  String get widgetNoChat => 'It wants to send to the chat (open a conversation first):';
+  String get widgetNoChat =>
+      'It wants to send to the chat (open a conversation first):';
 
   @override
   String get widgetSend => 'Send';
@@ -4701,7 +4790,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get requestDoneClosing => 'This screen closes by itself in a few seconds.';
+  String get requestDoneClosing =>
+      'This screen closes by itself in a few seconds.';
 
   @override
   String get requestCloseHint => 'Close (Esc)';
@@ -4848,8 +4938,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n automations will be paused ($names); they run again when you restore the project.',
-      one: '1 automation will be paused ($names); it runs again when you restore the project.',
+      other:
+          '$n automations will be paused ($names); they run again when you restore the project.',
+      one:
+          '1 automation will be paused ($names); it runs again when you restore the project.',
     );
     return '$_temp0';
   }
@@ -4865,7 +4957,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Until then no agent works in it or changes its files, and your linked chats do not use it.';
 
   @override
-  String get pmFactRestore => 'God can archive and restore it too, always with your yes.';
+  String get pmFactRestore =>
+      'God can archive and restore it too, always with your yes.';
 
   @override
   String get pmStopAndArchive => 'Stop and archive';
@@ -5175,7 +5268,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get atWorkNoLimitHint => 'Every agent with work starts at once.';
 
   @override
-  String get atWorkSaved => 'Saved: it holds for the turns that start from now.';
+  String get atWorkSaved =>
+      'Saved: it holds for the turns that start from now.';
 
   @override
   String get atWorkNow => 'Now';
@@ -5201,7 +5295,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get queueTitle => 'Agents\' queue';
 
   @override
-  String get queueEmpty => 'Nobody is waiting: every agent with work is working.';
+  String get queueEmpty =>
+      'Nobody is waiting: every agent with work is working.';
 
   @override
   String queuedNth(String nth, int of) {
@@ -5289,7 +5384,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fxMake => 'Make';
 
   @override
-  String get fxPathHint => 'Name, with its folder if you want one (docs/note.md)';
+  String get fxPathHint =>
+      'Name, with its folder if you want one (docs/note.md)';
 
   @override
   String get fxUpload => 'Upload';
@@ -5435,7 +5531,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvBoardFull => 'Full screen';
 
   @override
-  String get cvBoardCommentHere => 'A comment on this variant (optional with «I choose this»)';
+  String get cvBoardCommentHere =>
+      'A comment on this variant (optional with «I choose this»)';
 
   @override
   String get cvBoardSendComment => 'Send comment';
@@ -5444,7 +5541,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvBoardWhole => 'A comment on the whole board';
 
   @override
-  String get cvBoardWholeHint => 'For example: I like the colour of 2 with the layout of 3';
+  String get cvBoardWholeHint =>
+      'For example: I like the colour of 2 with the layout of 3';
 
   @override
   String get cvBoardSendToAgent => 'Send to the agent';
@@ -5640,7 +5738,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String chatFileDownloadOf(String done, String total, String speed, String left) {
+  String chatFileDownloadOf(
+    String done,
+    String total,
+    String speed,
+    String left,
+  ) {
     return '$done of $total · $speed/s · $left left';
   }
 
@@ -5701,7 +5804,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cvSubEndedDone => 'It finished: its report went back to the agent that started it.';
+  String get cvSubEndedDone =>
+      'It finished: its report went back to the agent that started it.';
 
   @override
   String get cvSubEndedFailed => 'It did not finish its task.';
@@ -5710,7 +5814,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvSubEndedStopped => 'It was stopped.';
 
   @override
-  String get cvSubInterrupted => 'Interrupted: the server stopped while it worked.';
+  String get cvSubInterrupted =>
+      'Interrupted: the server stopped while it worked.';
 
   @override
   String cvSubTime(String time) {
@@ -5728,7 +5833,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cvSubNoWrite => 'It takes orders only from the agent that started it';
+  String get cvSubNoWrite =>
+      'It takes orders only from the agent that started it';
 
   @override
   String get cvSubStop => 'Stop';
@@ -5859,7 +5965,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cvRoomUsageHint => 'What its answers here cost, and how full its context is';
+  String get cvRoomUsageHint =>
+      'What its answers here cost, and how full its context is';
 
   @override
   String get cvRoomWrite => 'Write to the group (@ to call someone)';
@@ -5878,7 +5985,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvGroups => 'Groups';
 
   @override
-  String get cvGroupsEmpty => 'Several agents in one chat: «Add an agent» in any conversation.';
+  String get cvGroupsEmpty =>
+      'Several agents in one chat: «Add an agent» in any conversation.';
 
   @override
   String get cvGroupNew => 'New group';
@@ -5914,7 +6022,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvDeleteChatConfirm => 'Delete this chat for good?';
 
   @override
-  String get cvChatToGroup => 'Go on as a group: add an agent, which gets this chat as context';
+  String get cvChatToGroup =>
+      'Go on as a group: add an agent, which gets this chat as context';
 
   @override
   String get cvAgentModelDefault => 'The default model';
@@ -6032,7 +6141,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvScreenStarting => 'Starting the browser…';
 
   @override
-  String get cvScreenUnavailable => 'The agents\' browser needs Rasgeth\'s Docker installation.';
+  String get cvScreenUnavailable =>
+      'The agents\' browser needs Rasgeth\'s Docker installation.';
 
   @override
   String get cvTeachStart => 'Teach a task';
@@ -6056,7 +6166,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvTeachTitle => 'What is this task called? (optional)';
 
   @override
-  String get cvChatPlaceholder => 'Write a message (Enter to send, Shift+Enter for a new line)';
+  String get cvChatPlaceholder =>
+      'Write a message (Enter to send, Shift+Enter for a new line)';
 
   @override
   String get cvConversations => 'Conversations';
@@ -6114,7 +6225,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get spNoAgents => 'No agents yet: create them from the project\'s agents.';
+  String get spNoAgents =>
+      'No agents yet: create them from the project\'s agents.';
 
   @override
   String get spFiles => 'The subproject\'s files';
@@ -6255,7 +6367,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get csGithubStep1 => 'Open GitHub\'s page for a new token (sign in if asked):';
+  String get csGithubStep1 =>
+      'Open GitHub\'s page for a new token (sign in if asked):';
 
   @override
   String get csGithubOpen => 'New token on GitHub';
@@ -6267,7 +6380,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get csPermName => 'Token name: Rasgeth';
 
   @override
-  String get csPermExpiry => 'Expiration: one year (Rasgeth reminds you before it ends)';
+  String get csPermExpiry =>
+      'Expiration: one year (Rasgeth reminds you before it ends)';
 
   @override
   String get csPermRepos => 'Repository access: All repositories';
@@ -6277,10 +6391,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Permissions, Repositories: Administration, Contents, Issues and Pull requests set to Read and write';
 
   @override
-  String get csGithubStep3 => 'Press Generate token at the bottom, copy it and paste it here';
+  String get csGithubStep3 =>
+      'Press Generate token at the bottom, copy it and paste it here';
 
   @override
-  String get csGithubTokenHelp => 'It starts with github_pat_. GitHub shows it only once.';
+  String get csGithubTokenHelp =>
+      'It starts with github_pat_. GitHub shows it only once.';
 
   @override
   String get csGiteaHint =>
@@ -6324,7 +6440,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get csGiteaUser => 'Your Gitea user name';
 
   @override
-  String get csGiteaUserHelp => 'Letters, digits, dots, dashes; for example mario.';
+  String get csGiteaUserHelp =>
+      'Letters, digits, dots, dashes; for example mario.';
 
   @override
   String get csGiteaPassword => 'A password for Gitea';
@@ -6461,7 +6578,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Four decisions, each on one card. You change everything whenever you like from Settings.';
 
   @override
-  String get g4SfGuardQ => 'An agent wants to write outside its project. What happens?';
+  String get g4SfGuardQ =>
+      'An agent wants to write outside its project. What happens?';
 
   @override
   String get g4SfGuardAsk => 'It asks me';
@@ -6473,7 +6591,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4SfApprTitle => 'The approvals';
 
   @override
-  String get g4SfApprQ => 'Who says yes before a risky action, like deleting or publishing?';
+  String get g4SfApprQ =>
+      'Who says yes before a risky action, like deleting or publishing?';
 
   @override
   String g4SfApprCustom(int n, String of) {
@@ -6503,7 +6622,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4SfBudgetTitle => 'The spending limit';
 
   @override
-  String get g4SfBudgetQ => 'How much can Rasgeth spend at most with your API keys?';
+  String get g4SfBudgetQ =>
+      'How much can Rasgeth spend at most with your API keys?';
 
   @override
   String get g4SfBudgetQFree =>
@@ -6721,7 +6841,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4CmDefaults => 'Back to the defaults';
 
   @override
-  String get g4CmSaved => 'Saved: it counts from the next command and the next message.';
+  String get g4CmSaved =>
+      'Saved: it counts from the next command and the next message.';
 
   @override
   String get g4CmUndo => 'Undo';
@@ -6743,7 +6864,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4RqModeTitle => 'Ask me or not';
 
   @override
-  String get g4RqModeQ => 'Do you want to answer the agents\' requests yourself?';
+  String get g4RqModeQ =>
+      'Do you want to answer the agents\' requests yourself?';
 
   @override
   String get g4RqModeAsk => 'Ask me';
@@ -6774,7 +6896,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4RqTimeQ => 'How long should an agent wait for your answer?';
 
   @override
-  String get g4RqTimeQSpecial => 'How long do the truly dangerous things wait for your answer?';
+  String get g4RqTimeQSpecial =>
+      'How long do the truly dangerous things wait for your answer?';
 
   @override
   String g4RqAfterSpecialText(String time) {
@@ -6904,13 +7027,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4RqKindAutomation => 'automation';
 
   @override
-  String get g4SfSaved => 'Saved: it counts from the next action of the agents.';
+  String get g4SfSaved =>
+      'Saved: it counts from the next action of the agents.';
 
   @override
   String get g4SfCustomOn => 'Only you approve it';
 
   @override
-  String get g4CmAtWorkLead => 'Saved at once, for the turns that start from now.';
+  String get g4CmAtWorkLead =>
+      'Saved at once, for the turns that start from now.';
 
   @override
   String get g4RulesHub => 'Rules';
@@ -6953,7 +7078,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4GenAgentLangSearch => 'Search a language';
 
   @override
-  String get g4GenAgentLangSub => 'The agents reply in it from the next conversation.';
+  String get g4GenAgentLangSub =>
+      'The agents reply in it from the next conversation.';
 
   @override
   String get g4GenAgentLangTitle => 'Agents\' language';
@@ -7000,7 +7126,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4GenDebugDownload => 'Download the logs';
 
   @override
-  String get g4GenDebugForced => 'Turned on by the server\'s settings (REDGIANT_DEBUG=1).';
+  String get g4GenDebugForced =>
+      'Turned on by the server\'s settings (REDGIANT_DEBUG=1).';
 
   @override
   String get g4GenDebugHelp =>
@@ -7097,7 +7224,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'For example: answer in Italian; code and comments in English; never push without asking.';
 
   @override
-  String get g4GenInstructionsSaved => 'Saved: conversations started from now on follow them.';
+  String get g4GenInstructionsSaved =>
+      'Saved: conversations started from now on follow them.';
 
   @override
   String get g4GenInstructionsTitle => 'Instructions for every agent';
@@ -7114,7 +7242,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get g4GenKeyHelp => 'Kept in the keychain, encrypted; it never reaches this page again.';
+  String get g4GenKeyHelp =>
+      'Kept in the keychain, encrypted; it never reaches this page again.';
 
   @override
   String g4GenKeyLabel(String name) {
@@ -7255,7 +7384,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get g4GenSearchText => 'Lets every agent and the Chat look things up on the web.';
+  String get g4GenSearchText =>
+      'Lets every agent and the Chat look things up on the web.';
 
   @override
   String get g4GenSearchTitle => 'Web search';
@@ -7266,7 +7396,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get g4GenSearchTriedEmpty => 'It answered, but with no results for the test search.';
+  String get g4GenSearchTriedEmpty =>
+      'It answered, but with no results for the test search.';
 
   @override
   String get g4GenSearchTry => 'Try it';
@@ -7334,7 +7465,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rasgeth looks for a new version by itself at the first start of each day. Here you can look now.';
 
   @override
-  String get g4GenVoiceHelp => 'Turns voice messages (from Telegram or the microphone) into text.';
+  String get g4GenVoiceHelp =>
+      'Turns voice messages (from Telegram or the microphone) into text.';
 
   @override
   String get g4GenVoiceKey => 'Transcription service key';
@@ -7370,7 +7502,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4GenLook => 'Look and language';
 
   @override
-  String get g4GenBackupSaved => 'Saved: it applies to tasks given up on from now on.';
+  String get g4GenBackupSaved =>
+      'Saved: it applies to tasks given up on from now on.';
 
   @override
   String g4GenDebugSaved(String name) {
@@ -7467,7 +7600,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4AgServices => 'Services';
 
   @override
-  String get g4AgServicesHelp => 'The services it may use. Changes apply to its new conversations.';
+  String get g4AgServicesHelp =>
+      'The services it may use. Changes apply to its new conversations.';
 
   @override
   String get g4AgNoServices => 'No services added yet.';
@@ -7497,7 +7631,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4AgRoutines => 'Routines';
 
   @override
-  String get g4AgRoutinesHelp => 'Work it does by itself at a set time or when something happens.';
+  String get g4AgRoutinesHelp =>
+      'Work it does by itself at a set time or when something happens.';
 
   @override
   String get g4AgNoRoutines => 'No routines yet.';
@@ -7635,10 +7770,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Works by itself; asks only for risky actions (as set in Safety).';
 
   @override
-  String get g4AgModeText_manual => 'Asks before every change to files or commands.';
+  String get g4AgModeText_manual =>
+      'Asks before every change to files or commands.';
 
   @override
-  String get g4AgModeText_plan => 'First proposes a plan; works only once it is approved.';
+  String get g4AgModeText_plan =>
+      'First proposes a plan; works only once it is approved.';
 
   @override
   String get g4AgModeText_readonly => 'Reads and answers, changes nothing.';
@@ -7705,7 +7842,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4AgRole_coder => 'Programmer';
 
   @override
-  String get g4AgRoleText_coder => 'Writes and changes the code, runs the tests.';
+  String get g4AgRoleText_coder =>
+      'Writes and changes the code, runs the tests.';
 
   @override
   String get g4AgRole_reviewer => 'Reviewer';
@@ -7725,7 +7863,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4AgRole_writer => 'Writer';
 
   @override
-  String get g4AgRoleText_writer => 'Documentation, READMEs and texts, clear and up to date.';
+  String get g4AgRoleText_writer =>
+      'Documentation, READMEs and texts, clear and up to date.';
 
   @override
   String get g4AgRole_tester => 'Tester';
@@ -7754,7 +7893,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4AgJob_researcher => 'Researcher';
 
   @override
-  String get g4AgJobHint_researcher => 'Looks things up on the web and reports with sources.';
+  String get g4AgJobHint_researcher =>
+      'Looks things up on the web and reports with sources.';
 
   @override
   String get g4AgJobText_researcher =>
@@ -7764,7 +7904,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4AgJob_social => 'Social media';
 
   @override
-  String get g4AgJobHint_social => 'Prepares posts and keeps an eye on your pages.';
+  String get g4AgJobHint_social =>
+      'Prepares posts and keeps an eye on your pages.';
 
   @override
   String get g4AgJobText_social =>
@@ -7774,7 +7915,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4AgJob_accounts => 'Accounts';
 
   @override
-  String get g4AgJobHint_accounts => 'Invoices, payments and expenses, in order.';
+  String get g4AgJobHint_accounts =>
+      'Invoices, payments and expenses, in order.';
 
   @override
   String get g4AgJobText_accounts =>
@@ -7784,7 +7926,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4AgJob_tech => 'Tech helper';
 
   @override
-  String get g4AgJobHint_tech => 'Answers technical questions and fixes small things.';
+  String get g4AgJobHint_tech =>
+      'Answers technical questions and fixes small things.';
 
   @override
   String get g4AgJobText_tech =>
@@ -7805,7 +7948,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get g4BuLead => 'What projects and agents spend, and how far they may go.';
+  String get g4BuLead =>
+      'What projects and agents spend, and how far they may go.';
 
   @override
   String get g4BuChart => 'Spending day by day this month';
@@ -7892,7 +8036,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get g4BuRowHint => 'This month, every project and agent, with their limits';
+  String get g4BuRowHint =>
+      'This month, every project and agent, with their limits';
 
   @override
   String g4DvRenameQ(String name) {
@@ -7908,7 +8053,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4HubTitle => 'Settings';
 
   @override
-  String get g4HubGeneral => 'Language, agents\' instructions, search, images, what\'s new';
+  String get g4HubGeneral =>
+      'Language, agents\' instructions, search, images, what\'s new';
 
   @override
   String get g4HubAgents => 'The tree of agents, new agents, assistants';
@@ -7923,7 +8069,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g4HubRequests => 'Where requests reach you, how long they wait';
 
   @override
-  String get g4HubSafety => 'Guardian, who approves, spending, skills, retention';
+  String get g4HubSafety =>
+      'Guardian, who approves, spending, skills, retention';
 
   @override
   String get cvCanvasFullscreen => 'Full screen';
@@ -8009,7 +8156,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvVwKindVideo => 'Video';
 
   @override
-  String get embedFallbackNote => 'The page is not answering: this is the app\'s simple view.';
+  String get embedFallbackNote =>
+      'The page is not answering: this is the app\'s simple view.';
 
   @override
   String get palTitle => 'Agents at most in this project';
@@ -8043,7 +8191,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get palSaved => 'Saved. It is in the history of changes, where you can undo it.';
+  String get palSaved =>
+      'Saved. It is in the history of changes, where you can undo it.';
 
   @override
   String pmAgentLimit(String n) {
@@ -8105,7 +8254,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get appUpdVerified => 'Signature and checksum checked with Rasgeth\'s update key.';
+  String get appUpdVerified =>
+      'Signature and checksum checked with Rasgeth\'s update key.';
 
   @override
   String get appUpdRestart => 'Update and restart';
@@ -8122,7 +8272,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appUpdClose => 'Close';
 
   @override
-  String get appUpdErrNetwork => 'GitHub cannot be reached now. Try again later.';
+  String get appUpdErrNetwork =>
+      'GitHub cannot be reached now. Try again later.';
 
   @override
   String get appUpdErrSignature =>
@@ -8134,13 +8285,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get appUpdErrChecksum => 'The downloaded file is not the signed one: it was deleted.';
+  String get appUpdErrChecksum =>
+      'The downloaded file is not the signed one: it was deleted.';
 
   @override
-  String get appUpdErrDisk => 'The downloaded file could not be kept or opened.';
+  String get appUpdErrDisk =>
+      'The downloaded file could not be kept or opened.';
 
   @override
-  String get appUpdErrSwap => 'The replacement could not start: nothing changed.';
+  String get appUpdErrSwap =>
+      'The replacement could not start: nothing changed.';
 
   @override
   String appUpdDone(String app, String version, String from) {
@@ -8158,10 +8312,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get appUpdDev => 'A build from the sources: it does not update itself.';
+  String get appUpdDev =>
+      'A build from the sources: it does not update itself.';
 
   @override
-  String get knAsstSavedNewChats => 'Saved: it applies to its new conversations.';
+  String get knAsstSavedNewChats =>
+      'Saved: it applies to its new conversations.';
 
   @override
   String get knCompactAtHint =>
@@ -8208,7 +8364,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knCompactKeepNone => 'nothing';
 
   @override
-  String get knCompactKeepTitle => 'How much of the latest part to keep as it is';
+  String get knCompactKeepTitle =>
+      'How much of the latest part to keep as it is';
 
   @override
   String knCompactKeepValue(String n) {
@@ -8219,19 +8376,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knErr_memory_empty => 'Write something to remember.';
 
   @override
-  String get knErr_memory_forgotten => 'A memory forgotten for good cannot come back.';
+  String get knErr_memory_forgotten =>
+      'A memory forgotten for good cannot come back.';
 
   @override
-  String get knErr_memory_full => 'The memory is full: delete or merge some old memories first.';
+  String get knErr_memory_full =>
+      'The memory is full: delete or merge some old memories first.';
 
   @override
   String get knErr_memory_gone => 'That memory is not there any more.';
 
   @override
-  String get knErr_memory_long => 'A memory is at most 400 characters: write it shorter.';
+  String get knErr_memory_long =>
+      'A memory is at most 400 characters: write it shorter.';
 
   @override
-  String get knErr_memory_moved => 'The memory changed again since: undo the newer change first.';
+  String get knErr_memory_moved =>
+      'The memory changed again since: undo the newer change first.';
 
   @override
   String get knErr_memory_same => 'Another memory already says the same.';
@@ -8306,7 +8467,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbAgentNever => 'Never';
 
   @override
-  String get knKbAgentNewOnly => 'It changes from the agent\'s next conversation.';
+  String get knKbAgentNewOnly =>
+      'It changes from the agent\'s next conversation.';
 
   @override
   String knKbAgentNone(String name) {
@@ -8367,7 +8529,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbCloudModelName => 'Model';
 
   @override
-  String get knKbCloudText => 'OpenAI, Voyage, Cohere, Gemini, Mistral, Jina or your own';
+  String get knKbCloudText =>
+      'OpenAI, Voyage, Cohere, Gemini, Mistral, Jina or your own';
 
   @override
   String get knKbCloudTitle => 'An online service';
@@ -8413,7 +8576,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The agents that may read this collection will be able to find and quote what you wrote in your conversations and what the agents answered.';
 
   @override
-  String get knKbConsentChatsYes => 'Yes, the agents may read these conversations';
+  String get knKbConsentChatsYes =>
+      'Yes, the agents may read these conversations';
 
   @override
   String get knKbConsentMail =>
@@ -8428,7 +8592,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get knKbDiskLead => 'What the knowledge takes, and whether the backup carries it.';
+  String get knKbDiskLead =>
+      'What the knowledge takes, and whether the backup carries it.';
 
   @override
   String get knKbDiskModels => 'Models';
@@ -8469,13 +8634,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbErr_bad_choice => 'That choice is not possible.';
 
   @override
-  String get knKbErr_bad_source => 'That source cannot be read: check the path or the address.';
+  String get knKbErr_bad_source =>
+      'That source cannot be read: check the path or the address.';
 
   @override
-  String get knKbErr_embedding_failed => 'The model did not answer: check the key and try again.';
+  String get knKbErr_embedding_failed =>
+      'The model did not answer: check the key and try again.';
 
   @override
-  String get knKbErr_no_vector => 'Searching by meaning is not ready on this computer yet.';
+  String get knKbErr_no_vector =>
+      'Searching by meaning is not ready on this computer yet.';
 
   @override
   String get knKbErr_not_found => 'It is not there any more.';
@@ -8487,16 +8655,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbFileExample => '/home/me/manual.pdf';
 
   @override
-  String get knKbFileHelp => 'Its full path on the computer where Rasgeth runs.';
+  String get knKbFileHelp =>
+      'Its full path on the computer where Rasgeth runs.';
 
   @override
   String get knKbFilePath => 'The file';
 
   @override
-  String get knKbFolderExample => '/home/me/Documents or C:\\Users\\me\\Documents';
+  String get knKbFolderExample =>
+      '/home/me/Documents or C:\\Users\\me\\Documents';
 
   @override
-  String get knKbFolderHelp => 'Its full path on the computer where Rasgeth runs.';
+  String get knKbFolderHelp =>
+      'Its full path on the computer where Rasgeth runs.';
 
   @override
   String get knKbFolderPath => 'The folder';
@@ -8603,7 +8774,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get knKbMeaningOffTitle => 'Searching by meaning is off: only by words';
+  String get knKbMeaningOffTitle =>
+      'Searching by meaning is off: only by words';
 
   @override
   String get knKbMeaningOff_downloading =>
@@ -8655,7 +8827,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbNoCols => 'No collection yet.';
 
   @override
-  String get knKbNoMailboxes => 'No mailbox is connected yet: add one in Automations.';
+  String get knKbNoMailboxes =>
+      'No mailbox is connected yet: add one in Automations.';
 
   @override
   String get knKbNoProjects => 'There is no project yet.';
@@ -8778,7 +8951,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbRebuild => 'Rebuild';
 
   @override
-  String get knKbRebuildHelp => 'Reads everything again with the same model, from the start.';
+  String get knKbRebuildHelp =>
+      'Reads everything again with the same model, from the start.';
 
   @override
   String get knKbRebuildQ => 'Rebuild the index?';
@@ -8882,7 +9056,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbSrcState_waiting => 'Waiting';
 
   @override
-  String get knKbStateEmpty => 'Nothing to search yet: make a collection and add a folder.';
+  String get knKbStateEmpty =>
+      'Nothing to search yet: make a collection and add a folder.';
 
   @override
   String get knKbStateNoModel =>
@@ -8893,7 +9068,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Searching by meaning is not ready on this computer yet: for now it searches by words.';
 
   @override
-  String get knKbStatePaused => 'Paused: the searches work, nothing new is read.';
+  String get knKbStatePaused =>
+      'Paused: the searches work, nothing new is read.';
 
   @override
   String knKbStateReady(String n) {
@@ -8915,7 +9091,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbThreadsAuto => 'automatic';
 
   @override
-  String get knKbThreadsHelp => 'Automatic leaves most of the processor to you.';
+  String get knKbThreadsHelp =>
+      'Automatic leaves most of the processor to you.';
 
   @override
   String get knKbThreadsTitle => 'How much of the processor';
@@ -8947,7 +9124,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbTryTitle => 'Try a search';
 
   @override
-  String get knKbTryWordsOnly => 'Searched by words only (no model for the meaning yet).';
+  String get knKbTryWordsOnly =>
+      'Searched by words only (no model for the meaning yet).';
 
   @override
   String get knKbUploadFiles => 'Send files from this computer';
@@ -8992,10 +9170,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knKbWhy_encrypted => 'Protected by a password';
 
   @override
-  String get knKbWhy_needs_libreoffice => 'An old Office file: it needs LibreOffice.';
+  String get knKbWhy_needs_libreoffice =>
+      'An old Office file: it needs LibreOffice.';
 
   @override
-  String get knKbWhy_needs_ocr => 'A picture or a scan: it waits for a document reader.';
+  String get knKbWhy_needs_ocr =>
+      'A picture or a scan: it waits for a document reader.';
 
   @override
   String get knKbWhy_too_big => 'Too big to read';
@@ -9007,7 +9187,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knMemAdd => 'Add';
 
   @override
-  String get knMemAddPlaceholder => 'Something to remember, e.g. I prefer short answers';
+  String get knMemAddPlaceholder =>
+      'Something to remember, e.g. I prefer short answers';
 
   @override
   String get knMemAlready => 'Already remembered.';
@@ -9101,7 +9282,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knMemGoSharedOpen => 'Open';
 
   @override
-  String get knMemGoSharedText => 'Used by every agent and updated by itself while you talk.';
+  String get knMemGoSharedText =>
+      'Used by every agent and updated by itself while you talk.';
 
   @override
   String get knMemHistory => 'Recent changes';
@@ -9154,7 +9336,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get knMemProjectHelp => 'Every agent working on this project reads it.';
+  String get knMemProjectHelp =>
+      'Every agent working on this project reads it.';
 
   @override
   String knMemProjectTitle(String name) {
@@ -9239,10 +9422,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knWzDoneBtn => 'Done';
 
   @override
-  String get knHubKnowledge => 'Your documents the agents can search: collections, sources, models';
+  String get knHubKnowledge =>
+      'Your documents the agents can search: collections, sources, models';
 
   @override
-  String get knHubMemory => 'What every agent knows about you, with every change undoable';
+  String get knHubMemory =>
+      'What every agent knows about you, with every change undoable';
 
   @override
   String get cvSaveFailedShort => 'Not saved';
@@ -9360,13 +9545,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ptrCountOne => '1 trait';
 
   @override
-  String get ptrEmpty => 'No traits yet: the portrait fills in as you talk with the agents.';
+  String get ptrEmpty =>
+      'No traits yet: the portrait fills in as you talk with the agents.';
 
   @override
   String get ptrEmptyOff => 'The portrait is off and empty.';
 
   @override
-  String get ptrAddPlaceholder => 'Add a trait yourself, e.g. I like answers with examples';
+  String get ptrAddPlaceholder =>
+      'Add a trait yourself, e.g. I like answers with examples';
 
   @override
   String get ptrAdd => 'Add';
@@ -9442,7 +9629,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ptrDeniedOne => '1 trait you said is not true: it will not be proposed again.';
+  String get ptrDeniedOne =>
+      '1 trait you said is not true: it will not be proposed again.';
 
   @override
   String get ptrTextTitle => 'What the agents read';
@@ -9475,14 +9663,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ptrErr_empty => 'Write the trait.';
 
   @override
-  String get ptrErr_long => 'A trait is at most 200 characters: write it shorter.';
+  String get ptrErr_long =>
+      'A trait is at most 200 characters: write it shorter.';
 
   @override
   String get ptrErr_secret =>
       'That looks like a password, a code or a card number: secrets never go into the portrait.';
 
   @override
-  String get ptrErr_private => 'Email addresses and phone numbers never go into the portrait.';
+  String get ptrErr_private =>
+      'Email addresses and phone numbers never go into the portrait.';
 
   @override
   String get ptrErr_gone => 'That trait is not there any more.';
@@ -9555,7 +9745,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAsstNewRoutine => 'New routine';
 
   @override
-  String get auAutoOff => 'Switched off: it does not run until you switch it on.';
+  String get auAutoOff =>
+      'Switched off: it does not run until you switch it on.';
 
   @override
   String get auAutoOn => 'Switched on';
@@ -9580,13 +9771,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAutoWho => 'Who does it';
 
   @override
-  String get auAutoWhoHelp => 'God sees every project; a project\'s lead and agents only theirs.';
+  String get auAutoWhoHelp =>
+      'God sees every project; a project\'s lead and agents only theirs.';
 
   @override
   String get auAutoYaml => 'The recipe (for experts)';
 
   @override
-  String get auAutoYamlHint => 'What the form writes. Changed here, it is saved as it is.';
+  String get auAutoYamlHint =>
+      'What the form writes. Changed here, it is saved as it is.';
 
   @override
   String get auAutomationNotices => 'Automation messages';
@@ -9623,7 +9816,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'A message for you on the day and at the time you choose, as you wrote it.';
 
   @override
-  String get auAwSourcesLead => 'What automations can listen to besides the clock.';
+  String get auAwSourcesLead =>
+      'What automations can listen to besides the clock.';
 
   @override
   String get auAwSourcesTitle => 'Connections';
@@ -9727,7 +9921,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAxDoesAgent => 'An agent works';
 
   @override
-  String get auAxDoesHelp => 'An agent does some work, or a plain message reaches you as written.';
+  String get auAxDoesHelp =>
+      'An agent does some work, or a plain message reaches you as written.';
 
   @override
   String get auAxDoesReminder => 'Just a message';
@@ -9763,7 +9958,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAxFilesPath => 'Folder';
 
   @override
-  String get auAxFilesPathHelp => 'Inside the project; a dot is the whole project.';
+  String get auAxFilesPathHelp =>
+      'Inside the project; a dot is the whole project.';
 
   @override
   String get auAxFilesPattern => 'Only these files';
@@ -9772,7 +9968,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAxFilesPatternHelp => 'For example *.pdf; empty: every file.';
 
   @override
-  String get auAxFilesProjectHelp => 'Make a project first: the folder is inside one.';
+  String get auAxFilesProjectHelp =>
+      'Make a project first: the folder is inside one.';
 
   @override
   String get auAxFiles_added => 'New files';
@@ -9852,13 +10049,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Write what should happen, as you would say it to a person. God answers in a conversation of its own and builds the automation with you.';
 
   @override
-  String get auAxMagicListLead => 'Built with God: open one to go on with the conversation.';
+  String get auAxMagicListLead =>
+      'Built with God: open one to go on with the conversation.';
 
   @override
   String get auAxMagicListTitle => 'Magic automations';
 
   @override
-  String get auAxMagicMissing => 'Before you can approve, set up what is missing:';
+  String get auAxMagicMissing =>
+      'Before you can approve, set up what is missing:';
 
   @override
   String get auAxMagicNeeds => 'Still needed';
@@ -9871,7 +10070,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAxMagicPromise1 => 'Nothing starts without your yes.';
 
   @override
-  String get auAxMagicPromise2 => 'New tools and skills are tried apart and wait for you.';
+  String get auAxMagicPromise2 =>
+      'New tools and skills are tried apart and wait for you.';
 
   @override
   String get auAxMagicPromise3 =>
@@ -9938,19 +10138,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAxMessageChat => 'Only in this chat';
 
   @override
-  String get auAxMessageChatHelp => 'The chat\'s number, for a group; empty: any chat.';
+  String get auAxMessageChatHelp =>
+      'The chat\'s number, for a group; empty: any chat.';
 
   @override
   String get auAxMessageFrom => 'From whom';
 
   @override
-  String get auAxMessageFromHelp => 'Part of the name or the number; empty: anyone linked.';
+  String get auAxMessageFromHelp =>
+      'Part of the name or the number; empty: anyone linked.';
 
   @override
   String get auAxMessageHandle => 'The message is for the automation only';
 
   @override
-  String get auAxMessageHandleHelp => 'Demi-God does not answer it: the automation does.';
+  String get auAxMessageHandleHelp =>
+      'Demi-God does not answer it: the automation does.';
 
   @override
   String get auAxMessageWhere => 'On which chats (none chosen: all of them)';
@@ -10059,7 +10262,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAxRunQueued => 'waiting';
 
   @override
-  String get auAxRunTriggers => 'email,chat message,files,another automation,task,startup,new try';
+  String get auAxRunTriggers =>
+      'email,chat message,files,another automation,task,startup,new try';
 
   @override
   String auAxSayAfter(String name) {
@@ -10253,7 +10457,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAxTellNever => 'Never';
 
   @override
-  String get auAxTellReplyHelp => 'A run started by a chat message answers in that chat too.';
+  String get auAxTellReplyHelp =>
+      'A run started by a chat message answers in that chat too.';
 
   @override
   String get auAxTellSomeHelp => 'Only where you chose.';
@@ -10343,7 +10548,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auDelete => 'Delete';
 
   @override
-  String get auDeleteAutomationConfirm => 'Delete this automation and its history?';
+  String get auDeleteAutomationConfirm =>
+      'Delete this automation and its history?';
 
   @override
   String get auDeliveryDelivered => 'delivered';
@@ -10475,10 +10681,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auTplDesc_blank => 'You choose when, who and what.';
 
   @override
-  String get auTplDesc_morning => 'Every working day at 8: what happened on every project.';
+  String get auTplDesc_morning =>
+      'Every working day at 8: what happened on every project.';
 
   @override
-  String get auTplDesc_spending => 'On the 1st of the month: what was spent and where.';
+  String get auTplDesc_spending =>
+      'On the 1st of the month: what was spent and where.';
 
   @override
   String get auTplDesc_weekly => 'Fridays at 17: the week in one message.';
@@ -10785,7 +10993,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skVersionsTitle => 'Versions';
 
   @override
-  String get skVersionsLead => 'Agents use the newest from their next conversation.';
+  String get skVersionsLead =>
+      'Agents use the newest from their next conversation.';
 
   @override
   String skVersion(String n) {
@@ -10938,7 +11147,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvPwExportWithout => 'Send without';
 
   @override
-  String get cvPwExportWithoutNote => '«Send without» sends your words with the export taken out.';
+  String get cvPwExportWithoutNote =>
+      '«Send without» sends your words with the export taken out.';
 
   @override
   String get cvPwExportAnyway => 'Send anyway';
@@ -11102,7 +11312,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chAxMailboxName => 'Its name';
 
   @override
-  String get chAxMailboxNameHelp => 'For example Work or Gmail; empty: the address.';
+  String get chAxMailboxNameHelp =>
+      'For example Work or Gmail; empty: the address.';
 
   @override
   String get chAxMailboxNew => 'New mailbox';
@@ -11114,7 +11325,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chAxMailboxNewCategoryPlaceholder => 'Family, Club, Shop…';
 
   @override
-  String get chAxMailboxPasswordKept => 'Leave it empty to keep the one you gave.';
+  String get chAxMailboxPasswordKept =>
+      'Leave it empty to keep the one you gave.';
 
   @override
   String get chAxMailboxPurpose =>
@@ -11129,7 +11341,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chAxSmtpHost => 'Sending server (SMTP)';
 
   @override
-  String get chAxSmtpHostHelp => 'Only to get messages by email; empty: the usual one.';
+  String get chAxSmtpHostHelp =>
+      'Only to get messages by email; empty: the usual one.';
 
   @override
   String get chAxSmtpPort => 'Sending port';
@@ -11156,7 +11369,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chChatImPassword => 'BlueBubbles server password';
 
   @override
-  String get chChatImPrivate => 'BlueBubbles\' Private API is set up (edits and “typing...”)';
+  String get chChatImPrivate =>
+      'BlueBubbles\' Private API is set up (edits and “typing...”)';
 
   @override
   String get chChatImStep1 =>
@@ -11179,7 +11393,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Write the address and the password here and press Connect. From your iPhone write to the Apple ID of step 1 and send the code.';
 
   @override
-  String get chChatImUrl => 'Address of the BlueBubbles server (http://...:1234)';
+  String get chChatImUrl =>
+      'Address of the BlueBubbles server (http://...:1234)';
 
   @override
   String chChatLinked(String who) {
@@ -11191,7 +11406,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Encrypted chats: direct chats in Element are encrypted and the bot cannot read them. To keep encryption, run Pantalaimon (Matrix\'s free encryption helper) next to Rasgeth and write its address instead of the server\'s.';
 
   @override
-  String get chChatMatrixHomeserver => 'Server address (for example https://matrix.org)';
+  String get chChatMatrixHomeserver =>
+      'Server address (for example https://matrix.org)';
 
   @override
   String get chChatMatrixHow =>
@@ -11376,7 +11592,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chEmailTesting => 'Trying the mailbox…';
 
   @override
-  String get chEmailTileText => 'For the automations that start when an email arrives.';
+  String get chEmailTileText =>
+      'For the automations that start when an email arrives.';
 
   @override
   String get chEmailTitle => 'Mailbox';
@@ -11411,13 +11628,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'A bot account on any Matrix server (matrix.org or your own), in a chat or a room.';
 
   @override
-  String get chSbChatNoAccount => 'No account linked yet: send the code below from the chat.';
+  String get chSbChatNoAccount =>
+      'No account linked yet: send the code below from the chat.';
 
   @override
   String get chSbChatOnWaiting => 'On: send the code from the chat';
 
   @override
-  String get chSbChatSignalText => 'A Signal number of its own, through signal-cli-rest-api.';
+  String get chSbChatSignalText =>
+      'A Signal number of its own, through signal-cli-rest-api.';
 
   @override
   String get chSbChatSlackText =>
@@ -11428,10 +11647,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'A bot in Microsoft Teams, for work or school accounts, through a free Azure Bot.';
 
   @override
-  String get chSbChatWaText => 'Your WhatsApp Business number, through Meta\'s Cloud API.';
+  String get chSbChatWaText =>
+      'Your WhatsApp Business number, through Meta\'s Cloud API.';
 
   @override
-  String get chSbChatWaiting => 'Waiting for the code… this window notices by itself.';
+  String get chSbChatWaiting =>
+      'Waiting for the code… this window notices by itself.';
 
   @override
   String get chSbChatsQ => 'Talk to Demi-God from other apps too';
@@ -11463,7 +11684,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chTgQr => 'Scan with your phone\'s camera';
 
   @override
-  String get chTgWaiting => 'Waiting for you to press Start… this page notices by itself.';
+  String get chTgWaiting =>
+      'Waiting for you to press Start… this page notices by itself.';
 
   @override
   String get chUnlink => 'Unlink';
@@ -11478,7 +11700,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chWzLocked => 'set by the environment';
 
   @override
-  String get chWzTgAsks => 'Here I also tell you when a yes of yours is needed.';
+  String get chWzTgAsks =>
+      'Here I also tell you when a yes of yours is needed.';
 
   @override
   String get chWzTgBf1 => 'Alright. What shall we call it?';
@@ -11526,7 +11749,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chWzTgLinkedShort => 'Linked. Write to your bot whenever you like.';
+  String get chWzTgLinkedShort =>
+      'Linked. Write to your bot whenever you like.';
 
   @override
   String get chWzTgMessage => 'Message';
@@ -11712,7 +11936,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moBrainServerKey => 'Its key';
 
   @override
-  String get moBrainServerKeyHelp => 'Only if the server asks for one; most do not.';
+  String get moBrainServerKeyHelp =>
+      'Only if the server asks for one; most do not.';
 
   @override
   String get moBrainServerUrl => 'Server address';
@@ -11748,10 +11973,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get moCatalogUnreachable => 'GitHub did not answer: the catalog in use stays.';
+  String get moCatalogUnreachable =>
+      'GitHub did not answer: the catalog in use stays.';
 
   @override
-  String get moCatalogUnsigned => 'The downloaded catalog has no valid signature: it was not used.';
+  String get moCatalogUnsigned =>
+      'The downloaded catalog has no valid signature: it was not used.';
 
   @override
   String moCatalogVersion(String n) {
@@ -11892,13 +12119,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moLmEngine_cuda => 'NVIDIA graphics card (CUDA)';
 
   @override
-  String get moLmEngine_mac => 'The Mac\'s graphics chip (Metal), next to Rasgeth';
+  String get moLmEngine_mac =>
+      'The Mac\'s graphics chip (Metal), next to Rasgeth';
 
   @override
   String get moLmEngine_vulkan => 'AMD, Intel or built-in graphics (Vulkan)';
 
   @override
-  String get moLmEngine_windows => 'Graphics card, with Windows\' own engine (Vulkan)';
+  String get moLmEngine_windows =>
+      'Graphics card, with Windows\' own engine (Vulkan)';
 
   @override
   String get moLmExperimental => 'experimental';
@@ -12119,7 +12348,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moLmStreamFromCard => 'the model fits in the card';
 
   @override
-  String get moLmStreamFromRam => 'the model fits in RAM: the SSD is only read at the start';
+  String get moLmStreamFromRam =>
+      'the model fits in RAM: the SSD is only read at the start';
 
   @override
   String moLmStreamFromSsd(String gb) {
@@ -12157,7 +12387,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moLmSysmemClose => 'Got it';
 
   @override
-  String get moLmSysmemStep1 => 'Open the NVIDIA Control Panel (right click on the desktop).';
+  String get moLmSysmemStep1 =>
+      'Open the NVIDIA Control Panel (right click on the desktop).';
 
   @override
   String get moLmSysmemStep2 =>
@@ -12256,7 +12487,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moLmTuneWrite => 'Writing (tok/s)';
 
   @override
-  String get moLmUnavailable => 'Hugging Face does not answer: try again later.';
+  String get moLmUnavailable =>
+      'Hugging Face does not answer: try again later.';
 
   @override
   String get moLmUseForAgents => 'Use it for the agents';
@@ -12284,7 +12516,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moLoading => 'Loading…';
 
   @override
-  String get moModelHint => 'The model of this conversation (agents\' models: Settings, Agents)';
+  String get moModelHint =>
+      'The model of this conversation (agents\' models: Settings, Agents)';
 
   @override
   String get moModelNew => 'new';
@@ -12316,7 +12549,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moMpNoDefault => 'No model chosen';
 
   @override
-  String get moMpNoDefaultText => 'Connect a way above, then choose the one agents use.';
+  String get moMpNoDefaultText =>
+      'Connect a way above, then choose the one agents use.';
 
   @override
   String get moMpSearchLead =>
@@ -12332,7 +12566,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moSearchInUse => 'in use';
 
   @override
-  String get moSubsDeviceWait => 'This page notices by itself when you are done.';
+  String get moSubsDeviceWait =>
+      'This page notices by itself when you are done.';
 
   @override
   String moSubsLoggedAs(String plan, String who) {
@@ -12412,7 +12647,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moWzAssign => 'Who uses which model';
 
   @override
-  String get moWzAssignChat => 'The everyday chat, with web search: questions, texts, ideas.';
+  String get moWzAssignChat =>
+      'The everyday chat, with web search: questions, texts, ideas.';
 
   @override
   String get moWzAssignConnect => 'Connect a model';
@@ -12454,7 +12690,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'If an agent gives up on a task (an error, the budget, no check passed), this model tries it once more, knowing what the first one did. Best from another provider.';
 
   @override
-  String get moWzBackupWindow => 'Tries the tasks given up on once more, in a new conversation.';
+  String get moWzBackupWindow =>
+      'Tries the tasks given up on once more, in a new conversation.';
 
   @override
   String get moWzBrain => 'How should Rasgeth think?';
@@ -12464,7 +12701,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your ChatGPT Plus or Pro plan. You type a short code on OpenAI\'s page.';
 
   @override
-  String get moWzBrainClaude => 'Your Claude Pro or Max plan. You sign in on Anthropic\'s page.';
+  String get moWzBrainClaude =>
+      'Your Claude Pro or Max plan. You sign in on Anthropic\'s page.';
 
   @override
   String get moWzBrainKeys =>
@@ -12539,7 +12777,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moWzEffort_medium => 'Just right';
 
   @override
-  String get moWzFitNone => 'None runs fast enough here: the ones below work, slowly.';
+  String get moWzFitNone =>
+      'None runs fast enough here: the ones below work, slowly.';
 
   @override
   String get moWzFitTab => 'Suited';
@@ -12556,7 +12795,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moWzFolder => 'Folder';
 
   @override
-  String get moWzFolderHelp => 'A folder of this disk; it is created if it is not there.';
+  String get moWzFolderHelp =>
+      'A folder of this disk; it is created if it is not there.';
 
   @override
   String get moWzFolderLead =>
@@ -12714,7 +12954,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'At the first start Rasgeth measures this computer and keeps the fastest tuning. It needs an SSD with at least 20 GB free: a spinning disk is too slow.';
 
   @override
-  String get moWzStreamOff => 'Off: only the models that fit in the card and the RAM run.';
+  String get moWzStreamOff =>
+      'Off: only the models that fit in the card and the RAM run.';
 
   @override
   String moWzStreamOn(String disk) {
@@ -12756,7 +12997,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get moJob_error_bad_file => 'This is not a model file of Hugging Face.';
+  String get moJob_error_bad_file =>
+      'This is not a model file of Hugging Face.';
 
   @override
   String get moJob_error_checksum =>
@@ -12822,7 +13064,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moJob_step_try => 'Trying an answer';
 
   @override
-  String get moJob_step_tune => 'Measuring this computer to pick the fastest setting';
+  String get moJob_step_tune =>
+      'Measuring this computer to pick the fastest setting';
 
   @override
   String get moLmQuality_good => 'good quality';
@@ -13018,7 +13261,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtExtClientSecret => 'Client secret of your app';
 
   @override
-  String get xtExtClientSecretOptional => 'Client secret of your app (if it has one)';
+  String get xtExtClientSecretOptional =>
+      'Client secret of your app (if it has one)';
 
   @override
   String get xtExtCommunity => 'Community';
@@ -13132,7 +13376,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtExtWhere => 'Where it works';
 
   @override
-  String get xtExtWhereHelp => 'Everywhere, or only for the agents of one project.';
+  String get xtExtWhereHelp =>
+      'Everywhere, or only for the agents of one project.';
 
   @override
   String xtExtWorks(String n) {
@@ -13226,7 +13471,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtMedia_music => 'Music';
 
   @override
-  String get xtMedia_music_help => 'Songs and pieces from a description, with or without singing.';
+  String get xtMedia_music_help =>
+      'Songs and pieces from a description, with or without singing.';
 
   @override
   String get xtMedia_sound => 'Sound effects';
@@ -13236,10 +13482,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'Short sounds from a description: a door, rain, a crowd, an engine.';
 
   @override
+  String get xtMedia_model => '3D models';
+
+  @override
+  String get xtMedia_model_help =>
+      'A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose (the tool model_generation). It opens in the canvas, where you can edit it. Pay the provider for each one.';
+
+  @override
+  String xtMediaModelCost(String cost, String date) {
+    return 'About $cost each (the provider\'s page, $date)';
+  }
+
+  @override
+  String get xtMediaModelCostUnknown =>
+      'The provider\'s page gives no price in dollars: see your account';
+
+  @override
+  String xtMediaModelLicence(String licence) {
+    return 'Use of the result: $licence';
+  }
+
+  @override
+  String get xtMediaModelLicenceUnknown =>
+      'Use of the result: see the provider\'s terms';
+
+  @override
+  String get xtMediaModelTakes_text => 'from a description';
+
+  @override
+  String get xtMediaModelTakes_image => 'from a picture';
+
+  @override
   String get xtMedia_speech => 'Voice';
 
   @override
-  String get xtMedia_speech_help => 'A text read aloud, with the voice you choose.';
+  String get xtMedia_speech_help =>
+      'A text read aloud, with the voice you choose.';
 
   @override
   String get xtMedia_video => 'Videos';
@@ -13308,7 +13586,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtMxCode => 'Read the code';
 
   @override
-  String get xtMxDone => 'Installed: every agent has these tools from its next conversation.';
+  String get xtMxDone =>
+      'Installed: every agent has these tools from its next conversation.';
 
   @override
   String get xtMxExtension => 'Magic extension';
@@ -13317,13 +13596,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtMxExtensionAsk => 'What should the agents be able to do?';
 
   @override
-  String get xtMxExtensionEx1 => 'Turn a CSV into a chart and tell me the totals';
+  String get xtMxExtensionEx1 =>
+      'Turn a CSV into a chart and tell me the totals';
 
   @override
-  String get xtMxExtensionEx2 => 'Check that an Italian VAT number and tax code are valid';
+  String get xtMxExtensionEx2 =>
+      'Check that an Italian VAT number and tax code are valid';
 
   @override
-  String get xtMxExtensionEx3 => 'A skill for writing my weekly report the way I like it';
+  String get xtMxExtensionEx3 =>
+      'A skill for writing my weekly report the way I like it';
 
   @override
   String get xtMxExtensionLead =>
@@ -13357,7 +13639,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtMxIntegrationAsk => 'Which service, and what for?';
 
   @override
-  String get xtMxIntegrationEx1 => 'Connect me to Notion: search my pages and create new ones';
+  String get xtMxIntegrationEx1 =>
+      'Connect me to Notion: search my pages and create new ones';
 
   @override
   String get xtMxIntegrationEx2 =>
@@ -13427,7 +13710,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every part is tested in a closed sandbox that reaches only the services it declares.';
 
   @override
-  String get xtMxPromise3 => 'Keys go into your keychain from the window, never in the chat.';
+  String get xtMxPromise3 =>
+      'Keys go into your keychain from the window, never in the chat.';
 
   @override
   String get xtMxProposal => 'God\'s package';
@@ -13482,7 +13766,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get xtMxWhyGod => 'God has to fix it: tell it in the conversation if it does not.';
+  String get xtMxWhyGod =>
+      'God has to fix it: tell it in the conversation if it does not.';
 
   @override
   String get xtMxWhyHost =>
@@ -13537,7 +13822,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtSkillDownload => 'Download';
 
   @override
-  String get xtSkillDownloadHelp => 'Download this skill as a .zip, to share it';
+  String get xtSkillDownloadHelp =>
+      'Download this skill as a .zip, to share it';
 
   @override
   String get xtSkillImport => 'Import a skill';
@@ -13558,7 +13844,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get xtSkillReplaceConfirm => 'A skill with this name already exists there. Replace it?';
+  String get xtSkillReplaceConfirm =>
+      'A skill with this name already exists there. Replace it?';
 
   @override
   String get xtSvApprovedAuto => 'installed by itself (your choice in Safety)';
@@ -13670,7 +13957,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtXwAuthor => 'Proposed by';
 
   @override
-  String get xtXwConnectedLead => 'The lit ones work. Open one to sign in again or remove it.';
+  String get xtXwConnectedLead =>
+      'The lit ones work. Open one to sign in again or remove it.';
 
   @override
   String get xtXwFailedLead =>
@@ -13680,7 +13968,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtXwFile => 'File';
 
   @override
-  String get xtXwImportText => 'A .zip someone shared, into everything or one project.';
+  String get xtXwImportText =>
+      'A .zip someone shared, into everything or one project.';
 
   @override
   String xtXwKeptFiles(String files) {
@@ -13691,7 +13980,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtXwKind => 'Kind';
 
   @override
-  String get xtXwNewSkillText => 'Instructions you write for your agents; it installs right away.';
+  String get xtXwNewSkillText =>
+      'Instructions you write for your agents; it installs right away.';
 
   @override
   String get xtXwOpenFile => 'Open the file';
@@ -13719,7 +14009,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtXwSignIn => 'Sign-in';
 
   @override
-  String get xtXwSkillNameHelp => 'Lowercase letters, digits and dashes, such as weekly-report.';
+  String get xtXwSkillNameHelp =>
+      'Lowercase letters, digits and dashes, such as weekly-report.';
 
   @override
   String get xtXwSource => 'Made by';
@@ -13768,7 +14059,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Agents use a credential with use_credential, or through the tools you bind to it below each credential.';
 
   @override
-  String get vkKcAgentsHowNoProxy => 'Agents use a credential with use_credential.';
+  String get vkKcAgentsHowNoProxy =>
+      'Agents use a credential with use_credential.';
 
   @override
   String get vkKcAll => 'All';
@@ -13988,7 +14280,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vkKcExportTitle => 'Export the keychain';
 
   @override
-  String get vkKcExported => 'Downloaded. Keep the file and its passphrase apart.';
+  String get vkKcExported =>
+      'Downloaded. Keep the file and its passphrase apart.';
 
   @override
   String get vkKcEyebrow => 'Keychain';
@@ -14071,10 +14364,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vkKcImportBitwarden => 'Bitwarden: Tools > Export vault > .csv';
 
   @override
-  String get vkKcImportChrome => 'Chrome and Edge: Settings > Passwords > Export passwords';
+  String get vkKcImportChrome =>
+      'Chrome and Edge: Settings > Passwords > Export passwords';
 
   @override
-  String get vkKcImportFirefox => 'Firefox: Passwords > menu > Export passwords';
+  String get vkKcImportFirefox =>
+      'Firefox: Passwords > menu > Export passwords';
 
   @override
   String vkKcImportFound(String from, String n) {
@@ -14098,13 +14393,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vkKcImportPick => 'Choose the file';
 
   @override
-  String get vkKcImportSafe => 'Delete the CSV file afterwards: it holds your passwords in clear.';
+  String get vkKcImportSafe =>
+      'Delete the CSV file afterwards: it holds your passwords in clear.';
 
   @override
   String get vkKcImportSealedGo => 'Open and import';
 
   @override
-  String get vkKcImportSealedHelp => 'The passphrase chosen when the file was exported.';
+  String get vkKcImportSealedHelp =>
+      'The passphrase chosen when the file was exported.';
 
   @override
   String vkKcImportSkipped(String n) {
@@ -14143,16 +14440,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vkKcName => 'Name for the agents';
 
   @override
-  String get vkKcNameBad => 'Only lower-case letters, digits, - and _ (at least two)';
+  String get vkKcNameBad =>
+      'Only lower-case letters, digits, - and _ (at least two)';
 
   @override
-  String get vkKcNameHelp => 'Lower case, no spaces: agents write it to use the credential.';
+  String get vkKcNameHelp =>
+      'Lower case, no spaces: agents write it to use the credential.';
 
   @override
   String get vkKcNeverUsed => 'Never used';
 
   @override
-  String get vkKcNoHosts => 'Without an address no agent can use it: it stays for you only.';
+  String get vkKcNoHosts =>
+      'Without an address no agent can use it: it stays for you only.';
 
   @override
   String get vkKcNoMatch => 'Nothing matches the search.';
@@ -14230,7 +14530,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vkKcServiceExample => 'Revolut Business';
 
   @override
-  String get vkKcServiceHelp => 'The name you know it by: Revolut, Gmail, the office server.';
+  String get vkKcServiceHelp =>
+      'The name you know it by: Revolut, Gmail, the office server.';
 
   @override
   String get vkKcShow => 'Show';
@@ -14430,7 +14731,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vkTelegram => 'Telegram';
 
   @override
-  String get g4211Hub => 'Services, skills, generation and the agents\' proposals';
+  String get g4211Hub =>
+      'Services, skills, generation and the agents\' proposals';
 
   @override
   String get g4212Hub => 'Keys and passwords, safe in one place';
@@ -14494,7 +14796,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syBackupImportNow => 'Import';
 
   @override
-  String syBackupImported(String agents, String conversations, String projects) {
+  String syBackupImported(
+    String agents,
+    String conversations,
+    String projects,
+  ) {
     return 'Done: $projects projects, $agents agents and $conversations conversations added.';
   }
 
@@ -14570,7 +14876,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'At your domain\'s provider, make a DNS record of type A for the address you want (for example rasgeth.yourdomain.com) pointing at your home\'s public address. If it changes, use a dynamic DNS service.';
 
   @override
-  String get syCaddyStep2 => 'On your router, forward ports 80 and 443 to this computer.';
+  String get syCaddyStep2 =>
+      'On your router, forward ports 80 and 443 to this computer.';
 
   @override
   String get syCaddyWarning =>
@@ -14635,10 +14942,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The agent was removed from the team: restore it to work with it.';
 
   @override
-  String get syErr_agent_stopped => 'The agent is stopped (paused): resume it to go on.';
+  String get syErr_agent_stopped =>
+      'The agent is stopped (paused): resume it to go on.';
 
   @override
-  String get syErr_bad_name => 'That is not a name (for instance git.home.example.com).';
+  String get syErr_bad_name =>
+      'That is not a name (for instance git.home.example.com).';
 
   @override
   String get syErr_code_rejected =>
@@ -14649,7 +14958,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The mailbox did not let Rasgeth in: check the server, the address and the app password.';
 
   @override
-  String get syErr_failed => 'The sign-in did not finish. Try again from the start.';
+  String get syErr_failed =>
+      'The sign-in did not finish. Try again from the start.';
 
   @override
   String get syErr_host_unreachable =>
@@ -14663,19 +14973,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syErr_memory_empty => 'Write something to remember.';
 
   @override
-  String get syErr_memory_forgotten => 'A memory forgotten for good cannot come back.';
+  String get syErr_memory_forgotten =>
+      'A memory forgotten for good cannot come back.';
 
   @override
-  String get syErr_memory_full => 'The memory is full: delete or merge some old memories first.';
+  String get syErr_memory_full =>
+      'The memory is full: delete or merge some old memories first.';
 
   @override
   String get syErr_memory_gone => 'That memory is not there any more.';
 
   @override
-  String get syErr_memory_long => 'A memory is at most 400 characters: write it shorter.';
+  String get syErr_memory_long =>
+      'A memory is at most 400 characters: write it shorter.';
 
   @override
-  String get syErr_memory_moved => 'The memory changed again since: undo the newer change first.';
+  String get syErr_memory_moved =>
+      'The memory changed again since: undo the newer change first.';
 
   @override
   String get syErr_memory_same => 'Another memory already says the same.';
@@ -14716,7 +15030,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syErr_portrait_gone => 'That trait is not there any more.';
 
   @override
-  String get syErr_portrait_long => 'A trait is at most 200 characters: write it shorter.';
+  String get syErr_portrait_long =>
+      'A trait is at most 200 characters: write it shorter.';
 
   @override
   String get syErr_portrait_private =>
@@ -14727,7 +15042,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'That looks like a password, a code or a card number: secrets never go into the portrait.';
 
   @override
-  String get syErr_project_archived => 'The project is archived: restore it to work in it.';
+  String get syErr_project_archived =>
+      'The project is archived: restore it to work in it.';
 
   @override
   String syErr_provider_stalled(String minutes, String retries) {
@@ -14742,17 +15058,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Telegram refused this token. Copy it again from BotFather\'s message, all of it.';
 
   @override
-  String get syErr_too_many => 'Too many wrong tries: wait 15 minutes, then try again.';
+  String get syErr_too_many =>
+      'Too many wrong tries: wait 15 minutes, then try again.';
 
   @override
   String get syErr_unreachable =>
       'The provider did not answer. Check the address and the internet connection, then try again.';
 
   @override
-  String get syErr_vault_bad_file => 'This file is not a password export Rasgeth can read.';
+  String get syErr_vault_bad_file =>
+      'This file is not a password export Rasgeth can read.';
 
   @override
-  String get syErr_vault_bad_passphrase => 'Wrong passphrase, or a damaged file.';
+  String get syErr_vault_bad_passphrase =>
+      'Wrong passphrase, or a damaged file.';
 
   @override
   String get syErr_vault_closed => 'The keychain is closed on this computer.';
@@ -14769,10 +15088,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syErr_vault_no_value => 'Write the secret.';
 
   @override
-  String get syErr_vault_not_found => 'That credential is no longer in the keychain.';
+  String get syErr_vault_not_found =>
+      'That credential is no longer in the keychain.';
 
   @override
-  String get syErr_vault_system => 'Rasgeth uses this key: remove it from its page in Settings.';
+  String get syErr_vault_system =>
+      'Rasgeth uses this key: remove it from its page in Settings.';
 
   @override
   String get syErr_voice_convert =>
@@ -14796,7 +15117,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rasgeth has no transcription service: choose one in Settings, Voice, Transcription.';
 
   @override
-  String get syErr_voice_provider => 'This provider cannot do it: choose another one.';
+  String get syErr_voice_provider =>
+      'This provider cannot do it: choose another one.';
 
   @override
   String syErr_voice_rate_limited(String name) {
@@ -14843,10 +15165,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFbBackupNow => 'Make a backup now';
 
   @override
-  String get syFbBackupQ => 'Best on another disk: if this one breaks, the copy is still there.';
+  String get syFbBackupQ =>
+      'Best on another disk: if this one breaks, the copy is still there.';
 
   @override
-  String get syFbBackupStarted => 'Backup started: it shows in Downloads and jobs.';
+  String get syFbBackupStarted =>
+      'Backup started: it shows in Downloads and jobs.';
 
   @override
   String get syFbBackupTitle => 'Backups';
@@ -14906,7 +15230,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFbDisksTitle => 'Removable disks';
 
   @override
-  String get syFbErr_already => 'The container already has a folder with that name.';
+  String get syFbErr_already =>
+      'The container already has a folder with that name.';
 
   @override
   String get syFbErr_auth =>
@@ -14917,7 +15242,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Write a full folder path (/volume1/Rasgeth) or one from the home (~/backups).';
 
   @override
-  String get syFbErr_denied => 'The destination does not let this user write there.';
+  String get syFbErr_denied =>
+      'The destination does not let this user write there.';
 
   @override
   String get syFbErr_disk_missing =>
@@ -14928,7 +15254,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'That disk is formatted already: it is never formatted again from here.';
 
   @override
-  String get syFbErr_keychain_closed => 'Open the keychain first: the password is kept there.';
+  String get syFbErr_keychain_closed =>
+      'Open the keychain first: the password is kept there.';
 
   @override
   String get syFbErr_mismatch =>
@@ -14938,16 +15265,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFbErr_needs_format => 'That disk is not formatted.';
 
   @override
-  String get syFbErr_no_container => 'There is no container with that id on the host.';
+  String get syFbErr_no_container =>
+      'There is no container with that id on the host.';
 
   @override
   String get syFbErr_no_destination => 'Choose where backups go first.';
 
   @override
-  String get syFbErr_no_disk => 'That disk is not a removable disk of the host (any more).';
+  String get syFbErr_no_disk =>
+      'That disk is not a removable disk of the host (any more).';
 
   @override
-  String get syFbErr_not_found => 'The folder or the destination is not there (any more).';
+  String get syFbErr_not_found =>
+      'The folder or the destination is not there (any more).';
 
   @override
   String get syFbErr_not_proxmox => 'That machine is not a Proxmox host.';
@@ -14965,10 +15295,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Write the shared folder as \\\\host\\share\\folder (letters, digits, spaces, dots and dashes).';
 
   @override
-  String get syFbErr_smb_bad_domain => 'The domain is letters, digits, dots and dashes.';
+  String get syFbErr_smb_bad_domain =>
+      'The domain is letters, digits, dots and dashes.';
 
   @override
-  String get syFbErr_smb_bad_password => 'This password cannot be used (no line breaks).';
+  String get syFbErr_smb_bad_password =>
+      'This password cannot be used (no line breaks).';
 
   @override
   String get syFbErr_smb_bad_user => 'This user name cannot be used.';
@@ -15014,7 +15346,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFbHostBad_bad_mp => 'No free mount point.';
 
   @override
-  String get syFbHostBad_bad_name => 'This disk\'s name cannot be used for a folder.';
+  String get syFbHostBad_bad_name =>
+      'This disk\'s name cannot be used for a folder.';
 
   @override
   String get syFbHostId => 'Container id on Proxmox';
@@ -15114,7 +15447,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pick one: the system mounts it (udisks2). System disks are never offered.';
 
   @override
-  String get syFbMissing_not_installed => 'unknown: the program that tells is not installed';
+  String get syFbMissing_not_installed =>
+      'unknown: the program that tells is not installed';
 
   @override
   String get syFbMissing_unreadable => 'could not be read';
@@ -15141,7 +15475,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'A full path (/volume1/Rasgeth, E:\\Backup) or one from the home (~/RedGiant-backups). It is made if missing.';
 
   @override
-  String get syFbNetLanOnly => 'Local network only is a fine choice: skip this step.';
+  String get syFbNetLanOnly =>
+      'Local network only is a fine choice: skip this step.';
 
   @override
   String get syFbNetLead =>
@@ -15167,7 +15502,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFbNetNotTrusted => 'Test it in Settings › Machines first';
 
   @override
-  String get syFbNetNothing => 'Nothing found that already reaches this machine from outside.';
+  String get syFbNetNothing =>
+      'Nothing found that already reaches this machine from outside.';
 
   @override
   String get syFbNetPick => 'Use for backups';
@@ -15194,7 +15530,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get syFbNetTailscaleOff => 'Tailscale is installed here but not connected.';
+  String get syFbNetTailscaleOff =>
+      'Tailscale is installed here but not connected.';
 
   @override
   String get syFbNetTitle => 'Or a folder on the network';
@@ -15361,13 +15698,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFbRoleFull => 'Complete Rasgeth';
 
   @override
-  String get syFbRoleFullText => 'Agents, projects, chats and everything else, on this machine.';
+  String get syFbRoleFullText =>
+      'Agents, projects, chats and everything else, on this machine.';
 
   @override
   String get syFbRoleNode => 'Node of another Rasgeth';
 
   @override
-  String get syFbRoleNodeText => 'This machine works for a Rasgeth you already have.';
+  String get syFbRoleNodeText =>
+      'This machine works for a Rasgeth you already have.';
 
   @override
   String get syFbRoleSettingsLead =>
@@ -15390,7 +15729,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFbSmbDomain => 'Domain or workgroup';
 
   @override
-  String get syFbSmbDomainHelp => 'Only if your network needs one (often empty).';
+  String get syFbSmbDomainHelp =>
+      'Only if your network needs one (often empty).';
 
   @override
   String get syFbSmbMissing =>
@@ -15400,10 +15740,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFbSmbPassword => 'Password';
 
   @override
-  String get syFbSmbPasswordHelp => 'It goes into the keychain only, never into a file or a log.';
+  String get syFbSmbPasswordHelp =>
+      'It goes into the keychain only, never into a file or a log.';
 
   @override
-  String get syFbSmbPasswordKept => 'Kept in the keychain: leave it empty to keep it.';
+  String get syFbSmbPasswordKept =>
+      'Kept in the keychain: leave it empty to keep it.';
 
   @override
   String get syFbSmbUser => 'User';
@@ -15452,7 +15794,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'This installation has no Rasgeth OS system helper: SSH is managed by the system hosting it.';
 
   @override
-  String get syFbSshWhy_not_installed => 'SSH (openssh-server) is not installed on this system.';
+  String get syFbSshWhy_not_installed =>
+      'SSH (openssh-server) is not installed on this system.';
 
   @override
   String syFbSshWhy_other(String why) {
@@ -15686,7 +16029,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reading the model once, so the first message does not wait for the disk';
 
   @override
-  String get syJob_step_remote_cert => 'Getting the certificate from Let\'s Encrypt';
+  String get syJob_step_remote_cert =>
+      'Getting the certificate from Let\'s Encrypt';
 
   @override
   String get syJob_step_remote_connect => 'Connecting to Cloudflare';
@@ -15695,10 +16039,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syJob_step_remote_https => 'Getting the safe address (HTTPS)';
 
   @override
-  String get syJob_step_remote_image => 'Downloading what is needed (only once)';
+  String get syJob_step_remote_image =>
+      'Downloading what is needed (only once)';
 
   @override
-  String get syJob_step_remote_login => 'Waiting for you to sign in to Tailscale';
+  String get syJob_step_remote_login =>
+      'Waiting for you to sign in to Tailscale';
 
   @override
   String get syJob_step_remote_start => 'Starting it';
@@ -15734,7 +16080,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syJob_step_try => 'Trying an answer';
 
   @override
-  String get syJob_step_tune => 'Measuring this computer to pick the fastest setting';
+  String get syJob_step_tune =>
+      'Measuring this computer to pick the fastest setting';
 
   @override
   String get syJob_step_verify => 'Reading the backup back';
@@ -15799,7 +16146,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get syMcChangedTitle => 'Danger: the machine answered with another key';
+  String get syMcChangedTitle =>
+      'Danger: the machine answered with another key';
 
   @override
   String get syMcChangedWas => 'Trusted';
@@ -15906,7 +16254,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Kept in the keychain. A key is safer: a password travels at every login.';
 
   @override
-  String get syMcPasswordKept => 'The password in the keychain stays unless you write a new one.';
+  String get syMcPasswordKept =>
+      'The password in the keychain stays unless you write a new one.';
 
   @override
   String get syMcPort => 'Port';
@@ -16032,7 +16381,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syMcWhoEveryone => 'Every agent';
 
   @override
-  String get syMcWhoEveryoneHelp => 'God, the assistants and every project\'s agents.';
+  String get syMcWhoEveryoneHelp =>
+      'God, the assistants and every project\'s agents.';
 
   @override
   String get syMcWhoLead => 'The agents not chosen do not even see it.';
@@ -16367,7 +16717,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'If you want it anyway, leave /api/ and /ws out of it: forward auth then guards the page, and Rasgeth\'s password everything else.';
 
   @override
-  String get syOiAuthTitle => 'Authelia, Authentik or another forward auth in front?';
+  String get syOiAuthTitle =>
+      'Authelia, Authentik or another forward auth in front?';
 
   @override
   String get syOiAuthWhy =>
@@ -16377,7 +16728,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOiCaddy => 'Caddyfile: a site of its own';
 
   @override
-  String get syOiCaddyReload => 'Then reload Caddy (caddy reload, or restart its container).';
+  String get syOiCaddyReload =>
+      'Then reload Caddy (caddy reload, or restart its container).';
 
   @override
   String syOiCaddyWildcard(String domain) {
@@ -16450,13 +16802,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get syOiHomeDnsmasq => 'dnsmasq (or a file in Pi-hole\'s /etc/dnsmasq.d/)';
+  String get syOiHomeDnsmasq =>
+      'dnsmasq (or a file in Pi-hole\'s /etc/dnsmasq.d/)';
 
   @override
   String get syOiHomeHosts => 'Pi-hole\'s records or /etc/hosts, by hand';
 
   @override
-  String get syOiHomeLookup => 'On Rasgeth OS, what its DNS answers for the name';
+  String get syOiHomeLookup =>
+      'On Rasgeth OS, what its DNS answers for the name';
 
   @override
   String syOiHomePihole(String address, String name) {
@@ -16474,7 +16828,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get syOiHomeTitle => 'Your home services (Gitea, NAS…) seen by Rasgeth';
+  String get syOiHomeTitle =>
+      'Your home services (Gitea, NAS…) seen by Rasgeth';
 
   @override
   String get syOiHomeTs =>
@@ -16485,7 +16840,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'A router that answers «does not exist» to the IPv6 (AAAA) question for names added by hand: Rasgeth OS handles it already; on other systems with systemd-resolved, put Cache=no-negative in a file of /etc/systemd/resolved.conf.d/, or the name seems missing for a while.';
 
   @override
-  String get syOiHomeWhat => 'In the DNS Rasgeth uses, give the name that local address:';
+  String get syOiHomeWhat =>
+      'In the DNS Rasgeth uses, give the name that local address:';
 
   @override
   String get syOiHomeWhich =>
@@ -16506,7 +16862,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOiName => 'Rasgeth\'s name';
 
   @override
-  String get syOiNameHelp => 'The name you will open, e.g. rasgeth.home.example.com.';
+  String get syOiNameHelp =>
+      'The name you will open, e.g. rasgeth.home.example.com.';
 
   @override
   String syOiNpm1(String name) {
@@ -16556,7 +16913,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOiProbe => 'Try a name';
 
   @override
-  String get syOiProbeBad => 'That is not a name (for instance git.home.example.com).';
+  String get syOiProbeBad =>
+      'That is not a name (for instance git.home.example.com).';
 
   @override
   String syOiProbeDnsFailed(String name) {
@@ -16707,19 +17065,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOsErr_bad_ssid => 'A network\'s name has 1 to 32 characters.';
 
   @override
-  String get syOsErr_busy => 'The machine is already joining a network: wait a moment.';
+  String get syOsErr_busy =>
+      'The machine is already joining a network: wait a moment.';
 
   @override
-  String get syOsErr_cannot_https => 'HTTPS is not managed by this installation.';
+  String get syOsErr_cannot_https =>
+      'HTTPS is not managed by this installation.';
 
   @override
-  String get syOsErr_cannot_reboot => 'Restarts are not managed by this installation.';
+  String get syOsErr_cannot_reboot =>
+      'Restarts are not managed by this installation.';
 
   @override
-  String get syOsErr_cannot_update => 'Updates are not managed by this installation.';
+  String get syOsErr_cannot_update =>
+      'Updates are not managed by this installation.';
 
   @override
-  String get syOsErr_cannot_wifi => 'Wi-Fi is not managed by this installation.';
+  String get syOsErr_cannot_wifi =>
+      'Wi-Fi is not managed by this installation.';
 
   @override
   String get syOsErr_clean_install => 'This version needs a clean install.';
@@ -16750,7 +17113,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOsErr_not_installed => 'This system cannot do that.';
 
   @override
-  String get syOsErr_not_trusted => 'This device does not trust the certificate yet.';
+  String get syOsErr_not_trusted =>
+      'This device does not trust the certificate yet.';
 
   @override
   String get syOsErr_reboot_failed => 'The restart could not be scheduled.';
@@ -16845,13 +17209,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOsHttpsOffYes => 'Switch off';
 
   @override
-  String get syOsHttpsQ => 'Should the browser show the padlock on your home network?';
+  String get syOsHttpsQ =>
+      'Should the browser show the padlock on your home network?';
 
   @override
   String get syOsHttpsQr => 'QR code to download the certificate';
 
   @override
-  String get syOsHttpsQrHelp => 'On a phone on the same network, scan the code to download it.';
+  String get syOsHttpsQrHelp =>
+      'On a phone on the same network, scan the code to download it.';
 
   @override
   String get syOsHttpsRedirect => 'Always send to HTTPS';
@@ -16871,7 +17237,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOsHttpsTrustTitle => 'Trust the certificate on each device';
 
   @override
-  String get syOsHttpsUntil => 'The machine\'s certificate renews itself before';
+  String get syOsHttpsUntil =>
+      'The machine\'s certificate renews itself before';
 
   @override
   String get syOsNetSub => 'Network';
@@ -16917,7 +17284,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOsSecNoReboot => 'Nothing waits for a restart.';
 
   @override
-  String get syOsSecQ => 'The system installs Debian\'s security updates by itself, every day.';
+  String get syOsSecQ =>
+      'The system installs Debian\'s security updates by itself, every day.';
 
   @override
   String get syOsSecReboot => 'An update asks for a restart to finish';
@@ -16962,7 +17330,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOsUpdSub => 'Updates';
 
   @override
-  String get syOsUpdSubLead => 'Rasgeth and the system it runs on, kept up to date.';
+  String get syOsUpdSubLead =>
+      'Rasgeth and the system it runs on, kept up to date.';
 
   @override
   String get syOsUpdTitle => 'Rasgeth';
@@ -16983,7 +17352,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get syOsUpd_error => 'The last update did not finish (the previous version is running)';
+  String get syOsUpd_error =>
+      'The last update did not finish (the previous version is running)';
 
   @override
   String get syOsUpd_latest => 'Up to date';
@@ -17057,7 +17427,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOsWifiLooking => 'Looking…';
 
   @override
-  String get syOsWifiNone => 'No network found. Look again, or join a hidden network by its name.';
+  String get syOsWifiNone =>
+      'No network found. Look again, or join a hidden network by its name.';
 
   @override
   String get syOsWifiNotConnected => 'Not connected to a Wi-Fi network';
@@ -17095,10 +17466,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOsWifiWeak => 'weak signal';
 
   @override
-  String get syOsWifiWhy_failed => 'Wi-Fi could not be read now. Try again in a moment.';
+  String get syOsWifiWhy_failed =>
+      'Wi-Fi could not be read now. Try again in a moment.';
 
   @override
-  String get syOsWifiWhy_no_helper => 'Wi-Fi is managed by the system of this machine.';
+  String get syOsWifiWhy_no_helper =>
+      'Wi-Fi is managed by the system of this machine.';
 
   @override
   String get syOsWifiWhy_no_wifi =>
@@ -17116,7 +17489,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'A cable is connected: the machine uses the cable, Wi-Fi stays as a spare.';
 
   @override
-  String get syPiholeAdmin => 'Pi-hole\'s own page, to see what it blocks and allow a site:';
+  String get syPiholeAdmin =>
+      'Pi-hole\'s own page, to see what it blocks and allow a site:';
 
   @override
   String get syPiholeAds => 'About blocking ads';
@@ -17149,7 +17523,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The address you use from outside, like rasgeth.yourdomain.com: Pi-hole answers for it with the address above. Leave it empty to use Pi-hole only to block ads.';
 
   @override
-  String get syPiholeDomainWrong => 'It must be a name like rasgeth.yourdomain.com.';
+  String get syPiholeDomainWrong =>
+      'It must be a name like rasgeth.yourdomain.com.';
 
   @override
   String get syPiholeIp => 'This computer\'s address at home';
@@ -17288,7 +17663,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syRemoteOff => 'Switch off access from outside';
 
   @override
-  String get syRemoteOn => 'Rasgeth can be reached from outside at this address:';
+  String get syRemoteOn =>
+      'Rasgeth can be reached from outside at this address:';
 
   @override
   String get syRemoteOwnDomain => 'Your domain, open router';
@@ -17420,7 +17796,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syTsOpenSignIn => 'Open Tailscale\'s sign-in page';
 
   @override
-  String get syTsSignIn => 'Tailscale wants you to sign in, to add Rasgeth to your network:';
+  String get syTsSignIn =>
+      'Tailscale wants you to sign in, to add Rasgeth to your network:';
 
   @override
   String get syTsSignUp => 'Sign up on Tailscale';
@@ -17450,7 +17827,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syUiNotNeeded => 'not needed';
 
   @override
-  String syUpdBrkChecked(String conversations, String file, String projects, String size) {
+  String syUpdBrkChecked(
+    String conversations,
+    String file,
+    String projects,
+    String size,
+  ) {
     return '$file · $size · $projects projects, $conversations conversations, memories and settings';
   }
 
@@ -17473,7 +17855,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syUpdBrkKeysAgain => 'Make the backup again with the keychain';
 
   @override
-  String get syUpdBrkKeysIn => 'The keychain is in the backup too, protected by your passphrase.';
+  String get syUpdBrkKeysIn =>
+      'The keychain is in the backup too, protected by your passphrase.';
 
   @override
   String syUpdBrkLead(String version) {
@@ -17493,7 +17876,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syUpdBrkStep1 => 'Remove the old Rasgeth';
 
   @override
-  String get syUpdBrkStep1Docker => 'In Rasgeth\'s folder remove the containers and their volumes:';
+  String get syUpdBrkStep1Docker =>
+      'In Rasgeth\'s folder remove the containers and their volumes:';
 
   @override
   String get syUpdBrkStep1Mac =>
@@ -17504,7 +17888,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Copy the backup to a USB disk (Settings › System › Backups): reinstalling Rasgeth OS erases this machine\'s disk.';
 
   @override
-  String get syUpdBrkStep1Source => 'Stop Rasgeth and move its data folder away.';
+  String get syUpdBrkStep1Source =>
+      'Stop Rasgeth and move its data folder away.';
 
   @override
   String get syUpdBrkStep1Win =>
@@ -17550,7 +17935,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syUpdBrkUninstallYes => 'Yes, uninstall';
 
   @override
-  String get syUpdBrkUninstalling => 'The uninstaller is starting on your desktop.';
+  String get syUpdBrkUninstalling =>
+      'The uninstaller is starting on your desktop.';
 
   @override
   String get syUpdBrkWhy =>
@@ -17574,7 +17960,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The passphrase you chose for the keychain. Without it everything else is restored, and the keys of models and chats are put in again from their pages.';
 
   @override
-  String syUpdFoundLead(String conversations, String date, String projects, String version) {
+  String syUpdFoundLead(
+    String conversations,
+    String date,
+    String projects,
+    String version,
+  ) {
     return 'There is a backup of $date (Rasgeth $version): $projects projects and $conversations conversations. Put everything back now?';
   }
 
@@ -17603,10 +17994,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syUpdReqClosing => 'Rasgeth is closing. You can close this page.';
 
   @override
-  String get syUpdReqDocker => 'On the computer where Rasgeth runs, in its folder, run:';
+  String get syUpdReqDocker =>
+      'On the computer where Rasgeth runs, in its folder, run:';
 
   @override
-  String get syUpdReqInstaller => 'If the update does not start, the whole installer is here:';
+  String get syUpdReqInstaller =>
+      'If the update does not start, the whole installer is here:';
 
   @override
   String get syUpdReqInstallerLink => 'Rasgeth-Setup.exe';
@@ -17687,7 +18080,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Password, second check, Tailscale, Cloudflare, your own domain, Pi-hole';
 
   @override
-  String get syHubSystem => 'The machine, its role, data and backups, Wi-Fi, HTTPS, SSH, updates';
+  String get syHubSystem =>
+      'The machine, its role, data and backups, Wi-Fi, HTTPS, SSH, updates';
 
   @override
   String get syHubMachines => 'Your computers the agents reach over SSH';
@@ -17705,13 +18099,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hfServiceTitle => 'Hands-free voice is on';
 
   @override
-  String get hfServiceBody => 'The microphone stays open for the conversation by voice.';
+  String get hfServiceBody =>
+      'The microphone stays open for the conversation by voice.';
 
   @override
   String get hfServiceChannel => 'Hands-free voice';
 
   @override
-  String get hfServiceChannelText => 'Shown while the microphone is open for hands-free voice.';
+  String get hfServiceChannelText =>
+      'Shown while the microphone is open for hands-free voice.';
 
   @override
   String get hfPaused => 'Paused: the app is not in front';
@@ -17894,10 +18290,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get g7ImpRow => 'From Claude Code, Codex, Cursor and the chat exports';
 
   @override
-  String get g7AcpRow => 'Claude Code, Codex, Gemini CLI as agents of a project';
+  String get g7AcpRow =>
+      'Claude Code, Codex, Gemini CLI as agents of a project';
 
   @override
-  String get g7PlRow => 'Every change to the settings and to the code, undoable';
+  String get g7PlRow =>
+      'Every change to the settings and to the code, undoable';
 
   @override
   String get g7NewsRow => 'What\'s new in this version';
@@ -17928,7 +18326,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Requests, questions and task reports keep arriving as notifications; the icon\'s menu opens the app again or quits it.';
 
   @override
-  String get trayNone => 'This desktop has no system tray: closing the window quits the app.';
+  String get trayNone =>
+      'This desktop has no system tray: closing the window quits the app.';
 
   @override
   String get pushDesktopInTray =>
@@ -17948,14 +18347,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'The wake word is heard on this device with a small speech model (Vosk, Apache-2.0), downloaded once and kept here.';
 
   @override
-  String get hfWakeStageServer => 'Rasgeth is downloading the speech model (only the first time)';
+  String get hfWakeStageServer =>
+      'Rasgeth is downloading the speech model (only the first time)';
 
   @override
   String get hfWakeStageEngine =>
       'Downloading the recogniser for this computer (only the first time)';
 
   @override
-  String get hfWakeStageModel => 'Bringing the speech model to this device (only the first time)';
+  String get hfWakeStageModel =>
+      'Bringing the speech model to this device (only the first time)';
 
   @override
   String get hfWakeLoading => 'Starting the wake word…';
@@ -17967,7 +18368,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hfWakeOnFirst => 'Switch hands-free voice on first.';
 
   @override
-  String get hfWakeErrFailed => 'the download stopped; check the connection and try again';
+  String get hfWakeErrFailed =>
+      'the download stopped; check the connection and try again';
 
   @override
   String get hfWakeErrServer => 'Rasgeth could not download the speech model';
@@ -17977,7 +18379,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'the recogniser that arrived is not the expected one, so it was not kept';
 
   @override
-  String get hfWakeErrBroken => 'the speech model did not start on this device; download it again';
+  String get hfWakeErrBroken =>
+      'the speech model did not start on this device; download it again';
 
   @override
   String get moSysPersistarLine =>
@@ -18116,7 +18519,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smpAskAllow => 'Can I go ahead?';
 
   @override
-  String get smpAskCritical => 'Careful: this can\'t be undone. Can I go ahead?';
+  String get smpAskCritical =>
+      'Careful: this can\'t be undone. Can I go ahead?';
 
   @override
   String smpFor(String title) {
@@ -18133,13 +18537,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smpMoveTitle => 'Move to another topic';
 
   @override
-  String get smpMoveLead => 'Your message and my answer go there, and I answer there again.';
+  String get smpMoveLead =>
+      'Your message and my answer go there, and I answer there again.';
 
   @override
   String get smpNewTopic => 'New topic';
 
   @override
-  String get smpNewTopicName => 'What should it be called? (you can leave it empty)';
+  String get smpNewTopicName =>
+      'What should it be called? (you can leave it empty)';
 
   @override
   String get smpSearchHint => 'Search in your topics';
@@ -18170,7 +18576,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smpNotify => 'Notifications on this device';
 
   @override
-  String get smpNotifyBlocked => 'Blocked by the browser: allow them in its settings.';
+  String get smpNotifyBlocked =>
+      'Blocked by the browser: allow them in its settings.';
 
   @override
   String get smpVoice => 'Voice';
@@ -18182,7 +18589,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smpSpend => 'Ask me before spending';
 
   @override
-  String get smpSpendHelp => 'Before paying or buying anything I always ask you.';
+  String get smpSpendHelp =>
+      'Before paying or buying anything I always ask you.';
 
   @override
   String get smpAlways => 'Always';
@@ -18215,7 +18623,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smpFullView => 'Full view';
 
   @override
-  String get smpFullViewHelp => 'Every setting, for who wants to see how it works inside.';
+  String get smpFullViewHelp =>
+      'Every setting, for who wants to see how it works inside.';
 
   @override
   String get smpSignOut => 'Sign out';
@@ -18240,7 +18649,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wzLookQ => 'How would you like to see Rasgeth?';
 
   @override
-  String get wzLookLead => 'You can change it whenever you like, on each device.';
+  String get wzLookLead =>
+      'You can change it whenever you like, on each device.';
 
   @override
   String get wzLookSimple => 'Simple';
@@ -18292,7 +18702,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'A rule acts only when it is on. Each one is tried on its two examples before it switches on.';
 
   @override
-  String get prNone => 'No rules yet. Describe one to God with «Magic rule», or write it yourself.';
+  String get prNone =>
+      'No rules yet. Describe one to God with «Magic rule», or write it yourself.';
 
   @override
   String get prFiresTitle => 'What the rules did';
@@ -18368,7 +18779,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get prRemoveLead => 'It stops acting at once. Its history stays: «Undo» brings it back.';
+  String get prRemoveLead =>
+      'It stops acting at once. Its history stays: «Undo» brings it back.';
 
   @override
   String get prChCreated => 'Made';
@@ -18496,7 +18908,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prExBad => 'Not as expected';
 
   @override
-  String get prTrialOk => 'Both examples go as they should: the rule can switch on.';
+  String get prTrialOk =>
+      'Both examples go as they should: the rule can switch on.';
 
   @override
   String get prTry => 'Try';
@@ -18545,10 +18958,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prSayBlock => 'block it';
 
   @override
-  String get prSayStop => 'stop the agents after they save, until you resume them';
+  String get prSayStop =>
+      'stop the agents after they save, until you resume them';
 
   @override
-  String get prSayStopAuto => 'stop the agents after they save, until it is fine again';
+  String get prSayStopAuto =>
+      'stop the agents after they save, until it is fine again';
 
   @override
   String prSayToolsOff(String what) {
@@ -18687,7 +19102,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prMagicMissing => 'Still missing:';
 
   @override
-  String get prMagicNotTested => 'Its examples do not pass yet; it will be made switched off:';
+  String get prMagicNotTested =>
+      'Its examples do not pass yet; it will be made switched off:';
 
   @override
   String get prMagicRefuse => 'Refuse';
@@ -18702,7 +19118,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prMagicDone => 'Done: the rule is among your rules.';
 
   @override
-  String get prMagicBuilding => 'God is building the rule with you in the conversation.';
+  String get prMagicBuilding =>
+      'God is building the rule with you in the conversation.';
 
   @override
   String get prMagicGo => 'Start with God';
@@ -18729,7 +19146,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prHookQ => 'Make a new secret for this rule\'s address?';
 
   @override
-  String get prHookQLead => 'The secret is shown only once. An old secret stops working.';
+  String get prHookQLead =>
+      'The secret is shown only once. An old secret stops working.';
 
   @override
   String get prHookMake => 'Make the secret';
@@ -18810,7 +19228,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syEmFolderForget => 'Forget it';
 
   @override
-  String get syEmFolderHelp => 'The folder with platform-tools, emulator or system-images inside.';
+  String get syEmFolderHelp =>
+      'The folder with platform-tools, emulator or system-images inside.';
 
   @override
   String get syEmFolderLabel => 'Full path of the SDK folder';
@@ -18852,7 +19271,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'How many emulators may run together on this machine: each one takes 2 to 4 GB of memory.';
 
   @override
-  String get syEmMiss_accel => 'Hardware acceleration: without it emulators are too slow.';
+  String get syEmMiss_accel =>
+      'Hardware acceleration: without it emulators are too slow.';
 
   @override
   String get syEmMiss_avd => 'A virtual device that can start here.';
@@ -18873,7 +19293,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The bridge for the picture and touches of iOS simulators (serve-sim): one guided step downloads it, with your yes.';
 
   @override
-  String get syEmMiss_platform_tools => 'platform-tools (adb), to talk to emulators and phones.';
+  String get syEmMiss_platform_tools =>
+      'platform-tools (adb), to talk to emulators and phones.';
 
   @override
   String get syEmMiss_sdk =>
@@ -18883,7 +19304,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syEmMiss_system_image => 'A system image for this processor.';
 
   @override
-  String get syEmMiss_xcode => 'Xcode, for iOS simulators (from the App Store).';
+  String get syEmMiss_xcode =>
+      'Xcode, for iOS simulators (from the App Store).';
 
   @override
   String get syEmMissing => 'What is missing';
@@ -18900,13 +19322,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syEmNodeOffline => 'offline';
 
   @override
-  String get syEmNodeOld => 'This node has not said what it has: it is offline or older than 3.11.';
+  String get syEmNodeOld =>
+      'This node has not said what it has: it is offline or older than 3.11.';
 
   @override
   String get syEmNodes => 'Your nodes';
 
   @override
-  String get syEmNodesLead => 'What the machines paired with this one have, as each one last said.';
+  String get syEmNodesLead =>
+      'What the machines paired with this one have, as each one last said.';
 
   @override
   String get syEmNone => 'none';
@@ -19013,7 +19437,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The agents\' device: you see what they do. Take control to use it yourself.';
 
   @override
-  String get syDsStarting => 'Starting the emulator without a window: it takes about a minute.';
+  String get syDsStarting =>
+      'Starting the emulator without a window: it takes about a minute.';
 
   @override
   String get syDsYours =>
@@ -19114,7 +19539,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syEiClose => 'Close';
 
   @override
-  String get syEiDone => 'Done. The report of this machine has been read again.';
+  String get syEiDone =>
+      'Done. The report of this machine has been read again.';
 
   @override
   String get syEiFailed =>
@@ -19175,7 +19601,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Linux: /dev/kvm is there but this user may not use it. An administrator can add the user to the kvm group, then log in again.';
 
   @override
-  String get syEiNote_node => 'Settings › Nodes: pair a computer that can run emulators.';
+  String get syEiNote_node =>
+      'Settings › Nodes: pair a computer that can run emulators.';
 
   @override
   String get syEiNote_xcode =>
@@ -19479,7 +19906,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'iOS simulators exist only on a Mac with Xcode: pair a Mac as a node (Settings › Nodes).';
 
   @override
-  String get syEmIosReady => 'Ready: the simulators open in the Canvas like the Android emulators.';
+  String get syEmIosReady =>
+      'Ready: the simulators open in the Canvas like the Android emulators.';
 
   @override
   String get syEmMiss_ios_arch =>
@@ -19501,7 +19929,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Xcode is missing: Rasgeth does not install it (App Store). Then look again.';
 
   @override
-  String get syIbBlock_not_mac => 'iOS simulators exist only on a Mac: pair a Mac as a node.';
+  String get syIbBlock_not_mac =>
+      'iOS simulators exist only on a Mac: pair a Mac as a node.';
 
   @override
   String get syIbBlock_nothing => 'The bridge is already installed.';
@@ -19597,7 +20026,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sxCalName => 'Name';
 
   @override
-  String get sxCalNameHelp => 'How you and the agents call it («Home», «Work»).';
+  String get sxCalNameHelp =>
+      'How you and the agents call it («Home», «Work»).';
 
   @override
   String get sxCalNew => 'New calendar';
@@ -19674,7 +20104,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'No calendar is open to the agents yet: add one in Settings > Automations > Calendars.';
 
   @override
-  String get sxConnNoChats => 'No chat is linked yet: link one in Settings > Chats.';
+  String get sxConnNoChats =>
+      'No chat is linked yet: link one in Settings > Chats.';
 
   @override
   String get sxConnNoMailboxes =>
@@ -19802,7 +20233,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scAccountsTitle => 'Business numbers and bots';
 
   @override
-  String get scAccountsLead => 'What other people write to. The keys stay in the keychain.';
+  String get scAccountsLead =>
+      'What other people write to. The keys stay in the keychain.';
 
   @override
   String get scAddWa => 'Connect WhatsApp Business';
@@ -19814,7 +20246,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scAddTg => 'Connect a Telegram bot';
 
   @override
-  String get scAddTgText => 'A bot you make with @BotFather; others write to it';
+  String get scAddTgText =>
+      'A bot you make with @BotFather; others write to it';
 
   @override
   String get scConnected => 'Connected';
@@ -19884,13 +20317,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scNotes => 'Notes';
 
   @override
-  String get scNotesHelp => 'Only you and the agent see them: who this person is, what they like.';
+  String get scNotesHelp =>
+      'Only you and the agent see them: who this person is, what they like.';
 
   @override
   String get scPause => 'Pause the agent for this person';
 
   @override
-  String get scPauseHelp => 'The agent stops answering them; you read and answer.';
+  String get scPauseHelp =>
+      'The agent stops answering them; you read and answer.';
 
   @override
   String get scStopped => 'asked to stop';
@@ -19899,7 +20334,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scWindowOpen => 'you can write freely';
 
   @override
-  String get scWindowShut => '24 hours passed: WhatsApp allows only an approved template';
+  String get scWindowShut =>
+      '24 hours passed: WhatsApp allows only an approved template';
 
   @override
   String get scWindowClosed =>
@@ -19962,7 +20398,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scOpenRemote => 'Open Remote access';
 
   @override
-  String get scKeyHelp => 'It goes to the keychain and never comes back to this page.';
+  String get scKeyHelp =>
+      'It goes to the keychain and never comes back to this page.';
 
   @override
   String get scWa_remote => 'Reach Rasgeth from outside';
@@ -20080,7 +20517,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scTgTitle => 'Connect a Telegram bot';
 
   @override
-  String get scTgLead => 'Others write to a bot you make. It is not your own Telegram account.';
+  String get scTgLead =>
+      'Others write to a bot you make. It is not your own Telegram account.';
 
   @override
   String get scTgBotfatherText =>
@@ -20106,7 +20544,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The address from outside is not HTTPS, and Meta and Telegram need HTTPS.';
 
   @override
-  String get scErr_bad_token => 'The token is wrong or expired. Make a new one and try again.';
+  String get scErr_bad_token =>
+      'The token is wrong or expired. Make a new one and try again.';
 
   @override
   String get scErr_bad_number =>
@@ -20191,20 +20630,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'the weights as they are in the file, without re-arranging them';
 
   @override
-  String get moLmImprSub_longContext => 'the context booked in RAM, the recent part in the card';
+  String get moLmImprSub_longContext =>
+      'the context booked in RAM, the recent part in the card';
 
   @override
   String get moLmImprSub_selectiveReading =>
       'while writing it reads only the parts of the conversation that matter';
 
   @override
-  String get moLmImprSub_prefetch => 'the next layer\'s experts arrive ahead of time';
+  String get moLmImprSub_prefetch =>
+      'the next layer\'s experts arrive ahead of time';
 
   @override
   String get moLmImprSub_speculative => 'more tokens at each pass';
 
   @override
-  String get moLmImprTestDone => 'The engine is back as it was. The result stays on the card.';
+  String get moLmImprTestDone =>
+      'The engine is back as it was. The result stays on the card.';
 
   @override
   String get moLmImprTestRead => 'Reading (tokens/s)';
@@ -20269,7 +20711,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off: it only works with mixture-of-experts models, and this one is not.';
 
   @override
-  String get moLmImprWhy_needLongContext => 'Off: it needs Long context switched on.';
+  String get moLmImprWhy_needLongContext =>
+      'Off: it needs Long context switched on.';
 
   @override
   String moLmImprWhy_needNvidia(String gpu) {
@@ -20413,7 +20856,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiModel => 'Model that writes the pages';
 
   @override
-  String get wikiModelHelp => 'Writing pages costs a little each time a document is read.';
+  String get wikiModelHelp =>
+      'Writing pages costs a little each time a document is read.';
 
   @override
   String get wikiModelDefault => 'The one Rasgeth uses for its own notes';
@@ -20545,7 +20989,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wikiFilter => 'Search the pages';
 
   @override
-  String get wikiNoPages => 'No pages yet. They appear as Rasgeth reads the documents.';
+  String get wikiNoPages =>
+      'No pages yet. They appear as Rasgeth reads the documents.';
 
   @override
   String get wikiNoMatch => 'No page matches.';
@@ -20653,13 +21098,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get wikiUndoText => 'The page goes back to how it was before this change.';
+  String get wikiUndoText =>
+      'The page goes back to how it was before this change.';
 
   @override
   String get wikiSources => 'Where it comes from';
 
   @override
-  String get wikiSourcesHelp => 'The documents this page is written from. Each opens at its point.';
+  String get wikiSourcesHelp =>
+      'The documents this page is written from. Each opens at its point.';
 
   @override
   String wikiSource(String n) {
@@ -20702,7 +21149,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knOcAskGoSimple => 'Download the simple reader and read them';
 
   @override
-  String get knOcAskGoing => 'Downloading. When it is ready the documents are read by themselves.';
+  String get knOcAskGoing =>
+      'Downloading. When it is ready the documents are read by themselves.';
 
   @override
   String get knOcAskText =>
@@ -20743,7 +21191,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knOcRecommended => 'Recommended';
 
   @override
-  String get knOcSimpleDoes => 'Fine for clean printed pages. It often misses tables.';
+  String get knOcSimpleDoes =>
+      'Fine for clean printed pages. It often misses tables.';
 
   @override
   String get knOcSimpleTitle => 'Simple reader';
@@ -20766,7 +21215,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textSizeTitle => 'Text size';
 
   @override
-  String get textSizeHelp => 'How big the writing is, in the whole app: chat, lists and settings.';
+  String get textSizeHelp =>
+      'How big the writing is, in the whole app: chat, lists and settings.';
 
   @override
   String get textSizeSmall => 'Small';
@@ -20781,5 +21231,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textSizeXLarge => 'Extra large';
 
   @override
-  String get textSizePreview => 'This is how the text looks, in the chat and everywhere else.';
+  String get textSizePreview =>
+      'This is how the text looks, in the chat and everywhere else.';
 }

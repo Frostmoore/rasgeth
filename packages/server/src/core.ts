@@ -99,11 +99,13 @@ import {
   type ListName,
   MAX_NOTES,
   MCP_CATALOG,
+  MEDIA_PROVIDERS,
   type MediaChoice,
   type MediaKind,
   type MediaProbe,
   type MessageQuote,
   type ModelSpec,
+  mediaProvider,
   modelRoute,
   type NotifyReport,
   nativePaths,
@@ -313,6 +315,7 @@ import {
 import { MailService, SendLimiter } from "./mail/service.js";
 import { MAIL_GUIDANCE, mailSendHook, mailTools } from "./mail/tools.js";
 import { MediaError, type MediaRequest, type MediaResult, makeMedia } from "./media.js";
+import { BLENDER_MODEL_SCRIPT, tidyGlb } from "./model-generation.js";
 import type { CatalogWatcher } from "./models-catalog.js";
 import { imageTextHook, nativeSection, sendFileMissing, sniffImage } from "./native-media.js";
 import {
@@ -557,6 +560,8 @@ export interface CoreOptions {
   transcription?: TranscriptionConfig;
   /** Image generation (G20.7): an OpenAI key, and the model if not the default. */
   images?: { key: string; model?: string; baseUrl?: string };
+  /** Tests: who makes the media (default: the providers over HTTP). */
+  mediaMaker?: typeof makeMedia;
   redactor?: Redactor;
   profileFor?: (model: ModelSpec) => ModelProfile;
   /** Model for board summaries and digests (default: `defaultModel`; none ⇒ no summaries). */
@@ -5903,6 +5908,219 @@ export class RedGiantCore implements OrchestrationHost {
     return "Not set up yet: the human chooses who makes it in Settings, Generation.";
   }
 
+  /** The chat's progress bar for a long making. */
+  private mediaProgress(ctx: ToolContext) {
+    return (percent: number, preview?: string) => {
+      for (const f of this.followers.get(ctx.sessionId) ?? [])
+        f({
+          type: "image.progress",
+          sessionId: ctx.sessionId,
+          percent,
+          ...(preview && { preview }),
+        });
+    };
+  }
+
+  /** What a making cost, in the budget (when the provider says). */
+  private async recordMade(
+    agent: AgentRecord,
+    ctx: ToolContext,
+    keys: ReturnType<typeof budgetKeys>,
+    made: MediaResult,
+  ): Promise<void> {
+    if (made.costUsd !== null || (made.tokens ?? 0) > 0)
+      await this.budget.record(
+        keys,
+        {
+          inputTokens: made.tokens ?? 0,
+          cachedReadTokens: 0,
+          cacheWriteTokens: 0,
+          outputTokens: 0,
+        },
+        made.costUsd ?? 0,
+        { ownerId: ctx.ownerId, projectId: agent.projectId, agentId: agent.id },
+      );
+  }
+
+  /**
+   * model_generation (G41.8): the 3D engine the person chose (or `engine`, among those with a key),
+   * a picture first when the engine only takes pictures (two costs, said), the .glb tidied
+   * (Blender when present, else here), saved in models/<date>/ and sent.
+   */
+  private async makeModel(
+    agent: AgentRecord,
+    ws: Workspace,
+    ctx: ToolContext,
+    i: {
+      prompt?: string | undefined;
+      image?: { data: Buffer; mime: string } | undefined;
+      engine?: string | undefined;
+      texture?: boolean | undefined;
+      quality?: "draft" | "standard" | "high" | undefined;
+    },
+  ): Promise<ToolOutput> {
+    const make = this.o.mediaMaker ?? makeMedia;
+    let m: { choice: MediaChoice; key: string } | string;
+    if (i.engine) {
+      const want = i.engine.toLowerCase();
+      const hit = MEDIA_PROVIDERS.flatMap((p) =>
+        (p.models.model ?? []).map((mm) => ({ p, mm })),
+      ).find(({ p, mm }) => p.id === want || mm.id.toLowerCase() === want);
+      const key = hit ? this.media.keys[hit.p.id] : undefined;
+      m = !hit
+        ? `There is no 3D engine "${i.engine}".`
+        : !key
+          ? `${hit.p.name} has no key yet: the human adds it in Settings, Generation.`
+          : { choice: { provider: hit.p.id, model: hit.mm.id }, key };
+    } else m = this.mediaFor("model");
+    if (typeof m === "string") return { content: m, isError: true };
+    const takes = mediaProvider(m.choice.provider)?.models.model?.find(
+      (x) => x.id === m.choice.model,
+    )?.takes ?? ["text", "image"];
+    const keys = budgetKeys(agent, this.registry.resolve);
+    if ((await this.budget.check(keys)).length > 0)
+      return { content: "The budget is exhausted.", isError: true };
+    const progress = this.mediaProgress(ctx);
+    const spent: string[] = [];
+    let image = i.image;
+    if (image && !takes.includes("image"))
+      return {
+        content: `${m.choice.provider} makes 3D from a description only: give "prompt" and no image, or another engine.`,
+        isError: true,
+      };
+    if (!image && !takes.includes("text")) {
+      // The engine takes a picture: the picture engine draws it first.
+      const pic = this.mediaFor("image");
+      if (typeof pic === "string")
+        return {
+          content: `${m.choice.provider} makes 3D from a picture, and no picture engine is set up to draw one first (${pic}) Give "image", or the human sets up a picture engine.`,
+          isError: true,
+        };
+      let drawn: MediaResult;
+      try {
+        drawn = await make(
+          pic.choice,
+          { kind: "image", prompt: i.prompt ?? "" },
+          {
+            key: pic.key,
+            signal: ctx.signal,
+            progress: (p) => progress(Math.round(p / 4)),
+            ...(pic.baseUrl && { baseUrl: pic.baseUrl }),
+          },
+        );
+      } catch (err) {
+        return {
+          content: `The picture for the 3D model: ${(err as Error).message}`,
+          isError: true,
+        };
+      }
+      const rel = await this.keepAndSend(agent, ws, ctx, {
+        data: drawn.data,
+        ext: drawn.ext,
+        mime: drawn.mime,
+        prompt: i.prompt ?? "",
+        folder: "images",
+      });
+      await this.recordMade(agent, ctx, keys, drawn);
+      image = { data: drawn.data, mime: drawn.mime };
+      spent.push(
+        `first a picture (${pic.choice.provider} ${pic.choice.model}${drawn.costUsd !== null ? `, about $${drawn.costUsd.toFixed(3)}` : ""}, saved ${rel}), then the 3D model from it: two costs`,
+      );
+    }
+    let made: MediaResult;
+    try {
+      made = await make(
+        m.choice,
+        {
+          kind: "model",
+          prompt: i.prompt ?? "",
+          image,
+          texture: i.texture,
+          quality: i.quality,
+        },
+        {
+          key: m.key,
+          signal: ctx.signal,
+          progress: (p) => progress(spent.length ? 25 + Math.round((p * 3) / 4) : p),
+        },
+      );
+    } catch (err) {
+      return { content: (err as Error).message, isError: true };
+    }
+    await this.recordMade(agent, ctx, keys, made);
+    const tidy = await this.tidyModel(ws, ctx, made.data, i.quality === "draft" ? 0.5 : 1);
+    const rel = await this.keepAndSend(agent, ws, ctx, {
+      data: tidy.data,
+      ext: "glb",
+      mime: "model/gltf-binary",
+      prompt: i.prompt || "3D model",
+      folder: "models",
+    });
+    if (tidy.thumb)
+      await writeFile(
+        await new LocalWorkspace(ws.root).resolve(rel.replace(/\.glb$/, ".png")),
+        tidy.thumb,
+      ).catch(() => {});
+    const cost = made.costUsd !== null ? `, about $${made.costUsd.toFixed(3)}` : "";
+    return `Saved ${rel} (${m.choice.provider} ${m.choice.model}${cost}; ${tidy.note}).${spent.length ? ` It was made in two steps: ${spent.join("")}.` : ""} The person sees it in the chat; show opens it in the canvas 3D viewer, where it can be edited.`;
+  }
+
+  /** Recentres the model on its base and brings it to metres: Blender when it is here, else in TS. */
+  private async tidyModel(
+    ws: Workspace,
+    ctx: ToolContext,
+    data: Buffer,
+    ratio: number,
+  ): Promise<{ data: Buffer; thumb?: Buffer; note: string }> {
+    const program = this.programs.find("blender");
+    if (program && !ws.readOnly) {
+      const dir = `.redgiant-blender/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      const abs = (f: string) => new LocalWorkspace(ws.root).resolve(`${dir}/${f}`);
+      try {
+        await mkdir(dirname(await abs("x")), { recursive: true });
+        await writeFile(await abs("in.glb"), data);
+        await writeFile(await abs("run.py"), BLENDER_MODEL_SCRIPT);
+        const r = await ws.execFile(
+          program,
+          [
+            "-b",
+            "--factory-startup",
+            "-noaudio",
+            "-P",
+            `${dir}/run.py`,
+            "--",
+            `${dir}/in.glb`,
+            `${dir}/out.glb`,
+            `${dir}/thumb.png`,
+            String(ratio),
+          ],
+          { timeoutMs: 5 * 60_000, signal: ctx.signal },
+        );
+        if (r.exitCode === 0 && !r.timedOut) {
+          const out = await readFile(await abs("out.glb"));
+          const thumb = await readFile(await abs("thumb.png")).catch(() => undefined);
+          return {
+            data: out,
+            ...(thumb && { thumb }),
+            note: "tidied with Blender: transforms applied, origin at the base, metres",
+          };
+        }
+      } catch {
+        // Blender could not run where the commands run: done here.
+      } finally {
+        await rm(dirname(await abs("x")), { recursive: true, force: true }).catch(() => {});
+      }
+    }
+    try {
+      return {
+        data: tidyGlb(data).data,
+        note: "recentred on its base and scaled to one metre",
+      };
+    } catch {
+      return { data, note: "kept as the provider made it" };
+    }
+  }
+
   /** Makes it, saves it in the workspace and sends it to the person (chat, and Telegram there). */
   private async makeAndSend(
     agent: AgentRecord,
@@ -5916,18 +6134,10 @@ export class RedGiantCore implements OrchestrationHost {
     const keys = budgetKeys(agent, this.registry.resolve);
     if ((await this.budget.check(keys)).length > 0)
       return { content: "The budget is exhausted.", isError: true };
-    const progress = (percent: number, preview?: string) => {
-      for (const f of this.followers.get(ctx.sessionId) ?? [])
-        f({
-          type: "image.progress",
-          sessionId: ctx.sessionId,
-          percent,
-          ...(preview && { preview }),
-        });
-    };
+    const progress = this.mediaProgress(ctx);
     let made: MediaResult;
     try {
-      made = await makeMedia(m.choice, req, {
+      made = await (this.o.mediaMaker ?? makeMedia)(m.choice, req, {
         key: m.key,
         signal: ctx.signal,
         progress,
@@ -5943,18 +6153,7 @@ export class RedGiantCore implements OrchestrationHost {
       prompt: req.prompt,
       folder,
     });
-    if (made.costUsd !== null || (made.tokens ?? 0) > 0)
-      await this.budget.record(
-        keys,
-        {
-          inputTokens: made.tokens ?? 0,
-          cachedReadTokens: 0,
-          cacheWriteTokens: 0,
-          outputTokens: 0,
-        },
-        made.costUsd ?? 0,
-        { ownerId: ctx.ownerId, projectId: agent.projectId, agentId: agent.id },
-      );
+    await this.recordMade(agent, ctx, keys, made);
     const cost = made.costUsd !== null ? `, about $${made.costUsd.toFixed(3)}` : "";
     return `Saved ${rel} (${m.choice.provider} ${m.choice.model}${cost}). The person sees it in the chat; show puts it in the canvas.`;
   }
@@ -6083,6 +6282,15 @@ export class RedGiantCore implements OrchestrationHost {
       seconds: z.number().min(0.5).max(600).optional(),
       style: z.string().optional(),
     });
+    const Model = z
+      .object({
+        prompt: z.string().min(1).optional(),
+        image: z.string().optional(),
+        engine: z.string().optional(),
+        texture: z.boolean().optional(),
+        quality: z.enum(["draft", "standard", "high"]).optional(),
+      })
+      .refine((v) => v.prompt || v.image, { message: "Give a prompt or an image" });
     const picture = async (path: string | undefined) => {
       if (!path) return undefined;
       if (!(await ws.isFile(path).catch(() => false)))
@@ -6191,6 +6399,38 @@ export class RedGiantCore implements OrchestrationHost {
             { kind: i.type, prompt: i.text, seconds: i.seconds, instructions: i.style },
             "audio",
           ),
+      } as Tool,
+      {
+        def: {
+          name: "model_generation",
+          description:
+            "Make a 3D model (a .glb) in the cloud from a description or from a picture in your workspace, with the engine the person chose in Settings (or `engine`). It is recentred on its base and brought to one metre, saved in models/<date>/ and sent to the person; show opens it in the canvas 3D viewer, where it can be edited. An engine that only takes pictures first has a picture drawn by the picture engine: two costs, said in the result. It can take minutes and costs money.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              prompt: { type: "string", description: "What the object is, in detail" },
+              image: { type: "string", description: "A picture in your workspace to make 3D" },
+              engine: {
+                type: "string",
+                description: "A provider (fal, meshy, tripo) to use instead",
+              },
+              texture: {
+                type: "boolean",
+                description: "With colours and materials (default true)",
+              },
+              quality: { type: "string", enum: ["draft", "standard", "high"] },
+            },
+          },
+        },
+        schema: Model,
+        run: async (i: z.infer<typeof Model>, ctx) =>
+          this.makeModel(agent, ws, ctx, {
+            prompt: i.prompt,
+            image: await picture(i.image),
+            engine: i.engine,
+            texture: i.texture,
+            quality: i.quality,
+          }),
       } as Tool,
     ];
   }
