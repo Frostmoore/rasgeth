@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.14.5';
+const newsVersion = '3.15.0';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.15.0', 'news3150Make', 'news3150MakeText'),
   NewsRow('3.14.5', 'news3145Node', 'news3145NodeText'),
   NewsRow('3.14.4', 'news3144Small', 'news3144SmallText'),
   NewsRow('3.14.3', 'news3143Import', 'news3143ImportText'),
@@ -528,6 +529,8 @@ const generalWords = <String, Map<String, String>>{
     'news3144SmallText': 'Accendere la wiki di una raccolta che c\'era già la scrive subito, senza aspettare una nota nuova; con l\'abbonamento Claude ogni risposta conta tutti i suoi token (prima si vedevano solo quelli dell\'inizio); nell\'app la Conoscenza si apre dalla scheda Progetti, da «Tu» e, sul computer, dal menu, dalla barra e dalla palette; il Postgres incorporato passa alla 18.7.',
     'news3145Node': 'Le conversazioni di Claude Code da un\'altra macchina, e il motore giusto per la tua scheda NVIDIA',
     'news3145NodeText': 'Importa › «Claude Code, scegli tu» › «Da un\'altra macchina»: se un altro computer è collegato come nodo (per esempio il tuo PC fisso), Rasgeth porta le sue conversazioni e note di Claude Code senza copiare niente a mano; viaggiano solo conversazioni e note, mai chiavi o altri file, e serve il permesso «gestire» su quella macchina. Su Windows, quando il motore si installa o si aggiorna, Rasgeth sceglie il pacchetto CUDA adatto alla scheda: 13.5 con un driver recente e una RTX 20 o più nuova (le RTX 50 partono subito), 12.4 per le altre.',
+    'news3150Make': 'Modelli 3D dal cloud, giochi con Godot, sprite in pixel e il pacchetto Design',
+    'news3150MakeText': 'Modelli 3D: in Impostazioni › Estensioni › «Modelli 3D» scegli fal, Meshy o Tripo, metti la chiave, e gli agenti fanno un modello 3D da un\'immagine o da una descrizione; si apre nell\'editor 3D del Canvas, con il costo stimato e la licenza. Godot: un progetto aperto nel Canvas ha «Prova il gioco», che lo esporta per il web e lo fa giocare lì; gli agenti controllano, avviano ed esportano i giochi con lo strumento godot (Godot si scarica la prima volta, i modelli di esportazione solo se dici di sì). Pixelorama: i file .pxo e .aseprite si aprono nel Canvas, con «Esporta i fotogrammi» e «Atlante per Godot» per farne un\'animazione pronta. Pacchetto Design: otto abilità da installare con un clic (DESIGN.md del progetto, presentazioni, landing, dashboard, post, email, critica e animazioni leggere).',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -947,6 +950,8 @@ const generalWords = <String, Map<String, String>>{
     'news3145Node':
         'Claude Code conversations from another machine, and the right engine for your NVIDIA card',
     'news3145NodeText': 'Import › «Claude Code, you choose» › «From another machine»: when another computer is paired as a node (your desktop PC, for example), Rasgeth brings its Claude Code conversations and notes without copying anything by hand; only conversations and notes travel, never keys or other files, and it needs the «manage» right on that machine. On Windows, when the engine is installed or updated, Rasgeth picks the CUDA package that suits the card: 13.5 with a recent driver and an RTX 20 or newer (RTX 50 cards start at once), 12.4 for the others.',
+    'news3150Make': '3D models from the cloud, games with Godot, pixel sprites and the Design pack',
+    'news3150MakeText': '3D models: in Settings › Extensions › «3D models» choose fal, Meshy or Tripo, add the key, and agents make a 3D model from a picture or a description; it opens in the Canvas\'s 3D editor, with the estimated cost and the licence. Godot: a project opened in the Canvas has «Try the game», which exports it for the web and plays it there; agents check, run and export games with the godot tool (Godot downloads the first time, the export templates only if you say yes). Pixelorama: .pxo and .aseprite files open in the Canvas, with «Export the frames» and «Atlas for Godot» to make a ready animation. Design pack: eight skills to install with one click (the project\'s DESIGN.md, decks, landing pages, dashboards, posts, emails, a critique and light animations).',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',
