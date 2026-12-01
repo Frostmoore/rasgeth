@@ -97,7 +97,9 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('computer: the full window\'s rail', (tester) async {
+  // 3.15.2: no Knowledge button in the full window's rail (the person: a second round button under
+  // the home one is clutter); the menu, the palette and the projects wall keep it.
+  testWidgets('computer: the full window\'s rail has no Knowledge button', (tester) async {
     server.agentOverrides['a3'] = {'projectId': 'demo'};
     await start(tester, DevicePlatform.linux, const Size(1440, 900));
     await tester.tap(find.byKey(const Key('tile-a3')));
@@ -106,7 +108,7 @@ void main() {
     await _settle(tester);
     await tester.tap(find.byKey(const Key('panel-full')));
     await _settle(tester);
-    await opensPage(tester, find.byKey(const Key('rail-knowledge')));
+    expect(find.byKey(const Key('rail-knowledge')), findsNothing);
     await done(tester);
   });
 }
