@@ -319,6 +319,10 @@ describe("export templates", () => {
       (...ps: string[]) =>
       (p: string) =>
         ps.includes(p);
+    // macOS, a portable program not inside Godot.app (the CI's own macOS runner, 2026-12-01): its folder.
+    expect(godotDataDir("/d/tools/godot/Godot_v4", "darwin", has("/d/tools/godot/._sc_"))).toBe(
+      "/d/tools/godot/editor_data",
+    );
     expect(godotDataDir("/d/tools/godot/Godot_v4", "linux", has("/d/tools/godot/._sc_"))).toBe(
       "/d/tools/godot/editor_data",
     );

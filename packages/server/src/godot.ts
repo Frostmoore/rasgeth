@@ -326,10 +326,11 @@ export function godotDataDir(
   // The path style follows the program's platform (a Windows path on Linux must not be joined
   // with «/»); a program path written with backslashes is in Windows style whatever the platform.
   const pm = platform === "win32" || exe.includes("\\") ? win32 : posix;
+  // On macOS the program is inside Godot.app: «beside» is the folder of the .app. A program that is
+  // not in an .app (a portable copy, the tests) has its folder, as everywhere else.
+  const inApp = /[\\/]Godot\.app[\\/]Contents[\\/]MacOS[\\/][^\\/]+$/;
   const beside =
-    platform === "darwin"
-      ? exe.replace(/[\\/]Godot\.app[\\/]Contents[\\/]MacOS[\\/][^\\/]+$/, "")
-      : pm.dirname(exe);
+    platform === "darwin" && inApp.test(exe) ? exe.replace(inApp, "") : pm.dirname(exe);
   if (exists(pm.join(beside, "._sc_"))) return pm.join(beside, "editor_data");
   if (platform === "win32")
     return pm.join(env.APPDATA ?? pm.join(home, "AppData", "Roaming"), "Godot");
