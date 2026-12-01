@@ -48,7 +48,7 @@ describe("Settings › Media › 3D models", () => {
       <KindRow kind="model" s={state({}, [])} onChange={() => {}} />,
     );
     for (const name of ["fal", "Meshy", "Tripo"]) expect(container.textContent).toContain(name);
-    fireEvent.click(getByText("Meshy"));
+    fireEvent.click(getByText("Meshy", { selector: "strong" }));
     await waitFor(() =>
       expect(calls[0]).toEqual({
         what: "media",
@@ -66,9 +66,21 @@ describe("Settings › Media › 3D models", () => {
     const ready = render(<KindRow kind="model" s={state(choice, ["fal"])} onChange={() => {}} />);
     const info = ready.getByTestId("media-model-info").textContent ?? "";
     expect(info).toContain("$0.02");
-    expect(info).toContain("2026-12-01");
-    expect(info).toContain("Commercial use");
+    expect(info).toContain("2026\u201112\u201101");
+    expect(info).toContain("commercial use");
     expect(info).toContain(dictionaries.en.mediaModelTakes_image);
+  });
+
+  it("has no English descriptive words in the Italian dialog", () => {
+    lang.value = "it";
+    const choice = { model: { provider: "fal", model: "fal-ai/trellis" } };
+    const { container } = render(
+      <KindRow kind="model" s={state(choice, ["fal"])} onChange={() => {}} />,
+    );
+    const text = container.textContent ?? "";
+    expect(text).not.toMatch(/picture to 3D|Commercial use|commercial use|model page/);
+    expect(text).toContain("TRELLIS");
+    expect(text).toContain("uso commerciale");
   });
 
   it("says when the provider gives no price and sends the Italian words", () => {

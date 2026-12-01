@@ -62,8 +62,7 @@ import 'app_localizations_it.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -93,10 +91,7 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('it'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('it')];
 
   /// No description provided for @appTitle.
   ///
@@ -9672,12 +9667,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{done} of {total} · {speed}/s · {left} left'**
-  String chatFileDownloadOf(
-    String done,
-    String total,
-    String speed,
-    String left,
-  );
+  String chatFileDownloadOf(String done, String total, String speed, String left);
 
   /// No description provided for @chatFileDownloadSoFar.
   ///
@@ -22819,6 +22809,12 @@ abstract class AppLocalizations {
   /// **'Use of the result: see the provider\'s terms'**
   String get xtMediaModelLicenceUnknown;
 
+  /// No description provided for @xtMediaModelLicence_commercial.
+  ///
+  /// In en, this message translates to:
+  /// **'commercial use (the provider\'s model page)'**
+  String get xtMediaModelLicence_commercial;
+
   /// No description provided for @xtMediaModelTakes_text.
   ///
   /// In en, this message translates to:
@@ -30059,12 +30055,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{file} · {size} · {projects} projects, {conversations} conversations, memories and settings'**
-  String syUpdBrkChecked(
-    String conversations,
-    String file,
-    String projects,
-    String size,
-  );
+  String syUpdBrkChecked(String conversations, String file, String projects, String size);
 
   /// No description provided for @syUpdBrkDockerCopy.
   ///
@@ -30268,12 +30259,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'There is a backup of {date} (Rasgeth {version}): {projects} projects and {conversations} conversations. Put everything back now?'**
-  String syUpdFoundLead(
-    String conversations,
-    String date,
-    String projects,
-    String version,
-  );
+  String syUpdFoundLead(String conversations, String date, String projects, String version);
 
   /// No description provided for @syUpdFoundRestore.
   ///
@@ -35967,8 +35953,7 @@ abstract class AppLocalizations {
   String get textSizePreview;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -35977,8 +35962,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'it'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'it'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

@@ -9826,6 +9826,7 @@
     }
   },
   "xtMediaModelLicenceUnknown": "Use of the result: see the provider's terms",
+  "xtMediaModelLicence_commercial": "commercial use (the provider's model page)",
   "xtMediaModelTakes_text": "from a description",
   "xtMediaModelTakes_image": "from a picture",
   "xtMedia_speech": "Voice",

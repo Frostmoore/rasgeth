@@ -20,7 +20,7 @@ export interface MediaModel {
   costUsd?: number;
   /** yyyy-mm-dd of the page `costUsd` was read on. */
   costOn?: string;
-  /** 3D models: what the provider's page says about using the output. */
+  /** 3D models: what the provider's page says about using the output, as a word the pages translate ("commercial"). */
   licence?: string;
 }
 
@@ -226,15 +226,15 @@ export const MEDIA_PROVIDERS: readonly MediaProvider[] = [
       model: [
         {
           id: "fal-ai/trellis",
-          label: "TRELLIS (picture to 3D)",
+          label: "TRELLIS",
           takes: ["image"],
           costUsd: 0.02,
           costOn: "2026-12-01",
-          licence: "Commercial use (fal's model page)",
+          licence: "commercial",
         },
         {
           id: "fal-ai/hunyuan3d-v3/image-to-3d",
-          label: "Hunyuan3D v3 (picture to 3D)",
+          label: "Hunyuan3D v3",
           takes: ["image"],
         },
       ],
@@ -247,7 +247,7 @@ export const MEDIA_PROVIDERS: readonly MediaProvider[] = [
     keyExample: "msy_…",
     models: {
       model: [
-        { id: "meshy-latest", label: "Meshy (text or picture to 3D)", takes: ["text", "image"] },
+        { id: "meshy-latest", label: "Meshy", takes: ["text", "image"] },
       ],
     },
   },
@@ -257,7 +257,7 @@ export const MEDIA_PROVIDERS: readonly MediaProvider[] = [
     keyUrl: "https://platform.tripo3d.ai/api-keys",
     keyExample: "tsk_…",
     models: {
-      model: [{ id: "v3.1-20260211", label: "Tripo v3.1 (text to 3D)", takes: ["text"] }],
+      model: [{ id: "v3.1-20260211", label: "Tripo v3.1", takes: ["text"] }],
     },
   },
 ];

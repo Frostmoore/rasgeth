@@ -3800,6 +3800,7 @@
   "xtMediaModelCostUnknown": "La pagina del fornitore non dà un prezzo in dollari: guarda il tuo account",
   "xtMediaModelLicence": "Uso del risultato: {licence}",
   "xtMediaModelLicenceUnknown": "Uso del risultato: vedi le condizioni del fornitore",
+  "xtMediaModelLicence_commercial": "uso commerciale (pagina del modello del fornitore)",
   "xtMediaModelTakes_text": "da una descrizione",
   "xtMediaModelTakes_image": "da un'immagine",
   "xtMedia_speech": "Voce",

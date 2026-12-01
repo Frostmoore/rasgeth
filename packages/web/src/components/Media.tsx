@@ -89,12 +89,15 @@ function ModelInfo({ model }: { model: MediaModel | undefined }) {
       )}
       <p class="ui-help">
         {model.costUsd !== undefined && model.costOn
-          ? t("mediaModelCost", { cost: `$${model.costUsd.toFixed(2)}`, date: model.costOn })
+          ? t("mediaModelCost", {
+              cost: `$${model.costUsd.toFixed(2)}`,
+              date: model.costOn.replaceAll("-", "\u2011"),
+            })
           : t("mediaModelCostUnknown")}
       </p>
       <p class="ui-help">
         {model.licence
-          ? t("mediaModelLicence", { licence: model.licence })
+          ? t("mediaModelLicence", { licence: t(`mediaModelLicence_${model.licence}`) })
           : t("mediaModelLicenceUnknown")}
       </p>
     </div>
