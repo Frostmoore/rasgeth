@@ -254,6 +254,11 @@ hello from print
 
   it("reads nothing from a clean run", () => {
     expect(parseGodotLog("Godot Engine v4.7.2\nhello\nscore: 3\n")).toEqual([]);
+    // Seen for real in barichello/godot-ci:4.7.2: the container has no fonts; that is not the project's error.
+    expect(
+      parseGodotLog("ERROR: Unable to load fontconfig, system font support is disabled.\n"),
+    ).toEqual([]);
+    expect(parseGodotLog("ERROR: OpenGL failed in res://main.gd:3\n")).toHaveLength(1);
   });
 });
 

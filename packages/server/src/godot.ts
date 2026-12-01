@@ -151,6 +151,13 @@ export interface GodotMessage {
  * followed by an indented `at: where (res://file.gd:12)`. The format is not documented; this is
  * what the engine writes in 4.x (checked by the Docker test).
  */
+/**
+ * Lines Godot prints about the machine it runs on, not about the project: headless in a container there
+ * are no system fonts, no sound card and no GPU. Seen in barichello/godot-ci:4.7.2 (2026-12-01).
+ */
+const ENVIRONMENT_NOISE =
+  /fontconfig|system font support|audio driver|ALSA|PulseAudio|dbus|OpenGL|Vulkan|rendering device|display driver/i;
+
 export function parseGodotLog(text: string): GodotMessage[] {
   const out: GodotMessage[] = [];
   const lines = text.split(/\r?\n/);
@@ -166,6 +173,7 @@ export function parseGodotLog(text: string): GodotMessage[] {
     if (!head) continue;
     const kind = /WARNING/.test(head[1] as string) ? "warning" : "error";
     let message = (head[2] as string).trim();
+    if (ENVIRONMENT_NOISE.test(message) && !/res:\/\//.test(message)) continue;
     let file: string | undefined;
     let ln: number | undefined;
     // «SCRIPT ERROR: Parse Error: …» keeps its second part as the message.
