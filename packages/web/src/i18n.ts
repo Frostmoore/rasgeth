@@ -8199,8 +8199,8 @@ const en = {
   gameTry: "Try the game",
   gameTryHint: "Makes the web version of the game and opens it here, in the Canvas",
   gameOpenGodot: "Open in Godot",
-  gameOpenGodotHint: "Opens the project in the Godot editor, on the computer where Rasgeth runs",
-  gameOpenedGodot: "Godot is opening on the computer where Rasgeth runs.",
+  gameOpenGodotHint: "Opens the project in the Godot editor, on the computer where {product} runs",
+  gameOpenedGodot: "Godot is opening on the computer where {product} runs.",
   gameTemplatesTitle: "Download the export templates?",
   gameTemplatesText:
     "Trying a game needs Godot's export templates, about {size}, downloaded once from godotengine.org. Download them now?",
@@ -8227,8 +8227,8 @@ const en = {
   job_pixelorama_install: "Downloading Pixelorama, the pixel art editor",
   pixelBar: "Pixel sprite",
   pixelOpen: "Open in {app}",
-  pixelOpenHint: "Opens the file in {app}, on the computer where Rasgeth runs",
-  pixelOpened: "{app} is opening on the computer where Rasgeth runs.",
+  pixelOpenHint: "Opens the file in {app}, on the computer where {product} runs",
+  pixelOpened: "{app} is opening on the computer where {product} runs.",
   pixelFrames: "Export the frames",
   pixelFramesHint:
     "Saves one PNG per frame beside the file: they are ordinary pictures, editable in the picture editor",
@@ -17386,8 +17386,8 @@ const it: Record<Key, string> = {
   gameTry: "Prova il gioco",
   gameTryHint: "Prepara la versione web del gioco e la apre qui, nel Canvas",
   gameOpenGodot: "Apri in Godot",
-  gameOpenGodotHint: "Apre il progetto nell'editor di Godot, sul computer dove gira Rasgeth",
-  gameOpenedGodot: "Godot si sta aprendo sul computer dove gira Rasgeth.",
+  gameOpenGodotHint: "Apre il progetto nell'editor di Godot, sul computer dove gira {product}",
+  gameOpenedGodot: "Godot si sta aprendo sul computer dove gira {product}.",
   gameTemplatesTitle: "Scaricare i modelli di esportazione?",
   gameTemplatesText:
     "Per provare un gioco servono i modelli di esportazione di Godot, circa {size}, scaricati una volta sola da godotengine.org. Li scarico adesso?",
@@ -17414,8 +17414,8 @@ const it: Record<Key, string> = {
   job_pixelorama_install: "Scarico Pixelorama, l'editor di sprite in pixel",
   pixelBar: "Sprite in pixel",
   pixelOpen: "Apri in {app}",
-  pixelOpenHint: "Apre il file in {app}, sul computer dove gira Rasgeth",
-  pixelOpened: "{app} si sta aprendo sul computer dove gira Rasgeth.",
+  pixelOpenHint: "Apre il file in {app}, sul computer dove gira {product}",
+  pixelOpened: "{app} si sta aprendo sul computer dove gira {product}.",
   pixelFrames: "Esporta i fotogrammi",
   pixelFramesHint:
     "Salva un PNG per ogni fotogramma accanto al file: sono immagini normali, si ritoccano nell'editor di immagini",
