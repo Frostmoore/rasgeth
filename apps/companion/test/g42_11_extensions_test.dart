@@ -290,7 +290,8 @@ void main() {
       await push(tester, const ExtensionsScreen());
       expect(find.byKey(const Key('xt-godot-tile')), findsOneWidget);
       expect(find.text('Godot (giochi)'), findsWidgets);
-      expect(find.text('Non ancora scaricato'), findsOneWidget);
+      // Godot and Pixelorama both start «not downloaded yet»: one line each.
+      expect(find.text('Non ancora scaricato'), findsNWidgets(2));
       await tap(tester, 'xt-godot-tile');
       // What it is, from where, and that the 1.3 GB come only at the first export, after a yes.
       expect(find.textContaining('godotengine.org'), findsOneWidget);
@@ -309,6 +310,46 @@ void main() {
       await _settle(tester);
       expect(find.byKey(const Key('xt-godot-install')), findsNothing);
       expect(find.textContaining('Versione usata: 4.7.2'), findsWidgets);
+      await done(tester);
+    });
+
+    testWidgets('Pixelorama: its state, Aseprite said, the download with its bar (3.15.0)', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(tester, const ExtensionsScreen());
+      expect(find.byKey(const Key('xt-pixel-tile')), findsOneWidget);
+      expect(find.text('Pixelorama (sprite in pixel)'), findsWidgets);
+      await tap(tester, 'xt-pixel-tile');
+      // What it is, from where, and that Aseprite is only found, never downloaded.
+      expect(find.textContaining('rilasci su GitHub'), findsOneWidget);
+      expect(find.textContaining('lo sha256 che GitHub pubblica'), findsOneWidget);
+      expect(find.byKey(const Key('xt-pixel-aseprite')), findsOneWidget);
+      expect(find.text('Aseprite non trovato (non si scarica mai)'), findsOneWidget);
+      expect(find.textContaining('Scarica Pixelorama (30-75 MB)'), findsOneWidget);
+      await tap(tester, 'xt-pixel-install');
+      expect(ext.calls, contains('POST /api/pixel/install'));
+      expect(find.byKey(const Key('xt-pixel-bar')), findsOneWidget);
+      expect(find.byKey(const Key('xt-pixel-bar-words')), findsOneWidget);
+      expect(find.textContaining('50%'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1500));
+      await _settle(tester);
+      expect(find.byKey(const Key('xt-pixel-install')), findsNothing);
+      expect(find.textContaining('Versione usata: 1.2.4'), findsWidgets);
+      await done(tester);
+    });
+
+    testWidgets('Pixelorama with the person\'s Aseprite: found, and the tile says it is ready', (
+      tester,
+    ) async {
+      ext.pixelFound = true;
+      ext.pixelAseprite = true;
+      await start(tester);
+      await push(tester, const ExtensionsScreen());
+      expect(find.text('Pixelorama 1.2.4 pronto'), findsOneWidget);
+      await tap(tester, 'xt-pixel-tile');
+      expect(find.text('Aseprite trovato: si usa per i file .aseprite e .ase'), findsOneWidget);
+      expect(find.byKey(const Key('xt-pixel-install')), findsNothing);
       await done(tester);
     });
 

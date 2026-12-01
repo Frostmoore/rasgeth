@@ -32,6 +32,7 @@ import { Choice, Progress, useJob } from "../ui.js";
 import { FileViewer, VIEWERS } from "./FileViewer.js";
 import { IMAGE_COPIES } from "./ImageEditor.js";
 import { MODEL_COPIES, ModelCopyButton } from "./ModelEditor.js";
+import { PixelView } from "./PixelView.js";
 import { EditCopyButton } from "./SheetCopy.js";
 import { SVG_COPIES } from "./SvgEditor.js";
 
@@ -52,6 +53,8 @@ export function CanvasFile(p: FileProps) {
   // A file outside every project has no folder the converter knows: it is shown as it is.
   if (p.scope === "outside")
     return <FileViewer name={p.name} url={p.url} onKind={p.onKind} at={p.at} />;
+  // A pixel sprite (G41.11): its frames, exported by Pixelorama, with the bar for Godot.
+  if (viewerFor(p.name).kind === "pixel") return <PixelView scope={p.scope} path={p.path} />;
   if (pagedKind(p.name)) return <PagedView {...p} />;
   return <MaybeConverted {...p} />;
 }

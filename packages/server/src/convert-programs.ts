@@ -18,6 +18,11 @@
 //     `SHA512-SUMS.txt` (pinned here for GODOT_VERSION; for another version, set with
 //     REDGIANT_GODOT_VERSION, the list is read from the release itself). A `._sc_` file beside the
 //     program makes it self-contained: its data and export templates stay in `editor_data/`.
+//   - Pixelorama (MIT, G41.11): the pixel-art editor, made with Godot. The official builds from its
+//     GitHub releases (Linux tar.gz, Windows zip, macOS DMG), checked with the sha256 that GitHub
+//     itself publishes for each asset (the release has no checksum file; read from the release API's
+//     `digest` field on 2026-12-01). Its command line exports the PNGs the Canvas shows. Aseprite
+//     (proprietary EULA) is never downloaded, only used if it is already on the computer.
 //   - Ghostscript (AGPL-3.0): EPS, PostScript and old Illustrator files → PDF. Used only when it
 //     is already on the computer: its builds are installers (Windows, admin rights) or a snap
 //     (Linux), and it is AGPL, so RedGiant tells the person how to install it instead.
@@ -39,11 +44,18 @@ import { ensureFfmpeg, ensureFfprobe, ffmpegBuild, findFfmpeg } from "./ffmpeg.j
 import { JobFailure, type JobHandle, type Jobs } from "./jobs.js";
 import { installOfficeLaunchers } from "./lo-agents.js";
 
-export type ProgramId = "libreoffice" | "scribus" | "blender" | "godot" | "ghostscript" | "ffmpeg";
+export type ProgramId =
+  | "libreoffice"
+  | "scribus"
+  | "blender"
+  | "godot"
+  | "pixelorama"
+  | "ghostscript"
+  | "ffmpeg";
 
 /** Programs RedGiant downloads and unpacks by itself (each in `<data>/tools/<id>`). */
-export type Downloadable = "libreoffice" | "scribus" | "blender" | "godot";
-const DOWNLOADABLE: ProgramId[] = ["libreoffice", "scribus", "blender", "godot"];
+export type Downloadable = "libreoffice" | "scribus" | "blender" | "godot" | "pixelorama";
+const DOWNLOADABLE: ProgramId[] = ["libreoffice", "scribus", "blender", "godot", "pixelorama"];
 
 export interface RunResult {
   stdout: string;
@@ -135,6 +147,19 @@ export const PROGRAMS: Record<
       linux: "it downloads by itself (x86-64, arm64); or install Godot from godotengine.org",
     },
   },
+  pixelorama: {
+    name: "Pixelorama",
+    license: "MIT",
+    size: "about 30-75 MB (downloaded once, only when needed)",
+    install: {
+      win32:
+        "it downloads by itself; or install Pixelorama from orama-interactive.itch.io/pixelorama",
+      darwin:
+        "it downloads by itself; or install Pixelorama from orama-interactive.itch.io/pixelorama",
+      linux:
+        "it downloads by itself (x86-64, arm64); or install Pixelorama from orama-interactive.itch.io/pixelorama",
+    },
+  },
   ghostscript: {
     name: "Ghostscript",
     license: "AGPL-3.0",
@@ -168,6 +193,7 @@ const MARK: Record<Downloadable, string> = {
   scribus: "scribus.path",
   blender: "blender.path",
   godot: "godot.path",
+  pixelorama: "pixelorama.path",
 };
 
 const listDir = (d: string) => {
@@ -237,6 +263,15 @@ function usualPlaces(
           ? ["/Applications/Godot.app/Contents/MacOS/Godot"]
           : ["/usr/bin/godot", "/usr/local/bin/godot", "/snap/bin/godot"],
     };
+  if (id === "pixelorama")
+    return {
+      names: isWin(platform) ? ["Pixelorama.exe"] : ["pixelorama", "Pixelorama"],
+      usual: isWin(platform)
+        ? versioned("Pixelorama", ["Pixelorama.exe"])
+        : platform === "darwin"
+          ? ["/Applications/Pixelorama.app/Contents/MacOS/Pixelorama"]
+          : ["/usr/bin/pixelorama", "/usr/local/bin/pixelorama", "/opt/Pixelorama/Pixelorama"],
+    };
   return {
     names: isWin(platform) ? ["blender.exe"] : ["blender"],
     usual: isWin(platform)
@@ -257,6 +292,7 @@ const ENV_NAME: Record<Downloadable, string> = {
   scribus: "REDGIANT_SCRIBUS",
   blender: "REDGIANT_BLENDER",
   godot: "REDGIANT_GODOT",
+  pixelorama: "REDGIANT_PIXELORAMA",
 };
 
 /** A program: its REDGIANT_* variable, our download, the PATH, then the usual install folders. */
@@ -339,7 +375,15 @@ export function findXvfbRun(
 
 // ---------------------------------------------------------------- What to download
 
-export type PackageKind = "appimage" | "debtar" | "msi" | "dmg" | "nsis" | "tarxz" | "zip";
+export type PackageKind =
+  | "appimage"
+  | "debtar"
+  | "targz"
+  | "msi"
+  | "dmg"
+  | "nsis"
+  | "tarxz"
+  | "zip";
 
 export interface ProgramAsset {
   url: string;
@@ -662,6 +706,83 @@ export async function godotAssetChecked(
   return { ...a, sha512 };
 }
 
+/**
+ * Pixelorama's builds (github.com/Orama-Interactive/Pixelorama/releases, checked 2026-12-01: v1.2.4,
+ * the latest stable, published 2026-11-03). The sha256 and size of each asset are the `digest` and
+ * `size` the GitHub release API publishes (the release carries no checksum file). Linux and Windows
+ * 64-bit, Linux ARM64, Windows 32-bit, macOS (one DMG for both chips).
+ */
+export const PIXELORAMA_VERSION = "1.2.4";
+const PIXELORAMA = () =>
+  process.env.REDGIANT_PIXELORAMA_MIRROR ??
+  "https://github.com/Orama-Interactive/Pixelorama/releases/download";
+
+/** The version in use: REDGIANT_PIXELORAMA_VERSION ("1.2.3", no hash: refused) else the pinned. */
+export const pixeloramaVersion = (env: NodeJS.ProcessEnv = process.env): string => {
+  const v = env.REDGIANT_PIXELORAMA_VERSION?.trim();
+  return v && /^\d+\.\d+(\.\d+)?$/.test(v) ? v : PIXELORAMA_VERSION;
+};
+
+const PIXELORAMA_FILES: Record<
+  string,
+  { file: string; kind: PackageKind; sha256: string; size: number }
+> = {
+  "linux x64": {
+    file: "Pixelorama-Linux-64bit.tar.gz",
+    kind: "targz",
+    sha256: "692473e44fe90ea02de49048343d6b3cb86749b7beb166286dbc3a308c568e0b",
+    size: 32360991,
+  },
+  "linux arm64": {
+    file: "Pixelorama-Linux-ARM64.tar.gz",
+    kind: "targz",
+    sha256: "277a22a3a9058e29f35f507b6cd6fe9b7929180ff06f5d18b3aaa4826ae9350b",
+    size: 31535567,
+  },
+  "win32 x64": {
+    file: "Pixelorama-Windows-64bit.zip",
+    kind: "zip",
+    sha256: "8ce63c264338b88fd36527f8edb3b7f6bba614d92451efc406ef7ce45b41da85",
+    size: 41983957,
+  },
+  "win32 ia32": {
+    file: "Pixelorama-Windows-32bit.zip",
+    kind: "zip",
+    sha256: "1a771a222515a71804837b586de05469c8ad40866c563e99f152bd0bdc036c47",
+    size: 43567998,
+  },
+  "darwin arm64": {
+    file: "Pixelorama-Mac.dmg",
+    kind: "dmg",
+    sha256: "aef909572cb008174e758fbc36998823363e44d9eaffa974b156d4284c549ce7",
+    size: 72186942,
+  },
+  "darwin x64": {
+    file: "Pixelorama-Mac.dmg",
+    kind: "dmg",
+    sha256: "aef909572cb008174e758fbc36998823363e44d9eaffa974b156d4284c549ce7",
+    size: 72186942,
+  },
+};
+
+/** Pixelorama's asset for this system, with the pinned hash (only for the pinned version). */
+export function pixeloramaAsset(
+  platform: string = process.platform,
+  arch: string = process.arch,
+  version: string = pixeloramaVersion(),
+): ProgramAsset | undefined {
+  const f = PIXELORAMA_FILES[`${platform} ${arch}`];
+  // Another version has no hash we trust: there is no download (the person installs it).
+  if (!f || version !== PIXELORAMA_VERSION) return undefined;
+  return {
+    url: `${PIXELORAMA()}/v${version}/${f.file}`,
+    kind: f.kind,
+    sha256: f.sha256,
+    size: f.size,
+    ...(f.kind === "dmg" && { app: "Pixelorama.app" }),
+  };
+}
+
 /** 7-Zip's MSI (LGPL-2.1, 1.9 MB): only to unpack Scribus's NSIS installer on Windows (7-Zip 25.01, checked 2026-11-29). */
 export const SEVEN_ZIP_MSI = () =>
   process.env.REDGIANT_7ZIP_MSI ?? "https://www.7-zip.org/a/7z2501-x64.msi";
@@ -873,6 +994,9 @@ async function unpack(
       );
       return;
     }
+    case "targz":
+      check(await run("tar", ["-xzf", pkg, "-C", dir], long), "Unpacking the archive");
+      return;
     case "tarxz":
       check(await run("tar", ["-xJf", pkg, "-C", dir], long), "Unpacking the archive");
       return;
@@ -930,6 +1054,7 @@ function unpackedProgram(id: Downloadable, dir: string, platform: string): strin
         : // The AppImage's own starter sets its libraries and Python up.
           findUnder(dir, ["AppRun"], 1);
   if (id === "godot") return findGodotIn(dir, platform);
+  if (id === "pixelorama") return findPixeloramaIn(dir, platform);
   return platform === "darwin"
     ? join(dir, "Blender.app", "Contents", "MacOS", "Blender")
     : findUnder(dir, [win ? "blender.exe" : "blender"], 2);
@@ -947,6 +1072,24 @@ export function findGodotIn(dir: string, platform: string): string | undefined {
     ? names.find((n) => /^Godot_v.*_console\.exe$/i.test(n))
     : names.find((n) => /^Godot_v.*_linux\.(x86_64|arm64)$/.test(n));
   return pick ? join(dir, pick) : undefined;
+}
+
+/**
+ * Pixelorama's program in an unpacked build: `Pixelorama.app` on macOS, `Pixelorama.exe` on
+ * Windows (the console build, if there is one, is preferred so its output can be read), and on
+ * Linux the executable called `Pixelorama…` (not the `.pck` data file beside it).
+ */
+export function findPixeloramaIn(dir: string, platform: string): string | undefined {
+  if (platform === "darwin") return join(dir, "Pixelorama.app", "Contents", "MacOS", "Pixelorama");
+  if (isWin(platform)) {
+    const exes = ["Pixelorama.console.exe", "Pixelorama.exe"];
+    for (const n of exes) {
+      const p = findUnder(dir, [n], 2);
+      if (p) return p;
+    }
+    return undefined;
+  }
+  return findUnder(dir, ["Pixelorama.x86_64", "Pixelorama.arm64", "Pixelorama"], 2);
 }
 
 /** Empties a folder but keeps it (a sandbox may have it mounted: its inode must stay). */
@@ -980,7 +1123,9 @@ export async function downloadProgram(
           ? scribusAsset(platform, arch)
           : id === "godot"
             ? await godotAssetChecked(platform, arch, godotVersion(), f, signal)
-            : blenderAsset(platform, arch);
+            : id === "pixelorama"
+              ? pixeloramaAsset(platform, arch)
+              : blenderAsset(platform, arch);
   } catch (err) {
     if (signal.aborted) throw err;
     throw new JobFailure(
@@ -1001,7 +1146,7 @@ export async function downloadProgram(
   const pkgOf = (a: ProgramAsset) =>
     join(
       dir,
-      `package.${a.kind === "tarxz" ? "tar.xz" : a.kind === "debtar" ? "tar.gz" : a.kind === "nsis" ? "exe" : a.kind}`,
+      `package.${a.kind === "tarxz" ? "tar.xz" : a.kind === "debtar" || a.kind === "targz" ? "tar.gz" : a.kind === "nsis" ? "exe" : a.kind}`,
     );
   const pkg = pkgOf(asset);
   try {
@@ -1019,6 +1164,7 @@ export async function downloadProgram(
   const exe = unpackedProgram(id, dir, platform);
   if (!exe || !existsSync(exe))
     throw new Error(`${p.name} was unpacked but its program was not found`);
+  if (id === "pixelorama" && !isWin(platform)) await chmod(exe, 0o755);
   if (id === "godot") {
     if (!isWin(platform)) await chmod(exe, 0o755);
     // Self-contained mode: its settings and export templates stay in `editor_data/` beside it,
@@ -1140,6 +1286,7 @@ export class Programs {
       "ffmpeg",
       "blender",
       "godot",
+      "pixelorama",
       "libreoffice",
       "scribus",
       "ghostscript",
@@ -1161,6 +1308,7 @@ export class Programs {
     if (id === "libreoffice") return libreOfficeAsset(platform, arch) !== undefined;
     if (id === "scribus") return scribusAsset(platform, arch) !== undefined;
     if (id === "godot") return godotAsset(platform, arch) !== undefined;
+    if (id === "pixelorama") return pixeloramaAsset(platform, arch) !== undefined;
     return blenderAsset(platform, arch) !== undefined;
   }
 

@@ -22,6 +22,10 @@ class FakeExtensions {
   bool godotFound = false;
   bool godotTemplates = false;
 
+  /// Pixelorama (3.15.0): whether it is on the fake server's computer, and the person's Aseprite.
+  bool pixelFound = false;
+  bool pixelAseprite = false;
+
   final proposals = <Json>[
     {
       'id': 'p_tool',
@@ -157,7 +161,8 @@ class FakeExtensions {
         path.startsWith('/api/extensions/') ||
         path.startsWith('/api/magic-ext') ||
         path.startsWith('/api/setup/media') ||
-        path.startsWith('/api/godot/');
+        path.startsWith('/api/godot/') ||
+        path.startsWith('/api/pixel/');
     if (!ours) return false;
     calls.add('$m $path${r.uri.query.isEmpty ? '' : '?${r.uri.query}'}');
     Future<bool> ok(Object o, [int s = 200]) async {
@@ -324,6 +329,38 @@ class FakeExtensions {
             'id': 'tool_download',
             'state': 'running',
             'progress': {'done': 39000000, 'total': 78000000, 'rate': 4000000},
+          },
+        ],
+        'vars': {},
+      }, 202);
+    }
+
+    // ---- Pixelorama (3.15.0) ----
+    if (m == 'GET' && path == '/api/pixel/status') {
+      return ok({
+        'pixelorama': {
+          'wanted': '1.2.4',
+          'pinned': '1.2.4',
+          'found': pixelFound,
+          if (pixelFound) 'version': '1.2.4',
+          'canDownload': true,
+          'size': '30-75 MB',
+        },
+        'aseprite': pixelAseprite,
+        'display': false,
+      });
+    }
+    if (m == 'POST' && path == '/api/pixel/install') {
+      pixelFound = true;
+      return ok({
+        'id': 'pixel1',
+        'kind': 'pixelorama_install',
+        'state': 'running',
+        'steps': [
+          {
+            'id': 'tool_download',
+            'state': 'running',
+            'progress': {'done': 16000000, 'total': 32000000, 'rate': 2000000},
           },
         ],
         'vars': {},

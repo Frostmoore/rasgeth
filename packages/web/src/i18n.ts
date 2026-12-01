@@ -5383,6 +5383,7 @@ const en = {
   vwKind_site: "Page",
   vwKind_unknown: "File",
   vwKind_layers: "Layers (OpenRaster)",
+  vwKind_pixel: "Pixel sprite",
   vwKind_timeline: "Video timeline",
   vwMediaConvertNow:
     "Your browser cannot play it. {product} can make an open copy beside it (WebM or Opus) that plays here; the original stays as it is.",
@@ -5647,7 +5648,7 @@ const en = {
     "Runs Blender without a window: changes 3D files with a script, saves them as .blend and glTF, renders a picture or a 360° video.",
   tool_godot: "Godot (games)",
   toolDo_godot:
-    "Runs Godot without a window: checks a game's scripts and scenes, runs it, exports it, and opens the game in the Canvas so you can play it.",
+    "Runs Godot without a window: checks a game's scripts and scenes, runs it, exports it, and opens the game in the Canvas so you can play it. Its sprites action packs pixel-art frames into an atlas and the animations Godot plays.",
   tool_repo: "GitHub and Gitea",
   toolDo_repo: "Opens pull requests and issues on the project's repository.",
   tool_node: "Your nodes",
@@ -8191,6 +8192,44 @@ const en = {
   godotInstall: "Download Godot (about {size})",
   godotInstalling: "Downloading Godot…",
   godotCannot: "There is no Godot build for this computer.",
+  job_download_pixelorama: "Downloading Pixelorama, the pixel art editor (only once)",
+  job_pixelorama_install: "Downloading Pixelorama, the pixel art editor",
+  pixelBar: "Pixel sprite",
+  pixelOpen: "Open in {app}",
+  pixelOpenHint: "Opens the file in {app}, on the computer where Rasgeth runs",
+  pixelOpened: "{app} is opening on the computer where Rasgeth runs.",
+  pixelFrames: "Export the frames",
+  pixelFramesHint:
+    "Saves one PNG per frame beside the file: they are ordinary pictures, editable in the picture editor",
+  pixelFramesDone:
+    "{n} frames saved in {folder}. They are ordinary PNG files: open one to retouch it.",
+  pixelAtlas: "Atlas for Godot",
+  pixelAtlasHint:
+    "Packs the frames into one picture, a JSON and the animations Godot plays (an AnimatedSprite2D)",
+  pixelAtlasDone:
+    "Atlas ready ({n} frames, {size}). In Godot, give an AnimatedSprite2D the file {tres} as its sprite frames.",
+  pixelOpenFrame: "Open the first frame",
+  pixelOpenAtlas: "Open the atlas",
+  pixelFirstTime: "The first time, Pixelorama is downloaded (about {size}).",
+  pixelInstall: "Download Pixelorama ({size})",
+  pixelInstalling: "Downloading Pixelorama…",
+  pixelCannot:
+    "There is no Pixelorama build for this computer: install it from orama-interactive.itch.io/pixelorama.",
+  pixelMaking: "Preparing the preview…",
+  pixelFailed: "The file could not be read.",
+  pixelSheetAlt: "The frames of {name}, side by side",
+  pixelNeedsProgram: "{name} is shown through Pixelorama: download it to see the frames.",
+  pixelHelp:
+    "All the frames side by side. Export them to retouch each one, or make the atlas for a Godot game.",
+  pixelTitle: "Pixelorama (pixel sprites)",
+  pixelText:
+    "The pixel art editor: its files open in the Canvas, and agents turn their frames into an animation for Godot.",
+  pixelOn: "Pixelorama {version} ready",
+  pixelOff: "Not downloaded yet",
+  pixelHelpExt:
+    "Pixelorama (MIT) is downloaded once from its GitHub releases, checked with the sha256 GitHub publishes for the file. Open a .pxo, .aseprite or .ase file in the Canvas to see its frames. Aseprite is never downloaded (it is paid software): if you have it, it is used for its own files.",
+  pixelAsepriteOn: "Aseprite found: used for .aseprite and .ase files",
+  pixelAsepriteOff: "Aseprite not found (it is never downloaded)",
   kit_computer: "Computer",
   kitDo_computer: "Find files and programs on this computer; short programs that chain many steps",
   kit_machines: "Machines",
@@ -14451,6 +14490,7 @@ const it: Record<Key, string> = {
   vwKind_site: "Pagina",
   vwKind_unknown: "File",
   vwKind_layers: "Livelli (OpenRaster)",
+  vwKind_pixel: "Sprite in pixel",
   vwKind_timeline: "Timeline video",
   vwMediaConvertNow:
     "Il browser non lo sa riprodurre. {product} può farne accanto una copia in un formato aperto (WebM o Opus) che qui si vede; l'originale resta com'è.",
@@ -14723,7 +14763,7 @@ const it: Record<Key, string> = {
     "Fa girare Blender senza finestra: cambia i file 3D con uno script, li salva in .blend e glTF, fa un'immagine o un video a giro di 360°.",
   tool_godot: "Godot (giochi)",
   toolDo_godot:
-    "Fa girare Godot senza finestra: controlla script e scene di un gioco, lo avvia, lo esporta e lo apre nel Canvas per provarlo.",
+    "Fa girare Godot senza finestra: controlla script e scene di un gioco, lo avvia, lo esporta e lo apre nel Canvas per provarlo. Con l'azione sprites riunisce i fotogrammi in pixel in un atlante e nelle animazioni che Godot riproduce.",
   tool_repo: "GitHub e Gitea",
   toolDo_repo: "Apre richieste di modifica e segnalazioni sul repository del progetto.",
   tool_node: "I tuoi nodi",
@@ -17303,11 +17343,48 @@ const it: Record<Key, string> = {
     "Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato. I modelli di esportazione ({templates}) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».",
   godotVersionUsed: "Versione usata: {version}",
   godotTemplatesOk: "Modelli di esportazione: scaricati",
-  godotTemplatesNo:
-    "Modelli di esportazione: non ancora ({size}, chiesti alla prima esportazione)",
+  godotTemplatesNo: "Modelli di esportazione: non ancora ({size}, chiesti alla prima esportazione)",
   godotInstall: "Scarica Godot (circa {size})",
   godotInstalling: "Scarico Godot…",
   godotCannot: "Non c'è un Godot pronto per questo computer.",
+  job_download_pixelorama: "Scarico Pixelorama, l'editor di sprite in pixel (una volta sola)",
+  job_pixelorama_install: "Scarico Pixelorama, l'editor di sprite in pixel",
+  pixelBar: "Sprite in pixel",
+  pixelOpen: "Apri in {app}",
+  pixelOpenHint: "Apre il file in {app}, sul computer dove gira Rasgeth",
+  pixelOpened: "{app} si sta aprendo sul computer dove gira Rasgeth.",
+  pixelFrames: "Esporta i fotogrammi",
+  pixelFramesHint:
+    "Salva un PNG per ogni fotogramma accanto al file: sono immagini normali, si ritoccano nell'editor di immagini",
+  pixelFramesDone:
+    "{n} fotogrammi salvati in {folder}. Sono normali file PNG: aprine uno per ritoccarlo.",
+  pixelAtlas: "Atlante per Godot",
+  pixelAtlasHint:
+    "Riunisce i fotogrammi in un'unica immagine, un JSON e le animazioni che Godot riproduce (un AnimatedSprite2D)",
+  pixelAtlasDone:
+    "Atlante pronto ({n} fotogrammi, {size}). In Godot dai a un AnimatedSprite2D il file {tres} come fotogrammi dello sprite.",
+  pixelOpenFrame: "Apri il primo fotogramma",
+  pixelOpenAtlas: "Apri l'atlante",
+  pixelFirstTime: "La prima volta si scarica Pixelorama (circa {size}).",
+  pixelInstall: "Scarica Pixelorama ({size})",
+  pixelInstalling: "Scarico Pixelorama…",
+  pixelCannot:
+    "Non c'è un Pixelorama pronto per questo computer: installalo da orama-interactive.itch.io/pixelorama.",
+  pixelMaking: "Preparo l'anteprima…",
+  pixelFailed: "Non riesco a leggere il file.",
+  pixelSheetAlt: "I fotogrammi di {name}, uno accanto all'altro",
+  pixelNeedsProgram: "{name} si vede con Pixelorama: scaricalo per vedere i fotogrammi.",
+  pixelHelp:
+    "Tutti i fotogrammi, uno accanto all'altro. Esportali per ritoccarli uno per uno, o crea l'atlante per un gioco Godot.",
+  pixelTitle: "Pixelorama (sprite in pixel)",
+  pixelText:
+    "L'editor di pixel art: i suoi file si aprono nel Canvas e gli agenti ne fanno un'animazione per Godot.",
+  pixelOn: "Pixelorama {version} pronto",
+  pixelOff: "Non ancora scaricato",
+  pixelHelpExt:
+    "Pixelorama (MIT) si scarica una volta sola dai suoi rilasci su GitHub, controllato con lo sha256 che GitHub pubblica per il file. Apri un file .pxo, .aseprite o .ase nel Canvas per vederne i fotogrammi. Aseprite non si scarica mai (è a pagamento): se ce l'hai, si usa per i suoi file.",
+  pixelAsepriteOn: "Aseprite trovato: si usa per i file .aseprite e .ase",
+  pixelAsepriteOff: "Aseprite non trovato (non si scarica mai)",
   kit_computer: "Computer",
   kitDo_computer:
     "Trovare file e programmi su questo computer; brevi programmi che concatenano molti passi",

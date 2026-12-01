@@ -738,12 +738,12 @@ describe("the godot tool", () => {
     await writeFile(join(ws.root, "enemy.gd"), "extends Node\n");
   });
 
-  it("offers one tool with five actions, in the 3D kit", async () => {
+  it("offers one tool with six actions, in the 3D kit", async () => {
     const def = tool().def;
     expect(def.name).toBe("godot");
     const action = (def.inputSchema as { properties: { action: { enum: string[] } } }).properties
       .action;
-    expect(action.enum).toEqual(["version", "check", "run", "export", "preview"]);
+    expect(action.enum).toEqual(["version", "check", "run", "export", "preview", "sprites"]);
     const { toolCatalogEntry } = await import("@redgiant/protocol");
     expect(toolCatalogEntry("godot")).toMatchObject({ group: "files", kit: "3d" });
   });

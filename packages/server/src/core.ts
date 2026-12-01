@@ -1004,6 +1004,10 @@ export class RedGiantCore implements OrchestrationHost {
   readonly godotTemplates: GodotTemplates;
   /** Outside programs for conversions (G34.3): found here, or downloaded when needed. */
   readonly programs: Programs;
+  /** The server's data folder (the programs, the caches). */
+  get dataDir(): string {
+    return dirname(this.o.workspacesDir);
+  }
   /** Closed formats into open ones, beside the original (G34.3). */
   readonly converter: FileConverter;
   /** What the person's canvas shows, asked of their pages when an agent looks (G36.12). */

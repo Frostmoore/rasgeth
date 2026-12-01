@@ -863,6 +863,33 @@ export interface GodotInfo extends GodotStatus {
   advice?: string;
 }
 
+/** Pixelorama and Aseprite on the server's computer (G41.11, `GET /api/pixel/status`). */
+export interface PixelStatus {
+  pixelorama: {
+    wanted: string;
+    pinned: string;
+    found: boolean;
+    version?: string;
+    canDownload: boolean;
+    size: string;
+  };
+  /** The person's own Aseprite was found (it is never downloaded). */
+  aseprite: boolean;
+  display: boolean;
+}
+
+/** What «Atlante per Godot» made (`POST /api/pixel/atlas`). */
+export interface PixelAtlas {
+  png: string;
+  json: string;
+  tres: string;
+  width: number;
+  height: number;
+  frameCount: number;
+  animations: string[];
+  framesDir?: string;
+}
+
 /** The converter's report on a file (G34.3, `GET /api/files/convert`). */
 export interface FileReport {
   path: string;
@@ -2880,6 +2907,35 @@ export class Api {
   /** «Apri in Godot»: the editor, on the computer where the server runs and has a screen. */
   openInGodot = (scope: string, path: string) =>
     this.call<{ opened: boolean }>("POST", "/api/godot/open", { scope, path });
+  // ---- Pixel sprites (G41.11) ----
+  /** Pixelorama and Aseprite on this computer. */
+  pixelStatus = () => this.call<PixelStatus>("GET", "/api/pixel/status");
+  /** Pixelorama downloaded now, as a job with its bar. */
+  pixelInstall = () => this.call<Job>("POST", "/api/pixel/install", {});
+  /** The spritesheet PNG of a `.pxo` / `.aseprite` / `.ase` file, made by the program's command line. */
+  async pixelPreview(scope: string, path: string): Promise<Blob> {
+    const r = await fetch(
+      `/api/pixel/preview?scope=${encodeURIComponent(scope)}&path=${encodeURIComponent(path)}`,
+      { headers: { authorization: `Bearer ${this.token}` } },
+    );
+    if (!r.ok) {
+      const data = (await r.json().catch(() => ({}))) as { error?: string; code?: string };
+      throw new ApiError(r.status, data.error ?? `HTTP ${r.status}`, data.code);
+    }
+    return r.blob();
+  }
+  /** One PNG per frame, saved beside the file. */
+  pixelFrames = (scope: string, path: string) =>
+    this.call<{ folder: string; files: string[] }>("POST", "/api/pixel/frames", { scope, path });
+  /** The frames packed for Godot: atlas PNG, JSON and `SpriteFrames` `.tres`. */
+  pixelAtlas = (scope: string, path: string) =>
+    this.call<PixelAtlas>("POST", "/api/pixel/atlas", { scope, path });
+  /** «Apri in Pixelorama»: the file in the editor, on the computer where the server runs. */
+  openInPixel = (scope: string, path: string) =>
+    this.call<{ opened: boolean; program: "pixelorama" | "aseprite" }>("POST", "/api/pixel/open", {
+      scope,
+      path,
+    });
   // ---- PDFs in the editor (G37.8) ----
   /** The PDF at its head revision (what the page shows). */
   pdfFile = (scope: string, path: string) =>

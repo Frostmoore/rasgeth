@@ -39,6 +39,8 @@ export const VIEWERS: Record<ViewerKind, () => Promise<View>> = {
   tree: () => import("./TreeView.js").then((m) => m.TreeView),
   layers: () => import("./OraView.js").then((m) => m.OraView),
   timeline: () => import("./TreeView.js").then((m) => m.TreeView),
+  // Outside a project (an archive's file) there is no program to export it: the file's card.
+  pixel: async () => UnknownView,
   unknown: async () => UnknownView,
 };
 

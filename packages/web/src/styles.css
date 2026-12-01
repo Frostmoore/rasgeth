@@ -26933,3 +26933,76 @@ fieldset.smp-decide {
 .game-bar .ui-job {
   margin: 0;
 }
+
+/* A pixel sprite in the Canvas (3.15.0): the bar, and the frames side by side with crisp pixels. */
+.px-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  min-width: 0;
+}
+.px-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  min-width: 0;
+}
+.px-bar-row,
+.px-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.px-ver {
+  margin-left: auto;
+  font-size: calc(12px * var(--text-scale, 1));
+}
+.px-note,
+.px-help,
+.px-wait {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: calc(12.5px * var(--text-scale, 1));
+}
+.px-bar .ui-job {
+  margin: 0;
+}
+.px-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  overflow: auto;
+}
+.px-sheet {
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%),
+    linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    8px 8px;
+}
+.px-failed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 36rem;
+  overflow-wrap: anywhere;
+}

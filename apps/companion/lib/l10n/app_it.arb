@@ -6057,5 +6057,16 @@
   "textSizeNormal": "Normale",
   "textSizeLarge": "Grande",
   "textSizeXLarge": "Molto grande",
-  "textSizePreview": "Così si legge il testo, nella chat e ovunque."
+  "textSizePreview": "Così si legge il testo, nella chat e ovunque.",
+  "xtPixelAsepriteOff": "Aseprite non trovato (non si scarica mai)",
+  "xtPixelAsepriteOn": "Aseprite trovato: si usa per i file .aseprite e .ase",
+  "xtPixelCannot": "Non c'è un Pixelorama pronto per questo computer: installalo da orama-interactive.itch.io/pixelorama.",
+  "xtPixelHelpExt": "Pixelorama (MIT) si scarica una volta sola dai suoi rilasci su GitHub, controllato con lo sha256 che GitHub pubblica per il file. Apri un file .pxo, .aseprite o .ase nel Canvas per vederne i fotogrammi. Aseprite non si scarica mai (è a pagamento): se ce l'hai, si usa per i suoi file.",
+  "xtPixelInstall": "Scarica Pixelorama ({size})",
+  "xtPixelInstalling": "Scarico Pixelorama…",
+  "xtPixelOff": "Non ancora scaricato",
+  "xtPixelOn": "Pixelorama {version} pronto",
+  "xtPixelText": "L'editor di pixel art: i suoi file si aprono nel Canvas e gli agenti ne fanno un'animazione per Godot.",
+  "xtPixelTitle": "Pixelorama (sprite in pixel)",
+  "xtVcModelCloses": "Il fornitore chiude questo modello il {date}: scegline un altro prima di allora."
 }

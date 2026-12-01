@@ -14223,8 +14223,12 @@
   "wikiTokens": "{n} tokens with {model}",
   "@wikiTokens": {
     "placeholders": {
-      "n": {"type": "String"},
-      "model": {"type": "String"}
+      "n": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
     }
   },
   "wikiBrowseTitle": "The wiki of {name}",
@@ -14404,5 +14408,37 @@
   "textSizeNormal": "Normal",
   "textSizeLarge": "Large",
   "textSizeXLarge": "Extra large",
-  "textSizePreview": "This is how the text looks, in the chat and everywhere else."
+  "textSizePreview": "This is how the text looks, in the chat and everywhere else.",
+  "xtPixelAsepriteOff": "Aseprite not found (it is never downloaded)",
+  "xtPixelAsepriteOn": "Aseprite found: used for .aseprite and .ase files",
+  "xtPixelCannot": "There is no Pixelorama build for this computer: install it from orama-interactive.itch.io/pixelorama.",
+  "xtPixelHelpExt": "Pixelorama (MIT) is downloaded once from its GitHub releases, checked with the sha256 GitHub publishes for the file. Open a .pxo, .aseprite or .ase file in the Canvas to see its frames. Aseprite is never downloaded (it is paid software): if you have it, it is used for its own files.",
+  "xtPixelInstall": "Download Pixelorama ({size})",
+  "@xtPixelInstall": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "xtPixelInstalling": "Downloading Pixelorama…",
+  "xtPixelOff": "Not downloaded yet",
+  "xtPixelOn": "Pixelorama {version} ready",
+  "@xtPixelOn": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "xtPixelText": "The pixel art editor: its files open in the Canvas, and agents turn their frames into an animation for Godot.",
+  "xtPixelTitle": "Pixelorama (pixel sprites)",
+  "xtVcModelCloses": "The provider closes this model on {date}: choose another one before then.",
+  "@xtVcModelCloses": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

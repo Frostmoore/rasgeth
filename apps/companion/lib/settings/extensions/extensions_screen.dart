@@ -31,6 +31,7 @@ import 'ext_catalog.dart';
 import 'ext_kit.dart';
 import 'magic_extension.dart';
 import 'godot_view.dart';
+import 'pixel_view.dart';
 import 'media_kind.dart';
 
 /// Opens the page: a panel over the window on a computer, a whole screen on a phone.
@@ -126,6 +127,7 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
   List<McpState>? _status;
   MediaSetup? _media;
   GodotState? _godot;
+  PixelState? _pixel;
   String? _error;
   String? _note;
 
@@ -183,6 +185,9 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     );
     unawaited(
       c.godotStatus().then((g) => mounted ? setState(() => _godot = g) : null, onError: (_) {}),
+    );
+    unawaited(
+      c.pixelStatus().then((g) => mounted ? setState(() => _pixel = g) : null, onError: (_) {}),
     );
   }
 
@@ -362,6 +367,17 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
       title: l.xtGodotTitle,
       key: const Key('xt-godot'),
       child: (ctx, close) => GodotView(close: close, onChanged: _load),
+    );
+    await _load();
+  }
+
+  Future<void> _openPixel() async {
+    final l = AppLocalizations.of(context);
+    await openAutoWindow<void>(
+      context,
+      title: l.xtPixelTitle,
+      key: const Key('xt-pixel'),
+      child: (ctx, close) => PixelView(close: close, onChanged: _load),
     );
     await _load();
   }
@@ -607,6 +623,24 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
                 text: l.xtGodotVersionUsed(godot.wanted),
                 state: godotState(l, godot),
                 onTap: _openGodot,
+              ),
+            ],
+          ),
+        ],
+        // Pixelorama, the pixel art editor (3.15.0): its state and its download.
+        if (_pixel case final pixel?) ...[
+          RulesSub(title: l.xtPixelTitle, lead: l.xtPixelText),
+          AutoGrid(
+            key: const Key('xt-pixel-grid'),
+            children: [
+              AutoTile(
+                key: const Key('xt-pixel-tile'),
+                on: pixel.found,
+                icon: RgIcons.image,
+                title: 'Pixelorama',
+                text: l.xtGodotVersionUsed(pixel.wanted),
+                state: pixelState(l, pixel),
+                onTap: _openPixel,
               ),
             ],
           ),

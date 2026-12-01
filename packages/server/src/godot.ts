@@ -40,6 +40,7 @@ import {
   unzip,
 } from "./convert-programs.js";
 import type { JobHandle, Jobs } from "./jobs.js";
+import { runSprites, SpritesInput } from "./pixelorama.js";
 
 /** The image the Docker test runs (named here so the nightly cleanup keeps it). */
 export const GODOT_TEST_IMAGE = "barichello/godot-ci:4.7.2";
@@ -632,14 +633,13 @@ const num = (min: number, max: number) =>
   );
 const flag = z.preprocess((v) => (v === "true" ? true : v === "false" ? false : v), z.boolean());
 
-const GodotInput = z.object({
-  action: z.enum(["version", "check", "run", "export", "preview"]),
+const GodotInput = SpritesInput.extend({
+  action: z.enum(["version", "check", "run", "export", "preview", "sprites"]),
   path: z.string().min(1).optional(),
   script: z.string().min(1).optional(),
   scene: z.string().min(1).optional(),
   frames: num(1, 100_000).optional(),
   preset: z.string().min(1).optional(),
-  out: z.string().min(1).optional(),
   debug: flag.optional(),
   show: flag.optional(),
   timeout_s: num(5, 1800).optional(),
@@ -653,6 +653,10 @@ export interface GodotToolDeps extends GodotAsk {
   dataDir: string;
   /** The workspace is a container: Godot runs from the read-only mount. */
   container?: boolean;
+  /** Tests: runs Pixelorama / Aseprite (the server's runner by default). */
+  run?: Runner;
+  /** Tests: where Aseprite is. */
+  aseprite?: () => string | undefined;
   /** Opens a file in the Canvas (the project's own show_file). */
   show?: (abs: string, title: string, ctx: ToolContext) => Promise<void>;
 }
@@ -678,11 +682,14 @@ export function godotTool(ws: Workspace, d: GodotToolDeps): Tool {
     def: {
       name: "godot",
       description:
-        "Godot (GDScript) without a window, on a project folder with project.godot. version; check: parse scripts and import resources, the errors come back; run: headless for `frames`, output as data; export: a preset of export_presets.cfg into `out`; preview: web export shown in the Canvas (canvas_look sees it). Write scenes and scripts with the file tools, then check. Export templates (1.3 GB) download at the first export, after asking the person.",
+        "Godot (GDScript) without a window, on a project folder with project.godot. version; check: parse scripts and import resources, the errors come back; run: headless for `frames`, output as data; export: a preset of export_presets.cfg into `out`; preview: web export shown in the Canvas (canvas_look sees it). sprites: pixel-art frames (PNG files, a folder of them, or a .pxo/.aseprite/.ase file exported on the way) packed into an atlas PNG + a JSON (Aseprite json-array style) + a SpriteFrames .tres an AnimatedSprite2D plays; no Godot needed. Write scenes and scripts with the file tools, then check. Export templates (1.3 GB) download at the first export, after asking the person.",
       inputSchema: {
         type: "object",
         properties: {
-          action: { type: "string", enum: ["version", "check", "run", "export", "preview"] },
+          action: {
+            type: "string",
+            enum: ["version", "check", "run", "export", "preview", "sprites"],
+          },
           path: {
             type: "string",
             description: "Project folder (default: the one with project.godot)",
@@ -694,7 +701,47 @@ export function godotTool(ws: Workspace, d: GodotToolDeps): Tool {
           },
           frames: { type: "integer", description: "run: frames before it quits, default 300" },
           preset: { type: "string", description: "export: the preset's name" },
-          out: { type: "string", description: "export: the file to make, e.g. build/game.x86_64" },
+          out: {
+            type: "string",
+            description:
+              "export: the file to make, e.g. build/game.x86_64; sprites: the folder for the atlas, .json and .tres (default sprites/ in the project)",
+          },
+          files: {
+            type: "array",
+            items: { type: "string" },
+            description:
+              "sprites: the PNG frames, in order (walk_0.png, walk_1.png… are grouped by name)",
+          },
+          folder: { type: "string", description: "sprites: a folder with the PNG frames" },
+          source: {
+            type: "string",
+            description: "sprites: a .pxo / .aseprite / .ase file, its frames exported first",
+          },
+          animations: {
+            type: "array",
+            description:
+              "sprites: the animations over the frames (0-based from/to); without them they come from the file names",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string" },
+                from: { type: "integer" },
+                to: { type: "integer" },
+                fps: { type: "number" },
+                loop: { type: "boolean" },
+                direction: { type: "string", enum: ["forward", "reverse", "pingpong"] },
+              },
+              required: ["name"],
+            },
+          },
+          fps: { type: "number", description: "sprites: default speed, 12" },
+          loop: { type: "boolean", description: "sprites: default loop, true" },
+          columns: { type: "integer", description: "sprites: a grid of this many columns" },
+          padding: { type: "integer", description: "sprites: empty pixels between frames, 0" },
+          name: {
+            type: "string",
+            description: "sprites: the atlas's name (default: the source's)",
+          },
           debug: { type: "boolean", description: "export: a debug build" },
           show: { type: "boolean", description: "preview: open it in the Canvas (default true)" },
           timeout_s: { type: "number" },
@@ -705,6 +752,24 @@ export function godotTool(ws: Workspace, d: GodotToolDeps): Tool {
     schema: GodotInput,
     async run(i: GodotInput, ctx: ToolContext) {
       const timeoutMs = i.timeout_s ? i.timeout_s * 1000 : undefined;
+      // Sprites need no Godot: pictures in, pictures and text out.
+      if (i.action === "sprites") {
+        try {
+          const project = await projectOf(ws, i.path);
+          return (
+            await runSprites(ws, i, {
+              programs: d.programs,
+              ownerId: ctx.ownerId,
+              run: d.run,
+              signal: ctx.signal,
+              ...(d.aseprite && { aseprite: d.aseprite }),
+              project,
+            })
+          ).text;
+        } catch (err) {
+          return fail((err as Error).message);
+        }
+      }
       let program: string;
       try {
         if (d.container) {

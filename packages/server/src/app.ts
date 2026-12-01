@@ -131,6 +131,7 @@ import { MagicRuleNotFoundError } from "./magic-rules.js";
 import { nodeRoutes } from "./nodes/routes.js";
 import { personRoutes } from "./person-routes.js";
 import { RuleForbiddenError, RuleNotFoundError, RuleStateError } from "./person-rules.js";
+import { pixelRoutes } from "./pixel-routes.js";
 import { ConfigError, PlatformPolicy } from "./platform.js";
 import { PortraitError, TRAIT_LIMIT } from "./portrait.js";
 import { hasOwnRepo } from "./project-git.js";
@@ -1795,6 +1796,8 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   modelRoutes(app, core, owner);
   // Godot (G41.10): «Prova il gioco» in the Canvas, the engine's download, «Apri in Godot».
   godotRoutes(app, core, owner);
+  // Pixel sprites (G41.11): the preview of .pxo / .aseprite files, their PNG frames, the Godot atlas.
+  pixelRoutes(app, core, owner);
   // The video editor (G41.5a): media for the page's playback, the exact preview.
   videoRoutes(app, core, owner);
   browserRoutes(app, core.browserLinks, owner, clientAddress);

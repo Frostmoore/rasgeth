@@ -21,6 +21,7 @@ export type ViewerKind =
   | "site"
   | "layers"
   | "timeline"
+  | "pixel"
   | "unknown";
 
 export interface ViewerChoice {
@@ -56,6 +57,8 @@ put("site", "html htm xhtml");
 put("layers", "ora");
 // A video timeline (G41.5b): edited in the canvas; elsewhere (an archive) its JSON.
 put("timeline", "rgvideo");
+// Pixel sprites (G41.11): Pixelorama's and Aseprite's files, seen through the PNGs their program exports.
+put("pixel", "pxo aseprite ase");
 
 /** Files known by their whole name (no extension). */
 const BY_NAME: Record<string, ViewerChoice> = {
@@ -325,6 +328,8 @@ export function tabIconFor(name: string): TabIcon {
       return kind;
     case "layers":
       return "design";
+    case "pixel":
+      return "image";
     case "timeline":
       return "video";
     case "table":

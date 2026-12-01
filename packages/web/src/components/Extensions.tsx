@@ -24,6 +24,7 @@ import {
   type Installed,
   type McpEntry,
   type McpStatus,
+  type PixelStatus,
   type Proposal,
   type SetupState,
   type SkillVersion,
@@ -41,6 +42,7 @@ import {
   IconCpu,
   IconDownload,
   IconFile,
+  IconImage,
   IconLayers,
   IconMic,
   IconMonitor,
@@ -843,6 +845,83 @@ export function GodotTile() {
   );
 }
 
+/**
+ * Pixelorama, the pixel art editor (3.15.0, G41.11): whether it is on this computer and its download
+ * with a bar. Aseprite is only found (never downloaded: it is paid software).
+ */
+/** The editor's own name (a name, not a word). */
+const PIXEL_APP = "Pixelorama";
+
+export function PixeloramaTile() {
+  const [s, setS] = useState<PixelStatus>();
+  const [open, setOpen] = useState(false);
+  const [jobId, setJobId] = useState<string>();
+  const [error, setError] = useState<string>();
+  const load = () =>
+    void getApi()
+      .pixelStatus()
+      .then(setS, () => {});
+  useEffect(load, []);
+  const job = useJob(jobId);
+  useEffect(() => {
+    if (job?.state === "done") load();
+  }, [job?.state]);
+  if (!s) return null;
+  const p = s.pixelorama;
+  const running = job?.state === "running";
+  const install = async () => {
+    setError(undefined);
+    try {
+      setJobId((await getApi().pixelInstall()).id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  return (
+    <>
+      <Sub title={t("pixelTitle")} lead={t("pixelText")} />
+      <div class="wz-brain xw-grid" data-testid="pixelorama-tile">
+        <Tile
+          on={p.found}
+          icon={<IconImage />}
+          title={PIXEL_APP}
+          text={t("godotVersionUsed", { version: p.wanted })}
+          state={p.found ? t("pixelOn", { version: p.version ?? p.wanted }) : t("pixelOff")}
+          onClick={() => setOpen(true)}
+        />
+      </div>
+      {open && (
+        <Modal title={t("pixelTitle")} onClose={() => setOpen(false)}>
+          <div class="wz-panel-in">
+            <p class="dim">{t("pixelHelpExt")}</p>
+            <p>{t("godotVersionUsed", { version: p.version ?? p.wanted })}</p>
+            <p class="dim">{s.aseprite ? t("pixelAsepriteOn") : t("pixelAsepriteOff")}</p>
+            {!p.canDownload && !p.found && <p class="notice error">{t("pixelCannot")}</p>}
+            {job && job.state !== "done" && <JobView job={job} cancellable />}
+            {error && <p class="notice error">{error}</p>}
+          </div>
+          <Acts>
+            {!p.found && p.canDownload && (
+              <button
+                type="button"
+                class="wz-btn primary"
+                disabled={running}
+                onClick={() => void install()}
+              >
+                <IconDownload size={14} />{" "}
+                {running ? t("pixelInstalling") : t("pixelInstall", { size: p.size })}
+              </button>
+            )}
+            <button type="button" class="wz-btn" onClick={() => setOpen(false)}>
+              {t("wzDoneBtn")}
+            </button>
+          </Acts>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 /** A skill written by hand: its name, what it is for, where it works, its instructions. */
 function NewSkill({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [name, setName] = useState("");
@@ -1447,6 +1526,7 @@ export function Extensions() {
       <Connected mcp={mcp} status={status} onChange={reload} />
       <MediaTiles />
       <GodotTile />
+      <PixeloramaTile />
       <Catalog added={new Set(mcp.map((m) => m.name))} onAdded={reload} />
 
       {installed.length > 0 && (

@@ -307,6 +307,16 @@ extension ExtensionsApi on RedGiantClient {
   Future<JobView> godotInstall() async =>
       JobView.fromJson(objectOf(await callJson('POST', '/api/godot/install', const {})));
 
+  // ---- Pixelorama, the pixel art editor (3.15.0, G41.11) ----
+
+  /// `GET /api/pixel/status`: Pixelorama and Aseprite on the server's computer.
+  Future<PixelState> pixelStatus() async =>
+      PixelState(objectOf(await getJson('/api/pixel/status')));
+
+  /// `POST /api/pixel/install`: Pixelorama downloaded now, as a job with its bar.
+  Future<JobView> pixelInstall() async =>
+      JobView.fromJson(objectOf(await callJson('POST', '/api/pixel/install', const {})));
+
   Future<List<(String, String)>> mediaVoices(String provider) async => [
     for (final v in arrayOf(await getJson('/api/setup/media/voices', {'provider': provider})))
       (_s(v['id']) ?? '', _s(v['label']) ?? ''),
@@ -328,5 +338,26 @@ class GodotState {
   String get size => _s(j['size']) ?? '';
   bool get templates => j['templates'] == true;
   String get templatesSize => _s(j['templatesSize']) ?? '1.3 GB';
+  bool get display => j['display'] == true;
+}
+
+/// What `GET /api/pixel/status` says (read leniently, as the page's `PixelStatus`).
+class PixelState {
+  const PixelState(this.j);
+  final Json j;
+
+  Json get _p => j['pixelorama'] is Map<String, dynamic> ? j['pixelorama'] as Json : const {};
+
+  /// The version Rasgeth runs (the pinned one).
+  String get wanted => _s(_p['wanted']) ?? '';
+  bool get found => _p['found'] == true;
+  String? get version => _s(_p['version']);
+  bool get canDownload => _p['canDownload'] == true;
+
+  /// About how much Pixelorama weighs to download («30-75 MB»).
+  String get size => _s(_p['size']) ?? '';
+
+  /// The person's own Aseprite was found (it is never downloaded).
+  bool get aseprite => j['aseprite'] == true;
   bool get display => j['display'] == true;
 }

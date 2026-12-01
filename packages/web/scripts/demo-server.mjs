@@ -1635,6 +1635,11 @@ await writeFile(
   join(project.path, "game", "build", "web", "index.html"),
   `<!doctype html><meta charset="utf-8"><title>Pong</title><style>html,body{margin:0;height:100%;background:#10131a;display:grid;place-items:center}canvas{width:min(96vw,640px);aspect-ratio:4/3;border:2px solid #2c3140;border-radius:6px}</style><canvas id="c" width="640" height="480"></canvas><script>const c=document.getElementById("c").getContext("2d");let x=320,y=240,dx=3,dy=2.2,p=240;function f(){c.fillStyle="#10131a";c.fillRect(0,0,640,480);c.fillStyle="#e8e6e3";for(let i=0;i<480;i+=32)c.fillRect(318,i,4,16);c.fillRect(24,p-40,12,80);c.fillRect(604,480-p-40,12,80);c.beginPath();c.arc(x,y,9,0,7);c.fill();x+=dx;y+=dy;if(x<40||x>600)dx=-dx;if(y<10||y>470)dy=-dy;p=240+Math.sin(x/60)*120;requestAnimationFrame(f)}f()</script>`,
 );
+// 3.15.0 (G41.11): pixel sprites. The files are placeholders: the frames the page shows come from the
+// program REDGIANT_PIXELORAMA points at (a stand-in that writes prepared pictures), never a real editor.
+await mkdir(join(project.path, "art"), { recursive: true });
+await writeFile(join(project.path, "art", "hero.pxo"), "PK-demo-pxo");
+await writeFile(join(project.path, "art", "hero.aseprite"), "demo-aseprite");
 await writeFile(
   join(project.path, "src", "app.py"),
   'def main():\n    print("Hello Rasgeth")\n\n\nif __name__ == "__main__":\n    main()\n',

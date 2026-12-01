@@ -20829,4 +20829,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textSizePreview => 'This is how the text looks, in the chat and everywhere else.';
+
+  @override
+  String get xtPixelAsepriteOff => 'Aseprite not found (it is never downloaded)';
+
+  @override
+  String get xtPixelAsepriteOn => 'Aseprite found: used for .aseprite and .ase files';
+
+  @override
+  String get xtPixelCannot =>
+      'There is no Pixelorama build for this computer: install it from orama-interactive.itch.io/pixelorama.';
+
+  @override
+  String get xtPixelHelpExt =>
+      'Pixelorama (MIT) is downloaded once from its GitHub releases, checked with the sha256 GitHub publishes for the file. Open a .pxo, .aseprite or .ase file in the Canvas to see its frames. Aseprite is never downloaded (it is paid software): if you have it, it is used for its own files.';
+
+  @override
+  String xtPixelInstall(String size) {
+    return 'Download Pixelorama ($size)';
+  }
+
+  @override
+  String get xtPixelInstalling => 'Downloading Pixelorama…';
+
+  @override
+  String get xtPixelOff => 'Not downloaded yet';
+
+  @override
+  String xtPixelOn(String version) {
+    return 'Pixelorama $version ready';
+  }
+
+  @override
+  String get xtPixelText =>
+      'The pixel art editor: its files open in the Canvas, and agents turn their frames into an animation for Godot.';
+
+  @override
+  String get xtPixelTitle => 'Pixelorama (pixel sprites)';
+
+  @override
+  String xtVcModelCloses(String date) {
+    return 'The provider closes this model on $date: choose another one before then.';
+  }
 }

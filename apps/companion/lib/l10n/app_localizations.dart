@@ -35969,6 +35969,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is how the text looks, in the chat and everywhere else.'**
   String get textSizePreview;
+
+  /// No description provided for @xtPixelAsepriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Aseprite not found (it is never downloaded)'**
+  String get xtPixelAsepriteOff;
+
+  /// No description provided for @xtPixelAsepriteOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Aseprite found: used for .aseprite and .ase files'**
+  String get xtPixelAsepriteOn;
+
+  /// No description provided for @xtPixelCannot.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no Pixelorama build for this computer: install it from orama-interactive.itch.io/pixelorama.'**
+  String get xtPixelCannot;
+
+  /// No description provided for @xtPixelHelpExt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixelorama (MIT) is downloaded once from its GitHub releases, checked with the sha256 GitHub publishes for the file. Open a .pxo, .aseprite or .ase file in the Canvas to see its frames. Aseprite is never downloaded (it is paid software): if you have it, it is used for its own files.'**
+  String get xtPixelHelpExt;
+
+  /// No description provided for @xtPixelInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Pixelorama ({size})'**
+  String xtPixelInstall(String size);
+
+  /// No description provided for @xtPixelInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading Pixelorama…'**
+  String get xtPixelInstalling;
+
+  /// No description provided for @xtPixelOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded yet'**
+  String get xtPixelOff;
+
+  /// No description provided for @xtPixelOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixelorama {version} ready'**
+  String xtPixelOn(String version);
+
+  /// No description provided for @xtPixelText.
+  ///
+  /// In en, this message translates to:
+  /// **'The pixel art editor: its files open in the Canvas, and agents turn their frames into an animation for Godot.'**
+  String get xtPixelText;
+
+  /// No description provided for @xtPixelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixelorama (pixel sprites)'**
+  String get xtPixelTitle;
+
+  /// No description provided for @xtVcModelCloses.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider closes this model on {date}: choose another one before then.'**
+  String xtVcModelCloses(String date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
