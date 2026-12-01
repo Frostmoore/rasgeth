@@ -756,6 +756,8 @@ static class WinEngine
         { "llama-b12679-bin-win-vulkan-x64.zip", "a44d7d2544ec96aa9ad9d73074c6bed6a804e8c8ee0b50d041734948d04ed29e" },
         { "llama-b12679-bin-win-cuda-12.4-x64.zip", "da2f18eb6f4ee69d118c4f2ea09d6de255151da129e5fedc6c07726296ddeaf1" },
         { "cudart-llama-bin-win-cuda-12.4-x64.zip", "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6" },
+        { "llama-b12679-bin-win-cuda-13.5-x64.zip", "862bcba05b6683444c6ba6cce7f4fd689d0275b0fba9e99587431927b5b42ab1" },
+        { "cudart-llama-bin-win-cuda-13.5-x64.zip", "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba" },
         // engine-sha256:end
     };
     static string Exe { get { return Path.Combine(Bin, "llama-server.exe"); } }
@@ -1082,6 +1084,54 @@ static class WinEngine
     }
 
     /** The pinned sha256 of a file of llama.cpp's release; a file the table does not know is refused before any download. */
+    static string CudaFlavourFor(string driver, string computeCap)
+    {
+        // Official CUDA package of this computer (p3.14.5): "13.5" with driver 580 or newer AND a card of compute
+        // capability 7.5 or more (Turing and later), "12.4" in every other case, an unreadable fact included.
+        // The same rule as cudaFlavourFor in packages/server/src/engine-assets.ts; change both together.
+        var d = Regex.Match((driver ?? "").Trim(), @"^(\d+)(\.\d+)*$");
+        var c = Regex.Match((computeCap ?? "").Trim(), @"^(\d+)\.(\d+)$");
+        if (!d.Success || !c.Success) return "12.4";
+        double cc = int.Parse(c.Groups[1].Value, CultureInfo.InvariantCulture) + int.Parse(c.Groups[2].Value, CultureInfo.InvariantCulture) / 10.0;
+        return int.Parse(d.Groups[1].Value, CultureInfo.InvariantCulture) >= 580 && cc >= 7.5 ? "13.5" : "12.4";
+    }
+
+    /** Reads the driver and the lowest compute capability from nvidia-smi; any failure gives 12.4. */
+    static string DetectCudaFlavour()
+    {
+        try
+        {
+            var psi = new ProcessStartInfo("nvidia-smi", "--query-gpu=driver_version,compute_cap --format=csv,noheader")
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
+            };
+            using (var p = Process.Start(psi))
+            {
+                // Read in the background: a hung nvidia-smi (a broken driver) must not hold the launcher.
+                var reading = p.StandardOutput.ReadToEndAsync();
+                p.StandardError.ReadToEndAsync();
+                if (!p.WaitForExit(8000) || !reading.Wait(2000)) { try { p.Kill(); } catch (Exception) { } return "12.4"; }
+                string text = reading.Result;
+                if (p.ExitCode != 0) return "12.4";
+                string driver = null;
+                double low = 0;
+                string lowText = null;
+                foreach (var line in text.Split('\n'))
+                {
+                    var cols = line.Trim().Split(',');
+                    if (cols[0].Trim().Length == 0) continue;
+                    if (driver == null) driver = cols[0].Trim();
+                    string cap = cols.Length > 1 ? cols[1].Trim() : "";
+                    if (!Regex.IsMatch(cap, @"^\d+\.\d+$")) return "12.4";
+                    double v = double.Parse(cap, CultureInfo.InvariantCulture);
+                    if (lowText == null || v < low) { low = v; lowText = cap; }
+                }
+                return CudaFlavourFor(driver, lowText);
+            }
+        }
+        catch (Exception) { return "12.4"; }
+    }
+
     static string PinnedSha256(string file)
     {
         string want;
@@ -1128,20 +1178,24 @@ static class WinEngine
 
     /**
      * llama.cpp for Windows from its GitHub release, into bin\current (Vulkan) or
-     * bin\current-cuda (CUDA 12.4 with its runtime libraries, 2026-11-04).
+     * bin\current-cuda (CUDA 12.4 or 13.5 with its runtime libraries, 2026-11-04, p3.14.5).
      */
     static void Download(int gen, string id, string build, string release)
     {
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
         string base_ = "https://github.com/ggml-org/llama.cpp/releases/download/" + build + "/";
         // The patched build (G32.2) is one zip with CUDA's libraries inside.
-        string file = "llama-" + build + (flavor == "cuda" ? "-bin-win-cuda-12.4-x64.zip" : "-bin-win-vulkan-x64.zip");
+        // The official CUDA package is chosen per computer when the engine is (re)installed (p3.14.5).
+        string cuda = flavor == "cuda" ? DetectCudaFlavour() : null;
+        if (cuda != null) Diag.Log("engine", "official CUDA package: " + cuda);
+        string cudartFile = "cudart-llama-bin-win-cuda-" + cuda + "-x64.zip";
+        string file = "llama-" + build + (flavor == "cuda" ? "-bin-win-cuda-" + cuda + "-x64.zip" : "-bin-win-vulkan-x64.zip");
         string url = flavor == "cuda-prefetch"
             ? "https://github.com/Frostmoore/rasgeth/releases/download/v" + release + "/" + PrefetchZip
             : base_ + file;
         // The digest first: with none, nothing comes down.
         string want = flavor == "cuda-prefetch" ? PublishedSha256(url) : PinnedSha256(file);
-        string wantRt = flavor == "cuda" ? PinnedSha256("cudart-llama-bin-win-cuda-12.4-x64.zip") : null;
+        string wantRt = flavor == "cuda" ? PinnedSha256(cudartFile) : null;
         string fresh = Path.Combine(Dir, "bin", build + "-" + flavor);
         if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
         string zip = Path.Combine(Dir, "bin", build + "-" + flavor + ".zip");
@@ -1154,9 +1208,9 @@ static class WinEngine
         {
             // CUDA's own libraries are a second archive of the same release.
             string rt = Path.Combine(Dir, "bin", build + "-cudart.zip");
-            Fetch(gen, id, base_ + "cudart-llama-bin-win-cuda-12.4-x64.zip", rt);
+            Fetch(gen, id, base_ + cudartFile, rt);
             lock (gate) if (gen != generation) return;
-            VerifySha256(rt, wantRt, "cudart-llama-bin-win-cuda-12.4-x64.zip");
+            VerifySha256(rt, wantRt, cudartFile);
             ZipFile.ExtractToDirectory(rt, Path.Combine(fresh, "cudart"));
             File.Delete(rt);
         }
@@ -1169,6 +1223,8 @@ static class WinEngine
             foreach (var dll in Directory.GetFiles(Path.Combine(fresh, "cudart"), "*.dll", SearchOption.AllDirectories))
                 File.Copy(dll, Path.Combine(Bin, Path.GetFileName(dll)), true);
         if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
+        // Which CUDA package is installed (informative; the engine is not reinstalled because of it).
+        if (cuda != null) File.WriteAllText(Path.Combine(Bin, "cuda.txt"), cuda);
         File.WriteAllText(Path.Combine(Bin, "build.txt"), flavor == "cuda-prefetch" ? build + "+redgiant-" + release : build);
     }
 }
