@@ -1,5 +1,5 @@
 // p3.14.2 (I.6): Claude Code from where the person wants, conversation by conversation, native: the
-// page's ImportClaude.tsx. The place (this computer, a folder path, an uploaded archive with its bar),
+// page's ImportClaude.tsx. The place (this computer, a folder path, an uploaded archive with its bar, another machine paired as a node),
 // what was recognised, the projects with their conversations to switch on one by one («All», «None»,
 // a filter by words, an order by date, a conversation read as a small chat), then the usual import.
 // The words are the page's (`imp…`, wizard_words.g.dart).
@@ -16,6 +16,7 @@ import '../setup/wizard/wizard_screen.dart' show wzWord;
 import '../theme/colors.dart';
 import '../ui/icons.dart';
 import '../ui/settings_kit.dart';
+import 'api/system_api.dart' show NodeView, NodesState, SystemApi;
 import 'automations/automation_kit.dart' show AutoChips;
 
 /// An archive to send: its name, its size and its bytes as they are read.
@@ -70,6 +71,45 @@ extension ClaudeApi on RedGiantClient {
   }
 }
 
+/// A paired machine the explorer can read Claude Code's files from, or why it cannot (the page's `claudeNodes`).
+class ClaudeNode {
+  const ClaudeNode(this.fingerprint, this.name, this.reason);
+  final String fingerprint, name;
+
+  /// `offline` or `no-admin` when it cannot be chosen.
+  final String? reason;
+  bool get ok => reason == null;
+}
+
+/// Every node of the tree and the parent: chosen only when online and this machine has `admin` there.
+List<ClaudeNode> claudeNodes(NodesState st) {
+  final seen = <String>{};
+  final out = <ClaudeNode>[];
+  void add(NodeView n) {
+    if (n.relation != 'self' && seen.add(n.fingerprint)) {
+      final admin = n.grants.any(
+        (g) =>
+            g['controller'] == st.selfFingerprint &&
+            ((g['rights'] as List?) ?? const []).contains('admin'),
+      );
+      out.add(
+        ClaudeNode(
+          n.fingerprint,
+          n.name,
+          n.status != 'online' ? 'offline' : (admin ? null : 'no-admin'),
+        ),
+      );
+    }
+    n.children.forEach(add);
+  }
+
+  if (st.parent != null) add(st.parent!);
+  for (final c in st.tree.children) {
+    add(c);
+  }
+  return out;
+}
+
 /// What the explorer hands to the import: the ticked conversations and the projects brought empty.
 class ClaudePicked {
   ClaudePicked();
@@ -96,6 +136,8 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
   String w(String k, [Map<String, String> v = const {}]) => wzWord(context, k, v);
 
   String _place = 'home';
+  List<ClaudeNode>? _machines;
+  String _node = '';
   final _path = TextEditingController();
   final _words = TextEditingController();
   bool _busy = false;
@@ -112,6 +154,23 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
   String? _keep;
 
   static const _hints = ['/home/nome/.claude', '/mnt/disco/home/nome', r'C:\Users\nome\.claude'];
+
+  Future<void> _loadMachines() async {
+    try {
+      final m = claudeNodes(await _c.nodes());
+      if (mounted) setState(() => _machines = m);
+    } on ApiException {
+      if (mounted) setState(() => _machines = const []);
+    }
+  }
+
+  bool get _canOpen =>
+      !_busy &&
+      switch (_place) {
+        'folder' => _path.text.trim().isNotEmpty,
+        'node' => (_machines ?? const []).any((m) => m.fingerprint == _node && m.ok),
+        _ => true,
+      };
 
   @override
   void dispose() {
@@ -265,12 +324,14 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
               else if (_place != 'archive')
                 FilledButton(
                   key: const Key('impcl-open'),
-                  onPressed: _busy || (_place == 'folder' && _path.text.trim().isEmpty)
+                  onPressed: !_canOpen
                       ? null
                       : () => unawaited(
                           _openSource(
                             _place == 'home'
                                 ? {'kind': 'home'}
+                                : _place == 'node'
+                                ? {'kind': 'node', 'node': _node}
                                 : {'kind': 'folder', 'path': _path.text.trim()},
                           ),
                         ),
@@ -306,11 +367,14 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
           ('home', w('impClSrcHome')),
           ('folder', w('impClSrcFolder')),
           ('archive', w('impClSrcArchive')),
+          ('node', w('impClSrcNode')),
         ],
         value: [_place],
         keyOf: (p) => 'impcl-place-$p',
         onChanged: (v) {
-          if (v.isNotEmpty) setState(() => _place = v.first);
+          if (v.isEmpty) return;
+          setState(() => _place = v.first);
+          if (v.first == 'node' && _machines == null) unawaited(_loadMachines());
         },
       ),
     ),
@@ -351,6 +415,35 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
                       ),
                   ],
                 ),
+              ],
+            ),
+          ),
+        if (_place == 'node')
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Text(w('impClNodeHelp'), style: TextStyle(color: c.dim)),
+                if (_machines == null) Text(w('impClNodeLoading'), style: TextStyle(color: c.dim)),
+                if (_machines?.isEmpty ?? false)
+                  Text(w('impClNodeNone'), style: TextStyle(color: c.dim)),
+                for (final m in _machines ?? const <ClaudeNode>[])
+                  ListTile(
+                    key: Key('impcl-node-${m.fingerprint}'),
+                    enabled: m.ok,
+                    selected: _node == m.fingerprint,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(color: _node == m.fingerprint ? c.accent : c.line),
+                    ),
+                    title: Text(m.name),
+                    subtitle: m.reason == null
+                        ? null
+                        : Text(w(m.reason == 'offline' ? 'impClNodeOffline' : 'impClNodeNoAdmin')),
+                    onTap: () => setState(() => _node = m.fingerprint),
+                  ),
               ],
             ),
           ),

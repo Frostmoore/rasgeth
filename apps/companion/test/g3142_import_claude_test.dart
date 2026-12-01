@@ -170,6 +170,36 @@ void main() {
         ],
       });
     };
+    Map<String, Object?> node(String fp, String name, String status, List<String> rights) => {
+      'fingerprint': fp,
+      'name': name,
+      'relation': 'child',
+      'status': status,
+      'grants': rights.isEmpty
+          ? []
+          : [
+              {'id': 'g', 'controller': 'me-fp', 'controllerName': 'mini', 'rights': rights},
+            ],
+      'children': [],
+    };
+    r['GET /api/nodes'] = (q) => server.answer(q, 200, {
+      'self': {'fingerprint': 'me-fp', 'name': 'mini', 'ready': true},
+      'tree': {
+        'fingerprint': 'me-fp',
+        'name': 'mini',
+        'relation': 'self',
+        'status': 'online',
+        'grants': [],
+        'children': [
+          node('fp-desktop-0001', 'Desktop', 'online', ['use', 'admin']),
+          node('fp-laptop-00002', 'Portatile', 'offline', ['use', 'admin']),
+          node('fp-server-00003', 'Server', 'online', ['use']),
+        ],
+      },
+      'pending': [],
+      'grants': [],
+      'placements': [],
+    });
     r['DELETE /api/import/claude/cl_1'] = (q) async {
       seen.add('close');
       return server.answer(q, 200, {'ok': true});
@@ -311,6 +341,27 @@ void main() {
     expect(find.text('Cosa ho trovato'), findsOneWidget);
     await tap(tester, 'imp-cancel');
     expect(seen, contains('discard'));
+    await done(tester);
+  });
+
+  testWidgets('another machine: only online nodes we manage can be chosen, the others say why', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, 'imp-way-claude');
+    await tap(tester, 'impcl-place-node');
+    expect(find.text('Desktop'), findsOneWidget);
+    expect(find.textContaining('Spenta'), findsOneWidget);
+    expect(find.textContaining('non può gestirla'), findsOneWidget);
+    FilledButton open() => tester.widget<FilledButton>(find.byKey(const Key('impcl-open')));
+    expect(open().onPressed, isNull);
+    await tap(tester, 'impcl-node-fp-laptop-00002');
+    expect(open().onPressed, isNull);
+    await tap(tester, 'impcl-node-fp-desktop-0001');
+    expect(open().onPressed, isNotNull);
+    await tap(tester, 'impcl-open');
+    expect(seen, contains('open {"kind":"node","node":"fp-desktop-0001"}'));
+    expect(find.byKey(const Key('impcl-found')), findsOneWidget);
     await done(tester);
   });
 
