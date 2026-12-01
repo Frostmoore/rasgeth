@@ -534,7 +534,8 @@ export async function makeMedia(
         : {
             // https://fal.ai/models/fal-ai/trellis/api, read 2026-12-01
             image_url: uri,
-            texture_size: q === "draft" ? "512" : q === "high" ? "2048" : "1024",
+            // A number: fal answers 422 «Input should be 512, 1024 or 2048» to "1024" (seen live, 2026-12-01).
+            texture_size: q === "draft" ? 512 : q === "high" ? 2048 : 1024,
           };
       const falHeaders = { Authorization: `Key ${ctx.key}` };
       const r = await json(`https://queue.fal.run/${choice.model}`, body, falHeaders);

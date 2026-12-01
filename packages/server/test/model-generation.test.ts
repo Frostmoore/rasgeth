@@ -98,7 +98,7 @@ describe("3D adapters (G41.8)", () => {
     expect(asked[0]?.headers.authorization).toBe(`Key ${KEY}`);
     expect(asked[0]?.body).toMatchObject({
       image_url: `data:image/png;base64,${PNG.data.toString("base64")}`,
-      texture_size: "2048",
+      texture_size: 2048,
     });
     expect(sleeps).toEqual([3000, 3000]);
     expect(percent.length).toBeGreaterThan(1);
