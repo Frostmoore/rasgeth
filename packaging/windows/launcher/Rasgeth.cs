@@ -1107,8 +1107,11 @@ static class WinEngine
             };
             using (var p = Process.Start(psi))
             {
-                string text = p.StandardOutput.ReadToEnd();
-                if (!p.WaitForExit(8000)) { try { p.Kill(); } catch (Exception) { } return "12.4"; }
+                // Read in the background: a hung nvidia-smi (a broken driver) must not hold the launcher.
+                var reading = p.StandardOutput.ReadToEndAsync();
+                p.StandardError.ReadToEndAsync();
+                if (!p.WaitForExit(8000) || !reading.Wait(2000)) { try { p.Kill(); } catch (Exception) { } return "12.4"; }
+                string text = reading.Result;
                 if (p.ExitCode != 0) return "12.4";
                 string driver = null;
                 double low = 0;
