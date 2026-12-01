@@ -1,11 +1,12 @@
 // This machine's Claude Code files, packed for an import on another machine (I.6, the `claude` node
 // operation). Only what the import reads leaves the disk: transcripts (`.jsonl`), Claude's memory notes
-// (`.md`) and `~/.claude.json`, from `~/.claude/projects` and nowhere else (the same filter as an uploaded
-// archive, `keepName`: no keys, no credentials). Links and junctions are never followed and are said in
+// (`.md`) from `~/.claude/projects` and nowhere else (the same filter as an uploaded archive, `keepName`), and
+// of `~/.claude.json` only the list of project paths: the file also holds MCP servers with their keys and the
+// account, which never leave this machine. Links and junctions are never followed and are said in
 // `refused`. The pack is a tar.gz written to a file as it is read (nothing is held in memory), then sent in
 // pieces like any file between nodes.
 import { createReadStream, createWriteStream } from "node:fs";
-import { lstat, mkdir, readdir, rm } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -31,6 +32,21 @@ interface Entry {
   name: string;
   path: string;
   size: number;
+  /** Content made here instead of the file's own (the reduced `.claude.json`). */
+  data?: Buffer;
+}
+
+/** Of `.claude.json`, only the project paths, as the explorer reads them; undefined when it is not JSON. */
+export function claudeJsonProjects(text: string): Buffer | undefined {
+  try {
+    const projects = (JSON.parse(text) as { projects?: unknown }).projects;
+    const keep: Record<string, object> = {};
+    if (projects && typeof projects === "object")
+      for (const path of Object.keys(projects)) keep[path] = {};
+    return Buffer.from(JSON.stringify({ projects: keep }));
+  } catch {
+    return undefined;
+  }
 }
 
 /** The files to pack and what was refused (links, too big files). */
@@ -67,7 +83,13 @@ export async function claudeFiles(
       } else if (e.isFile() && keepName(e.name)) await take(join(dir, e.name), rel);
     }
   };
-  await take(join(home, ".claude.json"), ".claude.json");
+  const json = join(home, ".claude.json");
+  const js = await lstat(json).catch(() => undefined);
+  if (js?.isSymbolicLink()) refuse(".claude.json");
+  else if (js?.isFile() && js.size <= ARCHIVE_LIMITS.fileBytes) {
+    const data = claudeJsonProjects(await readFile(json, "utf8").catch(() => ""));
+    if (data) files.push({ name: ".claude.json", path: json, size: data.length, data });
+  }
   const projects = join(home, ".claude", "projects");
   const s = await lstat(projects).catch(() => undefined);
   if (s?.isSymbolicLink()) refuse(".claude/projects");
@@ -115,7 +137,10 @@ async function* tarOf(files: Entry[]): AsyncGenerator<Buffer> {
     }
     yield header(f.name, f.size, "0");
     let left = f.size;
-    if (f.size > 0)
+    if (f.data) {
+      yield f.data;
+      left = 0;
+    } else if (f.size > 0)
       for await (const part of createReadStream(f.path, {
         start: 0,
         end: f.size - 1,

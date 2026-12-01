@@ -65,7 +65,15 @@ async function nodeHome(): Promise<string> {
   await put(`.claude/projects/${claudeSlug(shop)}/ccc.jsonl`, `${where}\n`);
   // A name over 100 bytes travels as a pax header.
   await put(`.claude/projects/${"-long".repeat(30)}/ddd.jsonl`, SESSION_B);
-  await put(".claude.json", JSON.stringify({ projects: { [site]: {} } }));
+  // The real file also holds MCP servers with their keys and the account: only the project paths travel.
+  await put(
+    ".claude.json",
+    JSON.stringify({
+      projects: { [site]: { mcpServers: { db: { env: { DB_PASSWORD: "SECRETKEYDATA" } } } } },
+      mcpServers: { gh: { env: { GITHUB_TOKEN: "SECRETKEYDATA" } } },
+      oauthAccount: { emailAddress: "SECRETKEYDATA" },
+    }),
+  );
   await put(".claude/.credentials.json", '{"token":"SECRETKEYDATA"}');
   await put(".ssh/id_ed25519", "SECRETKEYDATA");
   await put(".claude/projects/notes.txt", "SECRETKEYDATA");
