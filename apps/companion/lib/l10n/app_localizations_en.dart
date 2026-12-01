@@ -20782,4 +20782,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textSizePreview => 'This is how the text looks, in the chat and everywhere else.';
+
+  @override
+  String get xtPackDesignText =>
+      'Eight skills for design work: a DESIGN.md for the project, decks, landing pages, dashboards, social posts, emails, a critique before delivery and light animation.';
+
+  @override
+  String get xtPackDesignTitle => 'Design';
+
+  @override
+  String get xtPackFromNew =>
+      'They apply from the next conversations you start; the ones already open stay as they are.';
+
+  @override
+  String get xtPackInstall => 'Install the pack';
+
+  @override
+  String xtPackInstalledNow(String n) {
+    return '$n skills installed. They apply from new conversations.';
+  }
+
+  @override
+  String get xtPackRemove => 'Remove the pack';
+
+  @override
+  String xtPackRemoveConfirm(String name) {
+    return 'Remove the $name pack\'s skills? Their last version stays in each skill\'s history.';
+  }
+
+  @override
+  String get xtPackRemovedNow => 'The pack was removed.';
+
+  @override
+  String xtPackSkillsCount(String n) {
+    return '$n skills';
+  }
+
+  @override
+  String get xtPackStateAll => 'Installed';
+
+  @override
+  String get xtPackStateNone => 'Not installed';
+
+  @override
+  String xtPackStateSome(String n, String total) {
+    return '$n of $total installed';
+  }
+
+  @override
+  String get xtPackWhat => 'What is inside';
+
+  @override
+  String get xtPacksLead =>
+      'Skills written by us, installed with one click. They apply from new conversations.';
+
+  @override
+  String get xtPacksTitle => 'Packs';
+
+  @override
+  String xtVcModelCloses(String date) {
+    return 'The provider closes this model on $date: choose another one before then.';
+  }
 }

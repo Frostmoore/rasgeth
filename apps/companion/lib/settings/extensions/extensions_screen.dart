@@ -121,6 +121,7 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
   List<ExtProposal>? _proposals;
   List<MagicExt> _magic = const [];
   List<Installed> _installed = const [];
+  List<SkillPack> _packs = const [];
   List<McpServer> _mcp = const [];
   List<McpState>? _status;
   MediaSetup? _media;
@@ -171,6 +172,12 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     }
     unawaited(_loadStatus());
     unawaited(
+      c.skillPacks().then(
+        (l) => mounted ? setState(() => _packs = l) : null,
+        onError: (_) => mounted ? setState(() => _packs = const []) : null,
+      ),
+    );
+    unawaited(
       c.magicExts().then(
         (l) => mounted ? setState(() => _magic = l) : null,
         onError: (_) => mounted ? setState(() => _magic = const []) : null,
@@ -212,6 +219,27 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     if (mounted) setState(() => _note = l.g4211SignInOpened);
     await openOutside(url);
     await _loadStatus();
+  }
+
+  Future<void> _openPack(SkillPack p) async {
+    await openAutoWindow<void>(
+      context,
+      title: AppLocalizations.of(context).xtPackDesignTitle,
+      wide: true,
+      key: Key('xt-pack-${p.id}'),
+      child: (ctx, close) => _PackView(
+        pack: p,
+        close: close,
+        onChanged: () async {
+          final c = _client;
+          if (c == null) return null;
+          final fresh = await c.skillPacks();
+          if (mounted) setState(() => _packs = fresh);
+          unawaited(_load());
+          return fresh.where((x) => x.id == p.id).firstOrNull;
+        },
+      ),
+    );
   }
 
   Future<void> _openProposal(ExtProposal p) async {
@@ -578,6 +606,29 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
           ),
         ],
         _Catalog(added: {for (final m in _mcp) m.name}, onOpen: _openCatalog),
+        if (_packs.isNotEmpty) ...[
+          RulesSub(title: l.xtPacksTitle, lead: l.xtPacksLead),
+          AutoGrid(
+            key: const Key('xt-packs'),
+            children: [
+              for (final p in _packs)
+                AutoTile(
+                  key: Key('xt-pack-tile-${p.id}'),
+                  on: p.all,
+                  icon: RgIcons.book,
+                  title: l.xtPackDesignTitle,
+                  badge: l.xtPackSkillsCount('${p.skills.length}'),
+                  text: l.xtPackDesignText,
+                  state: p.installed.isEmpty
+                      ? l.xtPackStateNone
+                      : p.all
+                      ? l.xtPackStateAll
+                      : l.xtPackStateSome('${p.installed.length}', '${p.skills.length}'),
+                  onTap: () => _openPack(p),
+                ),
+            ],
+          ),
+        ],
         if (_installed.isNotEmpty) ...[
           RulesSub(title: l.xtExtSkills, lead: l.xtExtSkillsHelp),
           AutoGrid(
@@ -1630,6 +1681,140 @@ class _ImportSkillState extends State<_ImportSkill> {
               icon: const RgIcon(RgIcons.upload, size: 17, color: Colors.white),
               label: Text(l.xtSkillImportFile),
             ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The Design pack's window (3.15.0): what is inside, install with one click, remove after asking.
+class _PackView extends StatefulWidget {
+  const _PackView({required this.pack, required this.close, required this.onChanged});
+  final SkillPack pack;
+  final VoidCallback close;
+
+  /// Reads the packs again; gives back this one as it is now.
+  final Future<SkillPack?> Function() onChanged;
+
+  @override
+  State<_PackView> createState() => _PackViewState();
+}
+
+class _PackViewState extends State<_PackView> {
+  late SkillPack _pack = widget.pack;
+  bool _busy = false;
+  String? _said;
+  String? _error;
+
+  Future<void> _run(Future<String> Function(RedGiantClient c, AppLocalizations l) job) async {
+    final c = AppScope.read(context).client;
+    if (c == null) return;
+    final l = AppLocalizations.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final said = await job(c, l);
+      final fresh = await widget.onChanged();
+      if (mounted) {
+        setState(() {
+          _said = said;
+          if (fresh != null) _pack = fresh;
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _install() => _run((c, l) async {
+    final n = await c.installSkillPack(_pack.id);
+    return l.xtPackInstalledNow('$n');
+  });
+
+  Future<void> _remove() async {
+    final l = AppLocalizations.of(context);
+    final yes = await askConfirm(
+      context,
+      title: l.xtPackRemove,
+      body: l.xtPackRemoveConfirm(l.xtPackDesignTitle),
+      yes: l.xtPackRemove,
+    );
+    if (!yes) return;
+    await _run((c, l) async {
+      await c.removeSkillPack(_pack.id);
+      return l.xtPackRemovedNow;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.xtPackDesignText, style: TextStyle(height: 1.45, color: c.dim)),
+        RulesSub(title: l.xtPackWhat, lead: l.xtPackFromNew),
+        for (final n in _pack.skills)
+          Container(
+            key: Key('xt-pack-skill-$n'),
+            margin: const EdgeInsets.only(bottom: 8),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              border: Border.all(color: c.line),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(width: 3, color: _pack.installed.contains(n) ? c.ok : c.line),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            n,
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _pack.describe(n),
+                            style: TextStyle(color: c.dim, fontSize: 13, height: 1.4),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (_said != null) AutoNotice(_said!, key: const Key('xt-pack-said')),
+        if (_error != null) AutoNotice(_error!, error: true),
+        WindowActs(
+          children: [
+            TextButton(onPressed: widget.close, child: Text(l.xtWzDoneBtn)),
+            if (_pack.installed.isNotEmpty)
+              OutlinedButton(
+                key: const Key('xt-pack-remove'),
+                onPressed: _busy ? null : _remove,
+                child: Text(l.xtPackRemove),
+              ),
+            if (!_pack.all)
+              FilledButton.icon(
+                key: const Key('xt-pack-install'),
+                onPressed: _busy ? null : _install,
+                icon: const RgIcon(RgIcons.download, size: 17, color: Colors.white),
+                label: Text(l.xtPackInstall),
+              ),
           ],
         ),
       ],

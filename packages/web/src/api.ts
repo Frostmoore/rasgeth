@@ -750,6 +750,14 @@ export interface Installed {
   path: string;
 }
 
+/** A pack of skills written by us, offered as one thing to install (3.15.0). */
+export interface SkillPackState {
+  id: string;
+  skills: string[];
+  installed: string[];
+  descriptions: Record<string, string>;
+}
+
 export interface McpEntry {
   name: string;
   project_id: string | null;
@@ -1073,6 +1081,15 @@ export class Api {
   decideExtension = (id: string, decision: "approve" | "reject") =>
     this.call<Proposal>("POST", `/api/extensions/proposals/${id}/decision`, { decision });
   installed = () => this.call<Installed[]>("GET", "/api/extensions/installed");
+  skillPacks = () => this.call<SkillPackState[]>("GET", "/api/extensions/packs");
+  installSkillPack = (id: string) =>
+    this.call<{ installed: string[]; kept: string[] }>(
+      "POST",
+      `/api/extensions/packs/${encodeURIComponent(id)}/install`,
+      {},
+    );
+  removeSkillPack = (id: string) =>
+    this.call<{ removed: string[] }>("DELETE", `/api/extensions/packs/${encodeURIComponent(id)}`);
   /** 3.9.7: a skill's versions, newest first (scope as in `installed`). */
   skillVersions = (name: string, scope: string) =>
     this.call<SkillVersion[]>(

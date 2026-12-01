@@ -18,6 +18,19 @@ class FakeExtensions {
   final imports = <List<int>>[];
   final installedNames = <String>{'release-notes'};
 
+  /// The Design pack's skills (3.15.0): the ones in place on this fake server.
+  static const packNames = [
+    'design-md',
+    'design-deck',
+    'design-landing',
+    'design-dashboard',
+    'design-social',
+    'design-email',
+    'design-critique',
+    'design-motion',
+  ];
+  final packInstalled = <String>[];
+
   final proposals = <Json>[
     {
       'id': 'p_tool',
@@ -177,6 +190,33 @@ class FakeExtensions {
       r.response.add([0x50, 0x4b, 3, 4, 1, 2, 3]);
       await r.response.close();
       return true;
+    }
+    if (m == 'GET' && path == '/api/extensions/packs') {
+      return ok([
+        {
+          'id': 'design',
+          'skills': packNames,
+          'installed': packInstalled,
+          'descriptions': {for (final n in packNames) n: 'About $n'},
+        },
+      ]);
+    }
+    if (m == 'POST' && path == '/api/extensions/packs/design/install') {
+      final had = [...packInstalled];
+      packInstalled
+        ..clear()
+        ..addAll(packNames);
+      return ok({
+        'installed': [
+          for (final n in packNames)
+            if (!had.contains(n)) n,
+        ],
+        'kept': had,
+      }, 201);
+    }
+    if (m == 'DELETE' && path == '/api/extensions/packs/design') {
+      packInstalled.clear();
+      return ok({'removed': packNames});
     }
     Object? body;
     if (m == 'POST' || m == 'PUT') {

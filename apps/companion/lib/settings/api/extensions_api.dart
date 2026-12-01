@@ -86,6 +86,17 @@ class Installed {
   String get path => _s(j['path']) ?? '';
 }
 
+/// A pack of skills written by us (3.15.0, `SkillPackState`): offered as one thing to install.
+class SkillPack {
+  const SkillPack(this.j);
+  final Json j;
+  String get id => _s(j['id']) ?? '';
+  List<String> get skills => _strings(j['skills']);
+  List<String> get installed => _strings(j['installed']);
+  String describe(String name) => _s(_map(j['descriptions'])[name]) ?? '';
+  bool get all => skills.isNotEmpty && installed.length == skills.length;
+}
+
 /// A server added (`McpEntry`).
 class McpServer {
   const McpServer(this.j);
@@ -216,6 +227,19 @@ extension ExtensionsApi on RedGiantClient {
   Future<List<Installed>> installedExtensions() async => [
     for (final x in arrayOf(await getJson('/api/extensions/installed'))) Installed(x),
   ];
+
+  /// The packs of skills (the page's `skillPacks`), `installSkillPack` and `removeSkillPack`.
+  Future<List<SkillPack>> skillPacks() async => [
+    for (final x in arrayOf(await getJson('/api/extensions/packs'))) SkillPack(x),
+  ];
+
+  /// How many of the pack's skills are in place after installing.
+  Future<int> installSkillPack(String id) async {
+    final r = objectOf(await callJson('POST', '/api/extensions/packs/${_e(id)}/install', {}));
+    return _strings(r['installed']).length + _strings(r['kept']).length;
+  }
+
+  Future<void> removeSkillPack(String id) => callJson('DELETE', '/api/extensions/packs/${_e(id)}');
 
   /// A skill's folder as a .zip, to share it.
   Future<Uint8List> exportSkill(String name, String scope) =>

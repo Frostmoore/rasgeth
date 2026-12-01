@@ -25,6 +25,7 @@ import {
   type McpStatus,
   type Proposal,
   type SetupState,
+  type SkillPackState,
   type SkillVersion,
 } from "../api.js";
 import { brandOr } from "../brands.js";
@@ -1164,8 +1165,79 @@ function InstalledView({ x, onClose }: { x: Installed; onClose: () => void }) {
   );
 }
 
+/** A pack of skills written by us (3.15.0, G41.12): what is inside, install with one click, remove. */
+export function PackView({
+  pack,
+  onDone,
+  onClose,
+}: {
+  pack: SkillPackState;
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string>();
+  const all = pack.installed.length === pack.skills.length;
+  const title = t("packDesignTitle");
+  const install = async () => {
+    setBusy(true);
+    const r = await attempt(() => getApi().installSkillPack(pack.id));
+    setBusy(false);
+    if (!r) return;
+    setSaid(t("packInstalledNow", { n: String(r.installed.length + r.kept.length) }));
+    onDone();
+  };
+  const remove = async () => {
+    if (!(await askConfirm(t("packRemoveConfirm", { name: title })))) return;
+    setBusy(true);
+    const r = await attempt(() => getApi().removeSkillPack(pack.id));
+    setBusy(false);
+    if (!r) return;
+    setSaid(t("packRemovedNow"));
+    onDone();
+  };
+  return (
+    <Modal wide title={title} onClose={onClose}>
+      <div class="wz-panel-in">
+        <p class="wz-lead2">{t("packDesignText")}</p>
+        <Sub title={t("packWhat")} lead={t("packFromNew")} />
+        <ul class="xw-pack-list">
+          {pack.skills.map((n) => (
+            <li key={n} class={pack.installed.includes(n) ? "on" : ""}>
+              <b>{n}</b>
+              <span>{pack.descriptions[n] ?? ""}</span>
+            </li>
+          ))}
+        </ul>
+        {said && <p class="notice ok">{said}</p>}
+      </div>
+      <Acts>
+        <button type="button" class="wz-btn quiet" onClick={onClose}>
+          {t("wzDoneBtn")}
+        </button>
+        {pack.installed.length > 0 && (
+          <button type="button" class="wz-btn" disabled={busy} onClick={() => void remove()}>
+            {t("packRemove")}
+          </button>
+        )}
+        {!all && (
+          <button
+            type="button"
+            class="wz-btn primary"
+            disabled={busy}
+            onClick={() => void install()}
+          >
+            <IconDownload size={18} /> {t("packInstall")}
+          </button>
+        )}
+      </Acts>
+    </Modal>
+  );
+}
+
 /** What is open on the page: a proposal, a skill installed, or one of the hand-made forms. */
 type Open =
+  | { pack: SkillPackState }
   | { proposal: Proposal }
   | { installed: Installed }
   | "import"
@@ -1181,6 +1253,7 @@ export function Extensions() {
   /** Magic integrations and extensions (G38.3), being built or installed. */
   const [magic, setMagic] = useState<MagicExtension[]>([]);
   const [installed, setInstalled] = useState<Installed[]>([]);
+  const [packs, setPacks] = useState<SkillPackState[]>([]);
   const [mcp, setMcp] = useState<McpEntry[]>([]);
   const [status, setStatus] = useState<McpStatus[]>();
   const [version, setVersion] = useState(0);
@@ -1200,6 +1273,10 @@ export function Extensions() {
         setInstalled(r[1]);
         setMcp(r[2]);
       },
+    );
+    void api.skillPacks().then(
+      (l) => setPacks(Array.isArray(l) ? l : []),
+      () => setPacks([]),
     );
     void api.mcpStatus().then(setStatus, () => setStatus([]));
     void api.magicExts().then(
@@ -1253,6 +1330,13 @@ export function Extensions() {
       class="xw-page"
       after={
         <>
+          {open && typeof open === "object" && "pack" in open && (
+            <PackView
+              pack={packs.find((p) => p.id === open.pack.id) ?? open.pack}
+              onDone={reload}
+              onClose={close}
+            />
+          )}
           {open && typeof open === "object" && "proposal" in open && (
             <ProposalView p={open.proposal} onDone={reload} onClose={close} />
           )}
@@ -1363,6 +1447,35 @@ export function Extensions() {
       <Connected mcp={mcp} status={status} onChange={reload} />
       <MediaTiles />
       <Catalog added={new Set(mcp.map((m) => m.name))} onAdded={reload} />
+
+      {packs.length > 0 && (
+        <>
+          <Sub title={t("packsTitle")} lead={t("packsLead")} />
+          <div class="wz-brain xw-grid">
+            {packs.map((p) => (
+              <Tile
+                key={p.id}
+                on={p.installed.length === p.skills.length}
+                icon={<IconBook />}
+                title={t("packDesignTitle")}
+                badge={t("packSkillsCount", { n: String(p.skills.length) })}
+                text={t("packDesignText")}
+                state={
+                  p.installed.length === 0
+                    ? t("packStateNone")
+                    : p.installed.length === p.skills.length
+                      ? t("packStateAll")
+                      : t("packStateSome", {
+                          n: String(p.installed.length),
+                          total: String(p.skills.length),
+                        })
+                }
+                onClick={() => setOpen({ pack: p })}
+              />
+            ))}
+          </div>
+        </>
+      )}
 
       {installed.length > 0 && (
         <>

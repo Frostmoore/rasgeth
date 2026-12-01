@@ -14176,8 +14176,12 @@
   "wikiTokens": "{n} tokens with {model}",
   "@wikiTokens": {
     "placeholders": {
-      "n": {"type": "String"},
-      "model": {"type": "String"}
+      "n": {
+        "type": "String"
+      },
+      "model": {
+        "type": "String"
+      }
     }
   },
   "wikiBrowseTitle": "The wiki of {name}",
@@ -14357,5 +14361,59 @@
   "textSizeNormal": "Normal",
   "textSizeLarge": "Large",
   "textSizeXLarge": "Extra large",
-  "textSizePreview": "This is how the text looks, in the chat and everywhere else."
+  "textSizePreview": "This is how the text looks, in the chat and everywhere else.",
+  "xtPackDesignText": "Eight skills for design work: a DESIGN.md for the project, decks, landing pages, dashboards, social posts, emails, a critique before delivery and light animation.",
+  "xtPackDesignTitle": "Design",
+  "xtPackFromNew": "They apply from the next conversations you start; the ones already open stay as they are.",
+  "xtPackInstall": "Install the pack",
+  "xtPackInstalledNow": "{n} skills installed. They apply from new conversations.",
+  "@xtPackInstalledNow": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xtPackRemove": "Remove the pack",
+  "xtPackRemoveConfirm": "Remove the {name} pack's skills? Their last version stays in each skill's history.",
+  "@xtPackRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "xtPackRemovedNow": "The pack was removed.",
+  "xtPackSkillsCount": "{n} skills",
+  "@xtPackSkillsCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xtPackStateAll": "Installed",
+  "xtPackStateNone": "Not installed",
+  "xtPackStateSome": "{n} of {total} installed",
+  "@xtPackStateSome": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "xtPackWhat": "What is inside",
+  "xtPacksLead": "Skills written by us, installed with one click. They apply from new conversations.",
+  "xtPacksTitle": "Packs",
+  "xtVcModelCloses": "The provider closes this model on {date}: choose another one before then.",
+  "@xtVcModelCloses": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

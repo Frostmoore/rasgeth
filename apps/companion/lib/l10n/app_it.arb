@@ -6010,5 +6010,21 @@
   "textSizeNormal": "Normale",
   "textSizeLarge": "Grande",
   "textSizeXLarge": "Molto grande",
-  "textSizePreview": "Così si legge il testo, nella chat e ovunque."
+  "textSizePreview": "Così si legge il testo, nella chat e ovunque.",
+  "xtPackDesignText": "Otto skill per il lavoro di design: un DESIGN.md per il progetto, presentazioni, landing page, dashboard, post social, email, una critica prima di consegnare e animazioni leggere.",
+  "xtPackDesignTitle": "Design",
+  "xtPackFromNew": "Valgono dalle prossime conversazioni che apri; quelle già aperte restano come sono.",
+  "xtPackInstall": "Installa il pacchetto",
+  "xtPackInstalledNow": "{n} skill installate. Valgono dalle conversazioni nuove.",
+  "xtPackRemove": "Rimuovi il pacchetto",
+  "xtPackRemoveConfirm": "Rimuovere le skill del pacchetto {name}? L'ultima versione resta nella cronologia di ciascuna skill.",
+  "xtPackRemovedNow": "Il pacchetto è stato rimosso.",
+  "xtPackSkillsCount": "{n} skill",
+  "xtPackStateAll": "Installato",
+  "xtPackStateNone": "Non installato",
+  "xtPackStateSome": "{n} di {total} installate",
+  "xtPackWhat": "Cosa c'è dentro",
+  "xtPacksLead": "Skill scritte da noi, da installare con un clic. Valgono dalle conversazioni nuove.",
+  "xtPacksTitle": "Pacchetti",
+  "xtVcModelCloses": "Il fornitore chiude questo modello il {date}: scegline un altro prima di allora."
 }
