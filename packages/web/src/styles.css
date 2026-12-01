@@ -14523,6 +14523,36 @@ button.vw-archive-row:hover {
 .imp-hidden {
   display: none;
 }
+.imp-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.imp-node {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.imp-node.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.imp-node:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.imp-node small {
+  color: var(--dim);
+}
 .imp-ways .wz-tile {
   max-width: 300px;
 }

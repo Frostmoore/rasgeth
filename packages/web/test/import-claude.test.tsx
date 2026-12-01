@@ -125,6 +125,43 @@ const preview: ImportPreview = {
   ],
 };
 
+const grant = (rights: string[]) => ({
+  id: "g",
+  controller: "me-fp",
+  controllerName: "mini",
+  target: "x",
+  targetName: "x",
+  rights,
+  grantedAt: "2026-01-01T00:00:00Z",
+  grantedFrom: "here",
+});
+const nodeView = (fp: string, name: string, status: string, rights: string[]) => ({
+  fingerprint: fp,
+  name,
+  relation: "child",
+  status,
+  grants: rights.length ? [grant(rights)] : [],
+  children: [],
+});
+const nodesState = {
+  self: { fingerprint: "me-fp", name: "mini", ready: true },
+  tree: {
+    fingerprint: "me-fp",
+    name: "mini",
+    relation: "self",
+    status: "online",
+    grants: [],
+    children: [
+      nodeView("fp-desktop-0001", "Desktop", "online", ["use", "admin"]),
+      nodeView("fp-laptop-00002", "Portatile", "offline", ["use", "admin"]),
+      nodeView("fp-server-00003", "Server", "online", ["use"]),
+    ],
+  },
+  pending: [],
+  grants: [],
+  placements: [],
+};
+
 vi.mock("../src/state.js", async (orig) => ({
   ...(await orig<typeof import("../src/state.js")>()),
   getApi: () =>
@@ -137,6 +174,7 @@ vi.mock("../src/state.js", async (orig) => ({
               calls.open.push(s);
               return Promise.resolve(opened);
             };
+          if (name === "nodes") return () => Promise.resolve(nodesState);
           if (name === "claudeConversations")
             return (_id: string, p: string) => Promise.resolve(lists[p] ?? []);
           if (name === "claudePreview")
@@ -221,6 +259,28 @@ const switchOf = (label: string) =>
   document.querySelector(`[role="switch"][aria-label="${label}"]`) as HTMLElement;
 
 describe("Claude Code explorer", () => {
+  it("offers another machine: only online nodes we manage can be chosen, the others say why", async () => {
+    const r = render(<ImportFrom />);
+    fireEvent.click(r.getByText("Claude Code, scegli tu"));
+    fireEvent.click(await waitFor(() => btn("Da un'altra macchina")));
+    await r.findByText("Desktop");
+    const row = (name: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>(".imp-node")].find((b) =>
+        b.textContent?.startsWith(name),
+      ) as HTMLButtonElement;
+    expect(row("Desktop").disabled).toBe(false);
+    expect(row("Portatile").disabled).toBe(true);
+    expect(row("Portatile").textContent).toContain("Spenta");
+    expect(row("Server").disabled).toBe(true);
+    expect(row("Server").textContent).toContain("«gestire»");
+    expect(btn("Apri").disabled).toBe(true);
+    fireEvent.click(row("Desktop"));
+    expect(btn("Apri").disabled).toBe(false);
+    fireEvent.click(btn("Apri"));
+    await r.findByText(/Ho riconosciuto/);
+    expect(calls.open).toEqual([{ kind: "node", node: "fp-desktop-0001" }]);
+  });
+
   it("offers the three places and opens a folder: shape, refused, projects", async () => {
     const r = render(<ImportFrom />);
     fireEvent.click(r.getByText("Claude Code, scegli tu"));

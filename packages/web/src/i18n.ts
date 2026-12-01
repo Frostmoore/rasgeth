@@ -84,12 +84,19 @@ const en = {
   impUploading: "Sending the files",
   impWayClaude: "Claude Code, your choice",
   impWayClaudeText:
-    "From this computer, a folder or an archive: see the projects and pick the conversations one by one.",
+    "From this computer, a folder, an archive or another machine: see the projects and pick the conversations one by one.",
   impClTitle: "Claude Code: from where?",
   impClSub: "Choose where Claude Code's files are. Nothing is brought in before you pick.",
   impClSrcHome: "This computer",
   impClSrcFolder: "A folder",
   impClSrcArchive: "An archive",
+  impClSrcNode: "Another machine",
+  impClNodeHelp:
+    "The Claude Code files of a machine paired with this one as a node (Settings > Nodes), for example your desktop computer. Only the conversations and notes are brought, never other files. It needs the «manage» right on that machine.",
+  impClNodeLoading: "Looking for your machines…",
+  impClNodeNone: "No machine is paired with this one yet: pair one in Settings > Nodes.",
+  impClNodeOffline: "Offline: switch it on and try again",
+  impClNodeNoAdmin: "This machine may not manage it: give «manage» in Settings > Nodes there",
   impClHomeHelp:
     "{product} reads Claude Code's folder of the user it runs as, on the computer where {product} runs.",
   impClFolderLabel: "Folder path",
@@ -9050,12 +9057,21 @@ const it: Record<Key, string> = {
   impUploading: "Invio dei file",
   impWayClaude: "Claude Code, scegli tu",
   impWayClaudeText:
-    "Da questo computer, da una cartella o da un archivio: vedi i progetti e scegli le conversazioni una per una.",
+    "Da questo computer, da una cartella, da un archivio o da un'altra macchina: vedi i progetti e scegli le conversazioni una per una.",
   impClTitle: "Claude Code: da dove?",
   impClSub: "Scegli dove stanno i file di Claude Code. Non si porta niente prima che tu scelga.",
   impClSrcHome: "Questo computer",
   impClSrcFolder: "Una cartella",
   impClSrcArchive: "Un archivio",
+  impClSrcNode: "Da un'altra macchina",
+  impClNodeHelp:
+    "I file di Claude Code di una macchina collegata a questa come nodo (Impostazioni > Nodi), per esempio il tuo computer fisso. Si portano solo le conversazioni e le note, mai altri file. Serve il permesso «gestire» su quella macchina.",
+  impClNodeLoading: "Cerco le tue macchine…",
+  impClNodeNone:
+    "Nessuna macchina è ancora collegata a questa: collegane una in Impostazioni > Nodi.",
+  impClNodeOffline: "Spenta: accendila e riprova",
+  impClNodeNoAdmin:
+    "Questa macchina non può gestirla: dai «gestire» in Impostazioni > Nodi su quella macchina",
   impClHomeHelp:
     "{product} legge la cartella di Claude Code dell'utente con cui gira, sul computer dove gira {product}.",
   impClFolderLabel: "Percorso della cartella",

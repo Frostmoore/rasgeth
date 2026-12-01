@@ -1,13 +1,15 @@
 // Claude Code from where the person wants, and conversation by conversation (p3.14.2, I.6): first the
-// place (this computer, a folder, an uploaded archive), then an explorer of the projects found with their
+// place (this computer, a folder, an uploaded archive, another machine paired as a node), then an explorer of the projects found with their
 // conversations to tick one by one, a look at what each one says, and on to the usual import window.
-import type {
-  ClaudeCodeSource,
-  ClaudeConversationInfo,
-  ClaudeConversationPreview,
-  ClaudeOpened,
-  ClaudeProjectInfo,
-  ImportPreview,
+import {
+  type ClaudeCodeSource,
+  type ClaudeConversationInfo,
+  type ClaudeConversationPreview,
+  type ClaudeNodeChoice,
+  type ClaudeOpened,
+  type ClaudeProjectInfo,
+  claudeNodes,
+  type ImportPreview,
 } from "@redgiant/protocol";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { lang, t } from "../i18n.js";
@@ -24,7 +26,7 @@ export interface ClaudePicked {
   empty: Record<string, boolean>;
 }
 
-type Place = "home" | "folder" | "archive";
+type Place = "home" | "folder" | "archive" | "node";
 const FOLDER_HINTS = ["/home/nome/.claude", "/mnt/disco/home/nome", "C:\\Users\\nome\\.claude"];
 const FIRST = 40;
 
@@ -355,9 +357,21 @@ export function ClaudeWindow({
   const [picked, setPicked] = useState<ClaudePicked>({ ids: {}, empty: {} });
   const [up, setUp] = useState<{ name: string; done: number; total: number; rate: number }>();
   const [over, setOver] = useState(false);
+  const [machines, setMachines] = useState<ClaudeNodeChoice[]>();
+  const [node, setNode] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const kept = useRef<string | undefined>(undefined);
   kept.current = opened?.id;
+
+  useEffect(() => {
+    if (place !== "node" || machines) return;
+    void getApi()
+      .nodes()
+      .then(
+        (st) => setMachines(claudeNodes(st)),
+        () => setMachines([]),
+      );
+  }, [place, machines]);
 
   const open = async (source: ClaudeCodeSource) => {
     setBusy(true);
@@ -401,7 +415,10 @@ export function ClaudeWindow({
     }
   };
   const total = Object.values(picked.ids).reduce((n, l) => n + l.length, 0);
-  const canOpen = place === "home" || (place === "folder" && path.trim() !== "");
+  const canOpen =
+    place === "home" ||
+    (place === "folder" && path.trim() !== "") ||
+    (place === "node" && machines?.some((m) => m.fingerprint === node && m.ok) === true);
   return (
     <Modal
       wide
@@ -426,7 +443,11 @@ export function ClaudeWindow({
                 disabled={busy || !canOpen}
                 onClick={() =>
                   void open(
-                    place === "home" ? { kind: "home" } : { kind: "folder", path: path.trim() },
+                    place === "home"
+                      ? { kind: "home" }
+                      : place === "node"
+                        ? { kind: "node", node }
+                        : { kind: "folder", path: path.trim() },
                   )
                 }
               >
@@ -448,6 +469,7 @@ export function ClaudeWindow({
               ["home", t("impClSrcHome")],
               ["folder", t("impClSrcFolder")],
               ["archive", t("impClSrcArchive")],
+              ["node", t("impClSrcNode")],
             ]}
             onChange={setPlace}
           />
@@ -470,6 +492,32 @@ export function ClaudeWindow({
                 {FOLDER_HINTS.map((h) => (
                   <button key={h} type="button" class="wz-chip" onClick={() => setPath(h)}>
                     {h}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {place === "node" && (
+            <>
+              <p class="ui-help">{t("impClNodeHelp")}</p>
+              {machines === undefined && <p class="ui-help">{t("impClNodeLoading")}</p>}
+              {machines?.length === 0 && <p class="ui-help">{t("impClNodeNone")}</p>}
+              <div class="imp-nodes">
+                {machines?.map((m) => (
+                  <button
+                    key={m.fingerprint}
+                    type="button"
+                    class={`imp-node${node === m.fingerprint ? " on" : ""}`}
+                    aria-pressed={node === m.fingerprint}
+                    disabled={!m.ok}
+                    onClick={() => setNode(m.fingerprint)}
+                  >
+                    <b>{m.name}</b>
+                    {m.reason && (
+                      <small>
+                        {t(m.reason === "offline" ? "impClNodeOffline" : "impClNodeNoAdmin")}
+                      </small>
+                    )}
                   </button>
                 ))}
               </div>
