@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.14.4';
+const newsVersion = '3.14.5';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.14.5', 'news3145Node', 'news3145NodeText'),
   NewsRow('3.14.4', 'news3144Small', 'news3144SmallText'),
   NewsRow('3.14.3', 'news3143Import', 'news3143ImportText'),
   NewsRow('3.14.2', 'news3142Import', 'news3142ImportText'),
@@ -525,6 +526,8 @@ const generalWords = <String, Map<String, String>>{
     'news3143ImportText': 'Un progetto importato, annullato e importato di nuovo arriva come «nome 2» invece di dare errore; la memoria di Claude Code di un progetto ora arriva nella Conoscenza del progetto anche nelle installazioni Docker; l\'importazione spiega perché non apre i collegamenti dentro un archivio (e cosa fare su Windows); la barra dell\'app non mostra più «senza progetto» gli agenti di un progetto archiviato.',
     'news3144Small': 'La wiki parte da sola, i token dell\'abbonamento Claude sono giusti, la Conoscenza è a un passo nell\'app',
     'news3144SmallText': 'Accendere la wiki di una raccolta che c\'era già la scrive subito, senza aspettare una nota nuova; con l\'abbonamento Claude ogni risposta conta tutti i suoi token (prima si vedevano solo quelli dell\'inizio); nell\'app la Conoscenza si apre dalla scheda Progetti, da «Tu» e, sul computer, dal menu, dalla barra e dalla palette; il Postgres incorporato passa alla 18.7.',
+    'news3145Node': 'Le conversazioni di Claude Code da un\'altra macchina, e il motore giusto per la tua scheda NVIDIA',
+    'news3145NodeText': 'Importa › «Claude Code, scegli tu» › «Da un\'altra macchina»: se un altro computer è collegato come nodo (per esempio il tuo PC fisso), Rasgeth porta le sue conversazioni e note di Claude Code senza copiare niente a mano; viaggiano solo conversazioni e note, mai chiavi o altri file, e serve il permesso «gestire» su quella macchina. Su Windows, quando il motore si installa o si aggiorna, Rasgeth sceglie il pacchetto CUDA adatto alla scheda: 13.5 con un driver recente e una RTX 20 o più nuova (le RTX 50 partono subito), 12.4 per le altre.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -941,6 +944,9 @@ const generalWords = <String, Map<String, String>>{
     'news3143ImportText': 'A project imported, undone and imported again comes in as «name 2» instead of failing; Claude Code\'s memory of a project now reaches the project\'s Knowledge also on Docker installs; the import explains why links inside an archive are not opened (and what to do on Windows); the app\'s bar no longer lists an archived project\'s agents «without a project».',
     'news3144Small': 'The wiki starts by itself, Claude subscription tokens are right, the Knowledge is one step away in the app',
     'news3144SmallText': 'Turning on the wiki of an existing collection writes it at once, without waiting for a new note; with the Claude subscription every answer counts all its tokens (before, only the start was counted); in the app the Knowledge opens from the Projects tab, from «You» and, on a computer, from the menu, the bar and the palette; the embedded Postgres moves to 18.7.',
+    'news3145Node':
+        'Claude Code conversations from another machine, and the right engine for your NVIDIA card',
+    'news3145NodeText': 'Import › «Claude Code, you choose» › «From another machine»: when another computer is paired as a node (your desktop PC, for example), Rasgeth brings its Claude Code conversations and notes without copying anything by hand; only conversations and notes travel, never keys or other files, and it needs the «manage» right on that machine. On Windows, when the engine is installed or updated, Rasgeth picks the CUDA package that suits the card: 13.5 with a recent driver and an RTX 20 or newer (RTX 50 cards start at once), 12.4 for the others.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

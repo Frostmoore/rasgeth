@@ -2736,6 +2736,10 @@ const en = {
     "The wiki starts by itself, Claude subscription tokens are right, the Knowledge is one step away in the app",
   news3144SmallText:
     "Turning on the wiki of an existing collection writes it at once, without waiting for a new note; with the Claude subscription every answer counts all its tokens (before, only the start was counted); in the app the Knowledge opens from the Projects tab, from «You» and, on a computer, from the menu, the bar and the palette; the embedded Postgres moves to 18.7.",
+  news3145Node:
+    "Claude Code conversations from another machine, and the right engine for your NVIDIA card",
+  news3145NodeText:
+    "Import › «Claude Code, you choose» › «From another machine»: when another computer is paired as a node (your desktop PC, for example), Rasgeth brings its Claude Code conversations and notes without copying anything by hand; only conversations and notes travel, never keys or other files, and it needs the «manage» right on that machine. On Windows, when the engine is installed or updated, Rasgeth picks the CUDA package that suits the card: 13.5 with a recent driver and an RTX 20 or newer (RTX 50 cards start at once), 12.4 for the others.",
   news3142Import: "Your Claude Code conversations from anywhere, one by one",
   news3142ImportText:
     "Import › «Claude Code, scegli tu»: {product} reads Claude Code's files from this computer, from a folder you choose (another disk, an old home) or from a zip you upload. You see every project's conversations with title, dates and size, read a preview with secrets hidden, and bring only the ones you pick. A project whose folder is not on this computer comes in as a new empty project with its conversations and notes.",
@@ -11748,6 +11752,10 @@ const it: Record<Key, string> = {
     "La wiki parte da sola, i token dell'abbonamento Claude sono giusti, la Conoscenza è a un passo nell'app",
   news3144SmallText:
     "Accendere la wiki di una raccolta che c'era già la scrive subito, senza aspettare una nota nuova; con l'abbonamento Claude ogni risposta conta tutti i suoi token (prima si vedevano solo quelli dell'inizio); nell'app la Conoscenza si apre dalla scheda Progetti, da «Tu» e, sul computer, dal menu, dalla barra e dalla palette; il Postgres incorporato passa alla 18.7.",
+  news3145Node:
+    "Le conversazioni di Claude Code da un'altra macchina, e il motore giusto per la tua scheda NVIDIA",
+  news3145NodeText:
+    "Importa › «Claude Code, scegli tu» › «Da un'altra macchina»: se un altro computer è collegato come nodo (per esempio il tuo PC fisso), Rasgeth porta le sue conversazioni e note di Claude Code senza copiare niente a mano; viaggiano solo conversazioni e note, mai chiavi o altri file, e serve il permesso «gestire» su quella macchina. Su Windows, quando il motore si installa o si aggiorna, Rasgeth sceglie il pacchetto CUDA adatto alla scheda: 13.5 con un driver recente e una RTX 20 o più nuova (le RTX 50 partono subito), 12.4 per le altre.",
   news3142Import: "Le tue conversazioni di Claude Code da dove vuoi, una per una",
   news3142ImportText:
     "Importa › «Claude Code, scegli tu»: {product} legge i file di Claude Code da questo computer, da una cartella che scegli tu (un altro disco, una vecchia home) o da un archivio .zip che carichi. Vedi le conversazioni di ogni progetto con titolo, date e dimensione, ne leggi un'anteprima con i segreti nascosti e porti solo quelle che scegli. Un progetto la cui cartella non è su questo computer arriva come progetto nuovo e vuoto, con le sue conversazioni e note.",

@@ -444,6 +444,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   links explained, the app's bar tidy after an undo.
 - **3.14.4**: the wiki starts when turned on, Claude subscription tokens counted whole, the Knowledge one step
   away in the app, embedded Postgres 18.7.
+- **3.14.5**: Claude Code conversations imported from another machine paired as a node, the official CUDA
+  package chosen per card on Windows (13.5 or 12.4).
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
