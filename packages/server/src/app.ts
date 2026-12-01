@@ -4,16 +4,22 @@ import { mkdir, readdir, readFile, stat, statfs } from "node:fs/promises";
 import { basename, extname, join, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { fileURLToPath } from "node:url";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { AutomationNotFoundError, RecipeError, WebhookForbiddenError } from "@redgiant/automations";
 import { readLocalGgufMeta, readRemoteGgufMeta } from "@redgiant/engine-local";
 import {
   exportSkill,
   importSkill,
+  installPack,
   loadCustomTools,
   loadSkills,
+  packById,
+  packState,
+  removePack,
   SKILL_ARCHIVE_LIMITS,
   NAME_RE as SKILL_NAME_RE,
+  SKILL_PACKS,
   SkillArchiveError,
   SkillExistsError,
   SkillVersionError,
@@ -3821,6 +3827,52 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
       if (err instanceof SkillArchiveError) return c.json({ error: err.message }, 400);
       throw err;
     }
+  });
+  // Skill packs (3.15.0, G41.12): skills written by us (recipes/skills) offered as one pack, installed
+  // with one click as the person's own skills (platform scope), valid from the next conversations.
+  const recipesDir = fileURLToPath(new URL("../../../recipes", import.meta.url));
+  app.get("/api/extensions/packs", async (c) => {
+    const root = core.platformPath(owner(c));
+    const ours = await loadSkills([{ dir: recipesDir, scope: "platform" }]);
+    const states = await Promise.all(SKILL_PACKS.map((p) => packState(root, p)));
+    return c.json(
+      states.map((st) => ({
+        ...st,
+        descriptions: Object.fromEntries(
+          st.skills.map((n) => [n, ours.find((k) => k.name === n)?.description ?? ""]),
+        ),
+      })),
+      200,
+    );
+  });
+  app.post("/api/extensions/packs/:id/install", async (c) => {
+    const pack = packById(c.req.param("id"));
+    if (!pack) return c.json({ error: "No such pack" }, 404);
+    const o = owner(c);
+    try {
+      const r = await installPack(recipesDir, core.platformPath(o), pack, {
+        installed: async (name) => {
+          await core.extensions.versions.record(o, "platform", name, {
+            how: "install",
+            author: "human",
+            approvedBy: null,
+            reason: `pack ${pack.id}`,
+          });
+        },
+      });
+      return c.json({ ...r, state: await packState(core.platformPath(o), pack) }, 201);
+    } catch (err) {
+      return c.json({ error: (err as Error).message }, 500);
+    }
+  });
+  app.delete("/api/extensions/packs/:id", async (c) => {
+    const pack = packById(c.req.param("id"));
+    if (!pack) return c.json({ error: "No such pack" }, 404);
+    const o = owner(c);
+    const removed = await removePack(core.platformPath(o), pack, {
+      before: (name) => core.extensions.versions.keepCurrent(o, "platform", name),
+    });
+    return c.json({ removed, state: await packState(core.platformPath(o), pack) }, 200);
   });
   // MCP servers that sign in with OAuth (G24.9): the service's page, then back here.
   app.get("/api/extensions/mcp/status", async (c) => c.json(await core.mcpStatus(owner(c)), 200));

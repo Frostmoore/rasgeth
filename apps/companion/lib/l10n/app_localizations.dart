@@ -36035,6 +36035,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The provider closes this model on {date}: choose another one before then.'**
   String xtVcModelCloses(String date);
+
+  /// No description provided for @xtPackDesignText.
+  ///
+  /// In en, this message translates to:
+  /// **'Eight skills for design work: a DESIGN.md for the project, decks, landing pages, dashboards, social posts, emails, a critique before delivery and light animation.'**
+  String get xtPackDesignText;
+
+  /// No description provided for @xtPackDesignTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get xtPackDesignTitle;
+
+  /// No description provided for @xtPackFromNew.
+  ///
+  /// In en, this message translates to:
+  /// **'They apply from the next conversations you start; the ones already open stay as they are.'**
+  String get xtPackFromNew;
+
+  /// No description provided for @xtPackInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the pack'**
+  String get xtPackInstall;
+
+  /// No description provided for @xtPackInstalledNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} skills installed. They apply from new conversations.'**
+  String xtPackInstalledNow(String n);
+
+  /// No description provided for @xtPackRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the pack'**
+  String get xtPackRemove;
+
+  /// No description provided for @xtPackRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the {name} pack\'s skills? Their last version stays in each skill\'s history.'**
+  String xtPackRemoveConfirm(String name);
+
+  /// No description provided for @xtPackRemovedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack was removed.'**
+  String get xtPackRemovedNow;
+
+  /// No description provided for @xtPackSkillsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} skills'**
+  String xtPackSkillsCount(String n);
+
+  /// No description provided for @xtPackStateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get xtPackStateAll;
+
+  /// No description provided for @xtPackStateNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get xtPackStateNone;
+
+  /// No description provided for @xtPackStateSome.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total} installed'**
+  String xtPackStateSome(String n, String total);
+
+  /// No description provided for @xtPackWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What is inside'**
+  String get xtPackWhat;
+
+  /// No description provided for @xtPacksLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills written by us, installed with one click. They apply from new conversations.'**
+  String get xtPacksLead;
+
+  /// No description provided for @xtPacksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Packs'**
+  String get xtPacksTitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -20934,4 +20934,60 @@ class AppLocalizationsIt extends AppLocalizations {
   String xtVcModelCloses(String date) {
     return 'Il fornitore chiude questo modello il $date: scegline un altro prima di allora.';
   }
+
+  @override
+  String get xtPackDesignText =>
+      'Otto skill per il lavoro di design: un DESIGN.md per il progetto, presentazioni, landing page, dashboard, post social, email, una critica prima di consegnare e animazioni leggere.';
+
+  @override
+  String get xtPackDesignTitle => 'Design';
+
+  @override
+  String get xtPackFromNew =>
+      'Valgono dalle prossime conversazioni che apri; quelle già aperte restano come sono.';
+
+  @override
+  String get xtPackInstall => 'Installa il pacchetto';
+
+  @override
+  String xtPackInstalledNow(String n) {
+    return '$n skill installate. Valgono dalle conversazioni nuove.';
+  }
+
+  @override
+  String get xtPackRemove => 'Rimuovi il pacchetto';
+
+  @override
+  String xtPackRemoveConfirm(String name) {
+    return 'Rimuovere le skill del pacchetto $name? L\'ultima versione resta nella cronologia di ciascuna skill.';
+  }
+
+  @override
+  String get xtPackRemovedNow => 'Il pacchetto è stato rimosso.';
+
+  @override
+  String xtPackSkillsCount(String n) {
+    return '$n skill';
+  }
+
+  @override
+  String get xtPackStateAll => 'Installato';
+
+  @override
+  String get xtPackStateNone => 'Non installato';
+
+  @override
+  String xtPackStateSome(String n, String total) {
+    return '$n di $total installate';
+  }
+
+  @override
+  String get xtPackWhat => 'Cosa c\'è dentro';
+
+  @override
+  String get xtPacksLead =>
+      'Skill scritte da noi, da installare con un clic. Valgono dalle conversazioni nuove.';
+
+  @override
+  String get xtPacksTitle => 'Pacchetti';
 }

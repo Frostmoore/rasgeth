@@ -148,6 +148,32 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('the Design pack: a card, installed with one click, removed after asking', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(tester, const ExtensionsScreen());
+      expect(find.byKey(const Key('xt-pack-tile-design')), findsOneWidget);
+      expect(find.text('Non installato'), findsOneWidget);
+      await tap(tester, 'xt-pack-tile-design');
+      expect(find.byKey(const Key('xt-pack-skill-design-landing')), findsOneWidget);
+      expect(find.text('About design-md'), findsOneWidget);
+      expect(find.byKey(const Key('xt-pack-remove')), findsNothing);
+      await tap(tester, 'xt-pack-install');
+      expect(ext.calls, contains('POST /api/extensions/packs/design/install'));
+      expect(find.byKey(const Key('xt-pack-said')), findsOneWidget);
+      expect(find.text('8 skill installate. Valgono dalle conversazioni nuove.'), findsOneWidget);
+      expect(find.byKey(const Key('xt-pack-install')), findsNothing);
+      // Removing asks first: nothing is sent until the person says yes.
+      await tap(tester, 'xt-pack-remove');
+      expect(ext.calls.where((c) => c.startsWith('DELETE')), isEmpty);
+      await tap(tester, 'dialog-yes');
+      expect(ext.calls, contains('DELETE /api/extensions/packs/design'));
+      expect(find.text('Il pacchetto è stato rimosso.'), findsOneWidget);
+      expect(find.byKey(const Key('xt-pack-install')), findsOneWidget);
+      await done(tester);
+    });
+
     testWidgets('a new version of a skill: its reason, its scripts, compared, approved', (
       tester,
     ) async {
