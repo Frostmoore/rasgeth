@@ -33,6 +33,7 @@ import { firstAccessFromEnv, setupCodeRequired } from "./first-access.js";
 import { FirstBoot } from "./firstboot.js";
 import { backupScheduler } from "./firstboot-routes.js";
 import { GitHosts } from "./git-hosts.js";
+import { godotSandboxMount } from "./godot.js";
 import { HuggingFace } from "./hf.js";
 import { EmbeddingError, type KeyedFetch } from "./knowledge/embedders.js";
 import { LocalEmbedServers } from "./knowledge/local-embed.js";
@@ -167,6 +168,9 @@ const sandbox =
         ...(env.REDGIANT_DATA_VOLUME && {
           dataVolume: { name: env.REDGIANT_DATA_VOLUME, mountPoint: dataDir },
         }),
+        // Godot's Linux build (G41.10), downloaded into the data folder and seen read-only by
+        // every sandbox (the folder must exist for the mount; the download fills it).
+        programMounts: [godotSandboxMount(dataDir)],
       })
     : new HostSandboxProvider();
 

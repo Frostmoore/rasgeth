@@ -273,6 +273,7 @@ import { ffmpegOnPath, locateFfmpeg } from "./ffmpeg.js";
 import { FileTriggers } from "./file-triggers.js";
 import { FOUND_GUIDANCE, type FoundToolHost, showResultsTool } from "./found-widgets.js";
 import type { GitHosts } from "./git-hosts.js";
+import { type GodotAsk, GodotTemplates, type GodotToolDeps, godotTool } from "./godot.js";
 import { IMAGE_MODEL, imageFileName } from "./images.js";
 import { importPasswordsTool } from "./import-passwords.js";
 import { Inspector } from "./inspector.js";
@@ -999,6 +1000,8 @@ export class RedGiantCore implements OrchestrationHost {
   browsers: Browsers | undefined;
   /** Long actions the user follows (downloads, the local engine, links). */
   readonly jobs = new Jobs();
+  /** Godot's export templates (G41.10). */
+  readonly godotTemplates: GodotTemplates;
   /** Outside programs for conversions (G34.3): found here, or downloaded when needed. */
   readonly programs: Programs;
   /** Closed formats into open ones, beside the original (G34.3). */
@@ -1327,6 +1330,8 @@ export class RedGiantCore implements OrchestrationHost {
       share: true,
     });
     this.programs.shareFound();
+    // Godot's export templates (G41.10): downloaded at the first export, asking first.
+    this.godotTemplates = new GodotTemplates({ jobs: this.jobs });
     // The person's limits for commands (G36.16) and their choices for requests (G36.17).
     this.commandSettings = new OwnerSettings(
       o.db,
@@ -2761,6 +2766,14 @@ export class RedGiantCore implements OrchestrationHost {
           canvasEditTool(agent, ws, this.canvasEditHost()),
           // Video projects (G41.6): analysis, the automatic assembly, subtitles, frames, render.
           videoTool(agent, ws, this.videoToolHost(agent)),
+          // Godot (G41.10): check, run, export; preview shows the game in the Canvas.
+          godotTool(ws, {
+            programs: this.programs,
+            templates: this.godotTemplates,
+            dataDir: dirname(this.o.workspacesDir),
+            container: this.sandbox.kind === "docker",
+            ...this.godotHost(agent),
+          }),
           this.sendFileTool(agent, ws),
           this.variantsTool(agent, ws),
           // Product cards with pictures (G40.16).
@@ -6439,6 +6452,18 @@ export class RedGiantCore implements OrchestrationHost {
       work,
     );
     return { clip: clip.id, ...r };
+  }
+
+  /** The godot tool's host (G41.10): asking the person before the templates, and the Canvas. */
+  private godotHost(agent: AgentRecord): {
+    confirm: NonNullable<GodotAsk["confirm"]>;
+    show: NonNullable<GodotToolDeps["show"]>;
+  } {
+    const host = this.videoToolHost(agent);
+    return {
+      confirm: host.confirm,
+      show: async (abs, title, ctx) => host.show(abs, title, ctx),
+    };
   }
 
   /** The video tool's host (G41.6). */

@@ -283,6 +283,35 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('Godot: its state, the download with its bar, and the templates said (3.15.0)', (
+      tester,
+    ) async {
+      await start(tester);
+      await push(tester, const ExtensionsScreen());
+      expect(find.byKey(const Key('xt-godot-tile')), findsOneWidget);
+      expect(find.text('Godot (giochi)'), findsWidgets);
+      expect(find.text('Non ancora scaricato'), findsOneWidget);
+      await tap(tester, 'xt-godot-tile');
+      // What it is, from where, and that the 1.3 GB come only at the first export, after a yes.
+      expect(find.textContaining('godotengine.org'), findsOneWidget);
+      expect(find.textContaining('solo se dici di sì'), findsOneWidget);
+      expect(find.byKey(const Key('xt-godot-templates')), findsOneWidget);
+      expect(find.textContaining('Modelli di esportazione: non ancora (1.3 GB'), findsOneWidget);
+      expect(find.textContaining('Scarica Godot (about 78-170 MB)'), findsOneWidget);
+      await tap(tester, 'xt-godot-install');
+      expect(ext.calls, contains('POST /api/godot/install'));
+      // The job's bar: bytes, of how many, and the speed.
+      expect(find.byKey(const Key('xt-godot-bar')), findsOneWidget);
+      expect(find.byKey(const Key('xt-godot-bar-words')), findsOneWidget);
+      expect(find.textContaining('50%'), findsOneWidget);
+      // Once the job is done the window says it is there, and the download button is gone.
+      await tester.pump(const Duration(milliseconds: 1500));
+      await _settle(tester);
+      expect(find.byKey(const Key('xt-godot-install')), findsNothing);
+      expect(find.textContaining('Versione usata: 4.7.2'), findsWidgets);
+      await done(tester);
+    });
+
     testWidgets('a magic integration: the missing key added in its window, then installed', (
       tester,
     ) async {

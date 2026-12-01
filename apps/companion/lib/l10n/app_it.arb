@@ -3784,6 +3784,56 @@
   "xtMediaPurpose": "Chi fa immagini, video, voci, musica ed effetti sonori quando un agente ne deve fare uno (gli strumenti image_generation, video_generation e audio_generation). Per ognuno scegli un fornitore e un modello e incolla la sua chiave: una chiave che hai già dato per la chat (OpenAI, Gemini, xAI) vale anche qui. Si pagano al fornitore per quello che fai.",
   "xtMediaStep1": "1. Chi lo fa",
   "xtMediaStep2": "2. La chiave di {name}",
+  "xtGodotTitle": "Godot (giochi)",
+  "xtGodotText": "Il motore per i giochi: gli agenti scrivono un gioco, lo controllano e lo provano; tu lo giochi nel Canvas.",
+  "xtGodotOff": "Non ancora scaricato",
+  "xtGodotVersionUsed": "Versione usata: {version}",
+  "@xtGodotVersionUsed": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotOn": "Godot {version} pronto",
+  "@xtGodotOn": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotHelp": "Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato ({size}). I modelli di esportazione ({templates}) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».",
+  "@xtGodotHelp": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "templates": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotTemplatesOk": "Modelli di esportazione: scaricati",
+  "xtGodotTemplatesNo": "Modelli di esportazione: non ancora ({size}, chiesti alla prima esportazione)",
+  "@xtGodotTemplatesNo": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotInstall": "Scarica Godot ({size})",
+  "@xtGodotInstall": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotInstalling": "Scarico Godot…",
+  "xtGodotCannot": "Non c'è un Godot pronto per questo computer.",
+  "xtGodotJob": "Scarico Godot, il motore per i giochi",
   "xtMediaTitle": "Estensioni predefinite",
   "xtMediaTurnOff": "Spegni",
   "xtMediaVoice": "Voce",

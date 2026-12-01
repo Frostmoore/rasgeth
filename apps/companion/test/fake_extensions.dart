@@ -18,6 +18,10 @@ class FakeExtensions {
   final imports = <List<int>>[];
   final installedNames = <String>{'release-notes'};
 
+  /// Godot (3.15.0): whether it is on the fake server's computer, and its export templates.
+  bool godotFound = false;
+  bool godotTemplates = false;
+
   final proposals = <Json>[
     {
       'id': 'p_tool',
@@ -152,7 +156,8 @@ class FakeExtensions {
     final ours =
         path.startsWith('/api/extensions/') ||
         path.startsWith('/api/magic-ext') ||
-        path.startsWith('/api/setup/media');
+        path.startsWith('/api/setup/media') ||
+        path.startsWith('/api/godot/');
     if (!ours) return false;
     calls.add('$m $path${r.uri.query.isEmpty ? '' : '?${r.uri.query}'}');
     Future<bool> ok(Object o, [int s = 200]) async {
@@ -292,6 +297,37 @@ class FakeExtensions {
       if (act == 'reject') x['status'] = 'building';
       if (act == 'uninstall') x['status'] = 'dismissed';
       return ok(x);
+    }
+
+    // ---- Godot (3.15.0) ----
+    if (m == 'GET' && path == '/api/godot/status') {
+      return ok({
+        'wanted': '4.7.2',
+        'pinned': '4.7.2',
+        'found': godotFound,
+        if (godotFound) 'version': '4.7.2',
+        'canDownload': true,
+        'size': 'about 78-170 MB',
+        'templates': godotTemplates,
+        'templatesSize': '1.3 GB',
+        'display': false,
+      });
+    }
+    if (m == 'POST' && path == '/api/godot/install') {
+      godotFound = true;
+      return ok({
+        'id': 'godot1',
+        'kind': 'godot_install',
+        'state': 'running',
+        'steps': [
+          {
+            'id': 'tool_download',
+            'state': 'running',
+            'progress': {'done': 39000000, 'total': 78000000, 'rate': 4000000},
+          },
+        ],
+        'vars': {},
+      }, 202);
     }
 
     // ---- generation ----

@@ -9799,6 +9799,56 @@
       }
     }
   },
+  "xtGodotTitle": "Godot (games)",
+  "xtGodotText": "The game engine: agents write a game, check it and try it; you play it in the Canvas.",
+  "xtGodotOff": "Not downloaded yet",
+  "xtGodotVersionUsed": "Version used: {version}",
+  "@xtGodotVersionUsed": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotOn": "Godot {version} ready",
+  "@xtGodotOn": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotHelp": "Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512 ({size}). Its export templates ({templates}) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».",
+  "@xtGodotHelp": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "templates": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotTemplatesOk": "Export templates: downloaded",
+  "xtGodotTemplatesNo": "Export templates: not yet ({size}, asked at the first export)",
+  "@xtGodotTemplatesNo": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotInstall": "Download Godot ({size})",
+  "@xtGodotInstall": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "xtGodotInstalling": "Downloading Godot…",
+  "xtGodotCannot": "There is no Godot build for this computer.",
+  "xtGodotJob": "Downloading Godot, the game engine",
   "xtMediaTitle": "Default extensions",
   "xtMediaTurnOff": "Turn off",
   "xtMediaVoice": "Voice",

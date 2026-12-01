@@ -40,7 +40,7 @@ put("pdf", "pdf");
 put("markdown", "md markdown mdx");
 put(
   "code",
-  "js mjs cjs jsx ts mts cts tsx py rb go rs java kt kts swift c h cc cpp hpp cxx cs php sh bash zsh fish ps1 bat cmd sql css scss sass less vue svelte lua r dart scala clj ex exs erl hs ml fs pl pm toml ini cfg conf dockerfile makefile cmake gradle tf hcl proto graphql gql diff patch vim el nix zig",
+  "js mjs cjs jsx ts mts cts tsx py rb go rs java kt kts swift c h cc cpp hpp cxx cs php sh bash zsh fish ps1 bat cmd sql css scss sass less vue svelte lua r dart scala clj ex exs erl hs ml fs pl pm toml ini cfg conf godot gd gdshader tscn tres dockerfile makefile cmake gradle tf hcl proto graphql gql diff patch vim el nix zig",
 );
 put("text", "txt log text rst adoc tex bib srt vtt env gitignore editorconfig license readme");
 put("table", "csv tsv");

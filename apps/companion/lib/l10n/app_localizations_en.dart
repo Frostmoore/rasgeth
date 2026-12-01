@@ -13204,6 +13204,53 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get xtGodotTitle => 'Godot (games)';
+
+  @override
+  String get xtGodotText =>
+      'The game engine: agents write a game, check it and try it; you play it in the Canvas.';
+
+  @override
+  String get xtGodotOff => 'Not downloaded yet';
+
+  @override
+  String xtGodotVersionUsed(String version) {
+    return 'Version used: $version';
+  }
+
+  @override
+  String xtGodotOn(String version) {
+    return 'Godot $version ready';
+  }
+
+  @override
+  String xtGodotHelp(String size, String templates) {
+    return 'Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512 ($size). Its export templates ($templates) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».';
+  }
+
+  @override
+  String get xtGodotTemplatesOk => 'Export templates: downloaded';
+
+  @override
+  String xtGodotTemplatesNo(String size) {
+    return 'Export templates: not yet ($size, asked at the first export)';
+  }
+
+  @override
+  String xtGodotInstall(String size) {
+    return 'Download Godot ($size)';
+  }
+
+  @override
+  String get xtGodotInstalling => 'Downloading Godot…';
+
+  @override
+  String get xtGodotCannot => 'There is no Godot build for this computer.';
+
+  @override
+  String get xtGodotJob => 'Downloading Godot, the game engine';
+
+  @override
   String get xtMediaTitle => 'Default extensions';
 
   @override

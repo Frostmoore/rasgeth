@@ -22713,6 +22713,78 @@ abstract class AppLocalizations {
   /// **'2. The {name} key'**
   String xtMediaStep2(String name);
 
+  /// No description provided for @xtGodotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Godot (games)'**
+  String get xtGodotTitle;
+
+  /// No description provided for @xtGodotText.
+  ///
+  /// In en, this message translates to:
+  /// **'The game engine: agents write a game, check it and try it; you play it in the Canvas.'**
+  String get xtGodotText;
+
+  /// No description provided for @xtGodotOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded yet'**
+  String get xtGodotOff;
+
+  /// No description provided for @xtGodotVersionUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Version used: {version}'**
+  String xtGodotVersionUsed(String version);
+
+  /// No description provided for @xtGodotOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Godot {version} ready'**
+  String xtGodotOn(String version);
+
+  /// No description provided for @xtGodotHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Godot (MIT) is downloaded once from godotengine.org on GitHub, checked with its published SHA512 ({size}). Its export templates ({templates}) come down only the first time a game is tried or exported, and only if you say yes. Open a project.godot in the Canvas and press «Try the game».'**
+  String xtGodotHelp(String size, String templates);
+
+  /// No description provided for @xtGodotTemplatesOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Export templates: downloaded'**
+  String get xtGodotTemplatesOk;
+
+  /// No description provided for @xtGodotTemplatesNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Export templates: not yet ({size}, asked at the first export)'**
+  String xtGodotTemplatesNo(String size);
+
+  /// No description provided for @xtGodotInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Godot ({size})'**
+  String xtGodotInstall(String size);
+
+  /// No description provided for @xtGodotInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading Godot…'**
+  String get xtGodotInstalling;
+
+  /// No description provided for @xtGodotCannot.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no Godot build for this computer.'**
+  String get xtGodotCannot;
+
+  /// No description provided for @xtGodotJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading Godot, the game engine'**
+  String get xtGodotJob;
+
   /// No description provided for @xtMediaTitle.
   ///
   /// In en, this message translates to:

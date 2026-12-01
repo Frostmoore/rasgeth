@@ -26902,3 +26902,34 @@ fieldset.smp-decide {
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
   overflow: visible;
 }
+
+/* A Godot project in the Canvas (3.15.0): the bar with «Prova il gioco» and «Apri in Godot». */
+.game-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  min-width: 0;
+}
+.game-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.game-bar-ver {
+  margin-left: auto;
+  font-size: calc(12px * var(--text-scale, 1));
+}
+.game-bar-note,
+.game-bar-warn {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: calc(12.5px * var(--text-scale, 1));
+}
+.game-bar .ui-job {
+  margin: 0;
+}

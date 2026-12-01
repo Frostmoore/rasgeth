@@ -13244,6 +13244,53 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get xtGodotTitle => 'Godot (giochi)';
+
+  @override
+  String get xtGodotText =>
+      'Il motore per i giochi: gli agenti scrivono un gioco, lo controllano e lo provano; tu lo giochi nel Canvas.';
+
+  @override
+  String get xtGodotOff => 'Non ancora scaricato';
+
+  @override
+  String xtGodotVersionUsed(String version) {
+    return 'Versione usata: $version';
+  }
+
+  @override
+  String xtGodotOn(String version) {
+    return 'Godot $version pronto';
+  }
+
+  @override
+  String xtGodotHelp(String size, String templates) {
+    return 'Godot (MIT) si scarica una volta sola da godotengine.org su GitHub, controllato con il suo SHA512 pubblicato ($size). I modelli di esportazione ($templates) arrivano solo la prima volta che si prova o si esporta un gioco, e solo se dici di sì. Apri un project.godot nel Canvas e premi «Prova il gioco».';
+  }
+
+  @override
+  String get xtGodotTemplatesOk => 'Modelli di esportazione: scaricati';
+
+  @override
+  String xtGodotTemplatesNo(String size) {
+    return 'Modelli di esportazione: non ancora ($size, chiesti alla prima esportazione)';
+  }
+
+  @override
+  String xtGodotInstall(String size) {
+    return 'Scarica Godot ($size)';
+  }
+
+  @override
+  String get xtGodotInstalling => 'Scarico Godot…';
+
+  @override
+  String get xtGodotCannot => 'Non c\'è un Godot pronto per questo computer.';
+
+  @override
+  String get xtGodotJob => 'Scarico Godot, il motore per i giochi';
+
+  @override
   String get xtMediaTitle => 'Estensioni predefinite';
 
   @override

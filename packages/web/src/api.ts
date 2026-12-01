@@ -843,6 +843,26 @@ export interface FileNeeds {
   installed: boolean;
 }
 
+/** Godot on the server's computer (G41.10, `GET /api/godot/status`). */
+export interface GodotStatus {
+  wanted: string;
+  pinned: string;
+  found: boolean;
+  version?: string;
+  canDownload: boolean;
+  size: string;
+  templates: boolean;
+  templatesSize: string;
+  display: boolean;
+}
+
+/** The status and what a project's `project.godot` asks for (`GET /api/godot/info`). */
+export interface GodotInfo extends GodotStatus {
+  name?: string;
+  projectVersion?: string;
+  advice?: string;
+}
+
 /** The converter's report on a file (G34.3, `GET /api/files/convert`). */
 export interface FileReport {
   path: string;
@@ -2836,6 +2856,30 @@ export class Api {
   /** «Apri in Blender»: the model, as last saved, in the Blender installed here. */
   openInBlender = (scope: string, path: string) =>
     this.call<{ opened: boolean }>("POST", "/api/editor/model/blender", { scope, path });
+  // ---- Godot (G41.10) ----
+  /** Godot on this computer (for the Extensions page). */
+  godotStatus = () => this.call<GodotStatus>("GET", "/api/godot/status");
+  /** The same for a project's `project.godot`, with what it asks for. */
+  godotInfo = (scope: string, path: string) =>
+    this.call<GodotInfo>(
+      "GET",
+      `/api/godot/info?scope=${encodeURIComponent(scope)}&path=${encodeURIComponent(path)}`,
+    );
+  /** Godot downloaded now, as a job with its bar. */
+  godotInstall = () => this.call<Job>("POST", "/api/godot/install", {});
+  /**
+   * «Prova il gioco»: the web export as a job (its result `{path}` is the page to open), or
+   * `needs: "templates"` until the person said yes to the 1.3 GB of export templates.
+   */
+  godotPreview = (scope: string, path: string, templates = false) =>
+    this.call<Job | { needs: "templates"; size: string }>("POST", "/api/godot/preview", {
+      scope,
+      path,
+      ...(templates && { templates: true }),
+    });
+  /** «Apri in Godot»: the editor, on the computer where the server runs and has a screen. */
+  openInGodot = (scope: string, path: string) =>
+    this.call<{ opened: boolean }>("POST", "/api/godot/open", { scope, path });
   // ---- PDFs in the editor (G37.8) ----
   /** The PDF at its head revision (what the page shows). */
   pdfFile = (scope: string, path: string) =>

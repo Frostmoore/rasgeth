@@ -20,6 +20,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   ApiError,
+  type GodotStatus,
   type Installed,
   type McpEntry,
   type McpStatus,
@@ -63,7 +64,7 @@ import { KindRow } from "./Media.js";
 import { DiffView } from "./PromptRefiner.js";
 import { Acts, Facts, Head, Seg, Sub, SwitchRow, Tile, WzPage } from "./SettingsKit.js";
 import { PHONE, useMedia } from "./SetupKit.js";
-import { DropChoice, type DropOption, Field, Modal } from "./ui.js";
+import { DropChoice, type DropOption, Field, JobView, Modal, useJob } from "./ui.js";
 
 const scopeLabel = (projectId: string | null) =>
   projectId
@@ -759,6 +760,86 @@ function MediaTiles() {
   );
 }
 
+/**
+ * Godot, the game engine (3.15.0, G41.10): what it is, whether it is on this computer and its
+ * download with a bar. Its export templates (1.3 GB) come only at the first export, after a yes.
+ */
+/** The engine's own name (a name, not a word). */
+const ENGINE = "Godot";
+
+export function GodotTile() {
+  const [s, setS] = useState<GodotStatus>();
+  const [open, setOpen] = useState(false);
+  const [jobId, setJobId] = useState<string>();
+  const [error, setError] = useState<string>();
+  const load = () =>
+    void getApi()
+      .godotStatus()
+      .then(setS, () => {});
+  useEffect(load, []);
+  const job = useJob(jobId);
+  useEffect(() => {
+    if (job?.state === "done") load();
+  }, [job?.state]);
+  if (!s) return null;
+  const running = job?.state === "running";
+  const install = async () => {
+    setError(undefined);
+    try {
+      setJobId((await getApi().godotInstall()).id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  return (
+    <>
+      <Sub title={t("godotTitle")} lead={t("godotText")} />
+      <div class="wz-brain xw-grid" data-testid="godot-tile">
+        <Tile
+          on={s.found}
+          icon={<IconPlay />}
+          title={ENGINE}
+          text={t("godotVersionUsed", { version: s.wanted })}
+          state={s.found ? t("godotOn", { version: s.version ?? s.wanted }) : t("godotOff")}
+          onClick={() => setOpen(true)}
+        />
+      </div>
+      {open && (
+        <Modal title={t("godotTitle")} onClose={() => setOpen(false)}>
+          <div class="wz-panel-in">
+            <p class="dim">{t("godotHelp", { size: s.size, templates: s.templatesSize })}</p>
+            <p>{t("godotVersionUsed", { version: s.version ?? s.wanted })}</p>
+            <p class="dim">
+              {s.templates
+                ? t("godotTemplatesOk")
+                : t("godotTemplatesNo", { size: s.templatesSize })}
+            </p>
+            {!s.canDownload && !s.found && <p class="notice error">{t("godotCannot")}</p>}
+            {job && job.state !== "done" && <JobView job={job} cancellable />}
+            {error && <p class="notice error">{error}</p>}
+          </div>
+          <Acts>
+            {!s.found && s.canDownload && (
+              <button
+                type="button"
+                class="wz-btn primary"
+                disabled={running}
+                onClick={() => void install()}
+              >
+                <IconDownload size={14} />{" "}
+                {running ? t("godotInstalling") : t("godotInstall", { size: s.size })}
+              </button>
+            )}
+            <button type="button" class="wz-btn" onClick={() => setOpen(false)}>
+              {t("wzDoneBtn")}
+            </button>
+          </Acts>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 /** A skill written by hand: its name, what it is for, where it works, its instructions. */
 function NewSkill({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [name, setName] = useState("");
@@ -1362,6 +1443,7 @@ export function Extensions() {
 
       <Connected mcp={mcp} status={status} onChange={reload} />
       <MediaTiles />
+      <GodotTile />
       <Catalog added={new Set(mcp.map((m) => m.name))} onAdded={reload} />
 
       {installed.length > 0 && (

@@ -386,6 +386,12 @@ const SENTENCES: Record<string, Record<Lang, Sentence>> = {
     it: ({ i }) => `Usa Blender${str(i.file) ? ` su ${str(i.file)}` : ""}`,
     en: ({ i }) => `Uses Blender${str(i.file) ? ` on ${str(i.file)}` : ""}`,
   },
+  godot: {
+    it: ({ i }) =>
+      `Usa Godot${str(i.action) ? ` (${str(i.action)})` : ""}${str(i.path) ? ` su ${str(i.path)}` : ""}`,
+    en: ({ i }) =>
+      `Uses Godot${str(i.action) ? ` (${str(i.action)})` : ""}${str(i.path) ? ` on ${str(i.path)}` : ""}`,
+  },
   propose_automation: {
     it: ({ i }) =>
       `Propone un'automazione${str(i.summary) ? `: ${short(str(i.summary) ?? "", 120)}` : ""}`,

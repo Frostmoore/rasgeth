@@ -98,6 +98,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("convert_file", "files", "documents"),
   one("edit_package", "files", "documents"),
   one("blender", "files", "3d"),
+  // Godot (3.15.0, G41.10): the game engine; the game is seen in the Canvas. In the 3D kit with Blender.
+  one("godot", "files", "3d"),
   { id: "repo", group: "files", prefix: "repo_", kit: "git" },
   // The person's machines over SSH (G38.2): commands, copies, folders and files there.
   { id: "ssh", group: "files", prefix: "ssh_", kit: "machines" },

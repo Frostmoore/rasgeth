@@ -30,6 +30,7 @@ import '../skills_screen.dart' show SkillHistoryView;
 import 'ext_catalog.dart';
 import 'ext_kit.dart';
 import 'magic_extension.dart';
+import 'godot_view.dart';
 import 'media_kind.dart';
 
 /// Opens the page: a panel over the window on a computer, a whole screen on a phone.
@@ -124,6 +125,7 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
   List<McpServer> _mcp = const [];
   List<McpState>? _status;
   MediaSetup? _media;
+  GodotState? _godot;
   String? _error;
   String? _note;
 
@@ -178,6 +180,9 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     );
     unawaited(
       c.mediaSetup().then((m) => mounted ? setState(() => _media = m) : null, onError: (_) {}),
+    );
+    unawaited(
+      c.godotStatus().then((g) => mounted ? setState(() => _godot = g) : null, onError: (_) {}),
     );
   }
 
@@ -348,6 +353,17 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
       key: Key('xt-media-$kind'),
       child: (ctx, close) => MediaKindView(kind: kind, onChanged: _load, close: close),
     );
+  }
+
+  Future<void> _openGodot() async {
+    final l = AppLocalizations.of(context);
+    await openAutoWindow<void>(
+      context,
+      title: l.xtGodotTitle,
+      key: const Key('xt-godot'),
+      child: (ctx, close) => GodotView(close: close, onChanged: _load),
+    );
+    await _load();
   }
 
   Future<void> _startMagic(String kind) async {
@@ -574,6 +590,24 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
                     state: mediaKindState(l, media, k),
                     onTap: () => _openMedia(k),
                   ),
+            ],
+          ),
+        ],
+        // Godot, the game engine (3.15.0): its state and its download.
+        if (_godot case final godot?) ...[
+          RulesSub(title: l.xtGodotTitle, lead: l.xtGodotText),
+          AutoGrid(
+            key: const Key('xt-godot-grid'),
+            children: [
+              AutoTile(
+                key: const Key('xt-godot-tile'),
+                on: godot.found,
+                icon: RgIcons.play,
+                title: 'Godot',
+                text: l.xtGodotVersionUsed(godot.wanted),
+                state: godotState(l, godot),
+                onTap: _openGodot,
+              ),
             ],
           ),
         ],

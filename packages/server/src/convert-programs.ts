@@ -13,6 +13,11 @@
 //     unpacked from its MSI) without installing; macOS DMG.
 //   - Blender (GPL-2.0-or-later): 3D files the browser cannot open → glTF; renders; the agents'
 //     `blender` tool. Official portable builds: Linux tar.xz, Windows zip, macOS DMG.
+//   - Godot (MIT, G41.10): the game engine, standard edition (GDScript). The official builds from
+//     Godot's GitHub releases (zip with one program), checked with the SHA512 of the release's
+//     `SHA512-SUMS.txt` (pinned here for GODOT_VERSION; for another version, set with
+//     REDGIANT_GODOT_VERSION, the list is read from the release itself). A `._sc_` file beside the
+//     program makes it self-contained: its data and export templates stay in `editor_data/`.
 //   - Ghostscript (AGPL-3.0): EPS, PostScript and old Illustrator files → PDF. Used only when it
 //     is already on the computer: its builds are installers (Windows, admin rights) or a snap
 //     (Linux), and it is AGPL, so RedGiant tells the person how to install it instead.
@@ -34,11 +39,11 @@ import { ensureFfmpeg, ensureFfprobe, ffmpegBuild, findFfmpeg } from "./ffmpeg.j
 import { JobFailure, type JobHandle, type Jobs } from "./jobs.js";
 import { installOfficeLaunchers } from "./lo-agents.js";
 
-export type ProgramId = "libreoffice" | "scribus" | "blender" | "ghostscript" | "ffmpeg";
+export type ProgramId = "libreoffice" | "scribus" | "blender" | "godot" | "ghostscript" | "ffmpeg";
 
 /** Programs RedGiant downloads and unpacks by itself (each in `<data>/tools/<id>`). */
-export type Downloadable = "libreoffice" | "scribus" | "blender";
-const DOWNLOADABLE: ProgramId[] = ["libreoffice", "scribus", "blender"];
+export type Downloadable = "libreoffice" | "scribus" | "blender" | "godot";
+const DOWNLOADABLE: ProgramId[] = ["libreoffice", "scribus", "blender", "godot"];
 
 export interface RunResult {
   stdout: string;
@@ -120,6 +125,16 @@ export const PROGRAMS: Record<
       linux: "it downloads by itself (x86-64); or install Blender from blender.org",
     },
   },
+  godot: {
+    name: "Godot",
+    license: "MIT",
+    size: "about 78-170 MB (downloaded once, only when needed); the export templates, 1.3 GB, only at the first export, asking first",
+    install: {
+      win32: "it downloads by itself; or install Godot from godotengine.org",
+      darwin: "it downloads by itself; or install Godot from godotengine.org",
+      linux: "it downloads by itself (x86-64, arm64); or install Godot from godotengine.org",
+    },
+  },
   ghostscript: {
     name: "Ghostscript",
     license: "AGPL-3.0",
@@ -152,6 +167,7 @@ const MARK: Record<Downloadable, string> = {
   libreoffice: "soffice.path",
   scribus: "scribus.path",
   blender: "blender.path",
+  godot: "godot.path",
 };
 
 const listDir = (d: string) => {
@@ -207,6 +223,20 @@ function usualPlaces(
           ? ["/Applications/Scribus.app/Contents/MacOS/Scribus"]
           : ["/usr/bin/scribus", "/usr/local/bin/scribus"],
     };
+  if (id === "godot")
+    return {
+      names: isWin(platform) ? ["godot.exe"] : ["godot", "godot4"],
+      usual: isWin(platform)
+        ? pf.flatMap((root) =>
+            list(win32.join(root, "Godot"))
+              .sort()
+              .reverse()
+              .map((n) => win32.join(root, "Godot", n)),
+          )
+        : platform === "darwin"
+          ? ["/Applications/Godot.app/Contents/MacOS/Godot"]
+          : ["/usr/bin/godot", "/usr/local/bin/godot", "/snap/bin/godot"],
+    };
   return {
     names: isWin(platform) ? ["blender.exe"] : ["blender"],
     usual: isWin(platform)
@@ -226,6 +256,7 @@ const ENV_NAME: Record<Downloadable, string> = {
   libreoffice: "REDGIANT_LIBREOFFICE",
   scribus: "REDGIANT_SCRIBUS",
   blender: "REDGIANT_BLENDER",
+  godot: "REDGIANT_GODOT",
 };
 
 /** A program: its REDGIANT_* variable, our download, the PATH, then the usual install folders. */
@@ -313,8 +344,9 @@ export type PackageKind = "appimage" | "debtar" | "msi" | "dmg" | "nsis" | "tarx
 export interface ProgramAsset {
   url: string;
   kind: PackageKind;
-  /** Checked before the file is used (a mismatch deletes it). */
-  sha256: string;
+  /** Checked before the file is used (a mismatch deletes it): sha256, or sha512 (Godot). */
+  sha256?: string;
+  sha512?: string;
   size?: number;
   /** The .app inside a DMG. */
   app?: string;
@@ -336,7 +368,9 @@ export const LIBREOFFICE_VERSION = "26.2.7";
 
 /** A file to download: its checksum and size are checked before anything is unpacked. */
 export interface Pinned {
-  sha256: string;
+  /** One of the two: the hash the bytes must have (Godot publishes SHA512, the others SHA256). */
+  sha256?: string;
+  sha512?: string;
   size?: number;
 }
 
@@ -391,7 +425,10 @@ const SCRIBUS = () =>
   process.env.REDGIANT_SCRIBUS_MIRROR ??
   "https://downloads.sourceforge.net/project/scribus/scribus";
 
-const SCRIBUS_FILES: Record<string, { file: string; kind: PackageKind } & Pinned> = {
+const SCRIBUS_FILES: Record<
+  string,
+  { file: string; kind: PackageKind; sha256: string; size?: number }
+> = {
   "linux x64": {
     file: `scribus-${SCRIBUS_VERSION}-linux-x86_64.AppImage`,
     kind: "appimage",
@@ -451,7 +488,7 @@ const BLENDER = () => process.env.REDGIANT_BLENDER_MIRROR ?? "https://download.b
 
 const BLENDER_FILES: Record<
   string,
-  { version: string; file: string; kind: PackageKind } & Required<Pinned>
+  { version: string; file: string; kind: PackageKind; sha256: string; size: number }
 > = {
   "linux x64": {
     version: BLENDER_VERSION,
@@ -504,6 +541,125 @@ export function blenderAsset(
     size: f.size,
     ...(f.kind === "dmg" && { app: "Blender.app" }),
   };
+}
+
+/**
+ * Godot's standard builds (github.com/godotengine/godot/releases, checked 2026-12-01: 4.7.2-stable,
+ * the latest stable, published 2026-08-18). The SHA512 of each zip is the one in the release's own
+ * `SHA512-SUMS.txt`; sizes from the release's asset list. No .NET (mono) build: GDScript only.
+ */
+export const GODOT_VERSION = "4.7.2";
+const GODOT = () =>
+  process.env.REDGIANT_GODOT_MIRROR ?? "https://github.com/godotengine/godot/releases/download";
+
+/** The version in use: REDGIANT_GODOT_VERSION ("4.6.1") when it looks like one, else the pinned. */
+export const godotVersion = (env: NodeJS.ProcessEnv = process.env): string => {
+  const v = env.REDGIANT_GODOT_VERSION?.trim();
+  return v && /^\d+\.\d+(\.\d+)?$/.test(v) ? v : GODOT_VERSION;
+};
+
+/** The part of the zip's name that tells the system: `Godot_v<v>-stable_<part>.zip`. */
+const GODOT_PARTS: Record<string, string> = {
+  "linux x64": "linux.x86_64",
+  "linux arm64": "linux.arm64",
+  "win32 x64": "win64.exe",
+  "win32 arm64": "windows_arm64.exe",
+  "darwin x64": "macos.universal",
+  "darwin arm64": "macos.universal",
+};
+
+/** The pinned SHA512 and size of each build of GODOT_VERSION. */
+const GODOT_PINS: Record<string, { sha512: string; size: number }> = {
+  "linux.x86_64": {
+    sha512:
+      "9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65",
+    size: 77860424,
+  },
+  "linux.arm64": {
+    sha512:
+      "dd59918da086bd49bde2f5450b5e567ff8650cbde9abbd7b8f4ca1197ff8c609baa38834666d032deafb47099078d7822279e2a0e06e5665745468f26533e7e2",
+    size: 77008699,
+  },
+  "win64.exe": {
+    sha512:
+      "83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993",
+    size: 86013866,
+  },
+  "windows_arm64.exe": {
+    sha512:
+      "683f8dd9fb087db79dfbbc52d5b2209df98218a4fef0d10d8478ec2230ae8db6032a36929677479b9f9c5a6aa0c51ee359d7e57eb5abbcb6cef4998526dec5a6",
+    size: 84263370,
+  },
+  "macos.universal": {
+    sha512:
+      "38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca",
+    size: 170622178,
+  },
+};
+
+/** The export templates' pinned SHA512 and size (one file for every platform, 1.28 GB). */
+export const GODOT_TEMPLATES_PIN = {
+  sha512:
+    "ca4d71c4d7b81dfc15d1a98baa07534aa95b03fdda78a0075b06672e1648d2e5f40980c9adc28d23e1b92e732ee7bf3461997aa804af74ec2fcd7a93ccb84079",
+  size: 1281349702,
+};
+
+/** Godot's tag and file names for a version ("4.7.2" → "4.7.2-stable"). */
+export const godotTag = (version: string) => `${version}-stable`;
+export const godotFileName = (version: string, part: string) =>
+  `Godot_v${godotTag(version)}_${part}.zip`;
+export const godotTemplatesName = (version: string) =>
+  `Godot_v${godotTag(version)}_export_templates.tpz`;
+
+/**
+ * Reads a `SHA512-SUMS.txt` («<128 hex>  <file>» per line; a `*` before the name marks binary
+ * mode): the hash of each file, in lower case. Lines that are not one are ignored.
+ */
+export function parseSha512Sums(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^([0-9a-fA-F]{128})\s+\*?(\S.*?)\s*$/);
+    if (m) out[m[2] as string] = (m[1] as string).toLowerCase();
+  }
+  return out;
+}
+
+/** Godot's zip for this system and version, with the pinned hash (only for GODOT_VERSION). */
+export function godotAsset(
+  platform: string = process.platform,
+  arch: string = process.arch,
+  version: string = GODOT_VERSION,
+): ProgramAsset | undefined {
+  const part = GODOT_PARTS[`${platform} ${arch}`];
+  if (!part) return undefined;
+  const pin = version === GODOT_VERSION ? GODOT_PINS[part] : undefined;
+  return {
+    url: `${GODOT()}/${godotTag(version)}/${godotFileName(version, part)}`,
+    kind: "zip",
+    ...(pin && { sha512: pin.sha512, size: pin.size }),
+  };
+}
+
+/**
+ * The asset with a hash to check: the pinned one, or (another version, REDGIANT_GODOT_VERSION)
+ * the hash in that release's own `SHA512-SUMS.txt`. Without a hash there is no download.
+ */
+export async function godotAssetChecked(
+  platform: string,
+  arch: string,
+  version: string,
+  fetchFn: typeof fetch,
+  signal?: AbortSignal,
+): Promise<ProgramAsset | undefined> {
+  const a = godotAsset(platform, arch, version);
+  if (!a || a.sha512) return a;
+  const sums = `${GODOT()}/${godotTag(version)}/SHA512-SUMS.txt`;
+  const r = await fetchFn(sums, { ...(signal && { signal }) });
+  if (!r.ok) throw new Error(`${new URL(sums).host} answered ${r.status} for SHA512-SUMS.txt`);
+  const part = GODOT_PARTS[`${platform} ${arch}`] as string;
+  const sha512 = parseSha512Sums(await r.text())[godotFileName(version, part)];
+  if (!sha512) throw new Error(`SHA512-SUMS.txt of Godot ${version} does not list ${part}`);
+  return { ...a, sha512 };
 }
 
 /** 7-Zip's MSI (LGPL-2.1, 1.9 MB): only to unpack Scribus's NSIS installer on Windows (7-Zip 25.01, checked 2026-11-29). */
@@ -567,7 +723,8 @@ export async function downloadFile(
   const total = Number(r.headers.get("content-length")) || null;
   const part = `${file}.part`;
   let done = 0;
-  const hash = createHash("sha256");
+  const algo = want?.sha512 ? "sha512" : "sha256";
+  const hash = createHash(algo);
   const count = new Transform({
     transform(chunk: Buffer, _enc, cb) {
       done += chunk.length;
@@ -580,7 +737,8 @@ export async function downloadFile(
     await pipeline(Readable.fromWeb(r.body as never), count, createWriteStream(part));
     if (want) {
       const got = hash.digest("hex");
-      if (got !== want.sha256.toLowerCase()) throw new ChecksumError(url, want.sha256, got);
+      const pinned = (want.sha512 ?? want.sha256 ?? "").toLowerCase();
+      if (got !== pinned) throw new ChecksumError(url, pinned, got, algo);
       if (want.size !== undefined && want.size !== done)
         throw new ChecksumError(url, `${want.size} bytes`, `${done} bytes`, "size");
     }
@@ -615,6 +773,8 @@ export interface DownloadDeps {
   arch?: string;
   /** Tests only: the pin of a fake download (the real ones come from the tables above). */
   pinned?: (url: string) => Pinned;
+  /** The folder under `<data>/tools` (default: the program's id): Godot for the sandbox has its own. */
+  folder?: string;
 }
 
 const check = (r: RunResult, what: string) => {
@@ -648,6 +808,35 @@ async function sevenZip(dataDir: string, signal: AbortSignal, d: DownloadDeps): 
   const exe = findUnder(dir, ["7z.exe"]);
   if (!exe) throw new Error("7-Zip was unpacked but 7z.exe was not found");
   return exe;
+}
+
+/**
+ * Unpacks a zip: Windows 10 and later and macOS carry bsdtar, which reads zip; on Linux `tar` is
+ * GNU's and does not, so `unzip`, then Python's zipfile, then bsdtar (`bsdtar`), whichever is there.
+ */
+export async function unzip(
+  run: Runner,
+  pkg: string,
+  dir: string,
+  o: { timeoutMs: number; signal?: AbortSignal },
+  platform: string,
+): Promise<void> {
+  if (platform !== "linux") {
+    check(await run("tar", ["-xf", pkg, "-C", dir], o), "Unpacking the zip");
+    return;
+  }
+  const tries: [string, string[]][] = [
+    ["unzip", ["-q", "-o", pkg, "-d", dir]],
+    ["python3", ["-I", "-m", "zipfile", "-e", pkg, dir]],
+    ["bsdtar", ["-xf", pkg, "-C", dir]],
+  ];
+  let last = "";
+  for (const [file, args] of tries) {
+    const r = await run(file, args, o);
+    if (r.exitCode === 0) return;
+    last = `${file}: ${(r.stderr || r.stdout).slice(-200)}`;
+  }
+  throw new Error(`Unpacking the zip failed (${last}); install unzip`);
 }
 
 /** Unpacks a downloaded package into `dir` without installing anything in the system. */
@@ -703,8 +892,7 @@ async function unpack(
       return;
     }
     case "zip":
-      // Windows 10 and later carry bsdtar, which reads zip.
-      check(await run("tar", ["-xf", pkg, "-C", dir], long), "Unpacking the zip");
+      await unzip(run, pkg, dir, long, d.platform ?? process.platform);
       return;
     case "dmg": {
       const mount = join(dir, "mnt");
@@ -741,9 +929,30 @@ function unpackedProgram(id: Downloadable, dir: string, platform: string): strin
         ? findUnder(dir, ["Scribus.exe"])
         : // The AppImage's own starter sets its libraries and Python up.
           findUnder(dir, ["AppRun"], 1);
+  if (id === "godot") return findGodotIn(dir, platform);
   return platform === "darwin"
     ? join(dir, "Blender.app", "Contents", "MacOS", "Blender")
     : findUnder(dir, [win ? "blender.exe" : "blender"], 2);
+}
+
+/**
+ * Godot's program in an unpacked zip: `Godot.app` on macOS, `Godot_v…_win64_console.exe` (the one
+ * that prints to the console, so headless runs can be read) on Windows, `Godot_v…_linux.…`.
+ */
+export function findGodotIn(dir: string, platform: string): string | undefined {
+  if (platform === "darwin") return join(dir, "Godot.app", "Contents", "MacOS", "Godot");
+  const names = listDir(dir);
+  const win = isWin(platform);
+  const pick = win
+    ? names.find((n) => /^Godot_v.*_console\.exe$/i.test(n))
+    : names.find((n) => /^Godot_v.*_linux\.(x86_64|arm64)$/.test(n));
+  return pick ? join(dir, pick) : undefined;
+}
+
+/** Empties a folder but keeps it (a sandbox may have it mounted: its inode must stay). */
+async function emptyDir(dir: string): Promise<void> {
+  await mkdir(dir, { recursive: true });
+  for (const n of await readdir(dir)) await rm(join(dir, n), { recursive: true, force: true });
 }
 
 /**
@@ -761,20 +970,34 @@ export async function downloadProgram(
   const platform = d.platform ?? process.platform;
   const arch = d.arch ?? process.arch;
   const f = d.fetch ?? fetch;
-  const asset: ProgramAsset | undefined =
-    id === "libreoffice"
-      ? libreOfficeAsset(platform, arch)
-      : id === "scribus"
-        ? scribusAsset(platform, arch)
-        : blenderAsset(platform, arch);
   const p = PROGRAMS[id];
+  let asset: ProgramAsset | undefined;
+  try {
+    asset =
+      id === "libreoffice"
+        ? libreOfficeAsset(platform, arch)
+        : id === "scribus"
+          ? scribusAsset(platform, arch)
+          : id === "godot"
+            ? await godotAssetChecked(platform, arch, godotVersion(), f, signal)
+            : blenderAsset(platform, arch);
+  } catch (err) {
+    if (signal.aborted) throw err;
+    throw new JobFailure(
+      `${id}_download`,
+      `Could not download ${p.name}: ${(err as Error).message}`,
+    );
+  }
   if (!asset)
     throw new Error(
       `There is no ready ${p.name} for ${platform} ${arch}: ${p.install[platform] ?? `install ${p.name}`}`,
     );
-  const dir = programDir(dataDir, id);
-  await rm(dir, { recursive: true, force: true });
-  await mkdir(dir, { recursive: true });
+  const dir = d.folder ? join(dataDir, "tools", d.folder) : programDir(dataDir, id);
+  if (id === "godot") await emptyDir(dir);
+  else {
+    await rm(dir, { recursive: true, force: true });
+    await mkdir(dir, { recursive: true });
+  }
   const pkgOf = (a: ProgramAsset) =>
     join(
       dir,
@@ -796,6 +1019,12 @@ export async function downloadProgram(
   const exe = unpackedProgram(id, dir, platform);
   if (!exe || !existsSync(exe))
     throw new Error(`${p.name} was unpacked but its program was not found`);
+  if (id === "godot") {
+    if (!isWin(platform)) await chmod(exe, 0o755);
+    // Self-contained mode: its settings and export templates stay in `editor_data/` beside it,
+    // never in the person's home. On macOS the file goes beside the .app.
+    await writeFile(join(platform === "darwin" ? dir : dirname(exe), "._sc_"), "");
+  }
   await writeFile(join(dir, MARK[id]), relative(dir, exe));
   return exe;
 }
@@ -851,7 +1080,7 @@ function shareProgram(id: ProgramId, exe: string, dataDir: string): void {
 
 /** Finds and, if needed, downloads the programs (one download at a time per program). */
 export class Programs {
-  private readonly pending = new Map<ProgramId, Promise<string>>();
+  private readonly pending = new Map<string, Promise<string>>();
 
   /** How ffmpeg's download runs here (tests: the fake fetch and runner). */
   private ffmpegOptions(into?: JobHandle) {
@@ -907,7 +1136,14 @@ export class Programs {
 
   /** Every program already here, on the agents' PATH (at start; downloads add theirs). */
   shareFound(): void {
-    for (const id of ["ffmpeg", "blender", "libreoffice", "scribus", "ghostscript"] as const)
+    for (const id of [
+      "ffmpeg",
+      "blender",
+      "godot",
+      "libreoffice",
+      "scribus",
+      "ghostscript",
+    ] as const)
       this.find(id);
   }
 
@@ -924,6 +1160,7 @@ export class Programs {
     if (id === "ffmpeg") return ffmpegBuild(platform, arch) !== undefined;
     if (id === "libreoffice") return libreOfficeAsset(platform, arch) !== undefined;
     if (id === "scribus") return scribusAsset(platform, arch) !== undefined;
+    if (id === "godot") return godotAsset(platform, arch) !== undefined;
     return blenderAsset(platform, arch) !== undefined;
   }
 
@@ -931,8 +1168,17 @@ export class Programs {
    * The program, downloaded now if it is not here: as a job with its bar, or inside the job
    * `into` (its `tool_download` and `tool_unpack` steps) when one is given.
    */
-  ensure(owner: string, id: ProgramId, into?: JobHandle): Promise<string> {
-    const here = this.find(id);
+  ensure(
+    owner: string,
+    id: ProgramId,
+    into?: JobHandle,
+    /** Godot's Linux build for the sandboxes (its own folder, mounted read-only there). */
+    opts: { sandbox?: boolean } = {},
+  ): Promise<string> {
+    const sandbox = opts.sandbox === true && id === "godot";
+    const here = sandbox
+      ? findGodotIn(join(this.o.dataDir, "tools", "godot-linux"), "linux")
+      : this.find(id);
     if (here) return Promise.resolve(here);
     if (id === "ghostscript")
       return Promise.reject(new MissingProgramError("ghostscript", this.platform));
@@ -946,7 +1192,17 @@ export class Programs {
       );
     if (!DOWNLOADABLE.includes(id) || !this.canDownload(id))
       return Promise.reject(new MissingProgramError(id, this.platform));
-    const running = this.pending.get(id);
+    // The sandbox's is always a Linux build, for the architecture of the machine's Docker.
+    const deps: DownloadDeps | undefined = sandbox
+      ? {
+          ...this.o.download,
+          platform: "linux",
+          arch: (this.o.download?.arch ?? process.arch) === "arm64" ? "arm64" : "x64",
+          folder: "godot-linux",
+        }
+      : this.o.download;
+    const key = sandbox ? "godot-sandbox" : id;
+    const running = this.pending.get(key);
     if (running) return running;
     const fetchInto = async (h: JobHandle) => {
       h.step("tool_download");
@@ -956,7 +1212,7 @@ export class Programs {
         (d, t) => h.progress(d, t),
         h.signal,
         () => h.step("tool_unpack"),
-        this.o.download,
+        deps,
       );
     };
     const p = (async () => {
@@ -978,11 +1234,11 @@ export class Programs {
       return exe;
     })()
       .then((exe) => {
-        if (this.o.share) shareProgram(id, exe, this.o.dataDir);
+        if (this.o.share && !sandbox) shareProgram(id, exe, this.o.dataDir);
         return exe;
       })
-      .finally(() => this.pending.delete(id));
-    this.pending.set(id, p);
+      .finally(() => this.pending.delete(key));
+    this.pending.set(key, p);
     return p;
   }
 }

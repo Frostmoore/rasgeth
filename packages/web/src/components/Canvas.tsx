@@ -51,6 +51,7 @@ import { lazy } from "./lazy.js";
 import { shortcutsOpen } from "./Shortcuts.js";
 import { CopyStale } from "./viewers/CopyBar.js";
 import { DocEditor, editableInCanvas } from "./viewers/DocEditor.js";
+import { GameBar, isGameProject } from "./viewers/GameBar.js";
 import {
   EditPictureButton,
   IMAGE_FLAT,
@@ -618,6 +619,12 @@ export function Canvas({
           onDone={() => setCopyAsked((n) => n + 1)}
         />
       )}
+      {/* A Godot project (G41.10): «Prova il gioco» opens its web export in the Canvas. */}
+      {target.kind === "file" &&
+        target.scope !== "outside" &&
+        !archived &&
+        folder === false &&
+        isGameProject(target.path) && <GameBar scope={target.scope} path={target.path} />}
       <div class={`canvas-body ${site || artifact ? "canvas-site" : "canvas-viewer"}`}>
         {error ? (
           <p class="notice error">{error}</p>

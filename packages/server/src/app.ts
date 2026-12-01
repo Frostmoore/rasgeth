@@ -117,6 +117,7 @@ import { sessionMarkdown } from "./export.js";
 import { ConflictError, FileService } from "./files.js";
 import { type FirstAccessFrom, firstAccessOf, fromLocalNetwork } from "./first-access.js";
 import { firstBootRoutes } from "./firstboot-routes.js";
+import { godotRoutes } from "./godot-routes.js";
 import { HuggingFace } from "./hf.js";
 import { importRoutes } from "./import-routes.js";
 import { knowledgeRoutes } from "./knowledge/routes.js";
@@ -1792,6 +1793,8 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   sheetRoutes(app, core, owner);
   svgRoutes(app, core, owner);
   modelRoutes(app, core, owner);
+  // Godot (G41.10): «Prova il gioco» in the Canvas, the engine's download, «Apri in Godot».
+  godotRoutes(app, core, owner);
   // The video editor (G41.5a): media for the page's playback, the exact preview.
   videoRoutes(app, core, owner);
   browserRoutes(app, core.browserLinks, owner, clientAddress);

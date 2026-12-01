@@ -35,6 +35,12 @@ export interface DockerSandboxOptions {
    * so it works the same on Linux, macOS and Windows.
    */
   dataVolume?: { name: string; mountPoint: string };
+  /**
+   * Programs the server downloaded (Godot, G41.10), given to every sandbox read-only: `source` is
+   * a folder as this process sees it (under the data volume, translated like a workspace; never
+   * a host path in the image), `target` where the container sees it. The folder must exist.
+   */
+  programMounts?: { source: string; target: string }[];
 }
 
 /** A bind mount under the data volume becomes a volume mount with a subpath. */
@@ -157,7 +163,24 @@ export class DockerSandboxProvider implements SandboxProvider {
       Labels: { [LABEL]: spec.id },
       HostConfig: {
         NetworkMode: this.o.network,
-        Mounts: [mount],
+        Mounts: [
+          mount,
+          ...(this.o.programMounts ?? []).map((p): Docker.MountSettings => {
+            const t = translateMount({ type: "bind", source: p.source }, this.o.dataVolume);
+            return t.type === "bind"
+              ? { Type: "bind", Source: t.source, Target: p.target, ReadOnly: true }
+              : {
+                  Type: "volume",
+                  Source: t.name,
+                  Target: p.target,
+                  ReadOnly: true,
+                  VolumeOptions: {
+                    NoCopy: true,
+                    ...(t.subpath && { Subpath: t.subpath }),
+                  } as Docker.MountSettings["VolumeOptions"],
+                };
+          }),
+        ],
         CapDrop: ["ALL"],
         SecurityOpt: ["no-new-privileges"],
         ...(this.o.runtime && { Runtime: this.o.runtime }),

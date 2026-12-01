@@ -570,7 +570,7 @@ export class FileConverter {
       ...new Set(
         this.chosen(f, wanted)
           .map((t) => t.via)
-          .filter((v): v is ProgramId => v !== "js"),
+          .filter((v): v is Exclude<Via, "js"> => v !== "js"),
       ),
     ];
   }

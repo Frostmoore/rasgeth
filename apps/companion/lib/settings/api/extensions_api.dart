@@ -7,6 +7,7 @@
 import 'dart:typed_data';
 
 import '../../api/client.dart';
+import '../../api/code.dart' show JobView;
 import '../extensions/ext_catalog.dart' show Json;
 
 String? _s(Object? o) => o is String ? o : null;
@@ -296,8 +297,36 @@ extension ExtensionsApi on RedGiantClient {
   Future<void> setMediaKey(String provider, String? key) =>
       callJson('PUT', '/api/setup/media-keys/${_e(provider)}', {'key': key});
 
+  // ---- Godot, the game engine (3.15.0, G41.10) ----
+
+  /// `GET /api/godot/status`: Godot on the server's computer and its export templates.
+  Future<GodotState> godotStatus() async =>
+      GodotState(objectOf(await getJson('/api/godot/status')));
+
+  /// `POST /api/godot/install`: Godot downloaded now, as a job with its bar.
+  Future<JobView> godotInstall() async =>
+      JobView.fromJson(objectOf(await callJson('POST', '/api/godot/install', const {})));
+
   Future<List<(String, String)>> mediaVoices(String provider) async => [
     for (final v in arrayOf(await getJson('/api/setup/media/voices', {'provider': provider})))
       (_s(v['id']) ?? '', _s(v['label']) ?? ''),
   ];
+}
+
+/// What `GET /api/godot/status` says (read leniently, as the page's `GodotStatus`).
+class GodotState {
+  const GodotState(this.j);
+  final Json j;
+
+  /// The version Rasgeth runs (the pinned one, or REDGIANT_GODOT_VERSION).
+  String get wanted => _s(j['wanted']) ?? '';
+  bool get found => j['found'] == true;
+  String? get version => _s(j['version']);
+  bool get canDownload => j['canDownload'] == true;
+
+  /// About how much Godot weighs to download («about 78-170 MB (…)»).
+  String get size => _s(j['size']) ?? '';
+  bool get templates => j['templates'] == true;
+  String get templatesSize => _s(j['templatesSize']) ?? '1.3 GB';
+  bool get display => j['display'] == true;
 }

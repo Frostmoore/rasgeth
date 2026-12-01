@@ -20,7 +20,11 @@ import { BadRequestError, NotFoundError, type RedGiantCore } from "./core.js";
 import { parseScope } from "./files.js";
 
 /** The folder of a scope, as the file explorer has it. */
-async function rootOf(core: RedGiantCore, ownerId: string, scopeText: string): Promise<string> {
+export async function rootOf(
+  core: RedGiantCore,
+  ownerId: string,
+  scopeText: string,
+): Promise<string> {
   const scope = parseScope(scopeText);
   if (scope.kind === "project") {
     const p = await core.projects.get(ownerId, scope.projectId);
