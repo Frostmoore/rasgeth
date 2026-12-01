@@ -469,6 +469,37 @@ describe("exporting with the program", () => {
   });
 });
 
+describe("a program that crashes while quitting", () => {
+  // Pixelorama 1.2.4, 2026-12-01: after opening a .pxo it writes the export, then crashes on quit
+  // (SIGSEGV on Linux, 0xC0000005 = -1073741819 on Windows). The pictures are what count.
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const crashing =
+    (write: boolean): Runner =>
+    async (_file, args) => {
+      const out = args[args.indexOf("--output") + 1] as string;
+      if (write) await writeFile(out, png);
+      return { stdout: "", stderr: "Segmentation fault (core dumped)", exitCode: -1073741819 };
+    };
+  const p = { kind: "pixelorama" as const, exe: "Pixelorama.exe" };
+
+  it("keeps the export the program wrote before crashing", async () => {
+    await writeFile(join(root, "anim.pxo"), "pxo");
+    const sheet = await exportSheet(p, join(root, "anim.pxo"), join(root, "c1"), {
+      run: crashing(true),
+    });
+    expect((await readFile(sheet)).subarray(1, 4).toString()).toBe("PNG");
+  });
+
+  it("is still an error when it wrote nothing, and an old picture is not taken for a new one", async () => {
+    await mkdir(join(root, "c2"), { recursive: true });
+    await writeFile(join(root, "c2", "sheet.png"), png);
+    const err = await exportSheet(p, join(root, "anim.pxo"), join(root, "c2"), {
+      run: crashing(false),
+    }).catch((e: unknown) => e);
+    expect((err as Error).message).toMatch(/Pixelorama could not export the file \(-1073741819\)/);
+  });
+});
+
 describe("the preview's cache", () => {
   it("makes the sheet once for the same bytes, again for other bytes", async () => {
     let runs = 0;

@@ -153,16 +153,31 @@ async function pngsIn(dir: string): Promise<string[]> {
 
 const tail = (s: string, n = 300) => (s.length > n ? `…${s.slice(-n)}` : s);
 
-async function runTool(p: PixelProgram, args: string[], cwd: string, o: PixelRun): Promise<void> {
+/**
+ * Runs the export into `outDir`, emptied of PNGs first, and gives the PNGs it made. What counts is the
+ * pictures, not the exit code: Pixelorama 1.2.4 writes the export and then crashes while quitting after
+ * opening a `.pxo` (seen 2026-12-01: SIGSEGV on Linux, 0xC0000005 on Windows, the sheet already right).
+ * No picture is an error, with the program's own words when it failed.
+ */
+async function runTool(
+  p: PixelProgram,
+  args: string[],
+  outDir: string,
+  o: PixelRun,
+): Promise<string[]> {
+  for (const old of await pngsIn(outDir)) await rm(old, { force: true });
   const r = await (o.run ?? execRunner)(p.exe, args, {
-    cwd,
+    cwd: outDir,
     timeoutMs: o.timeoutMs ?? 120_000,
     signal: o.signal,
   });
-  if (r.exitCode !== 0)
+  const made = await pngsIn(outDir);
+  if (made.length === 0 && r.exitCode !== 0)
     throw new Error(
       `${p.kind === "pixelorama" ? "Pixelorama" : "Aseprite"} could not export the file (${r.exitCode}): ${tail(`${r.stdout}\n${r.stderr}`.trim()) || "no message"}`,
     );
+  if (made.length === 0) throw new Error("The program made no picture");
+  return made;
 }
 
 /** One spritesheet PNG of the file, made in `outDir` (absolute path of the PNG). */
@@ -174,7 +189,7 @@ export async function exportSheet(
 ): Promise<string> {
   await mkdir(outDir, { recursive: true });
   const out = join(outDir, "sheet.png");
-  await runTool(
+  const found = await runTool(
     p,
     p.kind === "pixelorama"
       ? pixeloramaArgs.sheet(file, out, o.scale ?? 1)
@@ -184,8 +199,6 @@ export async function exportSheet(
   );
   if (existsSync(out)) return out;
   // The program named it its own way: the only PNG there is the sheet.
-  const found = await pngsIn(outDir);
-  if (found.length === 0) throw new Error("The program made no picture");
   await rename(found[0] as string, out);
   return out;
 }
@@ -199,7 +212,7 @@ export async function exportFrames(
 ): Promise<string[]> {
   await mkdir(outDir, { recursive: true });
   const base = stemOf(file);
-  await runTool(
+  return runTool(
     p,
     p.kind === "pixelorama"
       ? pixeloramaArgs.frames(file, join(outDir, `${base}.png`))
@@ -207,9 +220,6 @@ export async function exportFrames(
     outDir,
     o,
   );
-  const files = await pngsIn(outDir);
-  if (files.length === 0) throw new Error("The program made no picture");
-  return files;
 }
 
 // ---------------------------------------------------------------- The preview's cache
