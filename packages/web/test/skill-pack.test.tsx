@@ -31,7 +31,8 @@ const fakeApi = new Proxy(
       if (name === "then") return undefined;
       return (...args: unknown[]) => {
         calls.push([name, args]);
-        if (name === "setup") return Promise.reject(new Error("not here"));
+        if (name === "setup" || name === "godotStatus" || name === "pixelStatus")
+          return Promise.reject(new Error("not here"));
         if (name === "skillPacks") return Promise.resolve([pack()]);
         if (name === "installSkillPack") {
           installed = NAMES;

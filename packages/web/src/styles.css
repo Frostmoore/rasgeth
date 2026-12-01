@@ -27005,6 +27005,7 @@ fieldset.smp-decide {
   gap: 4px;
   max-width: 36rem;
   overflow-wrap: anywhere;
+}
 /* The Design pack's window (3.15.0): its skills in a list, installed ones marked by a left bar. */
 .xw-pack-list {
   list-style: none;

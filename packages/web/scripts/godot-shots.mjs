@@ -8,6 +8,7 @@
 // Usage: node godot-shots.mjs <url> <token> <outdir>   (the Playwright image)
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
+
 const req = createRequire(new URL("../package.json", import.meta.url));
 const { chromium } = req("playwright-core");
 

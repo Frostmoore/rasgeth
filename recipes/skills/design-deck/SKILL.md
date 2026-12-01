@@ -1,4 +1,5 @@
 ---
+
 name: design-deck
 description: Making a presentation (slide deck) as one HTML file shown in the canvas, then handing it over as PDF or PPTX where the tools allow. Use it when the person asks for a deck, slides, a pitch or a talk, with or without a source text.
 ---

@@ -246,9 +246,7 @@ export const MEDIA_PROVIDERS: readonly MediaProvider[] = [
     keyUrl: "https://www.meshy.ai/settings/api",
     keyExample: "msy_…",
     models: {
-      model: [
-        { id: "meshy-latest", label: "Meshy", takes: ["text", "image"] },
-      ],
+      model: [{ id: "meshy-latest", label: "Meshy", takes: ["text", "image"] }],
     },
   },
   {

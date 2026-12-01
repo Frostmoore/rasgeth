@@ -1,4 +1,5 @@
 ---
+
 name: design-social
 description: Making social media graphics - single posts, carousels, stories and posters - as HTML at the exact pixel size, looked at in the canvas and exported to PNG. Use it when the person asks for a post, a carousel, a story, a cover, a flyer or a poster.
 ---
@@ -14,12 +15,12 @@ description: Making social media graphics - single posts, carousels, stories and
 
 ## Sizes (pixels)
 
-| Use | Size |
-| --- | --- |
-| Square post | 1080 x 1080 |
-| Portrait post / carousel | 1080 x 1350 |
-| Story, vertical video cover | 1080 x 1920 |
-| Wide link picture | 1200 x 630 |
+| Use                                      | Size                     |
+| ---------------------------------------- | ------------------------ |
+| Square post                              | 1080 x 1080              |
+| Portrait post / carousel                 | 1080 x 1350              |
+| Story, vertical video cover              | 1080 x 1920              |
+| Wide link picture                        | 1200 x 630               |
 | Poster A3 / A4 at 100 dpi (screen proof) | 1169 x 1654 / 827 x 1169 |
 
 Keep text and faces out of the outer 6% of a post and out of the top 250 and bottom 340 px of a story,

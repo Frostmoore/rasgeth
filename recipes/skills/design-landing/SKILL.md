@@ -1,4 +1,5 @@
 ---
+
 name: design-landing
 description: Making a landing page, a web page or a clickable web or mobile prototype as an HTML artifact in the canvas. Use it when the person asks for a landing page, a home page, a product page, a sign-up page or a mock-up of an app screen to look at and try.
 ---
@@ -49,7 +50,7 @@ alone). No external fonts, scripts or images from the internet: files of the pro
 
 - Wrap the screen in a 390 x 844 px frame (a plain rounded rectangle, no device brand) centred on the page,
   and make two or three screens reachable with real links or buttons (a small script toggles `hidden`).
-- Touch targets 44 px; bottom navigation with at most five items, each with an icon *and* a label; the
+- Touch targets 44 px; bottom navigation with at most five items, each with an icon _and_ a label; the
   safe space at the bottom 24 px.
 - Show the states a screen really has: empty, loading, error, one filled. Mention which ones you drew.
 

@@ -1,4 +1,5 @@
 ---
+
 name: design-motion
 description: Adding light CSS animations to artifacts, landing pages and slide decks - entrances, hover and focus feedback, progress, small loops - kept cheap and switched off by prefers-reduced-motion. Use it when the person asks to animate, bring to life or add transitions to something already designed.
 ---
@@ -17,13 +18,13 @@ stands: no layout change, only motion added.
 
 ## Defaults
 
-| Purpose | Duration | Easing |
-| --- | --- | --- |
-| Hover, focus, press | 120-180 ms | `ease-out` |
-| Open / close, a toast, a menu | 200-300 ms | `cubic-bezier(.2, .8, .2, 1)` |
-| Entrance of a section or a slide | 400-600 ms | `cubic-bezier(.2, .8, .2, 1)` |
-| Leaving | about 60% of the entrance | `ease-in` |
-| A loop (a pulse, a spinner) | 1.2-2 s | `linear` or `ease-in-out` |
+| Purpose                          | Duration                  | Easing                        |
+| -------------------------------- | ------------------------- | ----------------------------- |
+| Hover, focus, press              | 120-180 ms                | `ease-out`                    |
+| Open / close, a toast, a menu    | 200-300 ms                | `cubic-bezier(.2, .8, .2, 1)` |
+| Entrance of a section or a slide | 400-600 ms                | `cubic-bezier(.2, .8, .2, 1)` |
+| Leaving                          | about 60% of the entrance | `ease-in`                     |
+| A loop (a pulse, a spinner)      | 1.2-2 s                   | `linear` or `ease-in-out`     |
 
 - Animate only `transform` and `opacity` (cheap on every device); not `width`, `height`, `top`, `left`,
   `box-shadow` or `filter` blur.

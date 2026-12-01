@@ -1,4 +1,5 @@
 ---
+
 name: design-email
 description: Making an HTML email (newsletter, announcement, receipt, invitation) that holds up in email clients - table layout, inline styles, safe fonts, a plain-text version. Use it when the person asks to design or restyle an email to be sent, not when answering their mail.
 ---

@@ -1,4 +1,5 @@
 ---
+
 name: design-dashboard
 description: Making a dashboard, a report page or a set of charts and key numbers as an HTML artifact in the canvas. Use it when the person asks to see their data (sales, tasks, measurements, finances) as a board of numbers and charts, or to redesign one.
 ---

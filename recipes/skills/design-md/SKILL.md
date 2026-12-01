@@ -1,4 +1,5 @@
 ---
+
 name: design-md
 description: Making or updating the project's DESIGN.md (and its tokens.css) - the one page that says how the project looks - from a website, a screenshot or a description. Use it when the person asks for a style guide, a design system, "make it look like this site", or before any other design work in a project that has no DESIGN.md yet.
 ---
@@ -64,7 +65,7 @@ components: only variables.
 
 - Write both files with `write_file` (or `edit_file` when updating), then `show_file` on `DESIGN.md`.
 - Never copy a site's text, images, logo or font files: take measurements and roles, not content. If the
-  source is a brand's site, make a look *inspired by its proportions and mood*, with your own colours and
+  source is a brand's site, make a look _inspired by its proportions and mood_, with your own colours and
   words, unless the person says the project is that brand's own.
 - Tell the person: what source you used, which values are approximate, which text/background pairs you
   checked, and what you left out.

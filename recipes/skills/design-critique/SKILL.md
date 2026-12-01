@@ -1,4 +1,5 @@
 ---
+
 name: design-critique
 description: A critique of a design (a page, an artifact, a deck, an email, a poster) in five dimensions - hierarchy, legibility and contrast, coherence with DESIGN.md, spacing, accessibility - done before handing it over, with fixes applied. Use it before delivering any design work, or when the person asks "what do you think of this look" or "does it work".
 ---
