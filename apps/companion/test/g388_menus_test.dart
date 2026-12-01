@@ -451,6 +451,12 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.slash);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await _settle(tester, 4);
+      // The list grows with the room's sections (3.15.2: the Knowledge): scroll to the bell's row.
+      await tester.scrollUntilVisible(
+        find.text('Richieste e notifiche'),
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Richieste e notifiche'), findsOneWidget);
       expect(find.text('Ctrl+Maiusc+D'), findsOneWidget);
       await done(tester);

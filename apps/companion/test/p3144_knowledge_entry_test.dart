@@ -83,19 +83,34 @@ void main() {
     await done(tester);
   });
 
-  testWidgets('computer: the menu, the projects wall', (tester) async {
-    await start(tester, DevicePlatform.linux, const Size(1440, 900));
-    await tester.tap(find.byKey(const Key('menu-Agenti')));
-    await _settle(tester);
-    await opensPage(tester, find.byKey(const Key('menuitem-knowledge')));
-    Navigator.of(tester.element(find.byKey(const Key('knowledge-settings')))).pop();
-    await _settle(tester);
-    await tester.tap(find.byKey(const Key('view-projects')));
-    await _settle(tester);
-    expect(find.byType(ProjectsWall), findsOneWidget);
-    await opensPage(tester, find.byKey(const Key('projects-knowledge')));
-    await done(tester);
-  });
+  // 3.15.2: on a computer the Knowledge is a section of the room (the bar with Squadra, Progetti…),
+  // the whole page with no close button; the menu, the palette and the projects wall go there.
+  testWidgets(
+    'computer: a section of the room, reached from the bar, the menu and the projects wall',
+    (tester) async {
+      await start(tester, DevicePlatform.linux, const Size(1440, 900));
+      Future<void> inSection() async {
+        await _settle(tester);
+        expect(find.byKey(const Key('knowledge-settings')), findsOneWidget);
+        expect(find.byKey(const Key('rules-back')), findsNothing);
+      }
+
+      await tester.tap(find.byKey(const Key('view-knowledge')));
+      await inSection();
+      await tester.tap(find.byKey(const Key('view-team')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('menu-Agenti')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('menuitem-knowledge')));
+      await inSection();
+      await tester.tap(find.byKey(const Key('view-projects')));
+      await _settle(tester);
+      expect(find.byType(ProjectsWall), findsOneWidget);
+      await tester.tap(find.byKey(const Key('projects-knowledge')));
+      await inSection();
+      await done(tester);
+    },
+  );
 
   // 3.15.2: no Knowledge button in the full window's rail (the person: a second round button under
   // the home one is clutter); the menu, the palette and the projects wall keep it.

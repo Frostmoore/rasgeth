@@ -12,9 +12,9 @@ import '../app_state.dart';
 import '../app_update/updater.dart';
 
 /// The places in the bar at the top. The last four only with the advanced interface.
-enum DeskView { team, projects, activity, code, terminals, git, log }
+enum DeskView { team, projects, knowledge, activity, code, terminals, git, log }
 
-const basicViews = [DeskView.team, DeskView.projects, DeskView.activity];
+const basicViews = [DeskView.team, DeskView.projects, DeskView.knowledge, DeskView.activity];
 const advancedViews = [DeskView.code, DeskView.terminals, DeskView.git, DeskView.log];
 
 /// The wall's filter (the chips over it).

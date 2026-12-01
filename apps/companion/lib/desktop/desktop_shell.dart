@@ -41,7 +41,7 @@ import '../settings/general_screen.dart' show openNewsSince;
 import 'bell.dart';
 import 'desk_controller.dart';
 import 'desk_menu.dart';
-import '../settings/knowledge_screen.dart' show openKnowledgeSettings;
+import '../settings/knowledge_screen.dart' show KnowledgeScreen;
 import 'mascot_rail.dart';
 import 'palette.dart';
 import 'quick_chat.dart';
@@ -52,6 +52,7 @@ import 'wall_feed.dart';
 String viewLabel(AppLocalizations l, DeskView v) => switch (v) {
   DeskView.team => l.tabTeam,
   DeskView.projects => l.tabProjects,
+  DeskView.knowledge => l.knKbSection,
   DeskView.activity => l.tabActivity,
   DeskView.code => l.deskViewCode,
   DeskView.terminals => l.deskViewTerminals,
@@ -62,6 +63,7 @@ String viewLabel(AppLocalizations l, DeskView v) => switch (v) {
 RgIcons viewIcon(DeskView v) => switch (v) {
   DeskView.team => RgIcons.users,
   DeskView.projects => RgIcons.folder,
+  DeskView.knowledge => RgIcons.database,
   DeskView.activity => RgIcons.list,
   DeskView.code => RgIcons.code,
   DeskView.terminals => RgIcons.terminal,
@@ -459,7 +461,7 @@ class _DesktopShellState extends State<DesktopShell> {
           group: l.deskMenuAgents,
           icon: RgIcons.database,
           enabled: _app.connected,
-          run: () => unawaited(openKnowledgeSettings(context)),
+          run: () => _desk.setView(DeskView.knowledge),
         ),
         null,
         DeskCommand(
@@ -665,6 +667,8 @@ class _DesktopShellState extends State<DesktopShell> {
   Widget _view(DeskView v) => switch (v) {
     DeskView.team => TeamWall(feed: _feed),
     DeskView.projects => ProjectsWall(feed: _feed),
+    // 3.15.2: the Knowledge as a section of the room, the whole page (the person asked for it here).
+    DeskView.knowledge => const KnowledgeScreen(inline: true),
     DeskView.activity => Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 960),

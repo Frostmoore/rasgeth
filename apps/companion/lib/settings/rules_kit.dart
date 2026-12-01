@@ -55,9 +55,14 @@ class RulesPage extends StatelessWidget {
     required this.children,
     required this.pageKey,
     this.system,
+    this.inline = false,
   });
 
   final String title;
+
+  /// Shown inside another screen (a section of the computer's room): no bar with a close button,
+  /// a wider column.
+  final bool inline;
   final String question;
   final String? lead;
 
@@ -73,20 +78,22 @@ class RulesPage extends StatelessWidget {
     final c = RgColors.of(context);
     return Scaffold(
       key: pageKey,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: IconButton(
-          key: const Key('rules-back'),
-          tooltip: panel ? l.close : l.back,
-          onPressed: () => Navigator.of(context).pop(),
-          icon: RgIcon(panel ? RgIcons.x : RgIcons.arrowLeft, color: c.text),
-        ),
-        title: Text(title),
-      ),
+      appBar: inline
+          ? null
+          : AppBar(
+              automaticallyImplyLeading: false,
+              leading: IconButton(
+                key: const Key('rules-back'),
+                tooltip: panel ? l.close : l.back,
+                onPressed: () => Navigator.of(context).pop(),
+                icon: RgIcon(panel ? RgIcons.x : RgIcons.arrowLeft, color: c.text),
+              ),
+              title: Text(title),
+            ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: BoxConstraints(maxWidth: inline ? 960 : 720),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [

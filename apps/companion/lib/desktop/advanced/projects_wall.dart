@@ -22,7 +22,6 @@ import '../../ui/project_menu.dart';
 import '../../ui/words.dart';
 import '../desk_controller.dart';
 import '../new_project.dart';
-import '../../settings/knowledge_screen.dart' show openKnowledgeSettings;
 import '../palette.dart' show requestLine;
 import '../wall.dart';
 import '../wall_feed.dart';
@@ -131,7 +130,7 @@ class _ProjectsWallState extends State<ProjectsWall> {
                         key: const Key('projects-knowledge'),
                         label: l.knKbSection,
                         on: false,
-                        onTap: () => unawaited(openKnowledgeSettings(context)),
+                        onTap: () => DeskScope.of(context).setView(DeskView.knowledge),
                       ),
                     ),
                     Segmented(

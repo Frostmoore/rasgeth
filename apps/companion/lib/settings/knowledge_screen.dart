@@ -71,9 +71,18 @@ Future<int> kbUploadToCollection(
 }
 
 class KnowledgeScreen extends StatefulWidget {
-  const KnowledgeScreen({super.key, this.panel = false, this.pickFiles, this.poll = true});
+  const KnowledgeScreen({
+    super.key,
+    this.panel = false,
+    this.inline = false,
+    this.pickFiles,
+    this.poll = true,
+  });
 
   final bool panel;
+
+  /// A section of the computer's room (3.15.2): the whole page, no close button.
+  final bool inline;
   final KbPickFiles? pickFiles;
 
   /// Follows the work every few seconds (as the page); tests turn it off.
@@ -251,6 +260,7 @@ class _KnowledgeScreenState extends State<KnowledgeScreen> {
       pageKey: const Key('knowledge-settings'),
       title: l.knKbSection,
       panel: widget.panel,
+      inline: widget.inline,
       question: l.knKbQ,
       lead: st == null ? null : l.knKbLead,
       children: [
