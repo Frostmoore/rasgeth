@@ -616,14 +616,12 @@ function ProgramCard({
       }
       tone={found ? "ok" : "off"}
       onClick={onOpen}
-      side={
-        !found && canDownload && !running ? (
-          <button type="button" class="wz-btn primary" onClick={onInstall}>
-            <IconDownload size={14} /> {t("capDownloadLink", { size: num(size) })}
-          </button>
-        ) : undefined
-      }
     >
+      {!found && canDownload && !running && (
+        <button type="button" class="wz-btn primary cap-act" onClick={onInstall}>
+          <IconDownload size={14} /> {t("capDownloadLink", { size: num(size) })}
+        </button>
+      )}
       {job && job.state !== "done" && <JobView job={job} cancellable />}
     </CapCard>
   );

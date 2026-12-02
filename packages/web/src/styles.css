@@ -27081,7 +27081,7 @@ fieldset.smp-decide {
   box-sizing: border-box;
   display: flex;
   gap: 12px;
-  flex: 1;
+  flex: 1 1 calc(100% - 64px);
   min-width: 0;
   cursor: pointer;
   border-radius: 10px;
@@ -27270,4 +27270,16 @@ fieldset.smp-decide {
   .cap-big {
     min-height: 0;
   }
+}
+
+.settings-section.cap-page :is(.cap-strip, .cap-card) .wz-btn {
+  padding: 6px 14px;
+  min-height: 0;
+  box-shadow: none;
+  font-size: calc(13px * var(--text-scale, 1));
+  border-radius: 9px;
+}
+.cap-page .cap-act {
+  margin-left: 54px;
+  flex: none;
 }
