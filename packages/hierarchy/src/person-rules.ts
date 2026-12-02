@@ -194,9 +194,10 @@ export const MARGIN_MIN_PASSED_PCT = 10;
 /**
  * The margin of a subscription window, in points: how much of the window has passed minus how
  * much of it is used (+31: well ahead; 0: on pace; negative: spending faster than time). Undefined
- * without a reset time, and while less than `MARGIN_MIN_PASSED_PCT` of the window has passed: just
- * after a reset the margin is near zero by construction, and a rule such as «stop at 5 points or
- * less» would fire only because the window has barely started.
+ * without a reset time, and while less than `MARGIN_MIN_PASSED_PCT` of the window has passed and
+ * less than that much is used: just after a reset the margin is near zero by construction, and a rule
+ * such as «stop at 5 points or less» would fire only because the window has barely started; a fast
+ * start (that much used already) still has its margin.
  */
 export function windowMargin(
   w: { id: string; usedPct: number; resetsAt?: string | undefined },
@@ -208,7 +209,9 @@ export function windowMargin(
   const len = windowLengthMs(w.id);
   const left = Math.min(Math.max(reset - now, 0), len);
   const passedPct = (1 - left / len) * 100;
-  if (passedPct < MARGIN_MIN_PASSED_PCT) return undefined;
+  // Early in a window the margin is near zero by construction; it counts only when the use is
+  // already high (a fast start must still be stopped).
+  if (passedPct < MARGIN_MIN_PASSED_PCT && w.usedPct < MARGIN_MIN_PASSED_PCT) return undefined;
   return Math.round((passedPct - w.usedPct) * 10) / 10;
 }
 

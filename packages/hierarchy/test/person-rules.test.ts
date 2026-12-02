@@ -280,6 +280,12 @@ describe("margin", () => {
       { id: "7d", usedPct: 1.5, resetsAt: new Date(now + 0.98 * week).toISOString() },
       undefined,
     ],
+    // A fast start is still a margin: 30% used two hours after the reset.
+    [
+      "just after reset, much used",
+      { id: "7d", usedPct: 30, resetsAt: new Date(now + 0.988 * week).toISOString() },
+      -28.8,
+    ],
     [
       "a tenth passed, over pace",
       { id: "7d", usedPct: 16, resetsAt: new Date(now + 0.89 * week).toISOString() },
