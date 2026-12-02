@@ -458,6 +458,97 @@ describe("the agents' strip at the bottom (3.12.1, «Striscia fitta»)", () => {
     expect(r.container.querySelectorAll(".smp-sm.on, .smp-sm.near")).toHaveLength(0);
   });
 
+  describe("scrolling along an overflowing strip", () => {
+    const setup = (overflow: boolean) => {
+      state.agents.value = team();
+      state.chatAgentId.value = "chat";
+      const r = render(<SimpleApp />);
+      const strip = r.container.querySelector(".smp-strip") as HTMLElement;
+      Object.defineProperty(strip, "scrollWidth", {
+        configurable: true,
+        value: overflow ? 900 : 300,
+      });
+      Object.defineProperty(strip, "clientWidth", { configurable: true, value: 300 });
+      strip.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          right: 300,
+          width: 300,
+          top: 0,
+          bottom: 80,
+          height: 80,
+          x: 0,
+          y: 0,
+        }) as DOMRect;
+      strip.scrollLeft = 300;
+      return strip;
+    };
+    const frames = (n: number) => {
+      for (let i = 0; i < n; i++) act(() => void vi.advanceTimersByTime(20));
+    };
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"],
+      });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("scrolls right near the right edge, left near the left one, faster closer to the end", () => {
+      const strip = setup(true);
+      fireEvent.pointerMove(strip, { clientX: 299 });
+      frames(3);
+      const right = strip.scrollLeft;
+      expect(right).toBeGreaterThan(300);
+      fireEvent.pointerMove(strip, { clientX: 150 });
+      frames(3);
+      expect(strip.scrollLeft).toBe(right);
+      fireEvent.pointerMove(strip, { clientX: 1 });
+      frames(3);
+      expect(strip.scrollLeft).toBeLessThan(right);
+      // Slower further from the end than at it.
+      strip.scrollLeft = 300;
+      fireEvent.pointerUp(strip);
+      fireEvent.pointerMove(strip, { clientX: 255 });
+      frames(1);
+      const slow = strip.scrollLeft - 300;
+      strip.scrollLeft = 300;
+      fireEvent.pointerUp(strip);
+      fireEvent.pointerMove(strip, { clientX: 299 });
+      frames(1);
+      expect(strip.scrollLeft - 300).toBeGreaterThan(slow);
+    });
+
+    it("stops at the ends and when the finger lifts", () => {
+      const strip = setup(true);
+      fireEvent.pointerMove(strip, { clientX: 299 });
+      frames(200);
+      expect(strip.scrollLeft).toBe(600);
+      strip.scrollLeft = 300;
+      fireEvent.pointerUp(strip);
+      frames(5);
+      expect(strip.scrollLeft).toBe(300);
+    });
+
+    it("does nothing when every agent fits", () => {
+      const strip = setup(false);
+      fireEvent.pointerMove(strip, { clientX: 299 });
+      frames(5);
+      fireEvent.pointerMove(strip, { clientX: 1 });
+      frames(5);
+      expect(strip.scrollLeft).toBe(300);
+    });
+
+    it("steps instead of looping with reduced motion", () => {
+      reduce = true;
+      const strip = setup(true);
+      fireEvent.pointerMove(strip, { clientX: 299 });
+      const once = strip.scrollLeft;
+      expect(once).toBeGreaterThan(300);
+      frames(5);
+      expect(strip.scrollLeft).toBe(once);
+    });
+  });
+
   it("floats at the bottom of the window, with room under the content (3.12.2)", () => {
     const css = readFileSync(join(import.meta.dirname, "..", "src", "styles.css"), "utf8");
     const rule = css.match(/\n\.smp-strip-wrap \{[^}]*\}/)?.[0] ?? "";

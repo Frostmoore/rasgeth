@@ -12,12 +12,17 @@ import { agentMascotState } from "../mascot-state.js";
 import { agents, chatAgentId, nearestIndex, openAgentConversation, stripAgents } from "../state.js";
 import { Mascot } from "./Mascot.js";
 
+/** The outer share of the strip (each end) where a finger scrolls it, and the fastest step per frame. */
+const EDGE = 0.15;
+const MAX_STEP = 14;
+
 export function SimpleStrip() {
   const list = stripAgents(agents.value, chatAgentId.value);
   const [on, setOn] = useState<string | null>(null);
   const strip = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const [left, setLeft] = useState<number>();
+  const measureRef = useRef<() => void>(() => {});
   // The last one picked: the balloon fades out with its words, it does not vanish at once.
   const lastId = useRef<string | null>(null);
   if (on) lastId.current = on;
@@ -37,6 +42,55 @@ export function SimpleStrip() {
     const a = list[i];
     if (a) setOn(a.id);
   };
+  // More agents than fit: a finger (or the mouse) near an end of the strip scrolls it that way, faster
+  // the closer to the end, and the pick follows the finger; with reduced motion it steps instead.
+  const lastX = useRef(0);
+  const speed = useRef(0);
+  const raf = useRef(0);
+  const stopScroll = () => {
+    speed.current = 0;
+    if (raf.current) cancelAnimationFrame(raf.current);
+    raf.current = 0;
+  };
+  const edgeSpeed = (x: number) => {
+    const el = strip.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return 0;
+    const r = el.getBoundingClientRect();
+    const edge = r.width * EDGE;
+    if (edge <= 0) return 0;
+    if (x < r.left + edge) return -Math.min(1, (r.left + edge - x) / edge) * MAX_STEP;
+    if (x > r.right - edge) return Math.min(1, (x - (r.right - edge)) / edge) * MAX_STEP;
+    return 0;
+  };
+  const scrollBy = (dx: number) => {
+    const el = strip.current;
+    if (!el) return false;
+    const to = Math.max(0, Math.min(el.scrollWidth - el.clientWidth, el.scrollLeft + dx));
+    if (to === el.scrollLeft) return false;
+    el.scrollLeft = to;
+    return true;
+  };
+  const follow = (x: number) => {
+    lastX.current = x;
+    speed.current = edgeSpeed(x);
+    const still =
+      typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || typeof requestAnimationFrame !== "function") {
+      if (speed.current !== 0) scrollBy(speed.current);
+      return;
+    }
+    if (speed.current === 0 || raf.current) return;
+    const tick = () => {
+      raf.current = 0;
+      if (speed.current === 0) return;
+      if (scrollBy(speed.current)) {
+        under(lastX.current);
+        raf.current = requestAnimationFrame(tick);
+      }
+    };
+    raf.current = requestAnimationFrame(tick);
+  };
+  useEffect(() => stopScroll, []);
   // A press outside the strip and its balloon picks nobody (a finger has no «leave»).
   useEffect(() => {
     if (!on) return;
@@ -56,6 +110,7 @@ export function SimpleStrip() {
       const r = el.getBoundingClientRect();
       setLeft(r.left + r.width / 2 - w.left);
     };
+    measureRef.current = measure;
     measure();
     const still =
       typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -83,8 +138,18 @@ export function SimpleStrip() {
       <div
         ref={strip}
         class="smp-strip"
-        onPointerMove={(e) => under(e.clientX)}
-        onPointerDown={(e) => under(e.clientX)}
+        onPointerMove={(e) => {
+          follow(e.clientX);
+          under(e.clientX);
+        }}
+        onPointerDown={(e) => {
+          follow(e.clientX);
+          under(e.clientX);
+        }}
+        onPointerUp={stopScroll}
+        onPointerCancel={stopScroll}
+        onPointerLeave={stopScroll}
+        onScroll={() => measureRef.current()}
       >
         {list.map((a, i) => (
           <button

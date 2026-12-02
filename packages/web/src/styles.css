@@ -24920,12 +24920,18 @@ html[data-theme="dark"] .app-simple {
 }
 .smp-strip {
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   align-items: flex-end;
-  padding: 0 30px 0 68px;
+  /* Scrolls sideways when the agents do not fit; the top room keeps the enlarged one from clipping. */
+  padding: 70px 30px 0 68px;
+  margin-top: -70px;
   touch-action: none;
   user-select: none;
-  overflow: visible;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.smp-strip::-webkit-scrollbar {
+  display: none;
 }
 .smp-sm {
   all: unset;
@@ -25042,7 +25048,7 @@ html[data-theme="dark"] .app-simple {
     margin-left: -29px;
   }
   .smp-strip {
-    padding: 0 16px 0 46px;
+    padding: 70px 16px 0 46px;
   }
 }
 /* God's friendly nudge (3.12.1): a balloon under him; a tap opens it, nothing is made. */
