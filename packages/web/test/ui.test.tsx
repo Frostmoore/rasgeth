@@ -260,7 +260,7 @@ describe("layout", () => {
     openTab({ id: "budgets", type: "budgets", title: "B" });
     openTab({ id: "extensions", type: "extensions", title: "E" });
     expect(tabs.value.filter((x) => x.type === "settings")).toEqual([
-      { id: "settings", type: "settings", title: "", section: "extensions" },
+      { id: "settings", type: "settings", title: "", section: "connections" },
     ]);
     openTab({ id: "term:project:p", type: "terminal", title: "T", scope: "project:p" });
     expect(sideViews.value.map((v) => v.id)).toEqual(["term:project:p"]);

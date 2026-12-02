@@ -27034,3 +27034,240 @@ fieldset.smp-decide {
   font-size: calc(13px * var(--text-scale, 1));
   line-height: 1.45;
 }
+
+/* «What your agents can do» (2026-12-02): cards, filters, the strip of proposals, the big
+   generation tiles. Only the theme's variables, so light and dark follow. */
+.cap-page .wz-inner {
+  max-width: 1080px;
+}
+.cap-logo {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: var(--panel-2);
+  color: var(--text);
+}
+.cap-logo.big {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+}
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0 18px;
+  text-align: left;
+}
+.cap-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.cap-card.on {
+  border-color: var(--accent-dim);
+}
+.cap-main {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.cap-main:focus-visible,
+.cap-big:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cap-ct {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.cap-ct b {
+  font-size: calc(15px * var(--text-scale, 1));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cap-p {
+  color: var(--dim);
+  font-size: calc(13px * var(--text-scale, 1));
+}
+.cap-st {
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: 600;
+  margin-top: 4px;
+}
+.cap-st.ok,
+.cap-eng.ok {
+  color: var(--ok);
+}
+.cap-st.wait,
+.cap-eng.wait {
+  color: var(--warn-text);
+}
+.cap-st.err {
+  color: var(--err);
+}
+.cap-st.off,
+.cap-eng.off {
+  color: var(--dim);
+}
+.cap-src {
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 6px;
+  padding: 2px 7px;
+  background: var(--panel-2);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.cap-side {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cap-card .ui-job {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+.cap-chips {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  justify-content: flex-start;
+}
+.cap-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 12px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--dim);
+}
+.cap-search .wz-field {
+  border: 0;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+}
+.cap-h {
+  text-align: left;
+  font-size: calc(16px * var(--text-scale, 1));
+  margin: 22px 0 4px;
+}
+.cap-hl {
+  text-align: left;
+  color: var(--dim);
+  font-size: calc(13px * var(--text-scale, 1));
+  margin: 0 0 10px;
+}
+.cap-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 0 0 16px;
+}
+.cap-strip-title {
+  color: var(--warn-text);
+}
+.cap-strip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cap-strip-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cap-big-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0 14px;
+}
+.cap-big {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 170px;
+  padding: 18px;
+  text-align: left;
+  cursor: pointer;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.cap-big b {
+  font-size: calc(17px * var(--text-scale, 1));
+}
+.cap-big.on {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, var(--accent-soft), var(--panel) 60%);
+}
+.cap-eng {
+  margin-top: auto;
+  font-size: calc(12.5px * var(--text-scale, 1));
+  font-weight: 600;
+}
+.cap-eng span {
+  color: var(--dim);
+  font-weight: 400;
+}
+.cap-credit {
+  color: var(--dim);
+  font-size: 12px;
+  margin-top: 18px;
+  text-align: left;
+}
+.cap-add {
+  margin-top: 4px;
+}
+.cap-tool-row {
+  align-items: center;
+}
+.cap-tool-row .tl-main {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .cap-grid,
+  .cap-big-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cap-big {
+    min-height: 0;
+  }
+}

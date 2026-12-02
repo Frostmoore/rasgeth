@@ -152,7 +152,12 @@ export function ConnectionsEditor({
         type="button"
         class="link"
         onClick={() =>
-          openTab({ id: "settings", type: "settings", title: t("settings"), section: "extensions" })
+          openTab({
+            id: "settings",
+            type: "settings",
+            title: t("settings"),
+            section: "connections",
+          })
         }
       >
         {t("asstAddService")}

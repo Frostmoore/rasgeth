@@ -61,7 +61,7 @@ const PAGE_OF: Record<string, Key> = {
   // The notifications' VAPID key (G40.4).
   devices: "dvSection",
   automations: "automations",
-  extensions: "extensions",
+  connections: "capConnections",
 };
 const pageOf = (section: string) => t(PAGE_OF[section] ?? "settings");
 const openSection = (section: string) =>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 3.15.0 (G41.12): the Design pack in Extensions: a card with its state, a window with what is inside,
+// 3.15.0 (G41.12): the Design pack in the Skills page: a card with its state, a window with what is inside,
 // install with one click, remove after our dialog.
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -54,7 +54,7 @@ vi.mock("../src/state.js", async (orig) => ({
   getApi: () => fakeApi,
 }));
 
-const { Extensions } = await import("../src/components/Extensions.js");
+const { SkillsPage } = await import("../src/components/CapPages.js");
 const { asking } = await import("../src/components/dialogs.js");
 
 beforeEach(() => {
@@ -67,7 +67,7 @@ afterEach(() => cleanup());
 
 describe("the Design pack (G41.12)", () => {
   it("shows a card, installs with one click and shows it installed", async () => {
-    const r = render(<Extensions />);
+    const r = render(<SkillsPage />);
     await waitFor(() => expect(r.getByText("Not installed")).toBeTruthy());
     expect(r.getByText("8 skills")).toBeTruthy();
     fireEvent.click(r.getByText("Not installed"));
@@ -85,9 +85,9 @@ describe("the Design pack (G41.12)", () => {
 
   it("removes only after the person says yes in our dialog", async () => {
     installed = NAMES;
-    const r = render(<Extensions />);
-    await waitFor(() => expect(r.getByText("Installed")).toBeTruthy());
-    fireEvent.click(r.getByText("Installed"));
+    const r = render(<SkillsPage />);
+    await waitFor(() => expect(r.getByText("Installed · 8 of 8")).toBeTruthy());
+    fireEvent.click(r.getByText("Installed · 8 of 8"));
     await waitFor(() => expect(r.getByText("Remove the pack")).toBeTruthy());
     fireEvent.click(r.getByText("Remove the pack"));
     await waitFor(() => expect(asking.value.length).toBe(1));
@@ -99,7 +99,7 @@ describe("the Design pack (G41.12)", () => {
 
   it("speaks Italian too", async () => {
     lang.value = "it";
-    const r = render(<Extensions />);
+    const r = render(<SkillsPage />);
     await waitFor(() => expect(r.getByText("Non installato")).toBeTruthy());
     expect(r.getByText("Pacchetti")).toBeTruthy();
     expect(r.getByText("8 skill")).toBeTruthy();

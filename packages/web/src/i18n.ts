@@ -1,5 +1,6 @@
 import { signal } from "@preact/signals";
 import { dangerWords, PRODUCT_NAME, parseFindTiming } from "@redgiant/protocol";
+import { capEn, capIt } from "./i18n-cap.js";
 
 export type Lang = "it" | "en";
 
@@ -1502,7 +1503,7 @@ const en = {
   media_video: "Videos",
   media_video_help:
     "Short clips from a description or from a first frame. They take minutes and cost more. (OpenAI closed Sora in September 2026.)",
-  media_speech: "Voice",
+  media_speech: "Synthetic voice",
   media_speech_help: "A text read aloud, with the voice you choose.",
   media_music: "Music",
   media_music_help: "Songs and pieces from a description, with or without singing.",
@@ -8956,6 +8957,7 @@ const en = {
   tool_chat_send: "Write to you on a chat",
   toolDo_chat_send:
     "Sends you a message on the chats connected to the agent (yours, nobody else's).",
+  ...capEn,
 } as const;
 
 export type Key = keyof typeof en;
@@ -10619,7 +10621,7 @@ const it: Record<Key, string> = {
   media_video: "Video",
   media_video_help:
     "Brevi clip da una descrizione o da un primo fotogramma. Ci mettono minuti e costano di più. (OpenAI ha chiuso Sora a settembre 2026.)",
-  media_speech: "Voce",
+  media_speech: "Voce sintetica",
   media_speech_help: "Un testo letto ad alta voce, con la voce che scegli.",
   media_music: "Musica",
   media_music_help: "Canzoni e brani da una descrizione, con o senza voce.",
@@ -18028,6 +18030,7 @@ const it: Record<Key, string> = {
   tool_chat_send: "Scriverti su una chat",
   toolDo_chat_send:
     "Ti manda un messaggio sulle chat collegate all'agente (le tue, di nessun altro).",
+  ...capIt,
 };
 
 export const dictionaries: Record<Lang, Record<Key, string>> = { en, it };

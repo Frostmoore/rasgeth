@@ -21,13 +21,14 @@ import {
   IconDollar,
   IconEmulator,
   IconFolder,
+  IconImage,
   IconKey,
   IconLayers,
+  IconLink,
   IconMail,
   IconMic,
   IconNodes,
   IconPhone,
-  IconPuzzle,
   IconServer,
   IconSettings,
   IconShield,
@@ -45,12 +46,12 @@ import { Artifacts } from "./Artifacts.js";
 import { Automations } from "./Automations.js";
 import { Backup } from "./Backup.js";
 import { Budgets } from "./Budgets.js";
+import { ConnectionsPage, GenerationPage, SkillsPage } from "./CapPages.js";
 import { ChatPlatforms } from "./ChatPlatforms.js";
 import { CodeSettings } from "./CodeSettings.js";
 import { CommandLimits } from "./CommandLimits.js";
 import { Devices } from "./Devices.js";
 import { Emulators } from "./Emulators.js";
-import { Extensions } from "./Extensions.js";
 import { ExternalAgents } from "./ExternalAgents.js";
 import { SystemSettings } from "./FirstBoot.js";
 import { General } from "./General.js";
@@ -112,14 +113,21 @@ export const GROUPS: { title: () => string; sections: Section[] }[] = [
       { id: "portrait", label: () => t("prSection"), icon: <IconUser size={20} /> },
       { id: "knowledge", label: () => t("kbSection"), icon: <IconDatabase size={20} /> },
       { id: "automations", label: () => t("automations"), icon: <IconClock size={20} /> },
-      { id: "extensions", label: () => t("extensions"), icon: <IconPuzzle size={20} /> },
       { id: "acp", label: () => t("acpSection"), icon: <IconNodes size={20} /> },
-      { id: "tools", label: () => t("toolsSection"), icon: <IconTool size={20} /> },
       { id: "commands", label: () => t("cmdSection"), icon: <IconTerminal size={20} /> },
       named("requests", "eventHorizon", <IconBell size={20} />),
       // The person's rules (3.12), beside the safety pages, not inside the automations.
       { id: "rules", label: () => t("rlSection"), icon: <IconZap size={20} /> },
       { id: "keychain", label: () => t("kcSection"), icon: <IconKey size={20} /> },
+    ],
+  },
+  {
+    title: () => t("capGroup"),
+    sections: [
+      { id: "tools", label: () => t("toolsSection"), icon: <IconTool size={20} /> },
+      { id: "skills", label: () => t("capSkills"), icon: <IconBook size={20} /> },
+      { id: "connections", label: () => t("capConnections"), icon: <IconLink size={20} /> },
+      { id: "generation", label: () => t("capGeneration"), icon: <IconImage size={20} /> },
     ],
   },
   {
@@ -185,7 +193,13 @@ function SectionList({
 }
 
 /** Everything that is not a conversation: one page, its sections on the left. */
-export function Settings({ section = "general" }: { section?: SettingsSection | undefined }) {
+export function Settings({
+  section: asked = "general",
+}: {
+  section?: SettingsSection | undefined;
+}) {
+  // A tab saved before the four pages (2026-12-02) still says «extensions»: it lands on Connections.
+  const section: SettingsSection = (asked as string) === "extensions" ? "connections" : asked;
   const [list, setList] = useState(false);
   const go = (s: SettingsSection) => {
     setList(false);
@@ -233,7 +247,9 @@ export function Settings({ section = "general" }: { section?: SettingsSection | 
         {section === "portrait" && <PortraitPage />}
         {section === "knowledge" && <Knowledge />}
         {section === "automations" && <Automations />}
-        {section === "extensions" && <Extensions />}
+        {section === "skills" && <SkillsPage />}
+        {section === "connections" && <ConnectionsPage />}
+        {section === "generation" && <GenerationPage />}
         {section === "acp" && <ExternalAgents />}
         {section === "tools" && <ToolsPage />}
         {section === "commands" && <CommandLimits />}

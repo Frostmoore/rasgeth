@@ -217,27 +217,32 @@ describe("«Prova il gioco» (3.15.0)", () => {
   });
 });
 
-describe("Godot in the Extensions page (3.15.0)", () => {
+describe("Godot in the Connections page (3.15.0)", () => {
   const status = (o: Partial<GodotStatus>): GodotStatus => ({ ...base, ...o });
 
-  it("shows its state and opens a window with the download when it is not there", async () => {
+  it("«Scarica e collega» on its card starts the download", async () => {
     info = status({ found: false, templates: false });
     const r = render(<GodotTile />);
-    await waitFor(() => expect(r.getByText("Godot (giochi)")).toBeTruthy());
-    expect(r.getByText("Non ancora scaricato")).toBeTruthy();
-    fireEvent.click(r.getByText("Non ancora scaricato"));
+    await waitFor(() => expect(r.getByText("Godot")).toBeTruthy());
+    fireEvent.click(r.getByText(/Scarica e collega · 78-170 MB/));
+    await waitFor(() => expect(calls.some(([n]) => n === "godotInstall")).toBe(true));
+  });
+
+  it("its card opens a window with the download and the templates", async () => {
+    info = status({ found: false, templates: false });
+    const r = render(<GodotTile />);
+    await waitFor(() => expect(r.getByText("Godot")).toBeTruthy());
+    fireEvent.click(r.getByText("Godot"));
     await waitFor(() => expect(r.getByText(/Scarica Godot \(circa 78-170 MB\)/)).toBeTruthy());
     expect(r.getByText(/Modelli di esportazione: non ancora \(1,3 GB/)).toBeTruthy();
-    fireEvent.click(r.getByText(/Scarica Godot/));
-    await waitFor(() => expect(calls.some(([n]) => n === "godotInstall")).toBe(true));
   });
 
   it("when Godot is there it says which version, in English too", async () => {
     lang.value = "en";
     info = status({});
     const r = render(<GodotTile />);
-    await waitFor(() => expect(r.getByText("Godot 4.7.2 ready")).toBeTruthy());
-    fireEvent.click(r.getByText("Godot 4.7.2 ready"));
+    await waitFor(() => expect(r.getByText("Connected · 4.7.2")).toBeTruthy());
+    fireEvent.click(r.getByText("Godot"));
     await waitFor(() => expect(r.getByText("Export templates: downloaded")).toBeTruthy());
     expect(r.queryByText(/Download Godot/)).toBeNull();
   });

@@ -7,16 +7,14 @@
 import {
   catalogConfig,
   type Guide,
+  type Job,
   type MagicExtension,
   MCP_CATALOG,
   type McpCatalogEntry,
   type McpCategory,
-  MEDIA_KINDS,
-  MEDIA_PROVIDERS,
   type MediaKind,
-  mediaProvider,
 } from "@redgiant/protocol";
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   ApiError,
@@ -26,11 +24,10 @@ import {
   type McpStatus,
   type PixelStatus,
   type Proposal,
-  type SetupState,
   type SkillPackState,
   type SkillVersion,
 } from "../api.js";
-import { brandOr } from "../brands.js";
+import { BrandIcon, brandOr } from "../brands.js";
 import { lang, t } from "../i18n.js";
 import {
   IconBell,
@@ -50,9 +47,6 @@ import {
   IconMonitor,
   IconPencil,
   IconPlay,
-  IconPlus,
-  IconSearch,
-  IconServer,
   IconShield,
   IconSpark,
   IconTerminal,
@@ -62,20 +56,18 @@ import {
 import { renderMarkdown } from "../markdown.js";
 import { agents, attempt, automationsVersion, getApi, openCanvas, projects } from "../state.js";
 import { explain } from "./Brain.js";
+import { CapCard } from "./CapKit.js";
 import { askConfirm } from "./dialogs.js";
-import { MagicCta } from "./MagicCta.js";
 import { MagicExtChat, MagicExtStart } from "./MagicExtension.js";
-import { KindRow } from "./Media.js";
 import { DiffView } from "./PromptRefiner.js";
-import { Acts, Facts, Head, Seg, Sub, SwitchRow, Tile, WzPage } from "./SettingsKit.js";
-import { PHONE, useMedia } from "./SetupKit.js";
+import { Acts, Facts, Seg, Sub, SwitchRow, Tile, WzPage } from "./SettingsKit.js";
 import { DropChoice, type DropOption, Field, JobView, Modal, useJob } from "./ui.js";
 
-const scopeLabel = (projectId: string | null) =>
+export const scopeLabel = (projectId: string | null) =>
   projectId
     ? (projects.value.find((p) => p.id === projectId)?.name ?? projectId)
     : t("scopePlatform");
-const who = (id: string) =>
+export const who = (id: string) =>
   id === "human" ? t("you") : (agents.value.find((a) => a.id === id)?.name ?? id);
 const value = (e: Event) => (e.target as HTMLInputElement).value;
 
@@ -241,7 +233,7 @@ export function ProposalView({
  * Opens the service's sign-in page in a new tab. The tab is opened before asking the server,
  * while the click still counts, or the browser would block it.
  */
-async function signIn(name: string): Promise<boolean> {
+export async function signIn(name: string): Promise<boolean> {
   const tab = window.open("", "_blank");
   try {
     const r = await getApi().mcpLogin(name, location.origin);
@@ -259,7 +251,7 @@ async function signIn(name: string): Promise<boolean> {
 }
 
 /** What the window says about signing in. */
-const authLabel = (type: McpCatalogEntry["auth"]["type"]) =>
+export const authLabel = (type: McpCatalogEntry["auth"]["type"]) =>
   type === "app"
     ? "extAuth_app"
     : type === "oauth"
@@ -302,7 +294,7 @@ function GuideSteps({ guide }: { guide: Guide }) {
 }
 
 /** Adding one entry: where it works and what it needs from the person (a key, their app…). */
-function AddForm({
+export function AddForm({
   entry,
   onDone,
   onCancel,
@@ -456,9 +448,6 @@ function AddForm({
   );
 }
 
-const CATEGORIES = (
-  ["code", "docs", "web", "data", "work", "design", "cloud", "home"] as McpCategory[]
-).filter((c) => MCP_CATALOG.some((e) => e.category === c));
 /** Drawn icons by kind of service, for services without a logo of their own (brands.tsx). */
 const CATEGORY_ICON = {
   code: IconTerminal,
@@ -475,224 +464,89 @@ const catIcon = (c: McpCategory) => {
   return <Icon />;
 };
 /** A catalog service's own logo (2026-11-07), or its kind's drawn icon. */
-const serviceIcon = (e: { id: string; category: McpCategory }) =>
+export const serviceIcon = (e: { id: string; category: McpCategory }) =>
   brandOr(e.id, catIcon(e.category), 26);
 
-/**
- * The catalog: a search, the kinds as chips, one square per service; each opens its window. On a
- * phone one kind at a time (the first at the start), or what the search finds among all of them.
- */
-function Catalog({
-  added,
-  onAdded,
-}: {
-  added: Set<string>;
-  onAdded: (signingIn: boolean) => void;
-}) {
-  const [q, setQ] = useState("");
-  const [category, setCategory] = useState<McpCategory | "">("");
-  const [open, setOpen] = useState<McpCatalogEntry>();
-  const phone = useMedia(PHONE);
-  const words = q.trim().toLowerCase();
-  const kind = phone ? (words ? "" : category || CATEGORIES[0]) : category;
-  const shown = MCP_CATALOG.filter(
-    (e) =>
-      (!kind || e.category === kind) &&
-      (!words || `${e.name} ${e.description[lang.value]} ${e.id}`.toLowerCase().includes(words)),
-  ).sort((x, y) => Number(y.official) - Number(x.official));
-  return (
-    <>
-      <Sub title={t("extCatalog")} lead={t("extCatalogHelp")} />
-      <div class="xw-filter">
-        <label class="xw-search">
-          <IconSearch size={18} />
-          <input
-            class="wz-field"
-            aria-label={t("extSearch")}
-            placeholder={t("extSearch")}
-            value={q}
-            onInput={(e) => setQ(value(e))}
-          />
-        </label>
-        <div class="wz-chips xw-kinds">
-          {(phone ? CATEGORIES : (["", ...CATEGORIES] as const)).map((c) => (
-            <button
-              key={c}
-              type="button"
-              class={`wz-chip${kind === c ? " on" : ""}`}
-              aria-pressed={kind === c}
-              onClick={() => {
-                setCategory(c);
-                if (phone) setQ("");
-              }}
-            >
-              {t(c ? `extCat_${c}` : "extCatAll")}
-            </button>
-          ))}
-        </div>
-      </div>
-      {shown.length === 0 && <p class="wz-subl">{t("extNothingFound")}</p>}
-      <div class="wz-brain xw-grid xw-cat">
-        {shown.map((e) => (
-          <Tile
-            key={e.id}
-            on={added.has(e.id)}
-            icon={serviceIcon(e)}
-            title={e.name}
-            badge={e.official ? t("extOfficial") : undefined}
-            text={e.description[lang.value]}
-            state={added.has(e.id) ? t("extAdded") : undefined}
-            onClick={() => setOpen(e)}
-          />
-        ))}
-      </div>
-      {open && (
-        <Modal title={open.name} onClose={() => setOpen(undefined)}>
-          <div class="wz-panel-in">
-            <p class="wz-lead2">{open.description[lang.value]}</p>
-            <Facts
-              rows={[
-                [t("xwSource"), t(open.official ? "extOfficial" : "extCommunity")],
-                [
-                  t("xwSignIn"),
-                  `${t(authLabel(open.auth.type))}${open.unverified ? ` · ${t("extUnverifiedShort")}` : ""}`,
-                ],
-              ]}
-            />
-            <a class="wz-link inl" href={open.homepage} target="_blank" rel="noreferrer">
-              {t("extMore")}
-            </a>
-            {added.has(open.id) ? (
-              <>
-                <p class="notice ok">{t("extAdded")}</p>
-                <Acts>
-                  <button type="button" class="wz-btn primary" onClick={() => setOpen(undefined)}>
-                    {t("wzDoneBtn")}
-                  </button>
-                </Acts>
-              </>
-            ) : (
-              <AddForm
-                entry={open}
-                onCancel={() => setOpen(undefined)}
-                onDone={(signingIn) => {
-                  setOpen(undefined);
-                  onAdded(signingIn);
-                }}
-              />
-            )}
-          </div>
-        </Modal>
-      )}
-    </>
-  );
-}
-
 /** A service's state in words, for its square and its window. */
-function serviceState(s: McpStatus | undefined): string {
+export function serviceState(s: McpStatus | undefined): string {
   if (!s) return t("extChecking");
   if (s.state === "connected") return t("extWorks", { n: String(s.tools) });
   if (s.state === "login") return t("extNeedsLogin");
   return t("extBroken");
 }
 
-/** The servers added: lit when they work; each window signs in or removes it. */
-function Connected({
+/** A server added: its address and state, with «Sign in» and «Remove». */
+export function ServerWindow({
+  name,
   mcp,
   status,
+  onClose,
   onChange,
 }: {
+  name: string;
   mcp: McpEntry[];
   status: McpStatus[] | undefined;
+  onClose: () => void;
   onChange: (signingIn?: boolean) => void;
 }) {
   const [error, setError] = useState<string>();
-  const [open, setOpen] = useState<string>();
-  if (mcp.length === 0) return null;
-  const connect = async (name: string) => {
+  const m = mcp.find((x) => x.name === name);
+  if (!m) return null;
+  const s = status?.find((x) => x.name === name);
+  const entry = MCP_CATALOG.find((e) => e.id === name);
+  const connect = async () => {
     setError(undefined);
     try {
-      onChange(!(await signIn(name)));
+      onChange(!(await signIn(m.name)));
     } catch (err) {
       setError(explain(err));
     }
   };
-  const m = mcp.find((x) => x.name === open);
-  const s = status?.find((x) => x.name === open);
-  const entry = MCP_CATALOG.find((e) => e.id === open);
-  const close = () => {
-    setOpen(undefined);
-    setError(undefined);
-  };
   return (
-    <>
-      <Sub title={t("extConnected")} lead={t("xwConnectedLead")} />
-      <div class="wz-brain xw-grid">
-        {mcp.map((x) => {
-          const st = status?.find((y) => y.name === x.name);
-          const e = MCP_CATALOG.find((y) => y.id === x.name);
-          return (
-            <Tile
-              key={x.name}
-              on={st?.state === "connected"}
-              icon={e ? serviceIcon(e) : <IconServer />}
-              title={e?.name ?? x.name}
-              badge={st?.state === "error" ? t("extBroken") : undefined}
-              text={scopeLabel(x.project_id)}
-              state={serviceState(st)}
-              onClick={() => setOpen(x.name)}
-            />
-          );
-        })}
+    <Modal title={entry?.name ?? m.name} onClose={onClose}>
+      <div class="wz-panel-in">
+        <Facts
+          rows={[
+            [t("scope"), scopeLabel(m.project_id)],
+            [t("xwState"), serviceState(s)],
+            [
+              t("xwAddress"),
+              <code key="a">
+                {m.transport.type === "http"
+                  ? m.transport.url
+                  : [m.transport.command, ...(m.transport.args ?? [])].join(" ")}
+              </code>,
+            ],
+          ]}
+        />
+        {s?.state === "error" && s.error && <p class="notice error">{s.error}</p>}
+        {s?.state === "error" && <p class="ui-help">{t("extBrokenHelp")}</p>}
+        {error && <p class="notice error">{error}</p>}
       </div>
-      {status?.some((x) => x.state === "error") && <p class="wz-subl">{t("extBrokenHelp")}</p>}
-      {m && (
-        <Modal title={entry?.name ?? m.name} onClose={close}>
-          <div class="wz-panel-in">
-            <Facts
-              rows={[
-                [t("scope"), scopeLabel(m.project_id)],
-                [t("xwState"), serviceState(s)],
-                [
-                  t("xwAddress"),
-                  <code key="a">
-                    {m.transport.type === "http"
-                      ? m.transport.url
-                      : [m.transport.command, ...(m.transport.args ?? [])].join(" ")}
-                  </code>,
-                ],
-              ]}
-            />
-            {s?.state === "error" && s.error && <p class="notice error">{s.error}</p>}
-            {s?.state === "error" && <p class="ui-help">{t("extBrokenHelp")}</p>}
-            {error && <p class="notice error">{error}</p>}
-          </div>
-          <Acts>
-            <button
-              type="button"
-              class="wz-btn quiet xw-danger"
-              onClick={() =>
-                void attempt(() => getApi().removeMcp(m.name)).then(() => {
-                  close();
-                  onChange();
-                })
-              }
-            >
-              {t("remove")}
-            </button>
-            {s?.state === "login" ? (
-              <button type="button" class="wz-btn primary" onClick={() => void connect(m.name)}>
-                {t("extConnect")}
-              </button>
-            ) : (
-              <button type="button" class="wz-btn primary" onClick={close}>
-                {t("wzDoneBtn")}
-              </button>
-            )}
-          </Acts>
-        </Modal>
-      )}
-    </>
+      <Acts>
+        <button
+          type="button"
+          class="wz-btn quiet xw-danger"
+          onClick={() =>
+            void attempt(() => getApi().removeMcp(m.name)).then(() => {
+              onClose();
+              onChange();
+            })
+          }
+        >
+          {t("remove")}
+        </button>
+        {s?.state === "login" ? (
+          <button type="button" class="wz-btn primary" onClick={() => void connect()}>
+            {t("extConnect")}
+          </button>
+        ) : (
+          <button type="button" class="wz-btn primary" onClick={onClose}>
+            {t("wzDoneBtn")}
+          </button>
+        )}
+      </Acts>
+    </Modal>
   );
 }
 
@@ -705,67 +559,6 @@ export const MEDIA_ICON: Record<MediaKind, () => JSX.Element> = {
   model: () => <IconCube />,
 };
 
-/** The agents' tools that make pictures, video and sound (G25.3): one square per kind. */
-function MediaTiles() {
-  const [s, setS] = useState<SetupState | null>(null);
-  const [open, setOpen] = useState<MediaKind>();
-  const load = () =>
-    void getApi()
-      .setup()
-      .then(setS, () => {});
-  useEffect(load, []);
-  if (!s) return null;
-  const stateOf = (kind: MediaKind) => {
-    const saved = s.config.media?.[kind];
-    if (!saved) return undefined;
-    const p = mediaProvider(saved.provider);
-    if (!(s.secretsSet.media?.includes(saved.provider) ?? false)) return t("mediaNeedsKey");
-    const model = p?.models[kind]?.find((m) => m.id === saved.model)?.label ?? saved.model;
-    return `${p?.name ?? saved.provider} · ${model}`;
-  };
-  const ready = (kind: MediaKind) => {
-    const saved = s.config.media?.[kind];
-    return !!saved && (s.secretsSet.media?.includes(saved.provider) ?? false);
-  };
-  return (
-    <>
-      <Sub title={t("mediaTitle")} lead={t("mediaPurpose")} />
-      {/* The model's own tool first (2026-11-19), on by default. */}
-      <SwitchRow
-        title={t("mediaNativeTitle")}
-        help={t("mediaNativeHelp")}
-        on={s.config.mediaNative !== false}
-        onChange={(on) => void attempt(() => getApi().setupMediaNative(on)).then(load)}
-      />
-      <div class="wz-brain xw-grid">
-        {MEDIA_KINDS.filter((k) => MEDIA_PROVIDERS.some((p) => p.models[k]?.length)).map((k) => (
-          <Tile
-            key={k}
-            on={ready(k)}
-            icon={MEDIA_ICON[k]()}
-            title={t(`media_${k}`)}
-            text={t(`media_${k}_help`)}
-            state={stateOf(k)}
-            onClick={() => setOpen(k)}
-          />
-        ))}
-      </div>
-      {open && (
-        <Modal title={t(`media_${open}`)} onClose={() => setOpen(undefined)}>
-          <div class="wz-panel-in xw-media">
-            <KindRow kind={open} s={s} onChange={load} />
-          </div>
-          <Acts>
-            <button type="button" class="wz-btn primary" onClick={() => setOpen(undefined)}>
-              {t("wzDoneBtn")}
-            </button>
-          </Acts>
-        </Modal>
-      )}
-    </>
-  );
-}
-
 /**
  * Godot, the game engine (3.15.0, G41.10): what it is, whether it is on this computer and its
  * download with a bar. Its export templates (1.3 GB) come only at the first export, after a yes.
@@ -776,7 +569,67 @@ const num = (size: string) => (lang.value === "it" ? size.replace(".", ",") : si
 /** The engine's own name (a name, not a word). */
 const ENGINE = "Godot";
 
-export function GodotTile() {
+/** What a program on the computer's card shows and does (Godot, Pixelorama). */
+function ProgramCard({
+  testid,
+  icon,
+  title,
+  text,
+  found,
+  version,
+  size,
+  canDownload,
+  job,
+  running,
+  onInstall,
+  onOpen,
+}: {
+  testid: string;
+  icon: JSX.Element;
+  title: string;
+  text: string;
+  found: boolean;
+  version: string;
+  size: string;
+  canDownload: boolean;
+  job: Job | undefined;
+  running: boolean;
+  onInstall: () => void;
+  onOpen: () => void;
+}) {
+  return (
+    <CapCard
+      testid={testid}
+      icon={icon}
+      title={title}
+      text={text}
+      lit={found}
+      tag={t("capFilterComputer")}
+      status={
+        found
+          ? t("capLinkedProgram", { version })
+          : running
+            ? t("capDownloading")
+            : canDownload
+              ? undefined
+              : t("capNotAvailable")
+      }
+      tone={found ? "ok" : "off"}
+      onClick={onOpen}
+      side={
+        !found && canDownload && !running ? (
+          <button type="button" class="wz-btn primary" onClick={onInstall}>
+            <IconDownload size={14} /> {t("capDownloadLink", { size: num(size) })}
+          </button>
+        ) : undefined
+      }
+    >
+      {job && job.state !== "done" && <JobView job={job} cancellable />}
+    </CapCard>
+  );
+}
+
+export function GodotTile({ show }: { show?: (linked: boolean) => boolean }) {
   const [s, setS] = useState<GodotStatus>();
   const [open, setOpen] = useState(false);
   const [jobId, setJobId] = useState<string>();
@@ -800,19 +653,23 @@ export function GodotTile() {
       setError((e as Error).message);
     }
   };
+  if (show && !show(s.found)) return null;
   return (
     <>
-      <Sub title={t("godotTitle")} lead={t("godotText")} />
-      <div class="wz-brain xw-grid" data-testid="godot-tile">
-        <Tile
-          on={s.found}
-          icon={<IconPlay />}
-          title={ENGINE}
-          text={t("godotVersionUsed", { version: s.wanted })}
-          state={s.found ? t("godotOn", { version: s.version ?? s.wanted }) : t("godotOff")}
-          onClick={() => setOpen(true)}
-        />
-      </div>
+      <ProgramCard
+        testid="godot-tile"
+        icon={<BrandIcon id="godot" size={26} />}
+        title={ENGINE}
+        text={t("capProgramGodot")}
+        found={s.found}
+        version={s.version ?? s.wanted}
+        size={s.size}
+        canDownload={s.canDownload}
+        job={job}
+        running={running}
+        onInstall={() => void install()}
+        onOpen={() => setOpen(true)}
+      />
       {open && (
         <Modal title={t("godotTitle")} onClose={() => setOpen(false)}>
           <div class="wz-panel-in">
@@ -856,7 +713,7 @@ export function GodotTile() {
 /** The editor's own name (a name, not a word). */
 const PIXEL_APP = "Pixelorama";
 
-export function PixeloramaTile() {
+export function PixeloramaTile({ show }: { show?: (linked: boolean) => boolean }) {
   const [s, setS] = useState<PixelStatus>();
   const [open, setOpen] = useState(false);
   const [jobId, setJobId] = useState<string>();
@@ -881,19 +738,23 @@ export function PixeloramaTile() {
       setError((e as Error).message);
     }
   };
+  if (show && !show(p.found)) return null;
   return (
     <>
-      <Sub title={t("pixelTitle")} lead={t("pixelText")} />
-      <div class="wz-brain xw-grid" data-testid="pixelorama-tile">
-        <Tile
-          on={p.found}
-          icon={<IconImage />}
-          title={PIXEL_APP}
-          text={t("godotVersionUsed", { version: p.wanted })}
-          state={p.found ? t("pixelOn", { version: p.version ?? p.wanted }) : t("pixelOff")}
-          onClick={() => setOpen(true)}
-        />
-      </div>
+      <ProgramCard
+        testid="pixelorama-tile"
+        icon={<IconImage />}
+        title={PIXEL_APP}
+        text={t("capProgramPixel")}
+        found={p.found}
+        version={p.version ?? p.wanted}
+        size={p.size}
+        canDownload={p.canDownload}
+        job={job}
+        running={running}
+        onInstall={() => void install()}
+        onOpen={() => setOpen(true)}
+      />
       {open && (
         <Modal title={t("pixelTitle")} onClose={() => setOpen(false)}>
           <div class="wz-panel-in">
@@ -927,7 +788,7 @@ export function PixeloramaTile() {
 }
 
 /** A skill written by hand: its name, what it is for, where it works, its instructions. */
-function NewSkill({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+export function NewSkill({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [body, setBody] = useState("");
@@ -1003,7 +864,7 @@ function NewSkill({ onDone, onCancel }: { onDone: () => void; onCancel: () => vo
 }
 
 /** A server not in the catalog: its address (or command), and how it signs in. */
-function McpForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+export function McpForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [name, setName] = useState("");
   const [type, setType] = useState<"stdio" | "http">("http");
   const [command, setCommand] = useState("");
@@ -1122,7 +983,7 @@ async function downloadSkill(x: Installed) {
 }
 
 /** A shared skill (.zip) into the platform or a project; asks before replacing one. */
-function ImportSkill({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
+export function ImportSkill({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
   const picker = useRef<HTMLInputElement>(null);
   const [scope, setScope] = useState("platform");
   const [done, setDone] = useState<string>();
@@ -1294,7 +1155,7 @@ export function SkillHistory({ name, scope }: { name: string; scope: string }) {
 }
 
 /** A skill or tool installed: what it is, where it works; open its file or download it. */
-function InstalledView({ x, onClose }: { x: Installed; onClose: () => void }) {
+export function InstalledView({ x, onClose }: { x: Installed; onClose: () => void }) {
   return (
     <Modal wide={x.kind === "skill"} title={x.name} onClose={onClose}>
       <div class="wz-panel-in">
@@ -1401,20 +1262,51 @@ export function PackView({
   );
 }
 
-/** What is open on the page: a proposal, a skill installed, or one of the hand-made forms. */
-type Open =
+/** What the four pages share: what was read from the server, and the windows that open. */
+export interface CapCtx {
+  /** Proposals waiting for the person (the parts of a magic package wait in its own window). */
+  pending: Proposal[];
+  failed: Proposal[];
+  magic: MagicExtension[];
+  installed: Installed[];
+  packs: SkillPackState[];
+  mcp: McpEntry[];
+  status: McpStatus[] | undefined;
+  open: (o: Open) => void;
+  reload: (signingIn?: boolean) => void;
+}
+
+/** What can be opened on a page: windows for a proposal, a skill, a pack, a server, a form. */
+export type Open =
   | { pack: SkillPackState }
   | { proposal: Proposal }
   | { installed: Installed }
+  | { server: string }
   | "import"
   | "skill"
-  | "server"
+  | "server-add"
   | "failed"
   | { magicNew: "integration" | "extension" }
   | { magicExt: string };
 
-/** Abilities for the agents: ask God, what waits, what is connected, the catalog, the rest. */
-export function Extensions() {
+/** The strip of proposals of one kind on top of a page (they stay in the bell too). */
+export function proposalItems(ctx: CapCtx, kind: Proposal["kind"]) {
+  return ctx.pending
+    .filter((p) => p.kind === kind)
+    .map((p) => ({
+      id: p.id,
+      line: t("capWaitLine", { who: who(p.author), name: p.name }),
+    }));
+}
+
+/** Reads what the pages need and holds their windows; the page itself is `children`. */
+export function CapShell({
+  className,
+  children,
+}: {
+  className?: string;
+  children: (ctx: CapCtx) => ComponentChildren;
+}) {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   /** Magic integrations and extensions (G38.3), being built or installed. */
   const [magic, setMagic] = useState<MagicExtension[]>([]);
@@ -1435,9 +1327,11 @@ export function Extensions() {
     void attempt(() => Promise.all([api.proposals(), api.installed(), api.mcpServers()])).then(
       (r) => {
         if (!r) return;
-        setProposals(r[0]);
-        setInstalled(r[1]);
-        setMcp(r[2]);
+        // An answer that is not a list (a server in trouble) leaves the page empty, not broken.
+        const list = <T,>(x: T[]): T[] => (Array.isArray(x) ? x : []);
+        setProposals(list(r[0]));
+        setInstalled(list(r[1]));
+        setMcp(list(r[2]));
       },
     );
     void api.skillPacks().then(
@@ -1475,7 +1369,7 @@ export function Extensions() {
     close();
     reload();
   };
-  const proposalTile = (p: Proposal, waiting: boolean) => (
+  const proposalTile = (p: Proposal) => (
     <Tile
       key={p.id}
       on={false}
@@ -1483,17 +1377,24 @@ export function Extensions() {
       title={p.name}
       badge={t(p.kind === "tool" ? "extKindTool" : "extKindSkill")}
       text={p.updateLine ?? p.input.spec?.description ?? p.input.description ?? ""}
-      state={
-        waiting
-          ? `${t("xwWaitsYou")} · ${t("by")} ${who(p.author)}`
-          : `${t("xwTestsFailed")} · ${t("by")} ${who(p.author)}`
-      }
+      state={`${t("xwTestsFailed")} · ${t("by")} ${who(p.author)}`}
       onClick={() => setOpen({ proposal: p })}
     />
   );
+  const ctx: CapCtx = {
+    pending,
+    failed,
+    magic,
+    installed,
+    packs,
+    mcp,
+    status,
+    open: setOpen,
+    reload,
+  };
   return (
     <WzPage
-      class="xw-page"
+      class={`xw-page cap-page${className ? ` ${className}` : ""}`}
       after={
         <>
           {open && typeof open === "object" && "pack" in open && (
@@ -1530,7 +1431,19 @@ export function Extensions() {
               <NewSkill onDone={doneAndClose} onCancel={close} />
             </Modal>
           )}
-          {open === "server" && (
+          {open && typeof open === "object" && "server" in open && (
+            <ServerWindow
+              name={open.server}
+              mcp={mcp}
+              status={status}
+              onClose={close}
+              onChange={(signingIn) => {
+                close();
+                reload(signingIn);
+              }}
+            />
+          )}
+          {open === "server-add" && (
             <Modal title={t("addServer")} onClose={close}>
               <McpForm onDone={doneAndClose} onCancel={close} />
             </Modal>
@@ -1539,9 +1452,7 @@ export function Extensions() {
             <Modal wide title={t("failedTests")} onClose={close}>
               <div class="wz-panel-in">
                 <p class="wz-lead2">{t("xwFailedLead")}</p>
-                <div class="wz-brain xw-grid xw-failed">
-                  {failed.map((p) => proposalTile(p, false))}
-                </div>
+                <div class="wz-brain xw-grid xw-failed">{failed.map(proposalTile)}</div>
               </div>
               <Acts>
                 <button type="button" class="wz-btn primary" onClick={close}>
@@ -1553,134 +1464,7 @@ export function Extensions() {
         </>
       }
     >
-      <Head eyebrow={t("extensions")} q={t("extAskTitle")} lead={t("extAskHelp")} />
-      {/* The magic buttons (G38.3): the same look and flow as the magic automation. */}
-      <div class="mx-ctas">
-        <MagicCta
-          title={t("mxIntegration")}
-          tile={t("mxIntegrationTile")}
-          onClick={() => setOpen({ magicNew: "integration" })}
-        />
-        <MagicCta
-          title={t("mxExtension")}
-          tile={t("mxExtensionTile")}
-          onClick={() => setOpen({ magicNew: "extension" })}
-        />
-      </div>
-      {magic.length > 0 && (
-        <>
-          <Sub title={t("mxListTitle")} lead={t("mxListLead")} />
-          <div class="wz-brain xw-grid mg-list">
-            {magic.map((m) => (
-              <Tile
-                key={m.id}
-                on={m.status === "ready" || m.status === "done"}
-                icon={<IconSpark />}
-                title={m.title}
-                badge={
-                  m.status === "ready"
-                    ? m.canApprove
-                      ? t("mxBadgeApprove")
-                      : t("mxBadgeMissing")
-                    : m.status === "done"
-                      ? t("mxBadgeInstalled")
-                      : undefined
-                }
-                text={m.request}
-                state={t(`mxState_${m.status}` as never)}
-                onClick={() => setOpen({ magicExt: m.id })}
-              />
-            ))}
-          </div>
-        </>
-      )}
-
-      {pending.length > 0 && (
-        <>
-          <Sub title={t("extProposals")} lead={t("extProposalsHelp")} />
-          <div class="wz-brain xw-grid xw-wait">{pending.map((p) => proposalTile(p, true))}</div>
-        </>
-      )}
-
-      <Connected mcp={mcp} status={status} onChange={reload} />
-      <MediaTiles />
-      <GodotTile />
-      <PixeloramaTile />
-      <Catalog added={new Set(mcp.map((m) => m.name))} onAdded={reload} />
-
-      {packs.length > 0 && (
-        <>
-          <Sub title={t("packsTitle")} lead={t("packsLead")} />
-          <div class="wz-brain xw-grid">
-            {packs.map((p) => (
-              <Tile
-                key={p.id}
-                on={p.installed.length === p.skills.length}
-                icon={<IconBook />}
-                title={t("packDesignTitle")}
-                badge={t("packSkillsCount", { n: String(p.skills.length) })}
-                text={t("packDesignText")}
-                state={
-                  p.installed.length === 0
-                    ? t("packStateNone")
-                    : p.installed.length === p.skills.length
-                      ? t("packStateAll")
-                      : t("packStateSome", {
-                          n: String(p.installed.length),
-                          total: String(p.skills.length),
-                        })
-                }
-                onClick={() => setOpen({ pack: p })}
-              />
-            ))}
-          </div>
-        </>
-      )}
-
-      {installed.length > 0 && (
-        <>
-          <Sub title={t("extSkills")} lead={t("extSkillsHelp")} />
-          <div class="wz-brain xw-grid">
-            {installed.map((x) => (
-              <Tile
-                key={`${x.scope}:${x.kind}:${x.name}`}
-                on
-                icon={x.kind === "tool" ? <IconTool /> : <IconBook />}
-                title={x.name}
-                badge={t(x.kind === "tool" ? "extKindTool" : "extKindSkill")}
-                text={x.description}
-                state={x.scope === "platform" ? t("scopePlatform") : x.scope.slice(8)}
-                onClick={() => setOpen({ installed: x })}
-              />
-            ))}
-          </div>
-        </>
-      )}
-
-      <Sub title={t("xwOwnTitle")} lead={t("xwOwnLead")} />
-      <div class="wz-brain xw-grid">
-        <Tile
-          on={false}
-          icon={<IconUpload />}
-          title={t("skillImport")}
-          text={t("xwImportText")}
-          onClick={() => setOpen("import")}
-        />
-        <Tile
-          on={false}
-          icon={<IconPlus />}
-          title={t("newSkill")}
-          text={t("xwNewSkillText")}
-          onClick={() => setOpen("skill")}
-        />
-        <Tile
-          on={false}
-          icon={<IconServer />}
-          title={t("addServer")}
-          text={t("xwServerText")}
-          onClick={() => setOpen("server")}
-        />
-      </div>
+      {children(ctx)}
       {failed.length > 0 && (
         <p class="wz-more">
           <button type="button" class="wz-link" onClick={() => setOpen("failed")}>

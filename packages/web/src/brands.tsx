@@ -26,6 +26,7 @@ import {
   siGithub,
   siGitlab,
   siGmail,
+  siGodotengine,
   siGoogle,
   siGooglecalendar,
   siGoogledrive,
@@ -80,6 +81,8 @@ const BRANDS: Record<string, SimpleIcon> = {
   cloudflare: siCloudflare,
   dropbox: siDropbox,
   github: siGithub,
+  // Godot Engine: CC BY 4.0 (Andrea Calabro, godotengine.org/press), credited on the Connections page.
+  godot: siGodotengine,
   gitlab: siGitlab,
   gmail: siGmail,
   "google-calendar": siGooglecalendar,

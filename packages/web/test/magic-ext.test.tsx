@@ -2,7 +2,7 @@
 // G38.3: the magic integration's window. «Approve and install» is off while something is missing
 // (a key, a failing test, an undeclared host) and on when nothing is; the key goes from its own
 // window straight to the server, never shown again; a key already there is given only after the
-// person confirms; the Extensions page has both magic buttons; no native inputs for choices.
+// person confirms; the pages have their magic buttons; no native inputs for choices.
 import type { MagicExtension } from "@redgiant/protocol";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,7 +90,7 @@ vi.mock("../src/state.js", async (orig) => ({
 vi.mock("../src/components/Chat.js", () => ({ Chat: () => null }));
 
 const { MagicExtChat } = await import("../src/components/MagicExtension.js");
-const { Extensions } = await import("../src/components/Extensions.js");
+const { SkillsPage, ConnectionsPage } = await import("../src/components/CapPages.js");
 const { asking } = await import("../src/components/dialogs.js");
 
 beforeEach(() => {
@@ -222,12 +222,14 @@ describe("the magic integration's window (G38.3)", () => {
     await waitFor(() => expect(calls.some(([n]) => n === "uninstallMagicExt")).toBe(true));
   });
 
-  it("the Extensions page has both magic buttons", async () => {
-    const r = render(<Extensions />);
-    expect(r.getByText("Integrazione magica")).toBeTruthy();
-    expect(r.getByText("Estensione magica")).toBeTruthy();
-    fireEvent.click(r.getByText("Integrazione magica"));
+  it("the Connections page has the magic «Collega un servizio»; Skills has «Nuova skill»", async () => {
+    const r = render(<ConnectionsPage />);
+    expect(r.getByText("Collega un servizio")).toBeTruthy();
+    fireEvent.click(r.getByText("Collega un servizio"));
     await waitFor(() => r.getByText("Quale servizio, e per farci cosa?"));
     expect(r.container.querySelector('input[type="checkbox"], input[type="radio"]')).toBeNull();
+    cleanup();
+    const k = render(<SkillsPage />);
+    expect(k.getByText("Nuova skill", { selector: ".mg-cta-text b" })).toBeTruthy();
   });
 });

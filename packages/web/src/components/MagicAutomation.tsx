@@ -124,7 +124,7 @@ function openNeed(n: MagicNeed) {
         : "chats"
       : n.kind === "email"
         ? "automations"
-        : "extensions";
+        : "connections";
   openTab({ id: "settings", type: "settings", title: t("settings"), section });
 }
 

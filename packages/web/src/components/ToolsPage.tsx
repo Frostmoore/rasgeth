@@ -3,9 +3,9 @@
 // it weighs on every message, and a switch for every agent. The essential ones keep a locked switch
 // and say why. On top, the weight now and what the switched off ones save. New conversations only.
 import type { ToolGroup, ToolsView, ToolView } from "@redgiant/protocol";
+import { PRODUCT_NAME } from "@redgiant/protocol";
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import type { Installed } from "../api.js";
 import { type Key, lang, t, tOptional } from "../i18n.js";
 import {
   IconBook,
@@ -22,8 +22,12 @@ import {
   IconSearch,
   IconUsers,
 } from "../icons.js";
-import { getApi, openTab } from "../state.js";
-import { Head, Switch, WzPage } from "./SettingsKit.js";
+import { getApi } from "../state.js";
+import { CapChips } from "./CapKit.js";
+import { ProposalStrip } from "./CapPages.js";
+import { type CapCtx, CapShell } from "./Extensions.js";
+import { MagicCta } from "./MagicCta.js";
+import { Head, Switch } from "./SettingsKit.js";
 import { ToolKits } from "./ToolKits.js";
 
 const GROUP_ICON: Record<ToolGroup, () => JSX.Element> = {
@@ -37,6 +41,14 @@ const GROUP_ICON: Record<ToolGroup, () => JSX.Element> = {
   agents: () => <IconUsers size={20} />,
   platform: () => <IconLayers size={20} />,
 };
+
+/** Where a tool comes from, as the row's tag: the program or the family it belongs to. */
+export function toolSource(id: string): string {
+  if (id === "godot") return "Godot";
+  if (id === "blender") return "Blender";
+  if (id.endsWith("_generation")) return t("capSrcGeneration");
+  return PRODUCT_NAME;
+}
 
 /** A tool's readable name, what it does and, if essential, why. */
 // A name the page has no words for (an agent may ask request_tool for a tool that does not exist)
@@ -65,13 +77,14 @@ export const GroupHead = ({ group }: { group: ToolGroup }) => (
 );
 
 /** One tool's words: name, what it does, its weight, and why it is always on. */
-export function ToolText({ e }: { e: ToolView }) {
+export function ToolText({ e, tag }: { e: ToolView; tag?: string }) {
   return (
     <div class="tl-text">
       <div class="tl-name">
         <b>{toolName(e.id)}</b>
         {/* The real name (p3.5.3): the one in the chat's lines and in request_tool. */}
         <code class="tl-id">{e.id}</code>
+        {tag && <span class="cap-src">{tag}</span>}
       </div>
       <span>{toolDoes(e.id)}</span>
       <small class="tl-weight">
@@ -187,10 +200,11 @@ export function useToolsView(agentId?: string) {
 }
 
 /** Settings, Tools: the switches for every agent. */
-export function ToolsPage() {
+function ToolsBody({ ctx }: { ctx: CapCtx }) {
   const { view, setView, error, setError, load } = useToolsView();
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
+  const [group, setGroup] = useState<ToolGroup | "all" | "ext">("all");
   const flip = async (e: ToolView, on: boolean) => {
     if (!view || e.essential) return;
     const off = view.entries
@@ -232,9 +246,12 @@ export function ToolsPage() {
       await load();
     }
   };
+  const groups = view ? [...new Set(view.entries.map((e) => e.group))] : [];
+  const extTools = ctx.installed.filter((x) => x.kind === "tool");
   return (
-    <WzPage class="tl-page">
+    <div class="tl-page">
       <Head eyebrow={t("toolsSection")} q={t("toolsQ")} lead={t("toolsLead")} />
+      <ProposalStrip ctx={ctx} kind="tool" />
       {error && <p class="tl-error">{t("toolsError", { error })}</p>}
       {!view && !error && <p class="tl-loading">{t("toolsLoading")}</p>}
       {view && (
@@ -260,8 +277,22 @@ export function ToolsPage() {
           <NewOnly />
           <ToolKits view={view} setView={setView} setError={setError} load={load} />
           <ToolSearch q={q} onChange={setQ} />
+          <CapChips<ToolGroup | "all" | "ext">
+            label={t("capToolsFilter")}
+            value={group}
+            onChange={setGroup}
+            options={[
+              ["all", t("capAll")],
+              ...groups.map((g) => [g, t(`toolGrp_${g}` as Key)] as [ToolGroup, string]),
+              ...(extTools.length > 0 ? [["ext", t("capToolsExt")] as ["ext", string]] : []),
+            ]}
+          />
           <ToolGroups
-            entries={view.entries}
+            entries={
+              group === "ext"
+                ? []
+                : view.entries.filter((e) => group === "all" || e.group === group)
+            }
             q={q}
             row={(e) => (
               <div
@@ -270,7 +301,7 @@ export function ToolsPage() {
                 data-tool={e.id}
               >
                 <div class="tl-main">
-                  <ToolText e={e} />
+                  <ToolText e={e} tag={toolSource(e.id)} />
                   {e.exceptions?.length ? (
                     <Exceptions e={e} busy={busy} onReset={() => void reset(e)} />
                   ) : null}
@@ -284,27 +315,29 @@ export function ToolsPage() {
               </div>
             )}
           />
-          <ExtensionTools />
+          {(group === "all" || group === "ext") && <ExtensionTools ctx={ctx} />}
         </>
       )}
-    </WzPage>
+      <MagicCta
+        title={t("mxExtension")}
+        tile={t("capToolsMagicLead")}
+        onClick={() => ctx.open({ magicNew: "extension" })}
+      />
+    </div>
   );
 }
 
+/** Settings, Tools: the switches for every agent. */
+export const ToolsPage = () => (
+  <CapShell className="tl-shell">{(ctx) => <ToolsBody ctx={ctx} />}</CapShell>
+);
+
 /**
  * The tools the extensions installed (G38.3: a magic integration's among them): every agent has
- * them, outside the switches of the common tools; they are changed or removed in Extensions.
+ * them, outside the switches of the common tools; each opens its file, to read or change it.
  */
-function ExtensionTools() {
-  const [list, setList] = useState<Installed[]>([]);
-  useEffect(() => {
-    void getApi()
-      .installed()
-      .then(
-        (l) => setList(Array.isArray(l) ? l.filter((x) => x.kind === "tool") : []),
-        () => setList([]),
-      );
-  }, []);
+function ExtensionTools({ ctx }: { ctx: CapCtx }) {
+  const list = ctx.installed.filter((x) => x.kind === "tool");
   if (list.length === 0) return null;
   return (
     <section class="tl-ext">
@@ -315,35 +348,27 @@ function ExtensionTools() {
         {t("tlExtTitle")}
       </h2>
       <p class="wz-subl">{t("tlExtLead")}</p>
-      {list.map((x) => (
-        <div key={`${x.scope}:${x.name}`} class="tl-row on" data-tool={x.name}>
-          <div class="tl-main">
-            <div class="tl-text">
-              <div class="tl-name">
-                <b>{x.name}</b>
-                <code class="tl-id">{x.name}</code>
+      <div class="tl-list">
+        {list.map((x) => (
+          <button
+            type="button"
+            key={`${x.scope}:${x.name}`}
+            class="tl-row on cap-tool-row"
+            data-tool={x.name}
+            onClick={() => ctx.open({ installed: x })}
+          >
+            <div class="tl-main">
+              <div class="tl-text">
+                <div class="tl-name">
+                  <b>{x.name}</b>
+                  <span class="cap-src">{t("capSrcExt")}</span>
+                </div>
+                <span>{x.description}</span>
               </div>
-              <span>{x.description}</span>
             </div>
-          </div>
-        </div>
-      ))}
-      <p class="wz-more">
-        <button
-          type="button"
-          class="wz-link"
-          onClick={() =>
-            openTab({
-              id: "settings",
-              type: "settings",
-              title: t("settings"),
-              section: "extensions",
-            })
-          }
-        >
-          {t("tlExtOpen")}
-        </button>
-      </p>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

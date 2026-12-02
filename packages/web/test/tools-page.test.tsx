@@ -137,8 +137,8 @@ describe("the tools page (G34.5)", () => {
     expect(r.getByText("3 su 5 accesi")).toBeTruthy();
     expect(r.getByText(/Le modifiche valgono dalle conversazioni nuove/)).toBeTruthy();
     // Groups with their names.
-    expect(r.getByText("File e codice")).toBeTruthy();
-    expect(r.getByText("Gestione degli agenti")).toBeTruthy();
+    expect(r.getAllByText("File e codice").length).toBeGreaterThan(0);
+    expect(r.getAllByText("Gestione degli agenti").length).toBeGreaterThan(0);
     expect(r.getAllByText(/circa 1200 token a ogni messaggio/)).toHaveLength(1);
     // The essential ones: locked switch and why.
     const read = r.getByRole("switch", { name: "Leggere i file" }) as HTMLButtonElement;

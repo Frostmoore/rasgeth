@@ -1446,7 +1446,9 @@ export type SettingsSection =
   | "portrait"
   | "knowledge"
   | "automations"
-  | "extensions"
+  | "skills"
+  | "connections"
+  | "generation"
   | "keychain"
   | "telegram"
   | "chats"
@@ -1718,7 +1720,7 @@ export function openVaultDraft(d: NonNullable<typeof vaultDraft.value>): void {
 }
 
 const SECTIONS: Record<string, SettingsSection> = {
-  extensions: "extensions",
+  extensions: "connections",
   telegram: "telegram",
   automations: "automations",
   platform: "platform",

@@ -288,28 +288,39 @@ describe("a pixel file in the Canvas", () => {
   });
 });
 
-describe("Pixelorama in the Extensions page", () => {
-  it("shows its state and opens a window with the download when it is not there", async () => {
+describe("Pixelorama in the Connections page", () => {
+  it("shows its card; «Scarica e collega» starts the download without opening a window", async () => {
     status = { ...base, pixelorama: { ...base.pixelorama, found: false } };
     const r = render(<PixeloramaTile />);
-    await waitFor(() => expect(r.getByText("Pixelorama (sprite in pixel)")).toBeTruthy());
-    expect(r.getByText("Non ancora scaricato")).toBeTruthy();
-    fireEvent.click(r.getByText("Non ancora scaricato"));
+    await waitFor(() => expect(r.getByText("Pixelorama")).toBeTruthy());
+    fireEvent.click(r.getByText(/Scarica e collega · 30-75 MB/));
+    await waitFor(() => expect(calls.some(([n]) => n === "pixelInstall")).toBe(true));
+  });
+
+  it("the card opens a window with the download and the Aseprite note", async () => {
+    status = { ...base, pixelorama: { ...base.pixelorama, found: false } };
+    const r = render(<PixeloramaTile />);
+    await waitFor(() => expect(r.getByText("Pixelorama")).toBeTruthy());
+    fireEvent.click(r.getByText("Pixelorama"));
     await waitFor(() => expect(r.getByText(/Scarica Pixelorama \(30-75 MB\)/)).toBeTruthy());
     expect(r.getByText("Aseprite non trovato (non si scarica mai)")).toBeTruthy();
-    fireEvent.click(r.getByText(/Scarica Pixelorama/));
-    await waitFor(() => expect(calls.some(([n]) => n === "pixelInstall")).toBe(true));
   });
 
   it("when it is there it says which version, and Aseprite when found, in English too", async () => {
     lang.value = "en";
     status = { ...base, aseprite: true };
     const r = render(<PixeloramaTile />);
-    await waitFor(() => expect(r.getByText("Pixelorama 1.2.4 ready")).toBeTruthy());
-    fireEvent.click(r.getByText("Pixelorama 1.2.4 ready"));
+    await waitFor(() => expect(r.getByText("Connected · 1.2.4")).toBeTruthy());
+    fireEvent.click(r.getByText("Pixelorama"));
     await waitFor(() =>
       expect(r.getByText("Aseprite found: used for .aseprite and .ase files")).toBeTruthy(),
     );
     expect(r.queryByText(/Download Pixelorama/)).toBeNull();
+  });
+
+  it("is hidden when the filter asks for something else", async () => {
+    const r = render(<PixeloramaTile show={() => false} />);
+    await waitFor(() => expect(calls.some(([n]) => n === "pixelStatus")).toBe(true));
+    expect(r.queryByText("Pixelorama")).toBeNull();
   });
 });

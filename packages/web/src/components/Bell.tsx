@@ -146,7 +146,7 @@ export function Bell({ close }: { close: () => void }) {
                     id: "settings",
                     type: "settings",
                     title: t("settings"),
-                    section: "extensions",
+                    section: p.kind === "skill" ? "skills" : "tools",
                   });
                   close();
                 }}
