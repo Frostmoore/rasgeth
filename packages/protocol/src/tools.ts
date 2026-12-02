@@ -244,6 +244,10 @@ export const ToolChoice = z.object({
 });
 export type ToolChoice = z.infer<typeof ToolChoice>;
 
+/** The skills switched off for every agent: names, applied from the next conversations. */
+export const SkillsOff = z.object({ off: z.array(z.string().min(1)).default([]) });
+export type SkillsOff = z.infer<typeof SkillsOff>;
+
 export const EMPTY_TOOL_CHOICE: ToolChoice = { off: [], agents: {} };
 
 /** Ids the choice cannot hold: unknown, or essential (never off). */

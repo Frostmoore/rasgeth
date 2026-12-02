@@ -46,6 +46,8 @@ export const EventBody = z.discriminatedUnion("type", [
       tools: z.array(z.string()),
       /** Tools the person had switched off when it started (G34.5): resuming keeps them off. */
       toolsOff: z.array(z.string()).optional(),
+      /** Skills the person had switched off when it started: resuming keeps them off. */
+      skillsOff: z.array(z.string()).optional(),
       /**
        * Tools off by default when it started (3.9.4): the agent switches them on itself with
        * request_tool (`session.tools_added`, by "agent"); resuming keeps the same split.

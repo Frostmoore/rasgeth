@@ -61,6 +61,7 @@ import {
   recommendedFor,
   SEARCH_PROVIDER_IDS,
   SecretaryChannel,
+  SkillsOff,
   TelegramBotInput,
   ubatchFor,
   WhatsAppBusinessInput,
@@ -2485,6 +2486,16 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
       if (err instanceof ConfigError) return c.json({ error: err.message }, 400);
       throw err;
     }
+  });
+  // Skills switched off for every agent (2026-12-02): a list of names, applied from the next
+  // conversations; an open conversation keeps the set it started with.
+  app.get("/api/skills/off", async (c) =>
+    c.json({ off: await core.skillChoices.get(owner(c)) }, 200),
+  );
+  app.put("/api/skills/off", async (c) => {
+    const body = SkillsOff.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: "off must be a list of skill names" }, 400);
+    return c.json({ off: await core.setSkillsOff(owner(c), body.data.off) }, 200);
   });
   // Kits (3.9.4): "on" from the start, "auto" off until the agent switches them on, "off" switched
   // off by the person, "default" back to the default; for every agent or for one.

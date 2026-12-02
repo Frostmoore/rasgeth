@@ -1267,6 +1267,9 @@ export interface CapCtx {
   failed: Proposal[];
   magic: MagicExtension[];
   installed: Installed[];
+  /** Names of the skills switched off for every agent (from the next conversations). */
+  skillsOff: string[];
+  setSkillOff: (name: string, on: boolean) => void;
   packs: SkillPackState[];
   mcp: McpEntry[];
   status: McpStatus[] | undefined;
@@ -1310,6 +1313,7 @@ export function CapShell({
   const [magic, setMagic] = useState<MagicExtension[]>([]);
   const [installed, setInstalled] = useState<Installed[]>([]);
   const [packs, setPacks] = useState<SkillPackState[]>([]);
+  const [skillsOff, setSkillsOff] = useState<string[]>([]);
   const [mcp, setMcp] = useState<McpEntry[]>([]);
   const [status, setStatus] = useState<McpStatus[]>();
   const [version, setVersion] = useState(0);
@@ -1335,6 +1339,10 @@ export function CapShell({
     void api.skillPacks().then(
       (l) => setPacks(Array.isArray(l) ? l : []),
       () => setPacks([]),
+    );
+    void api.skillsOff().then(
+      (r) => setSkillsOff(Array.isArray(r?.off) ? r.off : []),
+      () => setSkillsOff([]),
     );
     void api.mcpStatus().then(setStatus, () => setStatus([]));
     void api.magicExts().then(
@@ -1384,6 +1392,17 @@ export function CapShell({
     failed,
     magic,
     installed,
+    skillsOff,
+    setSkillOff: (name, on) => {
+      const next = on ? skillsOff.filter((n) => n !== name) : [...new Set([...skillsOff, name])];
+      setSkillsOff(next);
+      void getApi()
+        .setSkillsOff(next)
+        .then(
+          (r) => setSkillsOff(Array.isArray(r?.off) ? r.off : next),
+          () => setSkillsOff(skillsOff),
+        );
+    },
     packs,
     mcp,
     status,

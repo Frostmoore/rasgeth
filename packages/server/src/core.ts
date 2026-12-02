@@ -391,7 +391,13 @@ import { SharedMemory } from "./shared-memory.js";
 import { SKILL_PROMPT, SkillNudge } from "./skill-nudge.js";
 import { SkillUpdateRequests } from "./skill-requests.js";
 import { type SshToolsHost, sshTools } from "./ssh-tools.js";
-import { dryWorkspace, ToolChoiceStore, toolChars, toolsView } from "./tool-choice.js";
+import {
+  dryWorkspace,
+  SkillChoiceStore,
+  ToolChoiceStore,
+  toolChars,
+  toolsView,
+} from "./tool-choice.js";
 import { type RouterFn, Topics, type WarmEngine, WarmRouter } from "./topics.js";
 import { type Seat, TurnSeats } from "./turn-seats.js";
 import { UpdateRequiredError, type UpdateWatcher } from "./updates.js";
@@ -948,6 +954,8 @@ export class RedGiantCore implements OrchestrationHost {
   readonly config: PlatformConfig;
   /** The tools the person switched off, for everyone or agent by agent (G34.5). */
   readonly toolChoices: ToolChoiceStore;
+  /** Skills the person switched off for every agent (new conversations only). */
+  readonly skillChoices: SkillChoiceStore;
   readonly code: CodeChanges | undefined;
   readonly chat: DailyChat;
   readonly inspector: Inspector;
@@ -1551,6 +1559,7 @@ export class RedGiantCore implements OrchestrationHost {
     this.policies = new PolicyStore(o.db);
     this.changes = new PlatformChanges(o.db, this.store);
     this.toolChoices = new ToolChoiceStore(o.db);
+    this.skillChoices = new SkillChoiceStore(o.db);
     this.config = new PlatformConfig(this);
     this.chat = new DailyChat({
       db: o.db,
@@ -2758,10 +2767,17 @@ export class RedGiantCore implements OrchestrationHost {
       ...(project ? [{ dir: join(project.path, ".redgiant"), scope: "project" as const }] : []),
     ];
     // An agent may use only some skills (G24.14c); all of them otherwise.
+    // The ones the person switched off are chosen when the conversation starts and stay fixed.
+    const skillsOff =
+      agent.kind === "demigod" || preview === "dry"
+        ? []
+        : await this.skillsOffFor(ownerId, sessionId, resume);
     const skills =
       agent.kind === "demigod"
         ? []
-        : (await loadSkills(roots)).filter((s) => !agent.skills || agent.skills.includes(s.name));
+        : (await loadSkills(roots)).filter(
+            (s) => (!agent.skills || agent.skills.includes(s.name)) && !skillsOff.includes(s.name),
+          );
     tools.push(...skillTools(skills));
     if (agent.kind !== "demigod" && agent.kind !== "inspector") {
       // Always offered (only the person's tools page takes tools away, G34.5); without a key it says so.
@@ -3107,6 +3123,7 @@ export class RedGiantCore implements OrchestrationHost {
         }),
       },
       ...(toolsOff.length > 0 && { toolsOff }),
+      ...(skillsOff.length > 0 && { skillsOff }),
       ...(toolsDeferred.length > 0 && { toolsDeferred }),
       ...(kept.length > 0 && { aside: kept }),
       ...(engine && { native }),
@@ -3643,6 +3660,28 @@ export class RedGiantCore implements OrchestrationHost {
       this.registry.list({ ownerId, activeOnly: true }).map((a) => [a.id, a.name] as const),
     );
     return toolsView(choice, measured, null, names);
+  }
+
+  /** The skills switched off for a conversation: the person's choice now, or what its start recorded. */
+  private async skillsOffFor(
+    ownerId: string,
+    sessionId: string,
+    resume: boolean,
+  ): Promise<string[]> {
+    if (resume) {
+      const started = (await sessionLog(this.store, sessionId)).find(
+        (e) => e.type === "session.started",
+      );
+      if (started?.type === "session.started" && started.payload)
+        return started.payload.skillsOff ?? [];
+      if (started) return [];
+    }
+    return this.skillChoices.get(ownerId);
+  }
+
+  /** Skills switched off for every agent; new conversations get the new set, open ones keep theirs. */
+  async setSkillsOff(ownerId: string, off: string[]): Promise<string[]> {
+    return this.skillChoices.set(ownerId, off);
   }
 
   /** Switches tools off (or back on) for every agent; essential ones are refused (G34.5). */

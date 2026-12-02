@@ -6144,7 +6144,7 @@
   "xtCapProgramPixel": "Pixel art e animazioni per Godot.",
   "xtCapRead": "Leggi",
   "xtCapSkillMine": "Le tue skill",
-  "xtCapSkillMineLead": "Installate per i tuoi agenti. Aprine una per leggerla, vedere le versioni o cambiarla.",
+  "xtCapSkillMineLead": "Installate per i tuoi agenti. Aprine una per leggerla, vedere le versioni o cambiarla. L'interruttore vale dalle conversazioni nuove: una già aperta tiene le skill con cui è partita.",
   "xtCapSkillNewText": "Descrivi cosa vuoi che gli agenti sappiano fare: God scrive la skill, la prova e te la fa installare.",
   "xtCapSkillNewTitle": "Nuova skill",
   "xtCapSkillNone": "Nessuna skill installata.",
@@ -6163,5 +6163,7 @@
   "vkCapConnections": "Collegamenti",
   "xtCapHubConnections": "Servizi, programmi sul computer e server MCP",
   "xtCapHubGeneration": "Immagini, video, musica, suoni, voce e 3D",
-  "xtCapHubSkills": "Istruzioni che gli agenti leggono, pacchetti e le tue"
+  "xtCapHubSkills": "Istruzioni che gli agenti leggono, pacchetti e le tue",
+  "xtCapSkillOff": "Disattivata",
+  "xtCapSkillSwitch": "Skill accesa o spenta"
 }

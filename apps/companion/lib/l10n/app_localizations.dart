@@ -36489,7 +36489,7 @@ abstract class AppLocalizations {
   /// No description provided for @xtCapSkillMineLead.
   ///
   /// In en, this message translates to:
-  /// **'Installed for your agents. Open one to read it, see its versions or change it.'**
+  /// **'Installed for your agents. Open one to read it, see its versions or change it. The switch applies from new conversations: an open one keeps the skills it started with.'**
   String get xtCapSkillMineLead;
 
   /// No description provided for @xtCapSkillNewText.
@@ -36605,6 +36605,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instructions the agents read, packs and your own'**
   String get xtCapHubSkills;
+
+  /// No description provided for @xtCapSkillOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off'**
+  String get xtCapSkillOff;
+
+  /// No description provided for @xtCapSkillSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill on or off'**
+  String get xtCapSkillSwitch;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

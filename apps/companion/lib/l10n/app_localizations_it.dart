@@ -21196,7 +21196,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get xtCapSkillMineLead =>
-      'Installate per i tuoi agenti. Aprine una per leggerla, vedere le versioni o cambiarla.';
+      'Installate per i tuoi agenti. Aprine una per leggerla, vedere le versioni o cambiarla. L\'interruttore vale dalle conversazioni nuove: una già aperta tiene le skill con cui è partita.';
 
   @override
   String get xtCapSkillNewText =>
@@ -21259,4 +21259,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get xtCapHubSkills => 'Istruzioni che gli agenti leggono, pacchetti e le tue';
+
+  @override
+  String get xtCapSkillOff => 'Disattivata';
+
+  @override
+  String get xtCapSkillSwitch => 'Skill accesa o spenta';
 }

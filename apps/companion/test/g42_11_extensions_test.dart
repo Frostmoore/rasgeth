@@ -177,6 +177,21 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('Skills: a switch for each skill saves the list switched off', (tester) async {
+      await start(tester);
+      await pushPage(tester, ExtPage.skills);
+      expect(find.text('Attiva'), findsOneWidget);
+      await tap(tester, 'xt-skill-sw-release-notes');
+      expect(ext.bodies['PUT /api/skills/off'], {
+        'off': ['release-notes'],
+      });
+      expect(find.text('Disattivata'), findsOneWidget);
+      await tap(tester, 'xt-skill-sw-release-notes');
+      expect(ext.bodies['PUT /api/skills/off'], {'off': <String>[]});
+      expect(find.text('Attiva'), findsOneWidget);
+      await done(tester);
+    });
+
     testWidgets('Generation: the media as tiles; the voice is the synthetic one', (tester) async {
       await start(tester);
       await pushPage(tester, ExtPage.generation);

@@ -1128,6 +1128,9 @@ export class Api {
   decideExtension = (id: string, decision: "approve" | "reject") =>
     this.call<Proposal>("POST", `/api/extensions/proposals/${id}/decision`, { decision });
   installed = () => this.call<Installed[]>("GET", "/api/extensions/installed");
+  /** Skills switched off for every agent (they leave new conversations; open ones keep theirs). */
+  skillsOff = () => this.call<{ off: string[] }>("GET", "/api/skills/off");
+  setSkillsOff = (off: string[]) => this.call<{ off: string[] }>("PUT", "/api/skills/off", { off });
   skillPacks = () => this.call<SkillPackState[]>("GET", "/api/extensions/packs");
   installSkillPack = (id: string) =>
     this.call<{ installed: string[]; kept: string[] }>(

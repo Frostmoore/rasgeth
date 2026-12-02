@@ -135,13 +135,20 @@ function SkillsBody({ ctx }: { ctx: CapCtx }) {
             icon={<IconBook size={22} />}
             title={x.name}
             text={x.description}
-            lit
+            lit={!ctx.skillsOff.includes(x.name)}
             tag={
               inPack.get(x.name) ??
               (x.scope === "platform" ? undefined : scopeLabel(x.scope.slice(8)))
             }
-            status={t("capSkillOn")}
-            tone="ok"
+            status={ctx.skillsOff.includes(x.name) ? t("capSkillOff") : t("capSkillOn")}
+            tone={ctx.skillsOff.includes(x.name) ? "off" : "ok"}
+            side={
+              <Switch
+                on={!ctx.skillsOff.includes(x.name)}
+                label={`${t("capSkillSwitch")}: ${x.name}`}
+                onChange={(on) => ctx.setSkillOff(x.name, on)}
+              />
+            }
             onClick={() => ctx.open({ installed: x })}
           />
         ))}

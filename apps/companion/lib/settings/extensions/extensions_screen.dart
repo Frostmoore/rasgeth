@@ -17,6 +17,7 @@ import '../../api/client.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../screens/canvas_screen.dart' show openCanvas;
+import '../../screens/new_agent_screen.dart' show RgSwitch;
 import '../../theme/colors.dart';
 import '../../ui/dialogs.dart';
 import '../../ui/icons.dart';
@@ -26,7 +27,7 @@ import '../api/skills_api.dart' show InstalledSkill;
 import '../automations/automation_kit.dart';
 import '../prompt_refiner.dart' show WordDiffView;
 import '../rules_kit.dart';
-import '../skills_screen.dart' show SkillHistoryView;
+import 'skill_history.dart' show SkillHistoryView;
 import 'ext_catalog.dart';
 import 'ext_kit.dart';
 import 'magic_extension.dart';
@@ -137,6 +138,7 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
   List<MagicExt> _magic = const [];
   List<Installed> _installed = const [];
   List<SkillPack> _packs = const [];
+  List<String> _skillsOff = const [];
   List<McpServer> _mcp = const [];
   List<McpState>? _status;
   MediaSetup? _media;
@@ -192,6 +194,12 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
       if (mounted) setState(() => _error = rulesWhy(e));
     }
     unawaited(_loadStatus());
+    unawaited(
+      c.skillsOff().then(
+        (l) => mounted ? setState(() => _skillsOff = l) : null,
+        onError: (_) => mounted ? setState(() => _skillsOff = const []) : null,
+      ),
+    );
     unawaited(
       c.skillPacks().then(
         (l) => mounted ? setState(() => _packs = l) : null,
@@ -329,6 +337,21 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
         close: close,
       ),
     );
+  }
+
+  /// A skill's switch: off leaves it out of new conversations (an open one keeps its set).
+  Future<void> _setSkillOn(String name, bool on) async {
+    final c = _client;
+    if (c == null) return;
+    final before = _skillsOff;
+    final next = on ? [...before.where((n) => n != name)] : {...before, name}.toList();
+    setState(() => _skillsOff = next);
+    try {
+      final kept = await c.setSkillsOff(next);
+      if (mounted) setState(() => _skillsOff = kept);
+    } on Exception {
+      if (mounted) setState(() => _skillsOff = before);
+    }
   }
 
   Future<void> _openInstalled(Installed x) async {
@@ -689,14 +712,26 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
           for (final x in mine)
             AutoTile(
               key: Key('xt-inst-${x.scope}-${x.kind}-${x.name}'),
-              on: true,
+              on: !_skillsOff.contains(x.name),
               icon: RgIcons.book,
               title: x.name,
               badge:
                   inPack[x.name] ??
                   (x.scope == 'platform' ? null : installedScope(l, app, x.scope)),
               text: x.description,
-              state: l.xtCapSkillOn,
+              state: _skillsOff.contains(x.name) ? l.xtCapSkillOff : l.xtCapSkillOn,
+              trailing: Semantics(
+                label: '${l.xtCapSkillSwitch}: ${x.name}',
+                child: InkWell(
+                  key: Key('xt-skill-sw-${x.name}'),
+                  borderRadius: BorderRadius.circular(13),
+                  onTap: () => unawaited(_setSkillOn(x.name, _skillsOff.contains(x.name))),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 4, 0, 4),
+                    child: RgSwitch(on: !_skillsOff.contains(x.name)),
+                  ),
+                ),
+              ),
               onTap: () => _openInstalled(x),
             ),
         ],

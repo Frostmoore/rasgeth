@@ -18,6 +18,9 @@ class FakeExtensions {
   final imports = <List<int>>[];
   final installedNames = <String>{'release-notes'};
 
+  /// The skills switched off for every agent (`/api/skills/off`).
+  List<String> skillsOff = [];
+
   /// Godot (3.15.0): whether it is on the fake server's computer, and its export templates.
   bool godotFound = false;
   bool godotTemplates = false;
@@ -175,6 +178,7 @@ class FakeExtensions {
         path.startsWith('/api/magic-ext') ||
         path.startsWith('/api/setup/media') ||
         path.startsWith('/api/godot/') ||
+        path == '/api/skills/off' ||
         path.startsWith('/api/pixel/');
     if (!ours) return false;
     calls.add('$m $path${r.uri.query.isEmpty ? '' : '?${r.uri.query}'}');
@@ -252,6 +256,13 @@ class FakeExtensions {
     if (m == 'POST' && decide != null) {
       proposals.removeWhere((p) => p['id'] == decide.group(1));
       return ok({'ok': true});
+    }
+    if (path == '/api/skills/off') {
+      if (m == 'PUT') {
+        final off = (bodies['PUT $path'] as Map?)?['off'];
+        skillsOff = [for (final x in off as List) '$x'];
+      }
+      return ok({'off': skillsOff});
     }
     if (m == 'GET' && path == '/api/extensions/installed') {
       return ok([

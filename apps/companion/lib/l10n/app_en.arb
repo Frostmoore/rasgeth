@@ -14606,7 +14606,7 @@
   "xtCapProgramPixel": "Pixel art and animations for Godot.",
   "xtCapRead": "Read",
   "xtCapSkillMine": "Your skills",
-  "xtCapSkillMineLead": "Installed for your agents. Open one to read it, see its versions or change it.",
+  "xtCapSkillMineLead": "Installed for your agents. Open one to read it, see its versions or change it. The switch applies from new conversations: an open one keeps the skills it started with.",
   "xtCapSkillNewText": "Describe what you want the agents to know how to do: God writes the skill, tests it and has you install it.",
   "xtCapSkillNewTitle": "New skill",
   "xtCapSkillNone": "No skill installed yet.",
@@ -14635,5 +14635,7 @@
   "vkCapConnections": "Connections",
   "xtCapHubConnections": "Services, programs on the computer and MCP servers",
   "xtCapHubGeneration": "Pictures, video, music, sounds, voice and 3D",
-  "xtCapHubSkills": "Instructions the agents read, packs and your own"
+  "xtCapHubSkills": "Instructions the agents read, packs and your own",
+  "xtCapSkillOff": "Switched off",
+  "xtCapSkillSwitch": "Skill on or off"
 }

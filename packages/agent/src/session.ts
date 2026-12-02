@@ -130,6 +130,8 @@ export interface AgentSessionOptions {
    * session starts, so a resumed one keeps the same set (the cached prefix does not move).
    */
   toolsOff?: readonly string[];
+  /** Skills the person switched off, already left out of the index: recorded like `toolsOff`. */
+  skillsOff?: readonly string[];
   /** Tools off by default (3.9.4), also left out of `tools`: recorded like `toolsOff`. */
   toolsDeferred?: readonly string[];
   /**
@@ -372,6 +374,7 @@ export class AgentSession {
         system: options.system,
         tools: s.tools.map((t) => t.def.name),
         ...(options.toolsOff?.length && { toolsOff: [...options.toolsOff] }),
+        ...(options.skillsOff?.length && { skillsOff: [...options.skillsOff] }),
         ...(options.toolsDeferred?.length && { toolsDeferred: [...options.toolsDeferred] }),
         ...(options.native && { native: [...options.native] }),
       },

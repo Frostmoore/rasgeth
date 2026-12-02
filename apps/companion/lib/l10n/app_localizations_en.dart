@@ -21133,7 +21133,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xtCapSkillMineLead =>
-      'Installed for your agents. Open one to read it, see its versions or change it.';
+      'Installed for your agents. Open one to read it, see its versions or change it. The switch applies from new conversations: an open one keeps the skills it started with.';
 
   @override
   String get xtCapSkillNewText =>
@@ -21196,4 +21196,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xtCapHubSkills => 'Instructions the agents read, packs and your own';
+
+  @override
+  String get xtCapSkillOff => 'Switched off';
+
+  @override
+  String get xtCapSkillSwitch => 'Skill on or off';
 }

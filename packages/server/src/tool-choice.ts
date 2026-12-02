@@ -8,6 +8,7 @@ import {
   type KitView,
   kitDefault,
   kitState,
+  SkillsOff,
   TOOL_CATALOG,
   TOOL_KITS,
   ToolChoice,
@@ -44,6 +45,32 @@ export class ToolChoiceStore {
        ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value`,
       [ownerId, KEY, JSON.stringify(ToolChoice.parse(choice))],
     );
+  }
+}
+
+/** The skills the person switched off for every agent (one list of names, kept in rg_settings). */
+export class SkillChoiceStore {
+  constructor(private readonly db: SqlClient) {}
+
+  async get(ownerId: string): Promise<string[]> {
+    const [row] = await this.db.query<{ value: unknown }>(
+      "SELECT value FROM rg_settings WHERE owner_id = $1 AND key = $2",
+      [ownerId, "skills_off"],
+    );
+    if (!row) return [];
+    const v = typeof row.value === "string" ? JSON.parse(row.value) : row.value;
+    const parsed = SkillsOff.safeParse(v);
+    return parsed.success ? parsed.data.off : [];
+  }
+
+  async set(ownerId: string, off: readonly string[]): Promise<string[]> {
+    const clean = [...new Set(off)].sort();
+    await this.db.query(
+      `INSERT INTO rg_settings (owner_id, key, value) VALUES ($1, $2, $3)
+       ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [ownerId, "skills_off", JSON.stringify({ off: clean })],
+    );
+    return clean;
   }
 }
 

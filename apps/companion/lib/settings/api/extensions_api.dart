@@ -229,6 +229,14 @@ extension ExtensionsApi on RedGiantClient {
     for (final x in arrayOf(await getJson('/api/extensions/installed'))) Installed(x),
   ];
 
+  /// `GET /api/skills/off`: the skills switched off for every agent (new conversations only).
+  Future<List<String>> skillsOff() async =>
+      _strings(objectOf(await getJson('/api/skills/off'))['off']);
+
+  /// `PUT /api/skills/off`: the new list; the server answers with the one it kept.
+  Future<List<String>> setSkillsOff(List<String> off) async =>
+      _strings(objectOf(await callJson('PUT', '/api/skills/off', {'off': off}))['off']);
+
   /// The packs of skills (the page's `skillPacks`), `installSkillPack` and `removeSkillPack`.
   Future<List<SkillPack>> skillPacks() async => [
     for (final x in arrayOf(await getJson('/api/extensions/packs'))) SkillPack(x),
