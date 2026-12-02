@@ -187,7 +187,7 @@
         "lib/settings/extensions/ext_catalog.g.dart",
         "lib/settings/extensions/ext_kit.dart",
         "lib/settings/api/extensions_api.dart",
-        "lib/settings/skills_screen.dart",
+        "lib/settings/extensions/skill_history.dart",
         "lib/settings/api/skills_api.dart",
         "lib/desktop/bell.dart"
       ],
@@ -215,13 +215,13 @@
         "lib/settings/extensions/ext_catalog.g.dart",
         "lib/settings/extensions/ext_kit.dart",
         "lib/settings/api/extensions_api.dart",
-        "lib/settings/skills_screen.dart",
+        "lib/settings/extensions/skill_history.dart",
         "lib/settings/api/skills_api.dart",
         "lib/desktop/bell.dart"
       ],
       "phase": "G42.11",
       "rows": [],
-      "note": "Native (2026-12-02): the packs (Design), the installed skills with their versions and the way back, download as .zip, the magic card «New skill», a skill written or imported, the strip of skills waiting for a yes (read in full, word by word, approve). The page has no per-skill off switch (the server has none)."
+      "note": "Native (2026-12-02): the packs (Design), the installed skills with their versions and the way back, download as .zip, the magic card «New skill», a skill written or imported, the strip of skills waiting for a yes (read in full, word by word, approve). Each skill has an on/off switch (the server keeps the list of those switched off; it applies from new conversations)."
     },
     "generation": {
       "app": "native",
@@ -234,7 +234,7 @@
         "lib/settings/extensions/ext_catalog.g.dart",
         "lib/settings/extensions/ext_kit.dart",
         "lib/settings/api/extensions_api.dart",
-        "lib/settings/skills_screen.dart",
+        "lib/settings/extensions/skill_history.dart",
         "lib/settings/api/skills_api.dart",
         "lib/desktop/bell.dart"
       ],

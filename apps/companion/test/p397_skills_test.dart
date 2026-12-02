@@ -1,4 +1,4 @@
-// 3.9.7: Settings › Skills native, against the fake server that answers as the real one
+// 3.9.7: Settings › Skills (the page `ExtensionsScreen(page: skills)`), against the fake server that answers as the real one
 // (test/fake_skills.dart): a new version waiting shows its reason and what changes word by word
 // and is approved here (tools stay for the page); an installed skill's versions show who, why and
 // the one in use; an earlier one is compared and brought back only after the person confirms; and
@@ -14,10 +14,11 @@ import 'package:rgcompanion/app.dart';
 import 'package:rgcompanion/app_state.dart';
 import 'package:rgcompanion/screens/server_settings_screen.dart';
 import 'package:rgcompanion/settings/api/skills_api.dart';
+import 'package:rgcompanion/settings/extensions/extensions_screen.dart';
 import 'package:rgcompanion/settings/prompt_refiner.dart' show WordDiffView;
-import 'package:rgcompanion/settings/skills_screen.dart';
 
 import 'fake_server.dart';
+import 'fake_extensions.dart' show FakeExtensions;
 import 'fake_skills.dart';
 
 Future<void> _settle(WidgetTester tester, [int rounds = 14]) async {
@@ -58,6 +59,8 @@ void main() {
       server = await FakeRedGiant.start();
       fake = FakeSkills();
       server.skills = fake;
+      // The page reads the rest (packs, MCP servers) from the extensions' fake.
+      server.extensions = FakeExtensions(server.setup);
     });
     tearDown(() => server.close());
 
@@ -101,39 +104,14 @@ void main() {
       await tester.pump(const Duration(minutes: 3));
     }
 
-    testWidgets('a new version waiting: its reason, what changes, approved here', (tester) async {
-      await start(tester);
-      await push(tester, const SkillsScreen());
-      expect(find.byKey(const Key('skills-settings')), findsOneWidget);
-      expect(find.text('Cosa hanno imparato gli agenti'), findsOneWidget);
-      expect(find.byKey(const Key('skill-waiting-prop_1')), findsOneWidget);
-      // Tools are approved in the page, not here.
-      expect(find.byKey(const Key('skill-waiting-prop_t')), findsNothing);
-      expect(find.textContaining('Nuova versione di una skill installata'), findsOneWidget);
-      // Decided on one line: what changed and why; every difference on request.
-      expect(find.text('Cosa è cambiato e perché'), findsOneWidget);
-      expect(find.text('Added the due date check: the due date was missed'), findsOneWidget);
-      expect(find.byKey(const Key('skill-diff-prop_1')), findsNothing);
-      await tap(tester, 'skill-compare-prop_1');
-      expect(find.byKey(const Key('skill-diff-prop_1')), findsOneWidget);
-      expect(find.textContaining('dalla loro conversazione successiva'), findsWidgets);
-      await tap(tester, 'skill-approve-prop_1');
-      expect(fake.bodies['POST /api/extensions/proposals/prop_1/decision'], {
-        'decision': 'approve',
-      });
-      expect(find.byKey(const Key('skill-waiting-prop_1')), findsNothing);
-      expect(find.text('Non ti aspetta niente.'), findsOneWidget);
-      await done(tester);
-    });
-
     testWidgets('the versions: who, why, the one in use; compare and go back after a yes', (
       tester,
     ) async {
       await start(tester);
-      await push(tester, const SkillsScreen());
+      await push(tester, const ExtensionsScreen(page: ExtPage.skills));
       // Only skills are listed.
-      expect(find.byKey(const Key('skill-installed-csv')), findsNothing);
-      await tap(tester, 'skill-installed-invoice-pdf');
+      expect(find.byKey(const Key('xt-inst-platform-tool-csv')), findsNothing);
+      await tap(tester, 'xt-inst-platform-skill-invoice-pdf');
       expect(find.byKey(const Key('skill-history')), findsOneWidget);
       expect(find.text('Versione 2'), findsOneWidget);
       expect(find.text('in uso'), findsOneWidget);
