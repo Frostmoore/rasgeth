@@ -32,6 +32,7 @@ import '../mascot/mascot_view.dart';
 import '../theme/colors.dart';
 import '../ui/agent_menu.dart';
 import '../ui/artifact_frame_view.dart';
+import '../ui/attach_sheet.dart';
 import '../ui/icons.dart';
 import '../ui/limits_bar.dart';
 import '../ui/markdown.dart';
@@ -646,9 +647,13 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
   }
 
   Future<void> _attach() async {
-    final files = await FilePicker.pickFiles();
-    for (final f in files) {
-      await _add(f.name, await f.readAsBytes());
+    final files = await chooseAttachments(context, () async {
+      final picked = await FilePicker.pickFiles();
+      return [for (final f in picked) (f.name, await f.readAsBytes())];
+    });
+    for (final (name, bytes) in files) {
+      if (!mounted) return;
+      await _add(name, bytes);
     }
   }
 

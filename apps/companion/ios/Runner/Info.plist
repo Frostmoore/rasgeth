@@ -71,6 +71,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Rasgeth uses the camera to take photos and videos you attach to a message.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Press and talk: what you say is written down by Rasgeth.</string>
 	<key>NSFaceIDUsageDescription</key>

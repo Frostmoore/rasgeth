@@ -229,6 +229,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attach => 'Attach images';
 
   @override
+  String get attachSheetTitle => 'Attach';
+
+  @override
+  String get attachCamera => 'Camera';
+
+  @override
+  String get attachCameraHint => 'Tap for a photo, hold for a video';
+
+  @override
+  String get attachFile => 'File';
+
+  @override
+  String get attachFileHint => 'Documents, photos and videos from the phone';
+
+  @override
+  String get captureHint => 'Tap for a photo, hold for a video';
+
+  @override
+  String get captureHintHold => 'Release to stop the video';
+
+  @override
+  String get captureFlip => 'Switch camera';
+
+  @override
+  String get captureClose => 'Close';
+
+  @override
+  String get captureShutter => 'Shutter';
+
+  @override
+  String get captureFailed => 'The camera is not available.';
+
+  @override
   String get composerAgentHint => 'Write a message…';
 
   @override

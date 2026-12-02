@@ -30,6 +30,7 @@ import '../ui/chat/following_list.dart';
 import '../ui/chat/question_card.dart';
 import '../ui/chat/request_cards.dart' show armDelay;
 import '../ui/dialogs.dart';
+import '../ui/attach_sheet.dart';
 import '../ui/icons.dart';
 import '../ui/markdown.dart';
 import '../ui/model_sheet.dart' show ChoiceRow;
@@ -197,7 +198,7 @@ class _AskBoxState extends State<AskBox> {
   }
 
   Future<void> _attach() async {
-    final files = await pickFilesForSimple();
+    final files = await chooseAttachments(context, pickFilesForSimple);
     for (final (name, bytes) in files) {
       await _add(name, bytes);
     }

@@ -513,6 +513,72 @@ abstract class AppLocalizations {
   /// **'Attach images'**
   String get attach;
 
+  /// No description provided for @attachSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach'**
+  String get attachSheetTitle;
+
+  /// No description provided for @attachCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get attachCamera;
+
+  /// No description provided for @attachCameraHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for a photo, hold for a video'**
+  String get attachCameraHint;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get attachFile;
+
+  /// No description provided for @attachFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents, photos and videos from the phone'**
+  String get attachFileHint;
+
+  /// No description provided for @captureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap for a photo, hold for a video'**
+  String get captureHint;
+
+  /// No description provided for @captureHintHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to stop the video'**
+  String get captureHintHold;
+
+  /// No description provided for @captureFlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch camera'**
+  String get captureFlip;
+
+  /// No description provided for @captureClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get captureClose;
+
+  /// No description provided for @captureShutter.
+  ///
+  /// In en, this message translates to:
+  /// **'Shutter'**
+  String get captureShutter;
+
+  /// No description provided for @captureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is not available.'**
+  String get captureFailed;
+
   /// No description provided for @composerAgentHint.
   ///
   /// In en, this message translates to:

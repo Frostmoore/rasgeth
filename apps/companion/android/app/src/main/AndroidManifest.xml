@@ -19,6 +19,8 @@
         android:maxSdkVersion="32"/>
     <!-- G40.10: «press and talk» in the composer (recorded on the phone, written down by
          RedGiant's transcription), and the notifications (Android 13+ asks once). -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- 3.10.1: the phone's own lock before a keychain value is shown or copied (local_auth). -->
