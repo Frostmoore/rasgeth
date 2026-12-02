@@ -27081,7 +27081,7 @@ fieldset.smp-decide {
   box-sizing: border-box;
   display: flex;
   gap: 12px;
-  flex: 1 1 calc(100% - 64px);
+  flex: 1 1 calc(100% - 96px);
   min-width: 0;
   cursor: pointer;
   border-radius: 10px;
