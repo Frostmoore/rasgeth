@@ -176,7 +176,7 @@
       ],
       "note": "Native (G42.9): the list with its switch, runs, run now, the webhook's secret shown once, delete; a new automation or reminder; the whole editor (When, Only if, What it does, Where it tells you, Advanced, the YAML in a coloured field, the next times from the server), ported from AutomationEditor.tsx and checked with the page's vectors; the magic automation with God (proposal beside the conversation, needs, approve, change, reject); an assistant's routines with the same editor; the messages in For you, the bell and the system's notifications (push kind automation). The mailboxes are only listed (added in Channels and mailboxes, G42.13)."
     },
-    "extensions": {
+    "connections": {
       "app": "native",
       "files": [
         "lib/settings/extensions/extensions_screen.dart",
@@ -202,7 +202,45 @@
         177,
         253
       ],
-      "note": "Native (G42.11): the magic integration and extension with God (the package beside the conversation, its parts with their arguments and tests, the hosts it reaches, the missing key added in its window into the keychain or given to the package after a yes, approve, test again, reject with a reason, change, uninstall); the agents' proposals read in full (a new version with its line, word by word, its scripts) and decided, also in the bell and in For you; the services connected with their state (signing in opens the service's page in the system's browser, then the state is read again until it works), sign in again, remove; the generation (the model's own tool, who makes each kind, its key with where to get it, the model and the voice); the catalog (the protocol's MCP_CATALOG and catalogConfig, checked with its vectors: search, kinds, official first, the guide with the return address to copy, the person's own app, the fields, the key); the installed skills and tools (versions, download as .zip, open the file); a skill's .zip imported (asked before replacing), a skill written, an MCP server by address or command. No brand logos: the kinds' drawn icons. 3.9.7: Settings › Skills (skills_screen.dart) stays as a shortcut."
+      "note": "Native (G42.11, regrouped 2026-12-02 as «What your agents can do»): one page for services, programs on the computer (Godot, Pixelorama: card with its state, «Download and connect» and the job's bar) and MCP servers; filters All/Connected/Online/On the computer/MCP, the magic card «Connect a service» with its list, the strip of integrations waiting for a yes, the catalog, sign in again, remove, an MCP server by address or command at the bottom. Words from packages/web/src/i18n-cap.ts through tool/ext_words.mjs. No brand logos in the app: the kinds' drawn icons (the Godot logo, CC BY 4.0, is credited on the page and in the app)."
+    },
+    "skills": {
+      "app": "native",
+      "files": [
+        "lib/settings/extensions/extensions_screen.dart",
+        "lib/settings/extensions/magic_extension.dart",
+        "lib/settings/extensions/media_kind.dart",
+        "lib/settings/extensions/proposals_block.dart",
+        "lib/settings/extensions/ext_catalog.dart",
+        "lib/settings/extensions/ext_catalog.g.dart",
+        "lib/settings/extensions/ext_kit.dart",
+        "lib/settings/api/extensions_api.dart",
+        "lib/settings/skills_screen.dart",
+        "lib/settings/api/skills_api.dart",
+        "lib/desktop/bell.dart"
+      ],
+      "phase": "G42.11",
+      "rows": [],
+      "note": "Native (2026-12-02): the packs (Design), the installed skills with their versions and the way back, download as .zip, the magic card «New skill», a skill written or imported, the strip of skills waiting for a yes (read in full, word by word, approve). The page has no per-skill off switch (the server has none)."
+    },
+    "generation": {
+      "app": "native",
+      "files": [
+        "lib/settings/extensions/extensions_screen.dart",
+        "lib/settings/extensions/magic_extension.dart",
+        "lib/settings/extensions/media_kind.dart",
+        "lib/settings/extensions/proposals_block.dart",
+        "lib/settings/extensions/ext_catalog.dart",
+        "lib/settings/extensions/ext_catalog.g.dart",
+        "lib/settings/extensions/ext_kit.dart",
+        "lib/settings/api/extensions_api.dart",
+        "lib/settings/skills_screen.dart",
+        "lib/settings/api/skills_api.dart",
+        "lib/desktop/bell.dart"
+      ],
+      "phase": "G42.11",
+      "rows": [],
+      "note": "Native (2026-12-02): the media as tiles (pictures, video, music, sounds, synthetic voice, 3D models), each opening its engine, key, cost with its date and licence window; the model's own tool first."
     },
     "keychain": {
       "app": "native",
@@ -950,7 +988,7 @@
         "lib/settings/extensions/pixel_view.dart"
       ],
       "phase": "G41.11",
-      "note": "A pixel sprite (.pxo, .aseprite, .ase, 3.15.0): the page's PixelView through embed=canvas inside the native frame like the other viewers: the sheet of its frames made by Pixelorama's command line on the server's computer, \u00abEsporta i fotogrammi\u00bb (ordinary PNG files, editable in the picture editor), \u00abAtlante per Godot\u00bb (atlas, JSON and SpriteFrames) and \u00abApri in Pixelorama\u00bb where the server has a screen; Pixelorama's entry with its download and bar in Settings \u203a Extensions in the app too (xt-pixel-tile). Aseprite is never downloaded, only found."
+      "note": "A pixel sprite (.pxo, .aseprite, .ase, 3.15.0): the page's PixelView through embed=canvas inside the native frame like the other viewers: the sheet of its frames made by Pixelorama's command line on the server's computer, «Esporta i fotogrammi» (ordinary PNG files, editable in the picture editor), «Atlante per Godot» (atlas, JSON and SpriteFrames) and «Apri in Pixelorama» where the server has a screen; Pixelorama's entry with its download and bar in Settings › Extensions in the app too (xt-pixel-tile). Aseprite is never downloaded, only found."
     },
     "unknown": {
       "app": "embed",
