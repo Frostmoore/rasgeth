@@ -27130,7 +27130,7 @@ fieldset.smp-decide {
   color: var(--dim);
 }
 .cap-src {
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale, 1));
   font-weight: 500;
   border-radius: 6px;
   padding: 2px 7px;
@@ -27248,7 +27248,7 @@ fieldset.smp-decide {
 }
 .cap-credit {
   color: var(--dim);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   margin-top: 18px;
   text-align: left;
 }
