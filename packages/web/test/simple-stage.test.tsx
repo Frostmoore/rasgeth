@@ -75,6 +75,12 @@ const facts = (o: Partial<import("../src/state.js").GiantFacts> = {}) => ({
   ...o,
 });
 let reduce = false;
+// preact/compat (reached through Settings, whatever the page) listens to onFocus as «focusin»,
+// plain Preact as «focus»: fire both so the test does not depend on which one is loaded.
+const focusOn = (el: Element) => {
+  fireEvent.focus(el);
+  fireEvent.focusIn(el);
+};
 
 beforeAll(async () => {
   fake.impl.setup = () => ({ config: { completed: true, ui: "simple" } });
@@ -412,7 +418,7 @@ describe("the agents' strip at the bottom (3.12.1, «Striscia fitta»)", () => {
     expect(r.getByText("I TUOI AGENTI")).toBeTruthy();
     const minis = [...r.container.querySelectorAll(".smp-sm")] as HTMLElement[];
     expect(minis).toHaveLength(3);
-    fireEvent.focus(minis[1] as HTMLElement);
+    focusOn(minis[1] as HTMLElement);
     expect(minis[1]?.classList.contains("on")).toBe(true);
     expect(minis[0]?.classList.contains("near")).toBe(true);
     expect(minis[2]?.classList.contains("near")).toBe(true);
@@ -424,7 +430,7 @@ describe("the agents' strip at the bottom (3.12.1, «Striscia fitta»)", () => {
     fireEvent.pointerMove(r.container.querySelector(".smp-strip") as HTMLElement, { clientX: 0 });
     expect(minis[0]?.classList.contains("on")).toBe(true);
     // The balloon opens that agent's conversation.
-    fireEvent.focus(minis[1] as HTMLElement);
+    focusOn(minis[1] as HTMLElement);
     fireEvent.click(r.container.querySelector(".smp-balloon") as HTMLElement);
     await waitFor(() => expect(state.simpleScreen.value).toMatchObject({ kind: "chat", id: "s4" }));
   });
@@ -435,8 +441,8 @@ describe("the agents' strip at the bottom (3.12.1, «Striscia fitta»)", () => {
     const r = render(<SimpleApp />);
     const minis = [...r.container.querySelectorAll(".smp-sm")] as HTMLElement[];
     expect(r.container.querySelector(".smp-balloon.show")).toBeNull();
-    fireEvent.focus(minis[0] as HTMLElement);
-    fireEvent.focus(minis[1] as HTMLElement);
+    focusOn(minis[0] as HTMLElement);
+    focusOn(minis[1] as HTMLElement);
     // One balloon for the whole strip: the old one shrank, the new one grew, the balloon moved.
     expect(r.container.querySelectorAll(".smp-balloon")).toHaveLength(1);
     expect(r.container.querySelectorAll(".smp-sm.on")).toHaveLength(1);
@@ -469,10 +475,10 @@ describe("the agents' strip at the bottom (3.12.1, «Striscia fitta»)", () => {
     const r = render(<SimpleApp />);
     const before = [...r.container.querySelectorAll(".smp-sm")] as HTMLElement[];
     const balloon0 = r.container.querySelector(".smp-balloon");
-    fireEvent.focus(before[0] as HTMLElement);
+    focusOn(before[0] as HTMLElement);
     const balloon1 = r.container.querySelector(".smp-balloon") as HTMLElement;
-    fireEvent.focus(before[1] as HTMLElement);
-    fireEvent.focus(before[2] as HTMLElement);
+    focusOn(before[1] as HTMLElement);
+    focusOn(before[2] as HTMLElement);
     const after = [...r.container.querySelectorAll(".smp-sm")] as HTMLElement[];
     // The very same nodes (no re-mount): a class change on a node is what a transition animates.
     expect(after).toHaveLength(3);
@@ -496,7 +502,7 @@ describe("the agents' strip at the bottom (3.12.1, «Striscia fitta»)", () => {
     const r = render(<SimpleApp />);
     const title = r.container.querySelector(".smp-strip-t") as HTMLElement;
     expect(title.classList.contains("hide")).toBe(false);
-    fireEvent.focus(r.container.querySelector(".smp-sm") as HTMLElement);
+    focusOn(r.container.querySelector(".smp-sm") as HTMLElement);
     expect(title.classList.contains("hide")).toBe(true);
     fireEvent.pointerDown(r.container.querySelector(".smp-hero") ?? document.body);
     await waitFor(() => expect(title.classList.contains("hide")).toBe(false));
@@ -523,7 +529,7 @@ describe("the agents' strip at the bottom (3.12.1, «Striscia fitta»)", () => {
     fake.impl.startSession = () => ({ sessionId: "s7" });
     const r = render(<SimpleApp />);
     const minis = [...r.container.querySelectorAll(".smp-sm")] as HTMLElement[];
-    fireEvent.focus(minis[2] as HTMLElement);
+    focusOn(minis[2] as HTMLElement);
     fireEvent.click(r.container.querySelector(".smp-balloon") as HTMLElement);
     await waitFor(() => expect(state.simpleScreen.value).toMatchObject({ kind: "chat", id: "s7" }));
     expect(fake.calls.find(([n]) => n === "startSession")?.[1]).toEqual(["Pixel"]);
