@@ -29,6 +29,9 @@ class FakeExtensions {
   bool pixelFound = false;
   bool pixelAseprite = false;
 
+  /// Blender, LibreOffice, ffmpeg and Scribus (`/api/programs`): which ones are on the computer.
+  final programsFound = <String>{'blender'};
+
   /// The Design pack's skills (3.15.0): the ones in place on this fake server.
   static const packNames = [
     'design-md',
@@ -179,6 +182,7 @@ class FakeExtensions {
         path.startsWith('/api/setup/media') ||
         path.startsWith('/api/godot/') ||
         path == '/api/skills/off' ||
+        path.startsWith('/api/programs') ||
         path.startsWith('/api/pixel/');
     if (!ours) return false;
     calls.add('$m $path${r.uri.query.isEmpty ? '' : '?${r.uri.query}'}');
@@ -380,6 +384,43 @@ class FakeExtensions {
             'id': 'tool_download',
             'state': 'running',
             'progress': {'done': 39000000, 'total': 78000000, 'rate': 4000000},
+          },
+        ],
+        'vars': {},
+      }, 202);
+    }
+
+    // ---- The other programs ----
+    if (m == 'GET' && path == '/api/programs') {
+      Json one(String id, String name, String size, {bool can = true}) => {
+        'id': id,
+        'name': name,
+        'found': programsFound.contains(id),
+        if (programsFound.contains(id) && id == 'blender') 'version': '5.2.3',
+        if (programsFound.contains(id)) 'where': '/opt/$id/$id',
+        'size': size,
+        'canDownload': can,
+      };
+      return ok([
+        one('blender', 'Blender', '275-410 MB'),
+        one('libreoffice', 'LibreOffice', '290-380 MB'),
+        one('ffmpeg', 'ffmpeg', '60-200 MB'),
+        one('scribus', 'Scribus', '125-185 MB', can: false),
+      ]);
+    }
+    final progInstall = RegExp(r'^/api/programs/([^/]+)/install$').firstMatch(path);
+    if (m == 'POST' && progInstall != null) {
+      final id = progInstall.group(1)!;
+      programsFound.add(id);
+      return ok({
+        'id': 'prog_$id',
+        'kind': '${id}_install',
+        'state': 'running',
+        'steps': [
+          {
+            'id': 'tool_download',
+            'state': 'running',
+            'progress': {'done': 30000000, 'total': 60000000, 'rate': 3000000},
           },
         ],
         'vars': {},

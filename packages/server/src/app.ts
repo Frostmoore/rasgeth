@@ -141,6 +141,7 @@ import { RuleForbiddenError, RuleNotFoundError, RuleStateError } from "./person-
 import { pixelRoutes } from "./pixel-routes.js";
 import { ConfigError, PlatformPolicy } from "./platform.js";
 import { PortraitError, TRAIT_LIMIT } from "./portrait.js";
+import { programRoutes } from "./program-routes.js";
 import { hasOwnRepo } from "./project-git.js";
 import { ProjectError, SubprojectError } from "./projects.js";
 import { RefineError } from "./prompt-refiner.js";
@@ -1805,6 +1806,8 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   godotRoutes(app, core, owner);
   // Pixel sprites (G41.11): the preview of .pxo / .aseprite files, their PNG frames, the Godot atlas.
   pixelRoutes(app, core, owner);
+  // The other programs as cards on the Connections page (Blender, LibreOffice, ffmpeg, Scribus).
+  programRoutes(app, core, owner);
   // The video editor (G41.5a): media for the page's playback, the exact preview.
   videoRoutes(app, core, owner);
   browserRoutes(app, core.browserLinks, owner, clientAddress);

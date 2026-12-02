@@ -10,7 +10,7 @@ import {
   mediaProvider,
 } from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
-import type { SetupState } from "../api.js";
+import type { ProgramInfo, SetupState } from "../api.js";
 import { lang, t } from "../i18n.js";
 import { IconBook, IconPencil, IconPlus, IconServer, IconSpark, IconUpload } from "../icons.js";
 import { attempt, getApi } from "../state.js";
@@ -22,6 +22,7 @@ import {
   GodotTile,
   MEDIA_ICON,
   PixeloramaTile,
+  ProgramTile,
   proposalItems,
   scopeLabel,
   serviceIcon,
@@ -179,7 +180,32 @@ type Filter = "all" | "linked" | "online" | "computer" | "mcp";
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+/** Which programs on the computer are linked, to put their cards under the right heading. */
+function usePrograms() {
+  const [godot, setGodot] = useState<boolean>();
+  const [pixel, setPixel] = useState<boolean>();
+  const [others, setOthers] = useState<ProgramInfo[]>([]);
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const api = getApi();
+    void api.godotStatus().then(
+      (r) => setGodot(typeof r?.found === "boolean" ? r.found : undefined),
+      () => setGodot(undefined),
+    );
+    void api.pixelStatus().then(
+      (r) => setPixel(typeof r?.pixelorama?.found === "boolean" ? r.pixelorama.found : undefined),
+      () => setPixel(undefined),
+    );
+    void api.programs().then(
+      (l) => setOthers(Array.isArray(l) ? l : []),
+      () => setOthers([]),
+    );
+  }, [version]);
+  return { godot, pixel, others, reload: () => setVersion((v) => v + 1) };
+}
+
 function ConnectionsBody({ ctx }: { ctx: CapCtx }) {
+  const programs = usePrograms();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [adding, setAdding] = useState<string>();
@@ -237,10 +263,28 @@ function ConnectionsBody({ ctx }: { ctx: CapCtx }) {
           ["mcp", t("capFilterMcp")],
         ]}
       />
-      <CapGrid>
-        <GodotTile show={progShow("Godot")} />
-        <PixeloramaTile show={progShow("Pixelorama")} />
-        {services.map(({ e, st, linked }) => (
+      {(() => {
+        const progs = (linked: boolean) => (
+          <>
+            {programs.godot === linked && (
+              <GodotTile show={progShow("Godot")} onInstalled={programs.reload} />
+            )}
+            {programs.pixel === linked && (
+              <PixeloramaTile show={progShow("Pixelorama")} onInstalled={programs.reload} />
+            )}
+            {programs.others
+              .filter((p) => p.found === linked)
+              .map((p) => (
+                <ProgramTile
+                  key={p.id}
+                  info={p}
+                  show={progShow(p.name)}
+                  onInstalled={programs.reload}
+                />
+              ))}
+          </>
+        );
+        const card = ({ e, st, linked }: (typeof services)[number]) => (
           <CapCard
             key={e.id}
             icon={serviceIcon(e)}
@@ -264,23 +308,41 @@ function ConnectionsBody({ ctx }: { ctx: CapCtx }) {
             tone={linked ? (st?.state === "connected" || !st ? "ok" : "err") : "off"}
             onClick={() => (linked ? ctx.open({ server: e.id }) : setAdding(e.id))}
           />
-        ))}
-        {own
-          .filter((m) => showOwn(m.name))
-          .map((m) => (
-            <CapCard
-              key={m.name}
-              icon={<IconServer size={22} />}
-              title={m.name}
-              text={scopeLabel(m.project_id)}
-              lit
-              tag={t("capFilterMcp")}
-              status={serviceState(stateOf(m.name))}
-              tone={stateOf(m.name)?.state === "connected" ? "ok" : "err"}
-              onClick={() => ctx.open({ server: m.name })}
-            />
-          ))}
-      </CapGrid>
+        );
+        return (
+          <>
+            <h2 class="cap-h">{t("capFilterLinked")}</h2>
+            <CapGrid>
+              {progs(true)}
+              {services.filter((x) => x.linked).map(card)}
+              {own
+                .filter((m) => showOwn(m.name))
+                .map((m) => (
+                  <CapCard
+                    key={m.name}
+                    icon={<IconServer size={22} />}
+                    title={m.name}
+                    text={scopeLabel(m.project_id)}
+                    lit
+                    tag={t("capFilterMcp")}
+                    status={serviceState(stateOf(m.name))}
+                    tone={stateOf(m.name)?.state === "connected" ? "ok" : "err"}
+                    onClick={() => ctx.open({ server: m.name })}
+                  />
+                ))}
+            </CapGrid>
+            {filter !== "linked" && filter !== "mcp" && (
+              <>
+                <h2 class="cap-h">{t("capToLink")}</h2>
+                <CapGrid>
+                  {progs(false)}
+                  {services.filter((x) => !x.linked).map(card)}
+                </CapGrid>
+              </>
+            )}
+          </>
+        );
+      })()}
 
       <h2 class="cap-h">{t("capMcpTitle")}</h2>
       <p class="cap-hl">{t("capMcpLead")}</p>

@@ -33,6 +33,7 @@ import 'ext_kit.dart';
 import 'magic_extension.dart';
 import 'godot_view.dart';
 import 'pixel_view.dart';
+import 'program_view.dart';
 import 'media_kind.dart';
 
 /// The old Extensions page became three of the four pages of «What your agents can do»
@@ -144,6 +145,7 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
   MediaSetup? _media;
   GodotState? _godot;
   PixelState? _pixel;
+  List<ProgramInfo> _programs = const [];
   String? _error;
   String? _note;
 
@@ -220,6 +222,12 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     );
     unawaited(
       c.pixelStatus().then((g) => mounted ? setState(() => _pixel = g) : null, onError: (_) {}),
+    );
+    unawaited(
+      c.programs().then(
+        (g) => mounted ? setState(() => _programs = g) : null,
+        onError: (_) => mounted ? setState(() => _programs = const []) : null,
+      ),
     );
   }
 
@@ -435,6 +443,17 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
       title: l.xtGodotTitle,
       key: const Key('xt-godot'),
       child: (ctx, close) => GodotView(close: close, onChanged: _load, autoInstall: download),
+    );
+    await _load();
+  }
+
+  Future<void> _openProgram(ProgramInfo p, {bool download = false}) async {
+    await openAutoWindow<void>(
+      context,
+      title: p.name,
+      key: Key('xt-program-window-${p.id}'),
+      child: (ctx, close) =>
+          ProgramView(id: p.id, close: close, onChanged: _load, autoInstall: download),
     );
     await _load();
   }
@@ -795,6 +814,107 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
         (_filter == 'all' || _filter == 'computer' || (_filter == 'linked' && linked));
     final godot = _godot;
     final pixel = _pixel;
+    Widget godotTile(GodotState godot) => AutoTile(
+      key: const Key('xt-godot-tile'),
+      on: godot.found,
+      icon: RgIcons.play,
+      title: 'Godot',
+      badge: l.xtCapFilterComputer,
+      text: l.xtCapProgramGodot,
+      state: godot.found
+          ? l.xtCapLinkedProgram(godot.version ?? godot.wanted)
+          : (godot.canDownload ? null : l.xtCapNotAvailable),
+      action: !godot.found && godot.canDownload
+          ? FilledButton.icon(
+              key: const Key('xt-godot-download'),
+              onPressed: () => _openGodot(download: true),
+              icon: const RgIcon(RgIcons.download, size: 16, color: Colors.white),
+              label: Text(l.xtCapDownloadLink(godot.size)),
+            )
+          : null,
+      onTap: _openGodot,
+    );
+    Widget pixelTile(PixelState pixel) => AutoTile(
+      key: const Key('xt-pixel-tile'),
+      on: pixel.found,
+      icon: RgIcons.image,
+      title: 'Pixelorama',
+      badge: l.xtCapFilterComputer,
+      text: l.xtCapProgramPixel,
+      state: pixel.found
+          ? l.xtCapLinkedProgram(pixel.version ?? pixel.wanted)
+          : (pixel.canDownload ? null : l.xtCapNotAvailable),
+      action: !pixel.found && pixel.canDownload
+          ? FilledButton.icon(
+              key: const Key('xt-pixel-download'),
+              onPressed: () => _openPixel(download: true),
+              icon: const RgIcon(RgIcons.download, size: 16, color: Colors.white),
+              label: Text(l.xtCapDownloadLink(pixel.size)),
+            )
+          : null,
+      onTap: _openPixel,
+    );
+    Widget programTile(ProgramInfo p) => AutoTile(
+      key: Key('xt-program-${p.id}'),
+      on: p.found,
+      icon: programIcon(p.id),
+      title: p.name,
+      badge: l.xtCapFilterComputer,
+      text: programText(l, p.id),
+      state: programState(l, p),
+      action: !p.found && p.canDownload
+          ? FilledButton.icon(
+              key: Key('xt-program-download-${p.id}'),
+              onPressed: () => _openProgram(p, download: true),
+              icon: const RgIcon(RgIcons.download, size: 16, color: Colors.white),
+              label: Text(l.xtCapDownloadLink(p.size)),
+            )
+          : null,
+      onTap: () => _openProgram(p),
+    );
+    Widget serviceTile(CatalogEntry e) => Builder(
+      builder: (context) {
+        final linked = added.contains(e.id);
+        final st = stateOf(e.id);
+        return AutoTile(
+          key: Key('xt-cat-entry-${e.id}'),
+          on: linked,
+          icon: categoryIcon(e.category),
+          title: e.name,
+          badge: e.official ? l.xtExtOfficial : null,
+          text: e.description(lang),
+          state: linked
+              ? (st == null
+                    ? l.xtCapLinkedNoCount
+                    : st.state == 'connected'
+                    ? l.xtCapLinkedTools('${st.tools}')
+                    : serviceState(l, st))
+              : e.signsIn
+              ? l.xtCapNeedsSignIn
+              : e.needsKey
+              ? l.xtCapNeedsKey
+              : l.xtCapToLink,
+          onTap: () {
+            final m = _mcp.where((x) => x.name == e.id).firstOrNull;
+            if (m != null) {
+              unawaited(_openServer(m));
+            } else {
+              unawaited(_openCatalog(e));
+            }
+          },
+        );
+      },
+    );
+    Widget ownTile(McpServer m) => AutoTile(
+      key: Key('xt-own-mcp-${m.name}'),
+      on: true,
+      icon: RgIcons.server,
+      title: m.name,
+      badge: l.xtCapFilterMcp,
+      text: scopeLabel(l, app, m.projectId),
+      state: serviceState(l, stateOf(m.name)),
+      onTap: () => _openServer(m),
+    );
     final ready = [
       for (final m in _magic)
         if (m.kind == 'integration' && m.status == 'ready')
@@ -836,98 +956,33 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
         onChanged: (v) => setState(() => _filter = v.firstOrNull ?? 'all'),
       ),
       const SizedBox(height: 12),
+      RulesSub(title: l.xtCapFilterLinked),
       AutoGrid(
         key: const Key('xt-catalog'),
         children: [
-          if (godot != null && program('Godot', godot.found))
-            AutoTile(
-              key: const Key('xt-godot-tile'),
-              on: godot.found,
-              icon: RgIcons.play,
-              title: 'Godot',
-              badge: l.xtCapFilterComputer,
-              text: l.xtCapProgramGodot,
-              state: godot.found
-                  ? l.xtCapLinkedProgram(godot.version ?? godot.wanted)
-                  : (godot.canDownload ? null : l.xtCapNotAvailable),
-              action: !godot.found && godot.canDownload
-                  ? FilledButton.icon(
-                      key: const Key('xt-godot-download'),
-                      onPressed: () => _openGodot(download: true),
-                      icon: const RgIcon(RgIcons.download, size: 16, color: Colors.white),
-                      label: Text(l.xtCapDownloadLink(godot.size)),
-                    )
-                  : null,
-              onTap: _openGodot,
-            ),
-          if (pixel != null && program('Pixelorama', pixel.found))
-            AutoTile(
-              key: const Key('xt-pixel-tile'),
-              on: pixel.found,
-              icon: RgIcons.image,
-              title: 'Pixelorama',
-              badge: l.xtCapFilterComputer,
-              text: l.xtCapProgramPixel,
-              state: pixel.found
-                  ? l.xtCapLinkedProgram(pixel.version ?? pixel.wanted)
-                  : (pixel.canDownload ? null : l.xtCapNotAvailable),
-              action: !pixel.found && pixel.canDownload
-                  ? FilledButton.icon(
-                      key: const Key('xt-pixel-download'),
-                      onPressed: () => _openPixel(download: true),
-                      icon: const RgIcon(RgIcons.download, size: 16, color: Colors.white),
-                      label: Text(l.xtCapDownloadLink(pixel.size)),
-                    )
-                  : null,
-              onTap: _openPixel,
-            ),
+          if (godot != null && godot.found && program('Godot', true)) godotTile(godot),
+          if (pixel != null && pixel.found && program('Pixelorama', true)) pixelTile(pixel),
+          for (final p in _programs)
+            if (p.found && program(p.name, true)) programTile(p),
           for (final e in services)
-            Builder(
-              builder: (context) {
-                final linked = added.contains(e.id);
-                final st = stateOf(e.id);
-                return AutoTile(
-                  key: Key('xt-cat-entry-${e.id}'),
-                  on: linked,
-                  icon: categoryIcon(e.category),
-                  title: e.name,
-                  badge: e.official ? l.xtExtOfficial : null,
-                  text: e.description(lang),
-                  state: linked
-                      ? (st == null
-                            ? l.xtCapLinkedNoCount
-                            : st.state == 'connected'
-                            ? l.xtCapLinkedTools('${st.tools}')
-                            : serviceState(l, st))
-                      : e.signsIn
-                      ? l.xtCapNeedsSignIn
-                      : e.needsKey
-                      ? l.xtCapNeedsKey
-                      : l.xtCapToLink,
-                  onTap: () {
-                    final m = _mcp.where((x) => x.name == e.id).firstOrNull;
-                    if (m != null) {
-                      unawaited(_openServer(m));
-                    } else {
-                      unawaited(_openCatalog(e));
-                    }
-                  },
-                );
-              },
-            ),
-          for (final m in own)
-            AutoTile(
-              key: Key('xt-own-mcp-${m.name}'),
-              on: true,
-              icon: RgIcons.server,
-              title: m.name,
-              badge: l.xtCapFilterMcp,
-              text: scopeLabel(l, app, m.projectId),
-              state: serviceState(l, stateOf(m.name)),
-              onTap: () => _openServer(m),
-            ),
+            if (added.contains(e.id)) serviceTile(e),
+          for (final m in own) ownTile(m),
         ],
       ),
+      if (_filter != 'linked' && _filter != 'mcp') ...[
+        RulesSub(title: l.xtCapToLink),
+        AutoGrid(
+          key: const Key('xt-to-link'),
+          children: [
+            if (godot != null && !godot.found && program('Godot', false)) godotTile(godot),
+            if (pixel != null && !pixel.found && program('Pixelorama', false)) pixelTile(pixel),
+            for (final p in _programs)
+              if (!p.found && program(p.name, false)) programTile(p),
+            for (final e in services)
+              if (!added.contains(e.id)) serviceTile(e),
+          ],
+        ),
+      ],
       RulesSub(title: l.xtCapMcpTitle, lead: l.xtCapMcpLead),
       if (_mcp.isEmpty) AutoHelp(l.xtCapNothing),
       AutoGrid(

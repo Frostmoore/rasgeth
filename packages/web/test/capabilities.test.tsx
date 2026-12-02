@@ -28,6 +28,34 @@ const fakeApi = new Proxy(
             canDownload: true,
           });
         if (name === "pixelStatus") return Promise.reject(new Error("no"));
+        if (name === "programs")
+          return Promise.resolve([
+            {
+              id: "blender",
+              name: "Blender",
+              found: true,
+              version: "5.2.3",
+              where: "/opt/blender/blender",
+              size: "275-410 MB",
+              canDownload: true,
+            },
+            {
+              id: "libreoffice",
+              name: "LibreOffice",
+              found: false,
+              size: "290-380 MB",
+              canDownload: true,
+            },
+            { id: "ffmpeg", name: "ffmpeg", found: false, size: "60-200 MB", canDownload: true },
+            {
+              id: "scribus",
+              name: "Scribus",
+              found: false,
+              size: "125-185 MB",
+              canDownload: false,
+            },
+          ]);
+        if (name === "installProgram") return Promise.resolve({ id: "job1", state: "running" });
         if (name === "mcpServers") return Promise.resolve(mcp);
         if (name === "mcpStatus")
           return Promise.resolve([
@@ -97,6 +125,43 @@ describe("Connections", () => {
     fireEvent.click(r.getByRole("button", { name: "On the computer" }));
     expect(r.getByTestId("godot-tile")).toBeTruthy();
     expect(r.queryByText("Connected · 12 tools")).toBeNull();
+  });
+});
+
+describe("Connections: programs on the computer", () => {
+  it("puts Blender, LibreOffice, ffmpeg and Scribus next to Godot, under Connected and To connect", async () => {
+    const r = render(<ConnectionsPage />);
+    await waitFor(() => expect(r.getByTestId("program-blender")).toBeTruthy());
+    const under = (heading: string) =>
+      r.getByRole("heading", { name: heading }).nextElementSibling as HTMLElement;
+    const linked = under("Connected");
+    const toLink = under("To connect");
+    expect(linked.contains(r.getByTestId("program-blender"))).toBe(true);
+    expect(linked.textContent).toContain("Connected · 5.2.3");
+    await waitFor(() => expect(r.getByTestId("godot-tile")).toBeTruthy());
+    expect(linked.contains(r.getByTestId("godot-tile"))).toBe(false);
+    for (const id of ["godot-tile", "program-libreoffice", "program-ffmpeg", "program-scribus"])
+      expect(toLink.contains(r.getByTestId(id))).toBe(true);
+    // The size on the button, and «Not available» where it cannot be downloaded here.
+    expect(r.getByText("Download and connect · 290-380 MB")).toBeTruthy();
+    expect(r.getByTestId("program-scribus").textContent).toContain(
+      "Not available on this computer",
+    );
+    expect(r.getByTestId("program-scribus").textContent).not.toContain("Download and connect");
+    // The filter «On the computer» keeps them, and drops the online services.
+    fireEvent.click(r.getByRole("button", { name: "On the computer" }));
+    expect(r.getByTestId("program-blender")).toBeTruthy();
+    expect(r.queryByTestId("program-ffmpeg")).toBeTruthy();
+    expect(r.queryByText("Connected · 12 tools")).toBeNull();
+  });
+
+  it("downloads a program with its card's button", async () => {
+    const r = render(<ConnectionsPage />);
+    await waitFor(() => expect(r.getByTestId("program-ffmpeg")).toBeTruthy());
+    fireEvent.click(r.getByText("Download and connect · 60-200 MB"));
+    await waitFor(() =>
+      expect(calls.find(([n]) => n === "installProgram")?.[1]).toEqual(["ffmpeg"]),
+    );
   });
 });
 

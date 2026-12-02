@@ -6165,5 +6165,11 @@
   "xtCapHubGeneration": "Immagini, video, musica, suoni, voce e 3D",
   "xtCapHubSkills": "Istruzioni che gli agenti leggono, pacchetti e le tue",
   "xtCapSkillOff": "Disattivata",
-  "xtCapSkillSwitch": "Skill accesa o spenta"
+  "xtCapSkillSwitch": "Skill accesa o spenta",
+  "xtCapLinkedPlain": "Collegato",
+  "xtCapProgramBlender": "3D sul computer: modelli, render, conversione.",
+  "xtCapProgramFfmpeg": "Video e audio: tagli, conversioni.",
+  "xtCapProgramLibreoffice": "Documenti, fogli e presentazioni.",
+  "xtCapProgramScribus": "Impaginazione per la stampa: opuscoli, manifesti.",
+  "xtCapProgramWhere": "Su questo computer: {where}"
 }

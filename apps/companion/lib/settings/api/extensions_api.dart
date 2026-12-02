@@ -349,6 +349,16 @@ extension ExtensionsApi on RedGiantClient {
   Future<JobView> pixelInstall() async =>
       JobView.fromJson(objectOf(await callJson('POST', '/api/pixel/install', const {})));
 
+  /// `GET /api/programs`: Blender, LibreOffice, ffmpeg and Scribus on the server's computer.
+  Future<List<ProgramInfo>> programs() async => [
+    for (final x in arrayOf(await getJson('/api/programs'))) ProgramInfo(x),
+  ];
+
+  /// `POST /api/programs/:id/install`: the program downloaded now, as a job with its bar.
+  Future<JobView> installProgram(String id) async => JobView.fromJson(
+    objectOf(await callJson('POST', '/api/programs/${_e(id)}/install', const {})),
+  );
+
   Future<List<(String, String)>> mediaVoices(String provider) async => [
     for (final v in arrayOf(await getJson('/api/setup/media/voices', {'provider': provider})))
       (_s(v['id']) ?? '', _s(v['label']) ?? ''),
@@ -371,6 +381,22 @@ class GodotState {
   bool get templates => j['templates'] == true;
   String get templatesSize => _s(j['templatesSize']) ?? '1.3 GB';
   bool get display => j['display'] == true;
+}
+
+/// One program of `GET /api/programs` (read leniently, as the page's `ProgramInfo`).
+class ProgramInfo {
+  const ProgramInfo(this.j);
+  final Json j;
+
+  String get id => _s(j['id']) ?? '';
+  String get name => _s(j['name']) ?? id;
+  bool get found => j['found'] == true;
+  String? get version => _s(j['version']);
+  String? get where => _s(j['where']);
+
+  /// About how much it weighs to download («275-410 MB»).
+  String get size => _s(j['size']) ?? '';
+  bool get canDownload => j['canDownload'] == true;
 }
 
 /// What `GET /api/pixel/status` says (read leniently, as the page's `PixelStatus`).

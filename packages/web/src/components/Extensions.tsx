@@ -23,6 +23,7 @@ import {
   type McpEntry,
   type McpStatus,
   type PixelStatus,
+  type ProgramInfo,
   type Proposal,
   type SkillPackState,
   type SkillVersion,
@@ -41,6 +42,7 @@ import {
   IconCube,
   IconDownload,
   IconFile,
+  IconFilm,
   IconImage,
   IconLayers,
   IconMic,
@@ -607,7 +609,9 @@ function ProgramCard({
       tag={t("capFilterComputer")}
       status={
         found
-          ? t("capLinkedProgram", { version })
+          ? version
+            ? t("capLinkedProgram", { version })
+            : t("capLinkedPlain")
           : running
             ? t("capDownloading")
             : canDownload
@@ -627,7 +631,13 @@ function ProgramCard({
   );
 }
 
-export function GodotTile({ show }: { show?: (linked: boolean) => boolean }) {
+export function GodotTile({
+  show,
+  onInstalled,
+}: {
+  show?: (linked: boolean) => boolean;
+  onInstalled?: () => void;
+}) {
   const [s, setS] = useState<GodotStatus>();
   const [open, setOpen] = useState(false);
   const [jobId, setJobId] = useState<string>();
@@ -639,7 +649,9 @@ export function GodotTile({ show }: { show?: (linked: boolean) => boolean }) {
   useEffect(load, []);
   const job = useJob(jobId);
   useEffect(() => {
-    if (job?.state === "done") load();
+    if (job?.state !== "done") return;
+    load();
+    onInstalled?.();
   }, [job?.state]);
   if (!s) return null;
   const running = job?.state === "running";
@@ -711,7 +723,13 @@ export function GodotTile({ show }: { show?: (linked: boolean) => boolean }) {
 /** The editor's own name (a name, not a word). */
 const PIXEL_APP = "Pixelorama";
 
-export function PixeloramaTile({ show }: { show?: (linked: boolean) => boolean }) {
+export function PixeloramaTile({
+  show,
+  onInstalled,
+}: {
+  show?: (linked: boolean) => boolean;
+  onInstalled?: () => void;
+}) {
   const [s, setS] = useState<PixelStatus>();
   const [open, setOpen] = useState(false);
   const [jobId, setJobId] = useState<string>();
@@ -723,7 +741,9 @@ export function PixeloramaTile({ show }: { show?: (linked: boolean) => boolean }
   useEffect(load, []);
   const job = useJob(jobId);
   useEffect(() => {
-    if (job?.state === "done") load();
+    if (job?.state !== "done") return;
+    load();
+    onInstalled?.();
   }, [job?.state]);
   if (!s?.pixelorama) return null;
   const p = s.pixelorama;
@@ -773,6 +793,99 @@ export function PixeloramaTile({ show }: { show?: (linked: boolean) => boolean }
               >
                 <IconDownload size={14} />{" "}
                 {running ? t("pixelInstalling") : t("pixelInstall", { size: p.size })}
+              </button>
+            )}
+            <button type="button" class="wz-btn" onClick={() => setOpen(false)}>
+              {t("wzDoneBtn")}
+            </button>
+          </Acts>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** The words that say what each program is for. */
+const PROGRAM_TEXT = {
+  blender: "capProgramBlender",
+  libreoffice: "capProgramLibreoffice",
+  ffmpeg: "capProgramFfmpeg",
+  scribus: "capProgramScribus",
+} as const;
+
+const PROGRAM_ICON: Record<ProgramInfo["id"], () => JSX.Element> = {
+  blender: () => <IconCube />,
+  libreoffice: () => <IconFile />,
+  ffmpeg: () => <IconFilm />,
+  scribus: () => <IconBook />,
+};
+
+/**
+ * A program on the computer that has no editor of ours (Blender, LibreOffice, ffmpeg, Scribus): its
+ * card with its state, «Download and connect» and the job's bar, and a small window with where it is.
+ */
+export function ProgramTile({
+  info,
+  show,
+  onInstalled,
+}: {
+  info: ProgramInfo;
+  show?: (linked: boolean) => boolean;
+  onInstalled?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [jobId, setJobId] = useState<string>();
+  const [error, setError] = useState<string>();
+  const job = useJob(jobId);
+  useEffect(() => {
+    if (job?.state === "done") onInstalled?.();
+  }, [job?.state]);
+  const running = job?.state === "running";
+  const install = async () => {
+    setError(undefined);
+    try {
+      setJobId((await getApi().installProgram(info.id)).id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  if (show && !show(info.found)) return null;
+  const text = t(PROGRAM_TEXT[info.id]);
+  return (
+    <>
+      <ProgramCard
+        testid={`program-${info.id}`}
+        icon={PROGRAM_ICON[info.id]()}
+        title={info.name}
+        text={text}
+        found={info.found}
+        version={info.version ?? ""}
+        size={info.size}
+        canDownload={info.canDownload}
+        job={job}
+        running={running}
+        onInstall={() => void install()}
+        onOpen={() => setOpen(true)}
+      />
+      {open && (
+        <Modal title={info.name} onClose={() => setOpen(false)}>
+          <div class="wz-panel-in">
+            <p class="dim">{text}</p>
+            {info.found && info.where && <p>{t("capProgramWhere", { where: info.where })}</p>}
+            {!info.canDownload && !info.found && <p class="notice error">{t("capNotAvailable")}</p>}
+            {job && job.state !== "done" && <JobView job={job} cancellable />}
+            {error && <p class="notice error">{error}</p>}
+          </div>
+          <Acts>
+            {!info.found && info.canDownload && (
+              <button
+                type="button"
+                class="wz-btn primary"
+                disabled={running}
+                onClick={() => void install()}
+              >
+                <IconDownload size={14} />{" "}
+                {running ? t("capDownloading") : t("capDownloadLink", { size: num(info.size) })}
               </button>
             )}
             <button type="button" class="wz-btn" onClick={() => setOpen(false)}>

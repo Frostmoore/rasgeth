@@ -21265,4 +21265,24 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get xtCapSkillSwitch => 'Skill accesa o spenta';
+
+  @override
+  String get xtCapLinkedPlain => 'Collegato';
+
+  @override
+  String get xtCapProgramBlender => '3D sul computer: modelli, render, conversione.';
+
+  @override
+  String get xtCapProgramFfmpeg => 'Video e audio: tagli, conversioni.';
+
+  @override
+  String get xtCapProgramLibreoffice => 'Documenti, fogli e presentazioni.';
+
+  @override
+  String get xtCapProgramScribus => 'Impaginazione per la stampa: opuscoli, manifesti.';
+
+  @override
+  String xtCapProgramWhere(String where) {
+    return 'Su questo computer: $where';
+  }
 }

@@ -79,7 +79,7 @@ void main() {
       return server.close();
     });
 
-    Future<AppController> start(WidgetTester tester, {Size size = const Size(420, 9000)}) async {
+    Future<AppController> start(WidgetTester tester, {Size size = const Size(420, 14000)}) async {
       final app =
           AppController(
               tokens: MemoryTokenStore(),
@@ -365,6 +365,39 @@ void main() {
       expect(find.byKey(const Key('xt-media-key-linked')), findsOneWidget);
       await done(tester);
     });
+
+    testWidgets(
+      'Connections: Blender, LibreOffice, ffmpeg and Scribus under Collegati / Da collegare',
+      (tester) async {
+        await start(tester);
+        await pushPage(tester, ExtPage.connections);
+        bool under(String grid, String tile) => find
+            .descendant(of: find.byKey(Key(grid)), matching: find.byKey(Key(tile)))
+            .evaluate()
+            .isNotEmpty;
+        // Blender is on the computer: linked, with its version; the others wait to be linked.
+        expect(under('xt-catalog', 'xt-program-blender'), isTrue);
+        expect(find.text('Collegato · 5.2.3'), findsOneWidget);
+        for (final t in ['xt-program-libreoffice', 'xt-program-ffmpeg', 'xt-program-scribus']) {
+          expect(under('xt-to-link', t), isTrue, reason: t);
+        }
+        expect(under('xt-to-link', 'xt-godot-tile'), isTrue);
+        expect(under('xt-to-link', 'xt-pixel-tile'), isTrue);
+        expect(find.text('Scarica e collega · 290-380 MB'), findsOneWidget);
+        // Scribus cannot be downloaded on this computer: no button, and it says so.
+        expect(find.byKey(const Key('xt-program-download-scribus')), findsNothing);
+        expect(find.text('Non disponibile su questo computer'), findsOneWidget);
+        // The button opens the window, which starts the download with its bar; then it moves up.
+        await tap(tester, 'xt-program-download-ffmpeg');
+        expect(ext.calls, contains('POST /api/programs/ffmpeg/install'));
+        expect(find.byKey(const Key('xt-program-bar')), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 1500));
+        await _settle(tester);
+        expect(find.byKey(const Key('xt-program-where')), findsOneWidget);
+        expect(find.byKey(const Key('xt-program-install')), findsNothing);
+        await done(tester);
+      },
+    );
 
     testWidgets('Godot: its state, the download with its bar, and the templates said (3.15.0)', (
       tester,

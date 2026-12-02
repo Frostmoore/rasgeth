@@ -14637,5 +14637,18 @@
   "xtCapHubGeneration": "Pictures, video, music, sounds, voice and 3D",
   "xtCapHubSkills": "Instructions the agents read, packs and your own",
   "xtCapSkillOff": "Switched off",
-  "xtCapSkillSwitch": "Skill on or off"
+  "xtCapSkillSwitch": "Skill on or off",
+  "xtCapLinkedPlain": "Connected",
+  "xtCapProgramBlender": "3D on this computer: models, renders, conversion.",
+  "xtCapProgramFfmpeg": "Video and audio: cuts, conversions.",
+  "xtCapProgramLibreoffice": "Documents, sheets and presentations.",
+  "xtCapProgramScribus": "Page layout for print: brochures, posters.",
+  "xtCapProgramWhere": "On this computer: {where}",
+  "@xtCapProgramWhere": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  }
 }

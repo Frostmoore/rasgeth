@@ -186,6 +186,7 @@
         "lib/settings/extensions/ext_catalog.dart",
         "lib/settings/extensions/ext_catalog.g.dart",
         "lib/settings/extensions/ext_kit.dart",
+        "lib/settings/extensions/program_view.dart",
         "lib/settings/api/extensions_api.dart",
         "lib/settings/extensions/skill_history.dart",
         "lib/settings/api/skills_api.dart",
@@ -202,7 +203,7 @@
         177,
         253
       ],
-      "note": "Native (G42.11, regrouped 2026-12-02 as «What your agents can do»): one page for services, programs on the computer (Godot, Pixelorama: card with its state, «Download and connect» and the job's bar) and MCP servers; filters All/Connected/Online/On the computer/MCP, the magic card «Connect a service» with its list, the strip of integrations waiting for a yes, the catalog, sign in again, remove, an MCP server by address or command at the bottom. Words from packages/web/src/i18n-cap.ts through tool/ext_words.mjs. No brand logos in the app: the kinds' drawn icons (the Godot logo, CC BY 4.0, is credited on the page and in the app)."
+      "note": "Native (G42.11, regrouped 2026-12-02 as «What your agents can do»): one page for services, programs on the computer (Godot, Pixelorama, Blender, LibreOffice, ffmpeg, Scribus: card with its state, «Download and connect» and the job's bar) and MCP servers; filters All/Connected/Online/On the computer/MCP, the magic card «Connect a service» with its list, connected ones under «Collegati», the others under «Da collegare», the strip of integrations waiting for a yes, the catalog, sign in again, remove, an MCP server by address or command at the bottom. Words from packages/web/src/i18n-cap.ts through tool/ext_words.mjs. No brand logos in the app: the kinds' drawn icons (the Godot logo, CC BY 4.0, is credited on the page and in the app)."
     },
     "skills": {
       "app": "native",

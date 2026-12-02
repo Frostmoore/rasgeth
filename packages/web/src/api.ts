@@ -871,6 +871,18 @@ export interface GodotInfo extends GodotStatus {
   advice?: string;
 }
 
+/** A program on the server's computer, as a card (`GET /api/programs`): Blender, LibreOffice, ffmpeg, Scribus. */
+export interface ProgramInfo {
+  id: "blender" | "libreoffice" | "ffmpeg" | "scribus";
+  name: string;
+  found: boolean;
+  version?: string;
+  where?: string;
+  /** About how much it weighs to download, e.g. "275-410 MB". */
+  size: string;
+  canDownload: boolean;
+}
+
 /** Pixelorama and Aseprite on the server's computer (G41.11, `GET /api/pixel/status`). */
 export interface PixelStatus {
   pixelorama: {
@@ -2927,6 +2939,11 @@ export class Api {
   /** «Apri in Godot»: the editor, on the computer where the server runs and has a screen. */
   openInGodot = (scope: string, path: string) =>
     this.call<{ opened: boolean }>("POST", "/api/godot/open", { scope, path });
+  // ---- The other programs as cards (Blender, LibreOffice, ffmpeg, Scribus) ----
+  programs = () => this.call<ProgramInfo[]>("GET", "/api/programs");
+  /** The program downloaded now, as a job with its bar. */
+  installProgram = (id: ProgramInfo["id"]) =>
+    this.call<Job>("POST", `/api/programs/${encodeURIComponent(id)}/install`, {});
   // ---- Pixel sprites (G41.11) ----
   /** Pixelorama and Aseprite on this computer. */
   pixelStatus = () => this.call<PixelStatus>("GET", "/api/pixel/status");

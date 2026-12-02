@@ -36617,6 +36617,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skill on or off'**
   String get xtCapSkillSwitch;
+
+  /// No description provided for @xtCapLinkedPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get xtCapLinkedPlain;
+
+  /// No description provided for @xtCapProgramBlender.
+  ///
+  /// In en, this message translates to:
+  /// **'3D on this computer: models, renders, conversion.'**
+  String get xtCapProgramBlender;
+
+  /// No description provided for @xtCapProgramFfmpeg.
+  ///
+  /// In en, this message translates to:
+  /// **'Video and audio: cuts, conversions.'**
+  String get xtCapProgramFfmpeg;
+
+  /// No description provided for @xtCapProgramLibreoffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents, sheets and presentations.'**
+  String get xtCapProgramLibreoffice;
+
+  /// No description provided for @xtCapProgramScribus.
+  ///
+  /// In en, this message translates to:
+  /// **'Page layout for print: brochures, posters.'**
+  String get xtCapProgramScribus;
+
+  /// No description provided for @xtCapProgramWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'On this computer: {where}'**
+  String xtCapProgramWhere(String where);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
