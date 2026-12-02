@@ -612,6 +612,67 @@ void main() {
       await done(tester);
     });
 
+    Future<TestGesture> holdOn(WidgetTester tester, double x) async {
+      final strip = find.byKey(const Key('simple-strip'));
+      final y = tester.getTopLeft(strip).dy + 50;
+      final g = await tester.startGesture(Offset(x, y));
+      await tester.pump(const Duration(milliseconds: 16));
+      return g;
+    }
+
+    testWidgets('the strip scrolls by itself when a finger is near an end and agents overflow', (
+      tester,
+    ) async {
+      // Eight more agents: fifteen mascots (557 px) do not fit in 390.
+      for (var i = 0; i < 8; i++) {
+        server.created.add({...server.agents[1], 'id': 'more$i', 'name': 'More $i'});
+      }
+      await open(tester);
+      final first = find.byKey(const Key('strip-a1'));
+      final x0 = tester.getCenter(first).dx;
+      var g = await holdOn(tester, 195);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(tester.getCenter(first).dx, closeTo(x0, 0.5), reason: 'the middle does not scroll');
+      await g.up();
+      g = await holdOn(tester, 388);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final right = tester.getCenter(first).dx;
+      expect(right, lessThan(x0 - 20), reason: 'near the right end it scrolls right');
+      await g.up();
+      await tester.pump(const Duration(milliseconds: 100));
+      final stopped = tester.getCenter(first).dx;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.getCenter(first).dx, stopped, reason: 'it stops when the finger lifts');
+      g = await holdOn(tester, 2);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(
+        tester.getCenter(first).dx,
+        greaterThan(right + 20),
+        reason: 'near the left end, back',
+      );
+      await g.up();
+      await done(tester);
+    });
+
+    testWidgets('the strip does not scroll when every agent fits', (tester) async {
+      await open(tester, size: const Size(390, 844));
+      final first = find.byKey(const Key('strip-a1'));
+      final x0 = tester.getCenter(first).dx;
+      final g = await holdOn(tester, 388);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(tester.getCenter(first).dx, closeTo(x0, 0.5));
+      await g.up();
+      await done(tester);
+    });
+
     testWidgets('3.12.3: the strip is one mascot plus its title tall; the balloon opens over', (
       tester,
     ) async {

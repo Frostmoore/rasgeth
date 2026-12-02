@@ -66,6 +66,10 @@ double stripBandHeight(BuildContext context) => stripMascotSize(context) + _titl
 
 const double _titleZone = 26;
 const double _bottomPad = 10;
+
+/// The outer share of the strip (each end) where a finger scrolls it, and the fastest step per tick.
+const double _edge = 0.15;
+const double _maxStep = 14;
 const Duration _moveTime = Duration(milliseconds: 250);
 
 /// What the strip needs in height with the picked one enlarged and its balloon open: more than
@@ -87,6 +91,59 @@ class _SimpleStripState extends State<SimpleStrip> {
 
   /// The balloon's agent: the last one picked, kept while the balloon fades out.
   String? _shown;
+
+  /// More agents than fit: how far the strip is scrolled, and the finger's last place. A finger (or
+  /// the mouse) in the outer [_edge] of either end scrolls it that way, faster the closer to the
+  /// end, and the pick follows it; with reduced motion it steps instead of running.
+  double _offset = 0;
+  double _speed = 0;
+  double _lastX = 0;
+  double _maxOffset = 0;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _stopScroll() {
+    _speed = 0;
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  bool _scrollBy(double dx) {
+    final to = (_offset + dx).clamp(0.0, _maxOffset);
+    if (to == _offset) return false;
+    setState(() => _offset = to);
+    return true;
+  }
+
+  void _follow(double x, double viewWidth, bool reduced, void Function(double) under) {
+    _lastX = x;
+    final edge = viewWidth * _edge;
+    if (_maxOffset <= 0 || edge <= 0) {
+      _stopScroll();
+      return;
+    }
+    if (x < edge) {
+      _speed = -math.min(1.0, (edge - x) / edge) * _maxStep;
+    } else if (x > viewWidth - edge) {
+      _speed = math.min(1.0, (x - (viewWidth - edge)) / edge) * _maxStep;
+    } else {
+      _speed = 0;
+    }
+    if (_speed == 0) return _stopScroll();
+    if (reduced) {
+      _scrollBy(_speed);
+      return;
+    }
+    _timer ??= Timer.periodic(const Duration(milliseconds: 16), (t) {
+      if (_speed == 0 || !_scrollBy(_speed)) return _stopScroll();
+      under(_lastX);
+    });
+  }
 
   void _pick(String? id) {
     if (id == _on) return;
@@ -118,7 +175,9 @@ class _SimpleStripState extends State<SimpleStrip> {
         child: LayoutBuilder(
           builder: (context, box) {
             final width = step * (list.length - 1) + size;
-            final left0 = math.max(0.0, (box.maxWidth - width) / 2);
+            _maxOffset = math.max(0.0, width - box.maxWidth);
+            if (_offset > _maxOffset) _offset = _maxOffset;
+            final left0 = math.max(0.0, (box.maxWidth - width) / 2) - _offset;
             final centres = [for (var i = 0; i < list.length; i++) left0 + i * step + size / 2];
             void under(double x) {
               final i = nearestIndex(centres, x);
@@ -134,14 +193,28 @@ class _SimpleStripState extends State<SimpleStrip> {
               });
             return MouseRegion(
               opaque: false,
-              onHover: (e) => under(e.localPosition.dx),
-              onExit: (_) => _pick(null),
+              onHover: (e) {
+                _follow(e.localPosition.dx, box.maxWidth, reduced, under);
+                under(e.localPosition.dx);
+              },
+              onExit: (_) {
+                _stopScroll();
+                _pick(null);
+              },
               // Deferring to the children: the empty part above the band (where the balloon
               // opens) lets the touches through to the content behind.
               child: GestureDetector(
                 behavior: HitTestBehavior.deferToChild,
-                onPanDown: (d) => under(d.localPosition.dx),
-                onPanUpdate: (d) => under(d.localPosition.dx),
+                onPanDown: (d) {
+                  _follow(d.localPosition.dx, box.maxWidth, reduced, under);
+                  under(d.localPosition.dx);
+                },
+                onPanUpdate: (d) {
+                  _follow(d.localPosition.dx, box.maxWidth, reduced, under);
+                  under(d.localPosition.dx);
+                },
+                onPanEnd: (_) => _stopScroll(),
+                onPanCancel: _stopScroll,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
