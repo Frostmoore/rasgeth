@@ -63,6 +63,7 @@ import { renderMarkdown } from "../markdown.js";
 import { agents, attempt, automationsVersion, getApi, openCanvas, projects } from "../state.js";
 import { explain } from "./Brain.js";
 import { askConfirm } from "./dialogs.js";
+import { MagicCta } from "./MagicCta.js";
 import { MagicExtChat, MagicExtStart } from "./MagicExtension.js";
 import { KindRow } from "./Media.js";
 import { DiffView } from "./PromptRefiner.js";
@@ -1555,24 +1556,16 @@ export function Extensions() {
       <Head eyebrow={t("extensions")} q={t("extAskTitle")} lead={t("extAskHelp")} />
       {/* The magic buttons (G38.3): the same look and flow as the magic automation. */}
       <div class="mx-ctas">
-        <button type="button" class="mg-cta" onClick={() => setOpen({ magicNew: "integration" })}>
-          <span class="mg-orb big">
-            <IconSpark size={26} />
-          </span>
-          <span class="mg-cta-text">
-            <b>{t("mxIntegration")}</b>
-            <span>{t("mxIntegrationTile")}</span>
-          </span>
-        </button>
-        <button type="button" class="mg-cta" onClick={() => setOpen({ magicNew: "extension" })}>
-          <span class="mg-orb big">
-            <IconSpark size={26} />
-          </span>
-          <span class="mg-cta-text">
-            <b>{t("mxExtension")}</b>
-            <span>{t("mxExtensionTile")}</span>
-          </span>
-        </button>
+        <MagicCta
+          title={t("mxIntegration")}
+          tile={t("mxIntegrationTile")}
+          onClick={() => setOpen({ magicNew: "integration" })}
+        />
+        <MagicCta
+          title={t("mxExtension")}
+          tile={t("mxExtensionTile")}
+          onClick={() => setOpen({ magicNew: "extension" })}
+        />
       </div>
       {magic.length > 0 && (
         <>

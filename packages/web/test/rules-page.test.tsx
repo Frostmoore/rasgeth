@@ -97,6 +97,18 @@ describe("Settings › Rules (3.12)", () => {
     expect(r.container.querySelector('input[type="checkbox"], input[type="radio"]')).toBeNull();
   });
 
+  it("the magic rule is the same card as the magic automation, with its line", async () => {
+    lang.value = "en";
+    const r = render(<Rules />);
+    await waitFor(() => expect(r.getByText("Niente push")).toBeTruthy());
+    const card = r.container.querySelector(".mg-cta");
+    expect(card).toBeTruthy();
+    expect(card?.querySelector(".mg-orb")).toBeTruthy();
+    expect(card?.textContent).toContain("Magic rule");
+    expect(card?.querySelector(".mg-cta-text span")?.textContent).toContain("Tell God the rule");
+    expect(r.container.querySelector(".rl-start .wz-btn.primary")).toBeNull();
+  });
+
   it("the editor sends the draft as the server reads it", async () => {
     lang.value = "it";
     const r = render(<Rules />);

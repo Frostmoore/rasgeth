@@ -1419,3 +1419,75 @@ class _CopyButtonState extends State<CopyButton> {
     );
   }
 }
+
+/// The magic card (the page's `mg-cta`): the orange orb with sparkles, a bold title and one line.
+/// Shared by the magic automation, integration, extension and rule.
+class MagicCtaCard extends StatelessWidget {
+  const MagicCtaCard({
+    super.key,
+    required this.cardKey,
+    required this.title,
+    required this.tile,
+    required this.onTap,
+  });
+
+  final Key cardKey;
+  final String title;
+  final String tile;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RgColors.of(context);
+    final god = godColor(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 14),
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: godLine(context)),
+            gradient: RadialGradient(
+              center: Alignment.topLeft,
+              radius: 1.6,
+              colors: [Color.alphaBlend(god.withValues(alpha: .22), c.panel), c.panel],
+              stops: const [0, .6],
+            ),
+          ),
+          child: InkWell(
+            key: cardKey,
+            borderRadius: BorderRadius.circular(22),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  const GodOrb(size: 52),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: c.text,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(tile, style: TextStyle(color: c.dim, fontSize: 14, height: 1.4)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

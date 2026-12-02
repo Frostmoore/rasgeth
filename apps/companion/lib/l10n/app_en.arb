@@ -12954,6 +12954,7 @@
   "prQ": "What should Rasgeth watch for you?",
   "prLead": "Write a rule once and Rasgeth keeps it by itself: when something happens, if it is as you say, it tells you, asks you, blocks or stops the agents. A rule never gives anyone more than you have.",
   "prMagic": "Magic rule",
+  "prMagicTile": "Tell God the rule in your words: it writes it, tries it on examples and shows it to you before it is switched on.",
   "prNew": "New rule",
   "prListTitle": "Your rules",
   "prListLead": "A rule acts only when it is on. Each one is tried on its two examples before it switches on.",

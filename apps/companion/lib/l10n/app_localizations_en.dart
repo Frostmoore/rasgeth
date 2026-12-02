@@ -18395,6 +18395,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prMagic => 'Magic rule';
 
   @override
+  String get prMagicTile =>
+      'Tell God the rule in your words: it writes it, tries it on examples and shows it to you before it is switched on.';
+
+  @override
   String get prNew => 'New rule';
 
   @override

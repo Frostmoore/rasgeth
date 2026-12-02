@@ -541,7 +541,12 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
       lead: l.xtExtAskHelp,
       children: [
         for (final kind in const ['integration', 'extension'])
-          MagicExtButton(kind: kind, onTap: () => _startMagic(kind)),
+          MagicCtaCard(
+            cardKey: Key('xt-magic-$kind'),
+            title: kind == 'integration' ? l.xtMxIntegration : l.xtMxExtension,
+            tile: kind == 'integration' ? l.xtMxIntegrationTile : l.xtMxExtensionTile,
+            onTap: () => _startMagic(kind),
+          ),
         if (_error != null) RulesLoading(error: _error),
         if (_note != null) AutoNotice(_note!, key: const Key('xt-note')),
         if (proposals == null && _error == null) const RulesLoading(),
@@ -756,74 +761,6 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// The gold buttons of the magic integration and extension (the page's `mg-cta`).
-class MagicExtButton extends StatelessWidget {
-  const MagicExtButton({super.key, required this.kind, required this.onTap});
-
-  final String kind;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final c = RgColors.of(context);
-    final god = godColor(context);
-    final integration = kind == 'integration';
-    return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 8),
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: godLine(context)),
-            gradient: RadialGradient(
-              center: Alignment.topLeft,
-              radius: 1.6,
-              colors: [Color.alphaBlend(god.withValues(alpha: .22), c.panel), c.panel],
-              stops: const [0, .6],
-            ),
-          ),
-          child: InkWell(
-            key: Key('xt-magic-$kind'),
-            borderRadius: BorderRadius.circular(22),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  const GodOrb(size: 48),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          integration ? l.xtMxIntegration : l.xtMxExtension,
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: c.text,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          integration ? l.xtMxIntegrationTile : l.xtMxExtensionTile,
-                          style: TextStyle(color: c.dim, fontSize: 13.5, height: 1.4),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

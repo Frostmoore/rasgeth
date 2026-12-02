@@ -8569,6 +8569,8 @@ const en = {
   rlLead:
     "Write a rule once and {product} keeps it by itself: when something happens, if it is as you say, it tells you, asks you, blocks or stops the agents. A rule never gives anyone more than you have.",
   rlMagic: "Magic rule",
+  rlMagicTile:
+    "Tell God the rule in your words: it writes it, tries it on examples and shows it to you before it is switched on.",
   rlNew: "New rule",
   rlListTitle: "Your rules",
   rlListLead:
@@ -17635,6 +17637,8 @@ const it: Record<Key, string> = {
   rlLead:
     "Scrivi una regola una volta e {product} la fa rispettare da solo: quando succede qualcosa, se è come dici tu, ti avvisa, ti chiede, blocca o ferma gli agenti. Una regola non dà mai a nessuno più di quello che hai tu.",
   rlMagic: "Regola magica",
+  rlMagicTile:
+    "Di' a God la regola con parole tue: la scrive, la prova su degli esempi e te la fa vedere prima di accenderla.",
   rlNew: "Nuova regola",
   rlListTitle: "Le tue regole",
   rlListLead:

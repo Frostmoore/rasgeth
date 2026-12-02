@@ -18448,6 +18448,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get prMagic => 'Regola magica';
 
   @override
+  String get prMagicTile =>
+      'Di\' a God la regola con parole tue: la scrive, la prova su degli esempi e te la fa vedere prima di accenderla.';
+
+  @override
   String get prNew => 'Nuova regola';
 
   @override

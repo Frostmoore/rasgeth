@@ -44,6 +44,7 @@ import { explain } from "./Brain.js";
 import { Chat } from "./Chat.js";
 import { askConfirm } from "./dialogs.js";
 import { MagicStart, type MagicWords, Steps } from "./MagicAutomation.js";
+import { MagicCta } from "./MagicCta.js";
 import { Acts, Head, SCard, Seg, Sub, Switch, WzPage } from "./SettingsKit.js";
 import { DropChoice, Field, Modal } from "./ui.js";
 
@@ -1082,10 +1083,8 @@ export function Rules() {
         <HoldBar key={h.ruleId} h={h} onChange={load} />
       ))}
       {error && <p class="notice error">{error}</p>}
+      <MagicCta title={t("rlMagic")} tile={t("rlMagicTile")} onClick={() => setStarting(true)} />
       <div class="rl-start">
-        <button type="button" class="wz-btn primary" onClick={() => setStarting(true)}>
-          <IconSpark size={18} /> {t("rlMagic")}
-        </button>
         <button type="button" class="wz-btn" onClick={() => setEditing("new")}>
           <IconPlus size={18} /> {t("rlNew")}
         </button>

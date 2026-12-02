@@ -15,6 +15,7 @@ import 'package:rgcompanion/app.dart';
 import 'package:rgcompanion/app_state.dart';
 import 'package:rgcompanion/l10n/app_localizations_en.dart';
 import 'package:rgcompanion/l10n/app_localizations_it.dart';
+import 'package:rgcompanion/settings/automations/automation_kit.dart' show MagicCtaCard;
 import 'package:rgcompanion/settings/person_rules/person_rules_screen.dart';
 
 import 'fake_server.dart';
@@ -422,6 +423,9 @@ void main() {
       };
       await start(tester, size: const Size(1200, 2000));
       await push(tester, const PersonRulesScreen());
+      // The magic rule is the magic card, as in Extensions and Automations.
+      expect(find.byKey(const Key('pr-magic')), findsOneWidget);
+      expect(find.byType(MagicCtaCard), findsOneWidget);
       await tap(tester, 'pr-magic-mrule_1');
       expect(find.byKey(const Key('pr-mg-proposal')), findsOneWidget);
       expect(find.text('Ti avviso quando il margine scende.'), findsOneWidget);

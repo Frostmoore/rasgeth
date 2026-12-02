@@ -5313,6 +5313,7 @@
   "prQ": "Cosa deve tenere d'occhio Rasgeth per te?",
   "prLead": "Scrivi una regola una volta e Rasgeth la fa rispettare da solo: quando succede qualcosa, se è come dici tu, ti avvisa, ti chiede, blocca o ferma gli agenti. Una regola non dà mai a nessuno più di quello che hai tu.",
   "prMagic": "Regola magica",
+  "prMagicTile": "Di' a God la regola con parole tue: la scrive, la prova su degli esempi e te la fa vedere prima di accenderla.",
   "prNew": "Nuova regola",
   "prListTitle": "Le tue regole",
   "prListLead": "Una regola agisce solo se è accesa. Ognuna si prova sui suoi due esempi prima di accendersi.",

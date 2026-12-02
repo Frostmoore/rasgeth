@@ -341,16 +341,16 @@ class _PersonRulesScreenState extends State<PersonRulesScreen> {
           ),
         if (_error != null) AutoNotice(_error!, error: true, key: const Key('pr-error')),
         if (d == null && _error == null) const RulesLoading(),
+        MagicCtaCard(
+          cardKey: const Key('pr-magic'),
+          title: l.prMagic,
+          tile: l.prMagicTile,
+          onTap: _startMagic,
+        ),
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            FilledButton.icon(
-              key: const Key('pr-magic'),
-              onPressed: _startMagic,
-              icon: const RgIcon(RgIcons.spark, size: 18, color: Colors.white),
-              label: Text(l.prMagic),
-            ),
             OutlinedButton.icon(
               key: const Key('pr-new'),
               onPressed: _edit,

@@ -31677,6 +31677,12 @@ abstract class AppLocalizations {
   /// **'Magic rule'**
   String get prMagic;
 
+  /// No description provided for @prMagicTile.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell God the rule in your words: it writes it, tries it on examples and shows it to you before it is switched on.'**
+  String get prMagicTile;
+
   /// No description provided for @prNew.
   ///
   /// In en, this message translates to:

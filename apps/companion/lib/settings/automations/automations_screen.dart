@@ -257,7 +257,12 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
       question: l.auAwQ,
       lead: l.auAwLead,
       children: [
-        _MagicCta(onTap: _startMagic),
+        MagicCtaCard(
+          cardKey: const Key('au-magic'),
+          title: l.auAxMagic,
+          tile: l.auAxMagicTile,
+          onTap: _startMagic,
+        ),
         AutoGrid(
           children: [
             AutoTile(
@@ -330,72 +335,6 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
         RulesSub(title: l.sxCalTitle, lead: l.sxCalPurpose, icon: RgIcons.clock),
         const CalendarsSection(),
       ],
-    );
-  }
-}
-
-/// The magic button (G33.3): a look of its own, God builds the automation with you.
-class _MagicCta extends StatelessWidget {
-  const _MagicCta({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final c = RgColors.of(context);
-    final god = godColor(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 14),
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: godLine(context)),
-            gradient: RadialGradient(
-              center: Alignment.topLeft,
-              radius: 1.6,
-              colors: [Color.alphaBlend(god.withValues(alpha: .22), c.panel), c.panel],
-              stops: const [0, .6],
-            ),
-          ),
-          child: InkWell(
-            key: const Key('au-magic'),
-            borderRadius: BorderRadius.circular(22),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-              child: Row(
-                children: [
-                  const GodOrb(size: 56),
-                  const SizedBox(width: 18),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l.auAxMagic,
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            color: c.text,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l.auAxMagicTile,
-                          style: TextStyle(color: c.dim, fontSize: 14, height: 1.4),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

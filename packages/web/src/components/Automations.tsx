@@ -30,6 +30,7 @@ import { explain } from "./Brain.js";
 import { Calendars } from "./CalendarSettings.js";
 import { Mailboxes } from "./EmailSettings.js";
 import { MagicChat, MagicStart } from "./MagicAutomation.js";
+import { MagicCta } from "./MagicCta.js";
 import { Acts, Facts, Head, Sub, SwitchRow, Tile, WzPage } from "./SettingsKit.js";
 import { Field, Modal } from "./ui.js";
 
@@ -451,15 +452,7 @@ export function Automations() {
     >
       <Head eyebrow={t("automations")} q={t("awQ")} lead={t("awLead")} />
       {/* The magic button (G33.3): a look of its own, God builds the automation with you. */}
-      <button type="button" class="mg-cta" onClick={() => setOpen("magic")}>
-        <span class="mg-orb big">
-          <IconSpark size={26} />
-        </span>
-        <span class="mg-cta-text">
-          <b>{t("axMagic")}</b>
-          <span>{t("axMagicTile")}</span>
-        </span>
-      </button>
+      <MagicCta title={t("axMagic")} tile={t("axMagicTile")} onClick={() => setOpen("magic")} />
       <div class="wz-brain aw-make">
         <Tile
           on={open === "new"}
