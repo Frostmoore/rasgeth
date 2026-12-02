@@ -9893,7 +9893,7 @@
   "xtMediaModelLicence_commercial": "commercial use (the provider's model page)",
   "xtMediaModelTakes_text": "from a description",
   "xtMediaModelTakes_image": "from a picture",
-  "xtMedia_speech": "Voice",
+  "xtMedia_speech": "Synthetic voice",
   "xtMedia_speech_help": "A text read aloud, with the voice you choose.",
   "xtMedia_video": "Videos",
   "xtMedia_video_help": "Short clips from a description or from a first frame. They take minutes and cost more. (OpenAI closed Sora in September 2026.)",
@@ -14536,5 +14536,104 @@
         "type": "String"
       }
     }
-  }
+  },
+  "xtCapAll": "All",
+  "xtCapConnLead": "Online services, programs on this computer and MCP servers. Each connection brings its own tools; the ones that must be downloaded download themselves when you connect.",
+  "xtCapConnMagicText": "Not in the list? Describe it in words (your management software, a bank, an API): God writes the connection, tests it and has you install it.",
+  "xtCapConnMagicTitle": "Connect a service",
+  "xtCapConnQ": "What do your agents connect to?",
+  "xtCapConnSearch": "Search: Gmail, Godot, Notion…",
+  "xtCapConnections": "Connections",
+  "xtCapDownloadLink": "Download and connect · {size}",
+  "@xtCapDownloadLink": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "xtCapDownloading": "Downloading…",
+  "xtCapFilterAll": "All",
+  "xtCapFilterComputer": "On the computer",
+  "xtCapFilterLinked": "Connected",
+  "xtCapFilterMcp": "MCP",
+  "xtCapFilterOnline": "Online",
+  "xtCapGenHint": "Touch a tile: engine, key, cost with its date, licence of the output. The voice that speaks and listens in conversation stays in Settings, Voice.",
+  "xtCapGenLead": "What they create from nothing: pictures, video, music, sounds, voice and 3D models. For each one you choose the engine (in the cloud with a key, or on your computer) and see what it costs.",
+  "xtCapGenNone": "Choose an engine",
+  "xtCapGenQ": "What do your agents create?",
+  "xtCapGeneration": "Generation",
+  "xtCapGodotCredit": "Godot Engine logo by Andrea Calabró, CC BY 4.0 (godotengine.org/press).",
+  "xtCapGroup": "What your agents can do",
+  "xtCapLinkedNoCount": "Connected",
+  "xtCapLinkedProgram": "Connected · {version}",
+  "@xtCapLinkedProgram": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "xtCapLinkedTools": "Connected · {n} tools",
+  "@xtCapLinkedTools": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xtCapMcpAdd": "Add an MCP server",
+  "xtCapMcpLead": "For those who know them: a third-party program that offers a set of tools in the standard format.",
+  "xtCapMcpOn": "On",
+  "xtCapMcpTitle": "MCP servers",
+  "xtCapNeedsKey": "Needs the key",
+  "xtCapNeedsSignIn": "Needs you to sign in",
+  "xtCapNotAvailable": "Not available on this computer",
+  "xtCapNothing": "Nothing here.",
+  "xtCapPackNone": "Not installed",
+  "xtCapPackState": "Installed · {n} of {total}",
+  "@xtCapPackState": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "xtCapProgramGodot": "The engine for games: control, trial run in the Canvas, export.",
+  "xtCapProgramPixel": "Pixel art and animations for Godot.",
+  "xtCapRead": "Read",
+  "xtCapSkillMine": "Your skills",
+  "xtCapSkillMineLead": "Installed for your agents. Open one to read it, see its versions or change it.",
+  "xtCapSkillNewText": "Describe what you want the agents to know how to do: God writes the skill, tests it and has you install it.",
+  "xtCapSkillNewTitle": "New skill",
+  "xtCapSkillNone": "No skill installed yet.",
+  "xtCapSkillOn": "Active",
+  "xtCapSkills": "Skills",
+  "xtCapSkillsLead": "Written instructions an agent reads when it needs them: how to handle a situation, step by step, using the tools. They apply from new conversations.",
+  "xtCapSkillsQ": "What do your agents know how to do?",
+  "xtCapSrcExt": "Extension",
+  "xtCapSrcGeneration": "Generation",
+  "xtCapToLink": "To connect",
+  "xtCapToolsExt": "From extensions",
+  "xtCapToolsFilter": "Filter tools by group",
+  "xtCapToolsMagicLead": "A tool of your own: God writes it, tests it apart and you install it. It appears in this list.",
+  "xtCapWaitLine": "{who} proposes {name}",
+  "@xtCapWaitLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "xtCapWaitTitle": "To approve",
+  "vkCapConnections": "Connections",
+  "xtCapHubConnections": "Services, programs on the computer and MCP servers",
+  "xtCapHubGeneration": "Pictures, video, music, sounds, voice and 3D",
+  "xtCapHubSkills": "Instructions the agents read, packs and your own"
 }

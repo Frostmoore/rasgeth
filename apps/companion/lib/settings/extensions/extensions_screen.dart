@@ -34,9 +34,15 @@ import 'godot_view.dart';
 import 'pixel_view.dart';
 import 'media_kind.dart';
 
-/// Opens the page: a panel over the window on a computer, a whole screen on a phone.
-Future<void> openExtensionsSettings(BuildContext context) =>
-    openRulesPage(context, (panel) => ExtensionsScreen(panel: panel));
+/// The old Extensions page became three of the four pages of «What your agents can do»
+/// (2026-12-02; the fourth, Tools, is `tools_screen.dart`): they share this screen's reading of the
+/// server and its windows.
+enum ExtPage { skills, connections, generation }
+
+/// Opens one of the pages: a panel over the window on a computer, a whole screen on a phone. The
+/// old way in (the bell, the magic automation's missing parts) lands on Connections.
+Future<void> openExtensionsSettings(BuildContext context, [ExtPage page = ExtPage.connections]) =>
+    openRulesPage(context, (panel) => ExtensionsScreen(panel: panel, page: page));
 
 /// A .zip from this device: its name and bytes (the system's chooser; a test gives its own).
 typedef PickZip = Future<(String, List<int>)?> Function();
@@ -109,9 +115,16 @@ String whoOf(AppLocalizations l, AppController app, String id) =>
     id == 'human' ? l.xtYou : app.agents.where((a) => a.id == id).firstOrNull?.name ?? id;
 
 class ExtensionsScreen extends StatefulWidget {
-  const ExtensionsScreen({super.key, this.panel = false, this.pickZip, this.saveBytes});
+  const ExtensionsScreen({
+    super.key,
+    this.panel = false,
+    this.page = ExtPage.connections,
+    this.pickZip,
+    this.saveBytes,
+  });
 
   final bool panel;
+  final ExtPage page;
   final PickZip? pickZip;
   final SaveBytes? saveBytes;
 
@@ -131,6 +144,10 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
   PixelState? _pixel;
   String? _error;
   String? _note;
+
+  /// Connections: the search and the filter (all, linked, online, computer, mcp).
+  String _q = '';
+  String _filter = 'all';
 
   /// Until when to look again for a sign-in finished in the browser.
   DateTime _watchUntil = DateTime(0);
@@ -388,24 +405,24 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     );
   }
 
-  Future<void> _openGodot() async {
+  Future<void> _openGodot({bool download = false}) async {
     final l = AppLocalizations.of(context);
     await openAutoWindow<void>(
       context,
       title: l.xtGodotTitle,
       key: const Key('xt-godot'),
-      child: (ctx, close) => GodotView(close: close, onChanged: _load),
+      child: (ctx, close) => GodotView(close: close, onChanged: _load, autoInstall: download),
     );
     await _load();
   }
 
-  Future<void> _openPixel() async {
+  Future<void> _openPixel({bool download = false}) async {
     final l = AppLocalizations.of(context);
     await openAutoWindow<void>(
       context,
       title: l.xtPixelTitle,
       key: const Key('xt-pixel'),
-      child: (ctx, close) => PixelView(close: close, onChanged: _load),
+      child: (ctx, close) => PixelView(close: close, onChanged: _load, autoInstall: download),
     );
     await _load();
   }
@@ -514,256 +531,508 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     onTap: onTap,
   );
 
+  /// «Waits for you»: a proposal's line in the strip on top of the page it concerns.
+  List<(String, String)> _stripItems(AppLocalizations l, AppController app, String kind) => [
+    for (final p in _proposals ?? const <ExtProposal>[])
+      if (p.status == 'pending' &&
+          p.kind == kind &&
+          !{
+            for (final m in _magic)
+              for (final x in m.parts) x.proposalId,
+          }.contains(p.id))
+        (p.id, l.xtCapWaitLine(whoOf(l, app, p.author), p.name)),
+  ];
+
+  /// The magic packages of one kind, being built or installed (the page's `MagicList`).
+  List<Widget> _magicList(AppLocalizations l, String kind) {
+    final list = [
+      for (final m in _magic)
+        if (m.kind == kind && m.status != 'dismissed') m,
+    ];
+    if (list.isEmpty) return const [];
+    return [
+      RulesSub(title: l.xtMxListTitle, lead: l.xtMxListLead, icon: RgIcons.spark),
+      AutoGrid(
+        children: [
+          for (final m in list)
+            AutoTile(
+              key: Key('xt-magic-${m.id}'),
+              icon: RgIcons.spark,
+              gold: true,
+              on: m.status == 'ready' || m.status == 'done',
+              title: m.title,
+              badge: m.status == 'ready'
+                  ? (m.canApprove ? l.xtMxBadgeApprove : l.xtMxBadgeMissing)
+                  : m.status == 'done'
+                  ? l.xtMxBadgeInstalled
+                  : null,
+              text: m.request,
+              state: magicExtState(l, m.status),
+              onTap: () => _openMagic(m),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  Widget _failedLink(AppLocalizations l, RgColors c, List<ExtProposal> failed) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: const Key('xt-failed-open'),
+        onPressed: () => _openFailed(failed),
+        icon: RgIcon(RgIcons.shield, size: 16, color: c.accent),
+        label: Text('${l.xtFailedTests} (${failed.length})'),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = RgColors.of(context);
     final app = AppScope.of(context);
     final proposals = _proposals;
-    final inMagic = {
-      for (final m in _magic)
-        for (final p in m.parts) p.proposalId,
-    };
-    final pending = [
-      for (final p in proposals ?? const <ExtProposal>[])
-        if (p.status == 'pending' && !inMagic.contains(p.id)) p,
-    ];
     final failed = [
       for (final p in proposals ?? const <ExtProposal>[])
         if (p.status == 'failed') p,
     ].take(5).toList();
-    final status = _status;
+    final page = widget.page;
     return RulesPage(
-      pageKey: const Key('extensions-settings'),
-      title: l.xtExtensions,
+      pageKey: Key('extensions-${page.name}'),
+      title: switch (page) {
+        ExtPage.skills => l.xtCapSkills,
+        ExtPage.connections => l.xtCapConnections,
+        ExtPage.generation => l.xtCapGeneration,
+      },
       panel: widget.panel,
-      question: l.xtExtAskTitle,
-      lead: l.xtExtAskHelp,
+      question: switch (page) {
+        ExtPage.skills => l.xtCapSkillsQ,
+        ExtPage.connections => l.xtCapConnQ,
+        ExtPage.generation => l.xtCapGenQ,
+      },
+      lead: switch (page) {
+        ExtPage.skills => l.xtCapSkillsLead,
+        ExtPage.connections => l.xtCapConnLead,
+        ExtPage.generation => l.xtCapGenLead,
+      },
       children: [
-        for (final kind in const ['integration', 'extension'])
-          MagicCtaCard(
-            cardKey: Key('xt-magic-$kind'),
-            title: kind == 'integration' ? l.xtMxIntegration : l.xtMxExtension,
-            tile: kind == 'integration' ? l.xtMxIntegrationTile : l.xtMxExtensionTile,
-            onTap: () => _startMagic(kind),
-          ),
         if (_error != null) RulesLoading(error: _error),
         if (_note != null) AutoNotice(_note!, key: const Key('xt-note')),
         if (proposals == null && _error == null) const RulesLoading(),
-        if (_magic.isNotEmpty) ...[
-          RulesSub(title: l.xtMxListTitle, lead: l.xtMxListLead, icon: RgIcons.spark),
-          AutoGrid(
-            children: [
-              for (final m in _magic)
-                AutoTile(
-                  key: Key('xt-magic-${m.id}'),
-                  icon: RgIcons.spark,
-                  gold: true,
-                  on: m.status == 'ready' || m.status == 'done',
-                  title: m.title,
-                  badge: m.status == 'ready'
-                      ? (m.canApprove ? l.xtMxBadgeApprove : l.xtMxBadgeMissing)
-                      : m.status == 'done'
-                      ? l.xtMxBadgeInstalled
-                      : null,
-                  text: m.request,
-                  state: magicExtState(l, m.status),
-                  onTap: () => _openMagic(m),
-                ),
-            ],
-          ),
-        ],
-        if (pending.isNotEmpty) ...[
-          RulesSub(title: l.xtExtProposals, lead: l.xtExtProposalsHelp, icon: RgIcons.bell),
-          AutoGrid(
-            key: const Key('xt-pending'),
-            children: [
-              for (final p in pending)
-                _proposalTile(l, app, p, waiting: true, onTap: () => _openProposal(p)),
-            ],
-          ),
-        ],
-        if (_mcp.isNotEmpty) ...[
-          RulesSub(title: l.xtExtConnected, lead: l.xtXwConnectedLead),
-          AutoGrid(
-            key: const Key('xt-connected'),
-            children: [
-              for (final m in _mcp)
-                Builder(
-                  builder: (context) {
-                    final st = status?.where((y) => y.name == m.name).firstOrNull;
-                    final e = catalogEntry(m.name);
-                    return AutoTile(
-                      key: Key('xt-mcp-${m.name}'),
-                      on: st?.state == 'connected',
-                      icon: e == null ? RgIcons.server : categoryIcon(e.category),
-                      title: e?.name ?? m.name,
-                      badge: st?.state == 'error' ? l.xtExtBroken : null,
-                      text: scopeLabel(l, app, m.projectId),
-                      state: serviceState(l, st),
-                      onTap: () => _openServer(m),
-                    );
-                  },
-                ),
-            ],
-          ),
-          if (status?.any((x) => x.state == 'error') ?? false) AutoHelp(l.xtExtBrokenHelp),
-        ],
-        if (_media case final media?) ...[
-          RulesSub(title: l.xtMediaTitle, lead: l.xtMediaPurpose),
-          SwitchLine(
-            key: const Key('xt-media-native'),
-            title: l.xtMediaNativeTitle,
-            help: l.xtMediaNativeHelp,
-            on: media.native,
-            onChanged: (on) async {
-              try {
-                await _client?.setMediaNative(on);
-              } on ApiException catch (e) {
-                if (mounted) setState(() => _error = e.message);
-              }
-              await _load();
-            },
-          ),
-          AutoGrid(
-            key: const Key('xt-media'),
-            children: [
-              for (final k in mediaKinds)
-                if (mediaProviders.any((p) => p.models(k).isNotEmpty))
-                  AutoTile(
-                    key: Key('xt-media-tile-$k'),
-                    on: mediaReady(media, k),
-                    icon: mediaKindIcon(k),
-                    title: mediaKindLabel(l, k),
-                    text: mediaKindHelp(l, k),
-                    state: mediaKindState(l, media, k),
-                    onTap: () => _openMedia(k),
-                  ),
-            ],
-          ),
-        ],
-        // Godot, the game engine (3.15.0): its state and its download.
-        if (_godot case final godot?) ...[
-          RulesSub(title: l.xtGodotTitle, lead: l.xtGodotText),
-          AutoGrid(
-            key: const Key('xt-godot-grid'),
-            children: [
-              AutoTile(
-                key: const Key('xt-godot-tile'),
-                on: godot.found,
-                icon: RgIcons.play,
-                title: 'Godot',
-                text: l.xtGodotVersionUsed(godot.wanted),
-                state: godotState(l, godot),
-                onTap: _openGodot,
-              ),
-            ],
-          ),
-        ],
-        // Pixelorama, the pixel art editor (3.15.0): its state and its download.
-        if (_pixel case final pixel?) ...[
-          RulesSub(title: l.xtPixelTitle, lead: l.xtPixelText),
-          AutoGrid(
-            key: const Key('xt-pixel-grid'),
-            children: [
-              AutoTile(
-                key: const Key('xt-pixel-tile'),
-                on: pixel.found,
-                icon: RgIcons.image,
-                title: 'Pixelorama',
-                text: l.xtGodotVersionUsed(pixel.wanted),
-                state: pixelState(l, pixel),
-                onTap: _openPixel,
-              ),
-            ],
-          ),
-        ],
-        _Catalog(added: {for (final m in _mcp) m.name}, onOpen: _openCatalog),
-        if (_packs.isNotEmpty) ...[
-          RulesSub(title: l.xtPacksTitle, lead: l.xtPacksLead),
-          AutoGrid(
-            key: const Key('xt-packs'),
-            children: [
-              for (final p in _packs)
-                AutoTile(
-                  key: Key('xt-pack-tile-${p.id}'),
-                  on: p.all,
-                  icon: RgIcons.book,
-                  title: l.xtPackDesignTitle,
-                  badge: l.xtPackSkillsCount('${p.skills.length}'),
-                  text: l.xtPackDesignText,
-                  state: p.installed.isEmpty
-                      ? l.xtPackStateNone
-                      : p.all
-                      ? l.xtPackStateAll
-                      : l.xtPackStateSome('${p.installed.length}', '${p.skills.length}'),
-                  onTap: () => _openPack(p),
-                ),
-            ],
-          ),
-        ],
-        if (_installed.isNotEmpty) ...[
-          RulesSub(title: l.xtExtSkills, lead: l.xtExtSkillsHelp),
-          AutoGrid(
-            key: const Key('xt-installed'),
-            children: [
-              for (final x in _installed)
-                AutoTile(
-                  key: Key('xt-inst-${x.scope}-${x.kind}-${x.name}'),
-                  on: true,
-                  icon: x.kind == 'tool' ? RgIcons.tool : RgIcons.book,
-                  title: x.name,
-                  badge: kindLabel(l, x.kind),
-                  text: x.description,
-                  state: installedScope(l, app, x.scope),
-                  onTap: () => _openInstalled(x),
-                ),
-            ],
-          ),
-        ],
-        RulesSub(title: l.xtXwOwnTitle, lead: l.xtXwOwnLead),
-        AutoGrid(
-          children: [
-            AutoTile(
-              key: const Key('xt-own-import'),
-              icon: RgIcons.upload,
-              title: l.xtSkillImport,
-              text: l.xtXwImportText,
-              onTap: _importSkill,
-            ),
-            AutoTile(
-              key: const Key('xt-own-skill'),
-              icon: RgIcons.plus,
-              title: l.xtNewSkill,
-              text: l.xtXwNewSkillText,
-              onTap: _newSkill,
-            ),
-            AutoTile(
-              key: const Key('xt-own-server'),
-              icon: RgIcons.server,
-              title: l.xtAddServer,
-              text: l.xtXwServerText,
-              onTap: _addServer,
-            ),
-          ],
-        ),
-        if (failed.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('xt-failed-open'),
-                onPressed: () => _openFailed(failed),
-                icon: RgIcon(RgIcons.shield, size: 16, color: c.accent),
-                label: Text('${l.xtFailedTests} (${failed.length})'),
-              ),
-            ),
-          ),
+        ...switch (page) {
+          ExtPage.skills => _skills(l, c, app, failed),
+          ExtPage.connections => _connections(l, c, app, failed),
+          ExtPage.generation => _generation(l),
+        },
       ],
     );
   }
+
+  // ---- Skills: the packs, the skills installed, the magic card and the hand-made ones ----
+  List<Widget> _skills(
+    AppLocalizations l,
+    RgColors c,
+    AppController app,
+    List<ExtProposal> failed,
+  ) {
+    final inPack = {
+      for (final p in _packs)
+        for (final n in p.skills) n: l.xtPackDesignTitle,
+    };
+    final mine = [
+      for (final x in _installed)
+        if (x.kind == 'skill') x,
+    ];
+    return [
+      ExtStrip(
+        items: _stripItems(l, app, 'skill'),
+        onOpen: (id) {
+          final p = _proposals?.where((x) => x.id == id).firstOrNull;
+          if (p != null) unawaited(_openProposal(p));
+        },
+      ),
+      MagicCtaCard(
+        cardKey: const Key('xt-magic-extension'),
+        title: l.xtCapSkillNewTitle,
+        tile: l.xtCapSkillNewText,
+        onTap: () => _startMagic('extension'),
+      ),
+      ..._magicList(l, 'extension'),
+      if (_packs.isNotEmpty) ...[
+        RulesSub(title: l.xtPacksTitle, lead: l.xtPacksLead),
+        AutoGrid(
+          key: const Key('xt-packs'),
+          children: [
+            for (final p in _packs)
+              AutoTile(
+                key: Key('xt-pack-tile-${p.id}'),
+                on: p.all,
+                icon: RgIcons.book,
+                title: l.xtPackDesignTitle,
+                badge: l.xtPackSkillsCount('${p.skills.length}'),
+                text: l.xtPackDesignText,
+                state: p.installed.isEmpty
+                    ? l.xtCapPackNone
+                    : l.xtCapPackState('${p.installed.length}', '${p.skills.length}'),
+                onTap: () => _openPack(p),
+              ),
+          ],
+        ),
+      ],
+      RulesSub(title: l.xtCapSkillMine, lead: l.xtCapSkillMineLead),
+      if (mine.isEmpty && _proposals != null) AutoHelp(l.xtCapSkillNone),
+      AutoGrid(
+        key: const Key('xt-installed'),
+        children: [
+          for (final x in mine)
+            AutoTile(
+              key: Key('xt-inst-${x.scope}-${x.kind}-${x.name}'),
+              on: true,
+              icon: RgIcons.book,
+              title: x.name,
+              badge:
+                  inPack[x.name] ??
+                  (x.scope == 'platform' ? null : installedScope(l, app, x.scope)),
+              text: x.description,
+              state: l.xtCapSkillOn,
+              onTap: () => _openInstalled(x),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      AutoGrid(
+        children: [
+          AutoTile(
+            key: const Key('xt-own-skill'),
+            icon: RgIcons.pencil,
+            title: l.xtNewSkill,
+            text: l.xtXwNewSkillText,
+            onTap: _newSkill,
+          ),
+          AutoTile(
+            key: const Key('xt-own-import'),
+            icon: RgIcons.upload,
+            title: l.xtSkillImport,
+            text: l.xtXwImportText,
+            onTap: _importSkill,
+          ),
+        ],
+      ),
+      if (failed.isNotEmpty) _failedLink(l, c, failed),
+    ];
+  }
+
+  // ---- Connections: services, programs on the computer and MCP servers are one thing ----
+  List<Widget> _connections(
+    AppLocalizations l,
+    RgColors c,
+    AppController app,
+    List<ExtProposal> failed,
+  ) {
+    final lang = l.localeName.startsWith('it') ? 'it' : 'en';
+    final words = _q.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    bool match(String text) => words.every((w) => text.toLowerCase().contains(w));
+    final added = {for (final m in _mcp) m.name};
+    McpState? stateOf(String name) => _status?.where((x) => x.name == name).firstOrNull;
+    final services =
+        [
+          for (final e in mcpCatalog)
+            if (match('${e.name} ${e.description(lang)} ${e.id}') &&
+                (_filter == 'all' ||
+                    _filter == 'online' ||
+                    (_filter == 'linked' && added.contains(e.id))))
+              e,
+        ]..sort((x, y) {
+          final byLinked = (added.contains(y.id) ? 1 : 0) - (added.contains(x.id) ? 1 : 0);
+          return byLinked != 0 ? byLinked : (y.official ? 1 : 0) - (x.official ? 1 : 0);
+        });
+    final own = [
+      for (final m in _mcp)
+        if (catalogEntry(m.name) == null &&
+            match(m.name) &&
+            (_filter == 'all' || _filter == 'mcp' || _filter == 'linked'))
+          m,
+    ];
+    bool program(String name, bool linked) =>
+        match(name) &&
+        (_filter == 'all' || _filter == 'computer' || (_filter == 'linked' && linked));
+    final godot = _godot;
+    final pixel = _pixel;
+    final ready = [
+      for (final m in _magic)
+        if (m.kind == 'integration' && m.status == 'ready')
+          (m.id, l.xtCapWaitLine(whoOf(l, app, m.agentId), m.title)),
+    ];
+    return [
+      ExtStrip(
+        items: ready,
+        onOpen: (id) {
+          final m = _magic.where((x) => x.id == id).firstOrNull;
+          if (m != null) unawaited(_openMagic(m));
+        },
+      ),
+      MagicCtaCard(
+        cardKey: const Key('xt-magic-integration'),
+        title: l.xtCapConnMagicTitle,
+        tile: l.xtCapConnMagicText,
+        onTap: () => _startMagic('integration'),
+      ),
+      ..._magicList(l, 'integration'),
+      const SizedBox(height: 4),
+      SearchField(
+        hint: l.xtCapConnSearch,
+        value: _q,
+        fieldKey: const Key('xt-search'),
+        onChanged: (v) => setState(() => _q = v),
+      ),
+      const SizedBox(height: 8),
+      AutoChips<String>(
+        options: [
+          ('all', l.xtCapFilterAll),
+          ('linked', l.xtCapFilterLinked),
+          ('online', l.xtCapFilterOnline),
+          ('computer', l.xtCapFilterComputer),
+          ('mcp', l.xtCapFilterMcp),
+        ],
+        value: [_filter],
+        keyOf: (f) => 'xt-filter-$f',
+        onChanged: (v) => setState(() => _filter = v.firstOrNull ?? 'all'),
+      ),
+      const SizedBox(height: 12),
+      AutoGrid(
+        key: const Key('xt-catalog'),
+        children: [
+          if (godot != null && program('Godot', godot.found))
+            AutoTile(
+              key: const Key('xt-godot-tile'),
+              on: godot.found,
+              icon: RgIcons.play,
+              title: 'Godot',
+              badge: l.xtCapFilterComputer,
+              text: l.xtCapProgramGodot,
+              state: godot.found
+                  ? l.xtCapLinkedProgram(godot.version ?? godot.wanted)
+                  : (godot.canDownload ? null : l.xtCapNotAvailable),
+              action: !godot.found && godot.canDownload
+                  ? FilledButton.icon(
+                      key: const Key('xt-godot-download'),
+                      onPressed: () => _openGodot(download: true),
+                      icon: const RgIcon(RgIcons.download, size: 16, color: Colors.white),
+                      label: Text(l.xtCapDownloadLink(godot.size)),
+                    )
+                  : null,
+              onTap: _openGodot,
+            ),
+          if (pixel != null && program('Pixelorama', pixel.found))
+            AutoTile(
+              key: const Key('xt-pixel-tile'),
+              on: pixel.found,
+              icon: RgIcons.image,
+              title: 'Pixelorama',
+              badge: l.xtCapFilterComputer,
+              text: l.xtCapProgramPixel,
+              state: pixel.found
+                  ? l.xtCapLinkedProgram(pixel.version ?? pixel.wanted)
+                  : (pixel.canDownload ? null : l.xtCapNotAvailable),
+              action: !pixel.found && pixel.canDownload
+                  ? FilledButton.icon(
+                      key: const Key('xt-pixel-download'),
+                      onPressed: () => _openPixel(download: true),
+                      icon: const RgIcon(RgIcons.download, size: 16, color: Colors.white),
+                      label: Text(l.xtCapDownloadLink(pixel.size)),
+                    )
+                  : null,
+              onTap: _openPixel,
+            ),
+          for (final e in services)
+            Builder(
+              builder: (context) {
+                final linked = added.contains(e.id);
+                final st = stateOf(e.id);
+                return AutoTile(
+                  key: Key('xt-cat-entry-${e.id}'),
+                  on: linked,
+                  icon: categoryIcon(e.category),
+                  title: e.name,
+                  badge: e.official ? l.xtExtOfficial : null,
+                  text: e.description(lang),
+                  state: linked
+                      ? (st == null
+                            ? l.xtCapLinkedNoCount
+                            : st.state == 'connected'
+                            ? l.xtCapLinkedTools('${st.tools}')
+                            : serviceState(l, st))
+                      : e.signsIn
+                      ? l.xtCapNeedsSignIn
+                      : e.needsKey
+                      ? l.xtCapNeedsKey
+                      : l.xtCapToLink,
+                  onTap: () {
+                    final m = _mcp.where((x) => x.name == e.id).firstOrNull;
+                    if (m != null) {
+                      unawaited(_openServer(m));
+                    } else {
+                      unawaited(_openCatalog(e));
+                    }
+                  },
+                );
+              },
+            ),
+          for (final m in own)
+            AutoTile(
+              key: Key('xt-own-mcp-${m.name}'),
+              on: true,
+              icon: RgIcons.server,
+              title: m.name,
+              badge: l.xtCapFilterMcp,
+              text: scopeLabel(l, app, m.projectId),
+              state: serviceState(l, stateOf(m.name)),
+              onTap: () => _openServer(m),
+            ),
+        ],
+      ),
+      RulesSub(title: l.xtCapMcpTitle, lead: l.xtCapMcpLead),
+      if (_mcp.isEmpty) AutoHelp(l.xtCapNothing),
+      AutoGrid(
+        key: const Key('xt-connected'),
+        children: [
+          for (final m in _mcp)
+            Builder(
+              builder: (context) {
+                final st = stateOf(m.name);
+                return AutoTile(
+                  key: Key('xt-mcp-${m.name}'),
+                  on: st?.state == 'connected',
+                  icon: RgIcons.server,
+                  title: m.name,
+                  text: m.address,
+                  state: st?.state == 'connected' ? l.xtCapMcpOn : serviceState(l, st),
+                  onTap: () => _openServer(m),
+                );
+              },
+            ),
+          AutoTile(
+            key: const Key('xt-own-server'),
+            icon: RgIcons.plus,
+            title: l.xtCapMcpAdd,
+            text: l.xtXwServerText,
+            onTap: _addServer,
+          ),
+        ],
+      ),
+      if (_status?.any((x) => x.state == 'error') ?? false) AutoHelp(l.xtExtBrokenHelp),
+      Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Text(
+          l.xtCapGodotCredit,
+          key: const Key('xt-godot-credit'),
+          style: TextStyle(color: c.dim, fontSize: 12),
+        ),
+      ),
+      if (failed.isNotEmpty) _failedLink(l, c, failed),
+    ];
+  }
+
+  // ---- Generation: the media as big tiles ----
+  List<Widget> _generation(AppLocalizations l) {
+    final media = _media;
+    if (media == null) return const [];
+    return [
+      SwitchLine(
+        key: const Key('xt-media-native'),
+        title: l.xtMediaNativeTitle,
+        help: l.xtMediaNativeHelp,
+        on: media.native,
+        onChanged: (on) async {
+          try {
+            await _client?.setMediaNative(on);
+          } on ApiException catch (e) {
+            if (mounted) setState(() => _error = e.message);
+          }
+          await _load();
+        },
+      ),
+      const SizedBox(height: 8),
+      AutoGrid(
+        key: const Key('xt-media'),
+        children: [
+          for (final k in mediaKinds)
+            if (mediaProviders.any((p) => p.models(k).isNotEmpty))
+              AutoTile(
+                key: Key('xt-media-tile-$k'),
+                on: mediaReady(media, k),
+                icon: mediaKindIcon(k),
+                title: mediaKindLabel(l, k),
+                text: mediaKindHelp(l, k),
+                state: mediaKindState(l, media, k) ?? l.xtCapGenNone,
+                onTap: () => _openMedia(k),
+              ),
+        ],
+      ),
+      AutoHelp(l.xtCapGenHint),
+    ];
+  }
 }
+
+/// What waits for the person on a page: a gold strip with one line per proposal.
+class ExtStrip extends StatelessWidget {
+  const ExtStrip({super.key, required this.items, required this.onOpen});
+
+  final List<(String, String)> items;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final gold = godColor(context);
+    return Container(
+      key: const Key('xt-strip'),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(gold.withValues(alpha: .12), c.panel),
+        border: Border.all(color: godLine(context)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.xtCapWaitTitle,
+            style: TextStyle(color: c.warnText, fontWeight: FontWeight.w800),
+          ),
+          for (final (id, line) in items)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(line, style: TextStyle(color: c.text)),
+                ),
+                TextButton(
+                  key: Key('xt-strip-$id'),
+                  onPressed: () => onOpen(id),
+                  child: Text(l.xtCapRead),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An agent's proposal read in a window (from the strip on top of the Tools page too).
+Future<void> openExtProposal(BuildContext context, ExtProposal p, Future<void> Function() onDone) =>
+    openAutoWindow<void>(
+      context,
+      title: p.name,
+      wide: true,
+      key: Key('xt-proposal-${p.id}'),
+      child: (ctx, close) => _ProposalView(p: p, onDone: onDone, close: close),
+    );
 
 /// An agent's proposal, read in full: what it does, its files, how its tests went.
 class _ProposalView extends StatefulWidget {
@@ -916,80 +1185,6 @@ class _Card extends StatelessWidget {
 
 /// The catalog: a search, the kinds as chips, one square per service. On a phone one kind at a
 /// time (the first at the start), or what the search finds among all of them.
-class _Catalog extends StatefulWidget {
-  const _Catalog({required this.added, required this.onOpen});
-
-  final Set<String> added;
-  final ValueChanged<CatalogEntry> onOpen;
-
-  @override
-  State<_Catalog> createState() => _CatalogState();
-}
-
-class _CatalogState extends State<_Catalog> {
-  String _q = '';
-  String _category = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final phone = !isWide(context);
-    final words = _q.trim().toLowerCase();
-    final kind = phone
-        ? (words.isNotEmpty ? '' : (_category.isEmpty ? catalogCategories.first : _category))
-        : _category;
-    final lang = l.localeName.startsWith('it') ? 'it' : 'en';
-    final shown = [
-      for (final e in mcpCatalog)
-        if ((kind.isEmpty || e.category == kind) &&
-            (words.isEmpty ||
-                '${e.name} ${e.description(lang)} ${e.id}'.toLowerCase().contains(words)))
-          e,
-    ]..sort((x, y) => (y.official ? 1 : 0) - (x.official ? 1 : 0));
-    final cats = phone ? catalogCategories : ['', ...catalogCategories];
-    return Column(
-      key: const Key('xt-catalog'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RulesSub(title: l.xtExtCatalog, lead: l.xtExtCatalogHelp),
-        SearchField(
-          hint: l.xtExtSearch,
-          value: _q,
-          fieldKey: const Key('xt-search'),
-          onChanged: (v) => setState(() => _q = v),
-        ),
-        const SizedBox(height: 8),
-        AutoChips<String>(
-          options: [for (final c in cats) (c, categoryLabel(l, c))],
-          value: [kind],
-          keyOf: (c) => 'xt-cat-${c.isEmpty ? 'all' : c}',
-          onChanged: (v) => setState(() {
-            _category = v.firstOrNull ?? '';
-            if (phone) _q = '';
-          }),
-        ),
-        const SizedBox(height: 10),
-        if (shown.isEmpty) AutoHelp(l.xtExtNothingFound),
-        AutoGrid(
-          children: [
-            for (final e in shown)
-              AutoTile(
-                key: Key('xt-cat-entry-${e.id}'),
-                on: widget.added.contains(e.id),
-                icon: categoryIcon(e.category),
-                title: e.name,
-                badge: e.official ? l.xtExtOfficial : null,
-                text: e.description(lang),
-                state: widget.added.contains(e.id) ? l.xtExtAdded : null,
-                onTap: () => widget.onOpen(e),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 /// A catalog entry's window: what it is, how it signs in, and adding it.
 class _CatalogWindow extends StatelessWidget {
   const _CatalogWindow({

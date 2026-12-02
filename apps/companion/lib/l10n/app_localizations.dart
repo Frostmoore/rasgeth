@@ -22968,7 +22968,7 @@ abstract class AppLocalizations {
   /// No description provided for @xtMedia_speech.
   ///
   /// In en, this message translates to:
-  /// **'Voice'**
+  /// **'Synthetic voice'**
   String get xtMedia_speech;
 
   /// No description provided for @xtMedia_speech_help.
@@ -36257,6 +36257,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stopped by the rule «{name}»: {reason}. Resume the agents in Settings > Rules.'**
   String cvRuleStoppedNotice(String name, String reason);
+
+  /// No description provided for @xtCapAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get xtCapAll;
+
+  /// No description provided for @xtCapConnLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Online services, programs on this computer and MCP servers. Each connection brings its own tools; the ones that must be downloaded download themselves when you connect.'**
+  String get xtCapConnLead;
+
+  /// No description provided for @xtCapConnMagicText.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in the list? Describe it in words (your management software, a bank, an API): God writes the connection, tests it and has you install it.'**
+  String get xtCapConnMagicText;
+
+  /// No description provided for @xtCapConnMagicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a service'**
+  String get xtCapConnMagicTitle;
+
+  /// No description provided for @xtCapConnQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What do your agents connect to?'**
+  String get xtCapConnQ;
+
+  /// No description provided for @xtCapConnSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search: Gmail, Godot, Notion…'**
+  String get xtCapConnSearch;
+
+  /// No description provided for @xtCapConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get xtCapConnections;
+
+  /// No description provided for @xtCapDownloadLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and connect · {size}'**
+  String xtCapDownloadLink(String size);
+
+  /// No description provided for @xtCapDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get xtCapDownloading;
+
+  /// No description provided for @xtCapFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get xtCapFilterAll;
+
+  /// No description provided for @xtCapFilterComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'On the computer'**
+  String get xtCapFilterComputer;
+
+  /// No description provided for @xtCapFilterLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get xtCapFilterLinked;
+
+  /// No description provided for @xtCapFilterMcp.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP'**
+  String get xtCapFilterMcp;
+
+  /// No description provided for @xtCapFilterOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get xtCapFilterOnline;
+
+  /// No description provided for @xtCapGenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch a tile: engine, key, cost with its date, licence of the output. The voice that speaks and listens in conversation stays in Settings, Voice.'**
+  String get xtCapGenHint;
+
+  /// No description provided for @xtCapGenLead.
+  ///
+  /// In en, this message translates to:
+  /// **'What they create from nothing: pictures, video, music, sounds, voice and 3D models. For each one you choose the engine (in the cloud with a key, or on your computer) and see what it costs.'**
+  String get xtCapGenLead;
+
+  /// No description provided for @xtCapGenNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an engine'**
+  String get xtCapGenNone;
+
+  /// No description provided for @xtCapGenQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What do your agents create?'**
+  String get xtCapGenQ;
+
+  /// No description provided for @xtCapGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation'**
+  String get xtCapGeneration;
+
+  /// No description provided for @xtCapGodotCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Godot Engine logo by Andrea Calabró, CC BY 4.0 (godotengine.org/press).'**
+  String get xtCapGodotCredit;
+
+  /// No description provided for @xtCapGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'What your agents can do'**
+  String get xtCapGroup;
+
+  /// No description provided for @xtCapLinkedNoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get xtCapLinkedNoCount;
+
+  /// No description provided for @xtCapLinkedProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · {version}'**
+  String xtCapLinkedProgram(String version);
+
+  /// No description provided for @xtCapLinkedTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · {n} tools'**
+  String xtCapLinkedTools(String n);
+
+  /// No description provided for @xtCapMcpAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an MCP server'**
+  String get xtCapMcpAdd;
+
+  /// No description provided for @xtCapMcpLead.
+  ///
+  /// In en, this message translates to:
+  /// **'For those who know them: a third-party program that offers a set of tools in the standard format.'**
+  String get xtCapMcpLead;
+
+  /// No description provided for @xtCapMcpOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get xtCapMcpOn;
+
+  /// No description provided for @xtCapMcpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP servers'**
+  String get xtCapMcpTitle;
+
+  /// No description provided for @xtCapNeedsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs the key'**
+  String get xtCapNeedsKey;
+
+  /// No description provided for @xtCapNeedsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you to sign in'**
+  String get xtCapNeedsSignIn;
+
+  /// No description provided for @xtCapNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this computer'**
+  String get xtCapNotAvailable;
+
+  /// No description provided for @xtCapNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get xtCapNothing;
+
+  /// No description provided for @xtCapPackNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get xtCapPackNone;
+
+  /// No description provided for @xtCapPackState.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed · {n} of {total}'**
+  String xtCapPackState(String n, String total);
+
+  /// No description provided for @xtCapProgramGodot.
+  ///
+  /// In en, this message translates to:
+  /// **'The engine for games: control, trial run in the Canvas, export.'**
+  String get xtCapProgramGodot;
+
+  /// No description provided for @xtCapProgramPixel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel art and animations for Godot.'**
+  String get xtCapProgramPixel;
+
+  /// No description provided for @xtCapRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get xtCapRead;
+
+  /// No description provided for @xtCapSkillMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your skills'**
+  String get xtCapSkillMine;
+
+  /// No description provided for @xtCapSkillMineLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed for your agents. Open one to read it, see its versions or change it.'**
+  String get xtCapSkillMineLead;
+
+  /// No description provided for @xtCapSkillNewText.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what you want the agents to know how to do: God writes the skill, tests it and has you install it.'**
+  String get xtCapSkillNewText;
+
+  /// No description provided for @xtCapSkillNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New skill'**
+  String get xtCapSkillNewTitle;
+
+  /// No description provided for @xtCapSkillNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No skill installed yet.'**
+  String get xtCapSkillNone;
+
+  /// No description provided for @xtCapSkillOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get xtCapSkillOn;
+
+  /// No description provided for @xtCapSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get xtCapSkills;
+
+  /// No description provided for @xtCapSkillsLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Written instructions an agent reads when it needs them: how to handle a situation, step by step, using the tools. They apply from new conversations.'**
+  String get xtCapSkillsLead;
+
+  /// No description provided for @xtCapSkillsQ.
+  ///
+  /// In en, this message translates to:
+  /// **'What do your agents know how to do?'**
+  String get xtCapSkillsQ;
+
+  /// No description provided for @xtCapSrcExt.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension'**
+  String get xtCapSrcExt;
+
+  /// No description provided for @xtCapSrcGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation'**
+  String get xtCapSrcGeneration;
+
+  /// No description provided for @xtCapToLink.
+  ///
+  /// In en, this message translates to:
+  /// **'To connect'**
+  String get xtCapToLink;
+
+  /// No description provided for @xtCapToolsExt.
+  ///
+  /// In en, this message translates to:
+  /// **'From extensions'**
+  String get xtCapToolsExt;
+
+  /// No description provided for @xtCapToolsFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter tools by group'**
+  String get xtCapToolsFilter;
+
+  /// No description provided for @xtCapToolsMagicLead.
+  ///
+  /// In en, this message translates to:
+  /// **'A tool of your own: God writes it, tests it apart and you install it. It appears in this list.'**
+  String get xtCapToolsMagicLead;
+
+  /// No description provided for @xtCapWaitLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} proposes {name}'**
+  String xtCapWaitLine(String name, String who);
+
+  /// No description provided for @xtCapWaitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To approve'**
+  String get xtCapWaitTitle;
+
+  /// No description provided for @vkCapConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get vkCapConnections;
+
+  /// No description provided for @xtCapHubConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'Services, programs on the computer and MCP servers'**
+  String get xtCapHubConnections;
+
+  /// No description provided for @xtCapHubGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures, video, music, sounds, voice and 3D'**
+  String get xtCapHubGeneration;
+
+  /// No description provided for @xtCapHubSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions the agents read, packs and your own'**
+  String get xtCapHubSkills;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

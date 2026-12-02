@@ -23,7 +23,15 @@ String pixelState(AppLocalizations l, PixelState? s) {
 }
 
 class PixelView extends StatefulWidget {
-  const PixelView({super.key, required this.close, required this.onChanged});
+  const PixelView({
+    super.key,
+    required this.close,
+    required this.onChanged,
+    this.autoInstall = false,
+  });
+
+  /// The card's «Download and connect»: starts the download as the window opens.
+  final bool autoInstall;
 
   final VoidCallback close;
   final Future<void> Function() onChanged;
@@ -58,6 +66,8 @@ class _PixelViewState extends State<PixelView> {
     try {
       final s = await c.pixelStatus();
       if (mounted) setState(() => _s = s);
+      if (mounted && widget.autoInstall && _job == null && !s.found && s.canDownload)
+        await _install();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }

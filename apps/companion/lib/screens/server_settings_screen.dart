@@ -43,13 +43,12 @@ import '../settings/acp_screen.dart' show openAcpSettings;
 import '../settings/platform_screen.dart' show openPlatformSettings;
 import 'you_screen.dart' show reachWord;
 // G42.10: Settings › Knowledge and Shared memory, native.
-import '../settings/extensions/extensions_screen.dart' show openExtensionsSettings;
+import '../settings/extensions/extensions_screen.dart' show ExtPage, openExtensionsSettings;
 import '../settings/vault/keychain_screen.dart' show openKeychainSettings;
 import '../settings/knowledge_screen.dart' show openKnowledgeSettings;
 import '../settings/memory_screen.dart' show openSharedMemory;
 import '../settings/portrait_screen.dart' show openPortrait;
 import '../settings/person_rules/person_rules_screen.dart' show openPersonRulesSettings;
-import '../settings/skills_screen.dart' show openSkills;
 // G42.13 and G42.15: Telegram, Chats, Models and subscriptions, native.
 import '../settings/channels/chats_screen.dart' show openChatPlatforms;
 import '../settings/channels/secretary_screen.dart' show openSecretarySettings;
@@ -545,32 +544,6 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
                       l.auOwnHubHint,
                       () => openAutomationsSettings(context),
                     ),
-                    // G42.11: Settings › Extensions, native, after the automations as on the page.
-                    _hub(
-                      c,
-                      'extensions',
-                      RgIcons.puzzle,
-                      l.xtExtensions,
-                      l.g4211Hub,
-                      () => openExtensionsSettings(context),
-                    ),
-                    _hub(
-                      c,
-                      'tools',
-                      RgIcons.tool,
-                      l.g4TlSection,
-                      l.g4HubTools,
-                      () => openToolsSettings(context),
-                    ),
-                    // 3.9.7: the agents' skills, their versions and the way back, native.
-                    _hub(
-                      c,
-                      'skills',
-                      RgIcons.spark,
-                      l.skSection,
-                      l.skHub,
-                      () => openSkills(context),
-                    ),
                     _hub(
                       c,
                       'commands',
@@ -699,6 +672,46 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
                   ],
                 ),
                 // ---- the system (G42.14: native, as the page's sections) ----
+                // 2026-12-02: «What your agents can do», the four pages the capabilities became (the
+                // page's group): Tools, Skills, Connections and Generation.
+                _Head(l.xtCapGroup),
+                _Card(
+                  key: const Key('settings-capabilities'),
+                  children: [
+                    _hub(
+                      c,
+                      'tools',
+                      RgIcons.tool,
+                      l.g4TlSection,
+                      l.g4HubTools,
+                      () => openToolsSettings(context),
+                    ),
+                    _hub(
+                      c,
+                      'skills',
+                      RgIcons.book,
+                      l.xtCapSkills,
+                      l.xtCapHubSkills,
+                      () => openExtensionsSettings(context, ExtPage.skills),
+                    ),
+                    _hub(
+                      c,
+                      'connections',
+                      RgIcons.link,
+                      l.xtCapConnections,
+                      l.xtCapHubConnections,
+                      () => openExtensionsSettings(context, ExtPage.connections),
+                    ),
+                    _hub(
+                      c,
+                      'generation',
+                      RgIcons.image,
+                      l.xtCapGeneration,
+                      l.xtCapHubGeneration,
+                      () => openExtensionsSettings(context, ExtPage.generation),
+                    ),
+                  ],
+                ),
                 _Head(l.syHubTitle),
                 _Card(
                   key: const Key('settings-system-hub'),

@@ -13349,7 +13349,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtMediaModelTakes_image => 'from a picture';
 
   @override
-  String get xtMedia_speech => 'Voice';
+  String get xtMedia_speech => 'Synthetic voice';
 
   @override
   String get xtMedia_speech_help => 'A text read aloud, with the voice you choose.';
@@ -21002,4 +21002,198 @@ class AppLocalizationsEn extends AppLocalizations {
   String cvRuleStoppedNotice(String name, String reason) {
     return 'Stopped by the rule «$name»: $reason. Resume the agents in Settings > Rules.';
   }
+
+  @override
+  String get xtCapAll => 'All';
+
+  @override
+  String get xtCapConnLead =>
+      'Online services, programs on this computer and MCP servers. Each connection brings its own tools; the ones that must be downloaded download themselves when you connect.';
+
+  @override
+  String get xtCapConnMagicText =>
+      'Not in the list? Describe it in words (your management software, a bank, an API): God writes the connection, tests it and has you install it.';
+
+  @override
+  String get xtCapConnMagicTitle => 'Connect a service';
+
+  @override
+  String get xtCapConnQ => 'What do your agents connect to?';
+
+  @override
+  String get xtCapConnSearch => 'Search: Gmail, Godot, Notion…';
+
+  @override
+  String get xtCapConnections => 'Connections';
+
+  @override
+  String xtCapDownloadLink(String size) {
+    return 'Download and connect · $size';
+  }
+
+  @override
+  String get xtCapDownloading => 'Downloading…';
+
+  @override
+  String get xtCapFilterAll => 'All';
+
+  @override
+  String get xtCapFilterComputer => 'On the computer';
+
+  @override
+  String get xtCapFilterLinked => 'Connected';
+
+  @override
+  String get xtCapFilterMcp => 'MCP';
+
+  @override
+  String get xtCapFilterOnline => 'Online';
+
+  @override
+  String get xtCapGenHint =>
+      'Touch a tile: engine, key, cost with its date, licence of the output. The voice that speaks and listens in conversation stays in Settings, Voice.';
+
+  @override
+  String get xtCapGenLead =>
+      'What they create from nothing: pictures, video, music, sounds, voice and 3D models. For each one you choose the engine (in the cloud with a key, or on your computer) and see what it costs.';
+
+  @override
+  String get xtCapGenNone => 'Choose an engine';
+
+  @override
+  String get xtCapGenQ => 'What do your agents create?';
+
+  @override
+  String get xtCapGeneration => 'Generation';
+
+  @override
+  String get xtCapGodotCredit =>
+      'Godot Engine logo by Andrea Calabró, CC BY 4.0 (godotengine.org/press).';
+
+  @override
+  String get xtCapGroup => 'What your agents can do';
+
+  @override
+  String get xtCapLinkedNoCount => 'Connected';
+
+  @override
+  String xtCapLinkedProgram(String version) {
+    return 'Connected · $version';
+  }
+
+  @override
+  String xtCapLinkedTools(String n) {
+    return 'Connected · $n tools';
+  }
+
+  @override
+  String get xtCapMcpAdd => 'Add an MCP server';
+
+  @override
+  String get xtCapMcpLead =>
+      'For those who know them: a third-party program that offers a set of tools in the standard format.';
+
+  @override
+  String get xtCapMcpOn => 'On';
+
+  @override
+  String get xtCapMcpTitle => 'MCP servers';
+
+  @override
+  String get xtCapNeedsKey => 'Needs the key';
+
+  @override
+  String get xtCapNeedsSignIn => 'Needs you to sign in';
+
+  @override
+  String get xtCapNotAvailable => 'Not available on this computer';
+
+  @override
+  String get xtCapNothing => 'Nothing here.';
+
+  @override
+  String get xtCapPackNone => 'Not installed';
+
+  @override
+  String xtCapPackState(String n, String total) {
+    return 'Installed · $n of $total';
+  }
+
+  @override
+  String get xtCapProgramGodot => 'The engine for games: control, trial run in the Canvas, export.';
+
+  @override
+  String get xtCapProgramPixel => 'Pixel art and animations for Godot.';
+
+  @override
+  String get xtCapRead => 'Read';
+
+  @override
+  String get xtCapSkillMine => 'Your skills';
+
+  @override
+  String get xtCapSkillMineLead =>
+      'Installed for your agents. Open one to read it, see its versions or change it.';
+
+  @override
+  String get xtCapSkillNewText =>
+      'Describe what you want the agents to know how to do: God writes the skill, tests it and has you install it.';
+
+  @override
+  String get xtCapSkillNewTitle => 'New skill';
+
+  @override
+  String get xtCapSkillNone => 'No skill installed yet.';
+
+  @override
+  String get xtCapSkillOn => 'Active';
+
+  @override
+  String get xtCapSkills => 'Skills';
+
+  @override
+  String get xtCapSkillsLead =>
+      'Written instructions an agent reads when it needs them: how to handle a situation, step by step, using the tools. They apply from new conversations.';
+
+  @override
+  String get xtCapSkillsQ => 'What do your agents know how to do?';
+
+  @override
+  String get xtCapSrcExt => 'Extension';
+
+  @override
+  String get xtCapSrcGeneration => 'Generation';
+
+  @override
+  String get xtCapToLink => 'To connect';
+
+  @override
+  String get xtCapToolsExt => 'From extensions';
+
+  @override
+  String get xtCapToolsFilter => 'Filter tools by group';
+
+  @override
+  String get xtCapToolsMagicLead =>
+      'A tool of your own: God writes it, tests it apart and you install it. It appears in this list.';
+
+  @override
+  String xtCapWaitLine(String name, String who) {
+    return '$who proposes $name';
+  }
+
+  @override
+  String get xtCapWaitTitle => 'To approve';
+
+  @override
+  String get vkCapConnections => 'Connections';
+
+  @override
+  String get xtCapHubConnections => 'Services, programs on the computer and MCP servers';
+
+  @override
+  String get xtCapHubGeneration => 'Pictures, video, music, sounds, voice and 3D';
+
+  @override
+  String get xtCapHubSkills => 'Instructions the agents read, packs and your own';
 }

@@ -10,7 +10,8 @@ import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/colors.dart';
 import '../api/extensions_api.dart';
-import 'extensions_screen.dart' show kindLabel, openExtensionsSettings, whoOf;
+import '../tools_screen.dart' show openToolsSettings;
+import 'extensions_screen.dart' show ExtPage, kindLabel, openExtensionsSettings, whoOf;
 
 class ProposalsBlock extends StatefulWidget {
   const ProposalsBlock({super.key, this.hideEmpty = false, this.onOpen});
@@ -120,7 +121,11 @@ class _ProposalsBlockState extends State<ProposalsBlock> {
                       key: Key('bell-proposal-open-${p.id}'),
                       onPressed: () => widget.onOpen != null
                           ? widget.onOpen!()
-                          : unawaited(openExtensionsSettings(context)),
+                          : unawaited(
+                              p.isTool
+                                  ? openToolsSettings(context)
+                                  : openExtensionsSettings(context, ExtPage.skills),
+                            ),
                       child: Text(l.xtOpen),
                     ),
                   ],

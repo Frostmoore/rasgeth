@@ -188,7 +188,11 @@ class AutoTile extends StatelessWidget {
     required this.onTap,
     this.trailing,
     this.gold = false,
+    this.action,
   });
+
+  /// A button under the lines (a program card's «Download and connect»).
+  final Widget? action;
 
   /// God's look (a magic automation, the page's `mg-list`): gold instead of the accent.
   final bool gold;
@@ -288,6 +292,8 @@ class AutoTile extends StatelessWidget {
                             ),
                           ),
                         ),
+                      if (action != null)
+                        Padding(padding: const EdgeInsets.only(top: 10), child: action),
                     ],
                   ),
                 ),

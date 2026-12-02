@@ -21,7 +21,10 @@ const web = join(repo, "packages/web/src");
 // The page's words, it and en (a value may be split over lines with «+»), as kb_words.mjs.
 const src = readFileSync(join(web, "i18n.ts"), "utf8");
 const itAt = src.indexOf("\nconst it:");
-const parts = { en: src.slice(0, itAt), it: src.slice(itAt) };
+// The four capability pages' words (i18n-cap.ts, 2026-12-02) are spread into both dictionaries.
+const cap = readFileSync(join(web, "i18n-cap.ts"), "utf8");
+const capItAt = cap.indexOf("\nexport const capIt");
+const parts = { en: src.slice(0, itAt) + cap.slice(0, capItAt), it: src.slice(itAt) + cap.slice(capItAt) };
 const lit = String.raw`(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')`;
 const entry = new RegExp(
   String.raw`^ {2}([A-Za-z0-9_]+):\s*\n?\s*(${lit}(?:\s*\+\s*\n?\s*${lit})*),?$`,
@@ -35,10 +38,24 @@ for (const [lang, text] of Object.entries(parts))
 const groups = [
   {
     prefix: "xt",
-    files: ["Extensions.tsx", "MagicExtension.tsx", "Media.tsx"],
+    files: ["Extensions.tsx", "MagicExtension.tsx", "Media.tsx", "CapPages.tsx", "CapKit.tsx"],
     families: ["extCat_", "extAuth_", "media_", "mxState_", "svHow_"],
     extra: [
       // MagicStart and its words (MagicAutomation.tsx), the bell's proposals (Bell.tsx).
+      // The group and the Tools page's additions (Settings.tsx, ToolsPage.tsx).
+      "capGroup",
+      "capSkills",
+      "capConnections",
+      "capGeneration",
+      "capAll",
+      "capHubSkills",
+      "capHubConnections",
+      "capHubGeneration",
+      "capToolsFilter",
+      "capToolsExt",
+      "capToolsMagicLead",
+      "capSrcExt",
+      "capSrcGeneration",
       "axMagicStarting",
       "axMagicGo",
       "axMagicExamples",

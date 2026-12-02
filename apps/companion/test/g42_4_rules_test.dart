@@ -375,6 +375,15 @@ void main() {
       await reveal(tester, find.byKey(const Key('tl-ext-weather')));
       expect(find.byKey(const Key('tl-ext-weather')), findsOneWidget);
       expect(find.byKey(const Key('tl-ext-notes')), findsNothing);
+      // Every row says where the tool comes from; the group chips narrow the list.
+      await reveal(tester, find.byKey(const Key('tl-src-fetch')));
+      expect(find.byKey(const Key('tl-src-fetch')), findsOneWidget);
+      expect(find.byKey(const Key('tl-src-weather')), findsOneWidget);
+      await tap(tester, 'tl-filter-web');
+      expect(find.byKey(const Key('tl-tool-fetch')), findsOneWidget);
+      expect(find.byKey(const Key('tl-tool-grep')), findsNothing);
+      await tap(tester, 'tl-filter-all');
+      expect(find.byKey(const Key('tl-tool-grep')), findsOneWidget);
       await reveal(tester, find.byKey(const Key('tl-search')));
       await tester.enterText(find.byKey(const Key('tl-search')), 'zzz');
       await _settle(tester);

@@ -9,12 +9,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../brand.dart' show kProductName;
 import '../l10n/app_localizations.dart';
 import '../l10n/tool_words.g.dart';
 import '../screens/new_agent_screen.dart' show RgSwitch;
 import '../theme/colors.dart';
 import '../ui/icons.dart';
 import 'api/rules_api.dart';
+import 'api/extensions_api.dart';
+import 'automations/automation_kit.dart' show AutoChips;
+import 'extensions/extensions_screen.dart' show ExtStrip, openExtProposal, whoOf;
 import 'rules_kit.dart';
 import 'tool_kits.dart';
 
@@ -47,6 +51,14 @@ String aboutTokens(AppLocalizations l, int n) {
     out.write(s[i]);
   }
   return out.toString();
+}
+
+/// Where a tool comes from, as the row's tag: the program or the family it belongs to.
+String toolSource(AppLocalizations l, String id) {
+  if (id == 'godot') return 'Godot';
+  if (id == 'blender') return 'Blender';
+  if (id.endsWith('_generation')) return l.xtCapSrcGeneration;
+  return kProductName;
 }
 
 String _fold(String s) {
@@ -95,15 +107,20 @@ class ToolsScreen extends StatefulWidget {
 class _ToolsScreenState extends State<ToolsScreen> {
   ToolsView? _view;
   List<({String name, String description})> _ext = const [];
+
+  /// The agents' tools waiting for a yes (the strip on top; they stay in the bell too).
+  List<ExtProposal> _waiting = const [];
   String? _error;
   bool _busy = false;
   String _q = '';
+  String _group = 'all';
 
   @override
   void initState() {
     super.initState();
     unawaited(_load());
     unawaited(_loadExt());
+    unawaited(_loadWaiting());
   }
 
   Future<void> _load() async {
@@ -130,6 +147,29 @@ class _ToolsScreenState extends State<ToolsScreen> {
       if (mounted) setState(() => _ext = x);
     } on Exception {
       // No extensions' section: nothing to show.
+    }
+  }
+
+  Future<void> _loadWaiting() async {
+    final c = AppScope.read(context).client;
+    if (c == null) return;
+    try {
+      final all = await c.extProposals();
+      // A magic package's parts wait inside its own window, approved together there.
+      final inMagic = {
+        for (final m in await c.magicExts())
+          for (final x in m.parts) x.proposalId,
+      };
+      if (mounted) {
+        setState(
+          () => _waiting = [
+            for (final p in all)
+              if (p.status == 'pending' && p.isTool && !inMagic.contains(p.id)) p,
+          ],
+        );
+      }
+    } on Exception {
+      // No strip: the bell still has them.
     }
   }
 
@@ -195,7 +235,24 @@ class _ToolsScreenState extends State<ToolsScreen> {
       }
     } else {
       final on = v.entries.where((e) => e.state == 'on').length;
+      final app = AppScope.read(context);
       children.addAll([
+        ExtStrip(
+          items: [
+            for (final p in _waiting) (p.id, l.xtCapWaitLine(whoOf(l, app, p.author), p.name)),
+          ],
+          onOpen: (id) {
+            final p = _waiting.where((x) => x.id == id).firstOrNull;
+            if (p != null) {
+              unawaited(
+                openExtProposal(context, p, () async {
+                  await _loadWaiting();
+                  await _loadExt();
+                }),
+              );
+            }
+          },
+        ),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -253,8 +310,19 @@ class _ToolsScreenState extends State<ToolsScreen> {
           ),
           onChanged: (q) => setState(() => _q = q),
         ),
+        const SizedBox(height: 10),
+        AutoChips<String>(
+          options: [
+            ('all', l.xtCapAll),
+            for (final g in {for (final e in v.entries) e.group}) (g, _word(l, 'toolGrp_$g', g)),
+            if (_ext.isNotEmpty) ('ext', l.xtCapToolsExt),
+          ],
+          value: [_group],
+          keyOf: (g) => 'tl-filter-$g',
+          onChanged: (x) => setState(() => _group = x.firstOrNull ?? 'all'),
+        ),
         ..._groups(l, c, v),
-        if (_ext.isNotEmpty) ...[
+        if (_ext.isNotEmpty && (_group == 'all' || _group == 'ext')) ...[
           RulesSub(title: l.g4TlExtTitle, lead: l.g4TlExtLead, icon: RgIcons.layers),
           _Card(
             children: [
@@ -265,7 +333,7 @@ class _ToolsScreenState extends State<ToolsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _Name(name: x.name, id: x.name),
+                      _Name(name: x.name, id: x.name, tag: l.xtCapSrcExt),
                       if (x.description.isNotEmpty)
                         Text(x.description, style: TextStyle(color: c.dim, fontSize: 12.5)),
                     ],
@@ -287,7 +355,12 @@ class _ToolsScreenState extends State<ToolsScreen> {
   }
 
   List<Widget> _groups(AppLocalizations l, RgColors c, ToolsView v) {
-    final found = findTools(l, v.entries, _q);
+    final found = findTools(
+      l,
+      v.entries.where((e) => _group == 'all' || e.group == _group).toList(),
+      _q,
+    );
+    if (_group == 'ext') return const [];
     if (found.isEmpty) {
       return [
         Padding(
@@ -376,10 +449,13 @@ class _SumBox extends StatelessWidget {
 }
 
 class _Name extends StatelessWidget {
-  const _Name({required this.name, required this.id});
+  const _Name({required this.name, required this.id, this.tag});
 
   final String name;
   final String id;
+
+  /// Where the tool comes from (the page's provenance tag).
+  final String? tag;
 
   @override
   Widget build(BuildContext context) {
@@ -402,6 +478,13 @@ class _Name extends StatelessWidget {
             style: TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: c.dim),
           ),
         ),
+        if (tag != null)
+          Container(
+            key: Key('tl-src-$id'),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(color: c.panel2, borderRadius: BorderRadius.circular(6)),
+            child: Text(tag!, style: TextStyle(fontSize: 11, color: c.dim)),
+          ),
       ],
     );
   }
@@ -444,7 +527,7 @@ class _ToolRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Name(name: name, id: e.id),
+                    _Name(name: name, id: e.id, tag: toolSource(l, e.id)),
                     if (does.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 3),

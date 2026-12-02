@@ -23,7 +23,15 @@ String godotState(AppLocalizations l, GodotState? s) {
 }
 
 class GodotView extends StatefulWidget {
-  const GodotView({super.key, required this.close, required this.onChanged});
+  const GodotView({
+    super.key,
+    required this.close,
+    required this.onChanged,
+    this.autoInstall = false,
+  });
+
+  /// The card's «Download and connect»: starts the download as the window opens.
+  final bool autoInstall;
 
   final VoidCallback close;
   final Future<void> Function() onChanged;
@@ -62,6 +70,8 @@ class _GodotViewState extends State<GodotView> {
     try {
       final s = await c.godotStatus();
       if (mounted) setState(() => _s = s);
+      if (mounted && widget.autoInstall && _job == null && !s.found && s.canDownload)
+        await _install();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }

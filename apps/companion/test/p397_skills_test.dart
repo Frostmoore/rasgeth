@@ -167,11 +167,13 @@ void main() {
       await done(tester);
     });
 
-    testWidgets('the way in: Settings › Skills', (tester) async {
+    testWidgets('the way in: Settings › Skills (the page of «What your agents can do»)', (
+      tester,
+    ) async {
       await start(tester);
       await push(tester, const ServerSettingsScreen());
       await tap(tester, 'settings-skills');
-      expect(find.byKey(const Key('skills-settings')), findsOneWidget);
+      expect(find.byKey(const Key('extensions-skills')), findsOneWidget);
       await done(tester);
     });
   });

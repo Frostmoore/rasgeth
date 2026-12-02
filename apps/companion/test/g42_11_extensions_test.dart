@@ -125,26 +125,64 @@ void main() {
       await tester.pump(const Duration(minutes: 3));
     }
 
-    testWidgets('the page: magic, what waits, services, generation, catalog, installed', (
+    Future<void> pushPage(WidgetTester tester, ExtPage page, {PickZip? pickZip}) =>
+        push(tester, ExtensionsScreen(page: page, pickZip: pickZip));
+
+    testWidgets('Connections: the strip, the magic card, filters, programs, services, MCP', (
       tester,
     ) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
-      expect(find.byKey(const Key('extensions-settings')), findsOneWidget);
+      await pushPage(tester, ExtPage.connections);
+      expect(find.byKey(const Key('extensions-connections')), findsOneWidget);
       expect(find.byKey(const Key('xt-magic-integration')), findsOneWidget);
-      expect(find.byKey(const Key('xt-magic-extension')), findsOneWidget);
+      expect(find.text('Collega un servizio'), findsOneWidget);
       expect(find.byKey(const Key('xt-magic-mx1')), findsOneWidget);
-      // Waiting: the tool and the new version; the failed one only behind its link.
-      expect(find.byKey(const Key('xt-prop-p_tool')), findsOneWidget);
-      expect(find.byKey(const Key('xt-prop-p_skill')), findsOneWidget);
-      expect(find.byKey(const Key('xt-prop-p_failed')), findsNothing);
+      // What waits: the integration God wrote, as a strip on top.
+      expect(find.byKey(const Key('xt-strip')), findsOneWidget);
+      expect(find.byKey(const Key('xt-strip-mx1')), findsOneWidget);
+      for (final f in ['all', 'linked', 'online', 'computer', 'mcp']) {
+        expect(find.byKey(Key('xt-filter-$f')), findsOneWidget);
+      }
+      // The programs on the computer are among the connections.
+      expect(find.byKey(const Key('xt-godot-tile')), findsOneWidget);
+      expect(find.byKey(const Key('xt-pixel-tile')), findsOneWidget);
       expect(find.byKey(const Key('xt-mcp-docs')), findsOneWidget);
-      expect(find.text('Devi accedere'), findsOneWidget);
-      expect(find.byKey(const Key('xt-media-tile-image')), findsOneWidget);
+      expect(find.text('Devi accedere'), findsWidgets);
       expect(find.byKey(const Key('xt-cat-entry-github')), findsOneWidget);
-      expect(find.byKey(const Key('xt-inst-platform-skill-release-notes')), findsOneWidget);
+      // The Godot logo's credit (CC BY 4.0).
+      expect(find.byKey(const Key('xt-godot-credit')), findsOneWidget);
+      // «Sul computer»: the programs only.
+      await tap(tester, 'xt-filter-computer');
+      expect(find.byKey(const Key('xt-godot-tile')), findsOneWidget);
+      expect(find.byKey(const Key('xt-cat-entry-github')), findsNothing);
+      // The tests that failed only behind their link.
+      expect(find.byKey(const Key('xt-prop-p_failed')), findsNothing);
       await tap(tester, 'xt-failed-open');
       expect(find.byKey(const Key('xt-prop-p_failed')), findsOneWidget);
+      await done(tester);
+    });
+
+    testWidgets('Skills: the strip, the magic card, the pack and the skills installed', (
+      tester,
+    ) async {
+      await start(tester);
+      await pushPage(tester, ExtPage.skills);
+      expect(find.byKey(const Key('extensions-skills')), findsOneWidget);
+      expect(find.byKey(const Key('xt-magic-extension')), findsOneWidget);
+      expect(find.text('Nuova skill'), findsWidgets);
+      expect(find.byKey(const Key('xt-strip-p_skill')), findsOneWidget);
+      expect(find.byKey(const Key('xt-strip-p_tool')), findsNothing);
+      expect(find.byKey(const Key('xt-pack-tile-design')), findsOneWidget);
+      expect(find.byKey(const Key('xt-inst-platform-skill-release-notes')), findsOneWidget);
+      await done(tester);
+    });
+
+    testWidgets('Generation: the media as tiles; the voice is the synthetic one', (tester) async {
+      await start(tester);
+      await pushPage(tester, ExtPage.generation);
+      expect(find.byKey(const Key('extensions-generation')), findsOneWidget);
+      expect(find.byKey(const Key('xt-media-tile-image')), findsOneWidget);
+      expect(find.text('Voce sintetica'), findsOneWidget);
       await done(tester);
     });
 
@@ -152,7 +190,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
+      await pushPage(tester, ExtPage.skills);
       expect(find.byKey(const Key('xt-pack-tile-design')), findsOneWidget);
       expect(find.text('Non installato'), findsOneWidget);
       await tap(tester, 'xt-pack-tile-design');
@@ -178,8 +216,8 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
-      await tap(tester, 'xt-prop-p_skill');
+      await pushPage(tester, ExtPage.skills);
+      await tap(tester, 'xt-strip-p_skill');
       expect(find.byKey(const Key('xt-proposal-p_skill')), findsOneWidget);
       expect(find.byKey(const Key('xt-update-line')), findsOneWidget);
       expect(find.textContaining('check.sh'), findsWidgets);
@@ -189,7 +227,7 @@ void main() {
       expect(ext.bodies['POST /api/extensions/proposals/p_skill/decision'], {
         'decision': 'approve',
       });
-      expect(find.byKey(const Key('xt-prop-p_skill')), findsNothing);
+      expect(find.byKey(const Key('xt-strip-p_skill')), findsNothing);
       await done(tester);
     });
 
@@ -197,7 +235,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
+      await pushPage(tester, ExtPage.connections);
       await type(tester, 'xt-search', 'github');
       await _settle(tester);
       expect(find.byKey(const Key('xt-cat-entry-github')), findsOneWidget);
@@ -227,9 +265,9 @@ void main() {
 
     testWidgets('a server\'s window: sign in again, remove', (tester) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
+      await pushPage(tester, ExtPage.connections);
       await tap(tester, 'xt-mcp-docs');
-      expect(find.text('https://mcp.example.com/mcp'), findsOneWidget);
+      expect(find.text('https://mcp.example.com/mcp'), findsWidgets);
       await tap(tester, 'xt-server-connect');
       expect(opened.last, contains('server=docs'));
       await tap(tester, 'xt-mcp-docs');
@@ -244,14 +282,13 @@ void main() {
     ) async {
       await start(tester);
       var zips = 0;
-      await push(
+      await pushPage(
         tester,
-        ExtensionsScreen(
-          pickZip: () async {
-            zips++;
-            return ('ponytail.zip', [0x50, 0x4b, 3, 4]);
-          },
-        ),
+        ExtPage.skills,
+        pickZip: () async {
+          zips++;
+          return ('ponytail.zip', [0x50, 0x4b, 3, 4]);
+        },
       );
       await tap(tester, 'xt-own-skill');
       await type(tester, 'xt-skill-name', 'weekly-report');
@@ -263,6 +300,21 @@ void main() {
       expect((skill['input'] as Map)['kind'], 'skill');
       expect(find.byKey(const Key('xt-inst-platform-skill-weekly-report')), findsOneWidget);
 
+      await tap(tester, 'xt-own-import');
+      await tap(tester, 'xt-import-pick');
+      expect(find.byKey(const Key('xt-imported')), findsOneWidget);
+      // Again: the name is taken, our window asks, then it replaces.
+      await tap(tester, 'xt-import-pick');
+      expect(find.byKey(const Key('dialog-yes')), findsOneWidget);
+      await tap(tester, 'dialog-yes');
+      expect(zips, 2);
+      expect(ext.calls.where((c) => c.contains('skills/import')).last, contains('replace=1'));
+      expect(ext.imports.last, [0x50, 0x4b, 3, 4]);
+
+      // An MCP server by command, on the Connections page.
+      Navigator.of(tester.element(find.byType(ExtensionsScreen))).pop();
+      await _settle(tester);
+      await pushPage(tester, ExtPage.connections);
       await tap(tester, 'xt-own-server');
       await tap(tester, 'xt-transport-stdio');
       await type(tester, 'xt-server-name', 'files');
@@ -276,22 +328,12 @@ void main() {
         'args': ['-y', '@scope/files', '/data'],
       });
 
-      await tap(tester, 'xt-own-import');
-      await tap(tester, 'xt-import-pick');
-      expect(find.byKey(const Key('xt-imported')), findsOneWidget);
-      // Again: the name is taken, our window asks, then it replaces.
-      await tap(tester, 'xt-import-pick');
-      expect(find.byKey(const Key('dialog-yes')), findsOneWidget);
-      await tap(tester, 'dialog-yes');
-      expect(zips, 2);
-      expect(ext.calls.where((c) => c.contains('skills/import')).last, contains('replace=1'));
-      expect(ext.imports.last, [0x50, 0x4b, 3, 4]);
       await done(tester);
     });
 
     testWidgets('generation: who makes it, its key, its model', (tester) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
+      await pushPage(tester, ExtPage.generation);
       await tap(tester, 'xt-media-tile-image');
       final first = mediaProviders.firstWhere((p) => p.models('image').isNotEmpty);
       await tap(tester, 'xt-media-provider-${first.id}');
@@ -313,14 +355,16 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
+      await pushPage(tester, ExtPage.connections);
       expect(find.byKey(const Key('xt-godot-tile')), findsOneWidget);
-      expect(find.text('Godot (giochi)'), findsWidgets);
-      // Godot and Pixelorama both start «not downloaded yet»: one line each.
-      expect(find.text('Non ancora scaricato'), findsNWidgets(2));
+      expect(find.text('Godot'), findsWidgets);
+      // Godot and Pixelorama both start «not downloaded yet»: a button with the size on each card.
+      expect(find.byKey(const Key('xt-godot-download')), findsOneWidget);
+      expect(find.text('Scarica e collega · 78-170 MB'), findsOneWidget);
+      expect(find.byKey(const Key('xt-pixel-download')), findsOneWidget);
       await tap(tester, 'xt-godot-tile');
       // What it is, from where, and that the 1.3 GB come only at the first export, after a yes.
-      expect(find.textContaining('godotengine.org'), findsOneWidget);
+      expect(find.textContaining('godotengine.org'), findsWidgets);
       expect(find.textContaining('solo se dici di sì'), findsOneWidget);
       expect(find.byKey(const Key('xt-godot-templates')), findsOneWidget);
       expect(find.textContaining('Modelli di esportazione: non ancora (1,3 GB'), findsOneWidget);
@@ -339,13 +383,24 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('the program card\'s «Scarica e collega» starts the download with its bar', (
+      tester,
+    ) async {
+      await start(tester);
+      await pushPage(tester, ExtPage.connections);
+      await tap(tester, 'xt-godot-download');
+      expect(ext.calls, contains('POST /api/godot/install'));
+      expect(find.byKey(const Key('xt-godot-bar')), findsOneWidget);
+      await done(tester);
+    });
+
     testWidgets('Pixelorama: its state, Aseprite said, the download with its bar (3.15.0)', (
       tester,
     ) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
+      await pushPage(tester, ExtPage.connections);
       expect(find.byKey(const Key('xt-pixel-tile')), findsOneWidget);
-      expect(find.text('Pixelorama (sprite in pixel)'), findsWidgets);
+      expect(find.text('Pixelorama'), findsWidgets);
       await tap(tester, 'xt-pixel-tile');
       // What it is, from where, and that Aseprite is only found, never downloaded.
       expect(find.textContaining('rilasci su GitHub'), findsOneWidget);
@@ -371,8 +426,8 @@ void main() {
       ext.pixelFound = true;
       ext.pixelAseprite = true;
       await start(tester);
-      await push(tester, const ExtensionsScreen());
-      expect(find.text('Pixelorama 1.2.4 pronto'), findsOneWidget);
+      await pushPage(tester, ExtPage.connections);
+      expect(find.text('Collegato · 1.2.4'), findsOneWidget);
       await tap(tester, 'xt-pixel-tile');
       expect(find.text('Aseprite trovato: si usa per i file .aseprite e .ase'), findsOneWidget);
       expect(find.byKey(const Key('xt-pixel-install')), findsNothing);
@@ -383,7 +438,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
-      await push(tester, const ExtensionsScreen());
+      await pushPage(tester, ExtPage.generation);
       expect(find.byKey(const Key('xt-media-tile-model')), findsOneWidget);
       await tap(tester, 'xt-media-tile-model');
       expect(find.byKey(const Key('xt-media-provider-fal')), findsOneWidget);
@@ -406,7 +461,7 @@ void main() {
       tester,
     ) async {
       await start(tester, size: const Size(1280, 4000));
-      await push(tester, const ExtensionsScreen());
+      await pushPage(tester, ExtPage.connections);
       await tap(tester, 'xt-magic-mx1');
       expect(find.byKey(const Key('xt-package')), findsOneWidget);
       expect(find.byKey(const Key('xt-part-notion-search')), findsOneWidget);
@@ -441,8 +496,8 @@ void main() {
       Navigator.of(tester.element(find.byType(ProposalsBlock))).pop();
       await _settle(tester);
       await push(tester, const ServerSettingsScreen());
-      await tap(tester, 'settings-extensions');
-      expect(find.byKey(const Key('extensions-settings')), findsOneWidget);
+      await tap(tester, 'settings-connections');
+      expect(find.byKey(const Key('extensions-connections')), findsOneWidget);
       await done(tester);
     });
   });
