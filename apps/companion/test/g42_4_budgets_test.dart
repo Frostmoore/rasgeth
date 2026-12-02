@@ -227,7 +227,19 @@ void main() {
         'safety',
         'budgets',
       ]) {
-        expect(find.byKey(Key('settings-$id')), findsOneWidget, reason: id);
+        // The list builds its rows lazily: bring each one into view (up or down) before looking.
+        final row = find.byKey(Key('settings-$id'));
+        final scrollable = find
+            .descendant(
+              of: find.byKey(const Key('server-settings')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        for (var i = 0; i < 60 && row.evaluate().isEmpty; i++) {
+          await tester.drag(scrollable, Offset(0, i < 30 ? 300 : -300));
+          await tester.pump();
+        }
+        expect(row, findsOneWidget, reason: id);
       }
       // «Agents at work together» lives in Commands now: no second row.
       expect(find.byKey(const Key('settings-at-work')), findsNothing);
