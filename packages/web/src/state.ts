@@ -623,6 +623,14 @@ export function buildItems(events: Event[]): ChatItem[] {
           text: `${e.payload.taskId}: ${e.payload.outcome}`,
         });
         break;
+      case "rule.stopped":
+        items.push({
+          kind: "notice",
+          key,
+          tone: "error",
+          text: t("ruleStoppedNotice", { name: e.payload.ruleName, reason: e.payload.reason }),
+        });
+        break;
       case "budget.exceeded":
         items.push({
           kind: "notice",

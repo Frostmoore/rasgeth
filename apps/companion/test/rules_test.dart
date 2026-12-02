@@ -19,6 +19,18 @@ Map<String, dynamic> ev(int seq, String type, Map<String, dynamic> p) => {
 };
 
 void main() {
+  test('a turn stopped by a rule is a notice with the rule and its reason', () {
+    final items = buildItems([
+      RgEvent.fromJson(
+        ev(3, 'rule.stopped', {'ruleName': 'Weekly margin: stop', 'reason': 'margin +1 points'}),
+      ),
+    ]);
+    expect(items, hasLength(1));
+    final n = items.single as NoticeItem;
+    expect(n.level, NoticeLevel.error);
+    expect(n.params, {'name': 'Weekly margin: stop', 'reason': 'margin +1 points'});
+  });
+
   test('transportFor: plain http only to this machine; never in clear over the network', () {
     final table = <(String, bool, TransportKind)>[
       ('http://127.0.0.1:7600', false, TransportKind.loopback),

@@ -6103,5 +6103,6 @@
   "xtPackStateSome": "{n} di {total} installate",
   "xtPackWhat": "Cosa c'è dentro",
   "xtPacksLead": "Skill scritte da noi, da installare con un clic. Valgono dalle conversazioni nuove.",
-  "xtPacksTitle": "Pacchetti"
+  "xtPacksTitle": "Pacchetti",
+  "cvRuleStoppedNotice": "Fermato dalla regola «{name}»: {reason}. Riprendi gli agenti da Impostazioni > Regole."
 }

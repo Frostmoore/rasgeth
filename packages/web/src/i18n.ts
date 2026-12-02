@@ -260,6 +260,8 @@ const en = {
   impSkippedMcp: "a service with this name is already here: skipped.",
   impTooLong: "the instructions for every agent would pass 20,000 characters.",
   impNoAgent: "that agent is not there any more.",
+  ruleStoppedNotice:
+    "Stopped by the rule «{name}»: {reason}. Resume the agents in Settings > Rules.",
   impChatNotice: "Conversation brought in from {source}{date}. You can go on with it here.",
   xwSummary: "Why it came",
   xwUpdates: "Update of an installed skill",
@@ -9363,6 +9365,8 @@ const it: Record<Key, string> = {
   impSkippedMcp: "c'è già un servizio con questo nome: saltato.",
   impTooLong: "le istruzioni per tutti gli agenti passerebbero i 20.000 caratteri.",
   impNoAgent: "quell'agente non c'è più.",
+  ruleStoppedNotice:
+    "Fermato dalla regola «{name}»: {reason}. Riprendi gli agenti da Impostazioni > Regole.",
   impChatNotice: "Conversazione portata da {source}{date}. Puoi continuarla qui.",
   xwSummary: "Perché è nata",
   xwUpdates: "Aggiornamento di una skill installata",

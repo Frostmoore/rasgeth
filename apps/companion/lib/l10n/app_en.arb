@@ -9872,15 +9872,21 @@
   "xtMediaModelCost": "About {cost} each (the provider's page, {date})",
   "@xtMediaModelCost": {
     "placeholders": {
-      "cost": {"type": "String"},
-      "date": {"type": "String"}
+      "cost": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
     }
   },
   "xtMediaModelCostUnknown": "The provider's page gives no price in dollars: see your account",
   "xtMediaModelLicence": "Use of the result: {licence}",
   "@xtMediaModelLicence": {
     "placeholders": {
-      "licence": {"type": "String"}
+      "licence": {
+        "type": "String"
+      }
     }
   },
   "xtMediaModelLicenceUnknown": "Use of the result: see the provider's terms",
@@ -14517,5 +14523,17 @@
   },
   "xtPackWhat": "What is inside",
   "xtPacksLead": "Skills written by us, installed with one click. They apply from new conversations.",
-  "xtPacksTitle": "Packs"
+  "xtPacksTitle": "Packs",
+  "cvRuleStoppedNotice": "Stopped by the rule «{name}»: {reason}. Resume the agents in Settings > Rules.",
+  "@cvRuleStoppedNotice": {
+    "description": "The page's `ruleStoppedNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

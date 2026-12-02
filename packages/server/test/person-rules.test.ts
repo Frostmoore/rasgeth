@@ -208,6 +208,22 @@ describe("the weekly margin (the user's own install)", () => {
     expect(r.stopReason).toBe("budget");
     expect(r.reason).toContain("Weekly margin: stop");
     expect(s.provider.requests.length).toBe(asked);
+    // The refusal is written in the conversation, with the rule and its reason.
+    const stops = await s.core.store.list({ sessionId: sid, types: ["rule.stopped"] });
+    expect(stops).toHaveLength(1);
+    expect(stops[0]?.payload).toMatchObject({ ruleName: "Weekly margin: stop" });
+    expect(r.rule?.name).toBe("Weekly margin: stop");
+    // And the alert says which rule stopped the agent, not a bare «stopped».
+    const told: string[] = [];
+    s.core.notify = async (_owner, text) => void told.push(text);
+    await (
+      s.core as unknown as {
+        afterTurn: (o: string, s: string, t: number, w: boolean, r: unknown) => Promise<void>;
+      }
+    ).afterTurn("me", sid, Date.now(), true, r);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain("Stopped by a rule: Weekly margin: stop");
+    expect(told[0]).not.toContain("stopped\n");
 
     // Resumed by the person: the work goes on.
     expect(

@@ -169,7 +169,7 @@ export interface AgentSessionOptions {
    * Asked before every model call, summaries included; budgets plug in here. A refusal
    * ends `send` with stopReason "budget".
    */
-  beforeModelCall?: () => Promise<{ allow: boolean; reason?: string }>;
+  beforeModelCall?: () => Promise<ModelGate>;
   /**
    * A flat subscription's own agent runs the turns (G21); the tools stay these. A function is read
    * at every `send` (3.9.8): the provider's engine comes up after the server started (its program
@@ -190,10 +190,19 @@ export interface AgentSessionOptions {
   stallDelaysMs?: readonly number[];
 }
 
+/** The answer of `beforeModelCall`; `rule` names the person's rule that refused it. */
+export interface ModelGate {
+  allow: boolean;
+  reason?: string;
+  rule?: { id?: string; name: string; reason: string };
+}
+
 export interface SendResult {
   stopReason: StopReason | "max_turns" | "budget";
   /** Why the loop stopped early (budget), when it did. */
   reason?: string;
+  /** The person's rule that stopped the turn, when one did (also written to the log). */
+  rule?: { id?: string; name: string; reason: string };
   turns: number;
   lastCompletion?: Completion;
 }
@@ -483,6 +492,19 @@ export class AgentSession {
     return this.history.map((h) => h.message);
   }
 
+  /** A rule that refused the turn says so in the conversation (never a silent stop). */
+  private async ruleStopped(gate: ModelGate) {
+    if (!gate.rule) return;
+    await this.record({
+      type: "rule.stopped",
+      payload: {
+        ...(gate.rule.id && { ruleId: gate.rule.id }),
+        ruleName: gate.rule.name,
+        reason: gate.rule.reason,
+      },
+    });
+  }
+
   private async record(body: EventBody) {
     return this.o.store.append({
       ownerId: this.ctx.ownerId,
@@ -634,10 +656,12 @@ export class AgentSession {
     for (let turn = 1; turn <= limit; turn++) {
       const gate = await this.o.beforeModelCall?.();
       if (gate && !gate.allow) {
+        await this.ruleStopped(gate);
         return {
           stopReason: "budget",
           turns: turn - 1,
           ...(gate.reason && { reason: gate.reason }),
+          ...(gate.rule && { rule: gate.rule }),
           ...(last && { lastCompletion: last }),
         };
       }
@@ -812,12 +836,15 @@ export class AgentSession {
     let pictures = images;
     for (let turn = 1; turn <= limit; turn++) {
       const gate = await this.o.beforeModelCall?.();
-      if (gate && !gate.allow)
+      if (gate && !gate.allow) {
+        await this.ruleStopped(gate);
         return {
           stopReason: "budget",
           turns: turn - 1,
           ...(gate.reason && { reason: gate.reason }),
+          ...(gate.rule && { rule: gate.rule }),
         };
+      }
       // Tools switched on by a call of this engine turn (3.9.8): the engine's list is its own.
       let joined: string[] = [];
       const r = await this.engineTurnWatched(engine, message, pictures, ctx, (watch, said) => ({

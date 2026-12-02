@@ -269,7 +269,27 @@ describe("margin", () => {
       { id: "7d", usedPct: 36, resetsAt: new Date(now + 0.33 * week).toISOString() },
       31,
     ],
-    ["just reset", { id: "7d", usedPct: 0, resetsAt: new Date(now + week).toISOString() }, 0],
+    // The first tenth of a window has no margin: it is near zero by construction.
+    [
+      "just reset",
+      { id: "7d", usedPct: 0, resetsAt: new Date(now + week).toISOString() },
+      undefined,
+    ],
+    [
+      "just after reset, a little used",
+      { id: "7d", usedPct: 1.5, resetsAt: new Date(now + 0.98 * week).toISOString() },
+      undefined,
+    ],
+    [
+      "a tenth passed, over pace",
+      { id: "7d", usedPct: 16, resetsAt: new Date(now + 0.89 * week).toISOString() },
+      -5,
+    ],
+    [
+      "mid-week on pace",
+      { id: "7d", usedPct: 50, resetsAt: new Date(now + 0.5 * week).toISOString() },
+      0,
+    ],
     ["late, all used", { id: "7d", usedPct: 100, resetsAt: new Date(now).toISOString() }, 0],
     [
       "spending ahead of time",

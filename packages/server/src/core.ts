@@ -9692,15 +9692,20 @@ export class RedGiantCore implements OrchestrationHost {
           error instanceof Error ? error.message : (result?.reason ?? result?.stopReason ?? ""),
         )
       : ((await this.lastReply(sessionId).catch(() => undefined)) ?? "");
+    const rule = result?.rule;
     this.alert(ownerId, {
       kind: failed ? "failed" : "turn",
-      title: this.say(ownerId, failed ? "failed" : "turn", { agent: agent.name }),
-      message: failed
-        ? reply
-        : this.say(ownerId, "turnBody", {
-            minutes: Math.round(minutes),
-            text: reply.slice(0, 300),
-          }),
+      title: rule
+        ? this.say(ownerId, "ruleStopped", { rule: rule.name })
+        : this.say(ownerId, failed ? "failed" : "turn", { agent: agent.name }),
+      message: rule
+        ? this.say(ownerId, "ruleStoppedBody", { agent: agent.name, reason: rule.reason })
+        : failed
+          ? reply
+          : this.say(ownerId, "turnBody", {
+              minutes: Math.round(minutes),
+              text: reply.slice(0, 300),
+            }),
     });
   }
 

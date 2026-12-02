@@ -403,6 +403,9 @@ String noticeText(AppLocalizations l, NoticeItem n, String lang) {
         : ' (${lang == 'it' ? '${at.day}/${at.month}/${at.year}' : '${at.month}/${at.day}/${at.year}'})';
     return l.cvImpChatNotice(n.params['source'] ?? n.text, date);
   }
+  if (n.code == 'ruleStopped') {
+    return l.cvRuleStoppedNotice(n.params['name'] ?? '', n.params['reason'] ?? n.text);
+  }
   return n.text;
 }
 

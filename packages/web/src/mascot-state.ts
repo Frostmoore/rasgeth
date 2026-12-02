@@ -8,7 +8,7 @@ import type { MascotState } from "@redgiant/protocol";
 import { approvals, peekSessionView, questions, sessionRows } from "./state.js";
 
 /** Events that leave a conversation blocked until the person does something. */
-const BLOCKING = new Set(["budget.exceeded", "hook.blocked"]);
+const BLOCKING = new Set(["budget.exceeded", "hook.blocked", "rule.stopped"]);
 
 /** How long an agent stays awake after its last answer to the person. */
 export const ACTIVE_FOR_MS = 2 * 60_000;

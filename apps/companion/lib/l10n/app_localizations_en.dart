@@ -20993,4 +20993,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xtPacksTitle => 'Packs';
+
+  @override
+  String cvRuleStoppedNotice(String name, String reason) {
+    return 'Stopped by the rule «$name»: $reason. Resume the agents in Settings > Rules.';
+  }
 }

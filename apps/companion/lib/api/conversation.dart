@@ -1012,6 +1012,16 @@ List<ChatItem> buildItems(
             key: key,
           ),
         );
+      case 'rule.stopped':
+        out.add(
+          NoticeItem(
+            NoticeLevel.error,
+            '${p['ruleName']}: ${p['reason']}',
+            key: key,
+            code: 'ruleStopped',
+            params: {'name': '${p['ruleName']}', 'reason': '${p['reason']}'},
+          ),
+        );
       case 'budget.exceeded':
         out.add(
           NoticeItem(
@@ -1066,7 +1076,7 @@ List<({String content, String status})> latestTodos(List<ChatItem> items) {
 }
 
 /// Events that leave a conversation blocked until the person does something.
-const blockingEvents = {'budget.exceeded', 'hook.blocked'};
+const blockingEvents = {'budget.exceeded', 'hook.blocked', 'rule.stopped'};
 
 /// The todos of a conversation: the last `update_todos` input.
 ({int done, int total})? todosOf(List<RgEvent> events) {

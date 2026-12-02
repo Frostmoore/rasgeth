@@ -189,10 +189,14 @@ export function windowLengthMs(id: string): number {
   return id === "5h" ? 5 * 3_600_000 : 7 * 24 * 3_600_000;
 }
 
+export const MARGIN_MIN_PASSED_PCT = 10;
+
 /**
  * The margin of a subscription window, in points: how much of the window has passed minus how
  * much of it is used (+31: well ahead; 0: on pace; negative: spending faster than time). Undefined
- * without a reset time.
+ * without a reset time, and while less than `MARGIN_MIN_PASSED_PCT` of the window has passed: just
+ * after a reset the margin is near zero by construction, and a rule such as «stop at 5 points or
+ * less» would fire only because the window has barely started.
  */
 export function windowMargin(
   w: { id: string; usedPct: number; resetsAt?: string | undefined },
@@ -204,6 +208,7 @@ export function windowMargin(
   const len = windowLengthMs(w.id);
   const left = Math.min(Math.max(reset - now, 0), len);
   const passedPct = (1 - left / len) * 100;
+  if (passedPct < MARGIN_MIN_PASSED_PCT) return undefined;
   return Math.round((passedPct - w.usedPct) * 10) / 10;
 }
 

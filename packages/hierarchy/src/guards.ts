@@ -9,7 +9,11 @@ export interface SessionRules {
   /** Before a tool runs: a rule may block it or make it ask, never allow it. */
   beforeTool(call: ToolCallInfo): Promise<{ decision: "run" | "ask" | "block"; reasons: string[] }>;
   /** Before a model call: a rule's stop holds it. */
-  modelGate(): Promise<{ allow: boolean; reason?: string }>;
+  modelGate(): Promise<{
+    allow: boolean;
+    reason?: string;
+    rule?: { id?: string; name: string; reason: string };
+  }>;
 }
 
 /**

@@ -610,6 +610,14 @@ export const EventBody = z.discriminatedUnion("type", [
       by: z.string(),
     }),
   }),
+  /**
+   * A rule of the person refused or stopped a turn (a stop in place holds every model call): the
+   * rule's name and its reason in plain words, so the conversation says why nothing happened.
+   */
+  z.object({
+    type: z.literal("rule.stopped"),
+    payload: z.object({ ruleId: z.string().optional(), ruleName: z.string(), reason: z.string() }),
+  }),
   z.object({
     type: z.literal("budget.exceeded"),
     payload: z.object({

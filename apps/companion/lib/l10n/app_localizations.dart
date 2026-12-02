@@ -36245,6 +36245,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Packs'**
   String get xtPacksTitle;
+
+  /// The page's `ruleStoppedNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped by the rule «{name}»: {reason}. Resume the agents in Settings > Rules.'**
+  String cvRuleStoppedNotice(String name, String reason);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

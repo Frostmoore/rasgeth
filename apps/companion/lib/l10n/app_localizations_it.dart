@@ -21056,4 +21056,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get xtPacksTitle => 'Pacchetti';
+
+  @override
+  String cvRuleStoppedNotice(String name, String reason) {
+    return 'Fermato dalla regola «$name»: $reason. Riprendi gli agenti da Impostazioni > Regole.';
+  }
 }

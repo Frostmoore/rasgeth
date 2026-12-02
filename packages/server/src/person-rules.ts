@@ -565,12 +565,17 @@ export class PersonRules {
   async modelGate(
     ownerId: string,
     where: { agentId?: string; projectId?: string | null },
-  ): Promise<{ allow: boolean; reason?: string }> {
+  ): Promise<{
+    allow: boolean;
+    reason?: string;
+    rule?: { id?: string; name: string; reason: string };
+  }> {
     const h = await this.holdFor(ownerId, where).catch(() => undefined);
     if (!h) return { allow: true };
     return {
       allow: false,
       reason: this.say(ownerId, "holdModel", { name: h.ruleName, reason: h.reason }),
+      rule: { id: h.ruleId, name: h.ruleName, reason: h.reason },
     };
   }
 
