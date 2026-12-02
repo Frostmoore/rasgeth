@@ -2780,6 +2780,10 @@ const en = {
   news3152Room: "The Knowledge in the room's bar, and God knows when to open a project",
   news3152RoomText:
     "In the computer app the Knowledge is a section of the top bar, next to Team and Projects, the whole page; the round button under the home one is gone. God judges each request: small things (a picture, a 3D model, a short text, a search) it does at once; real work, with several steps or to keep up (a site, a platform, an app), goes into a project with its orchestrator, which shares it among the agents. When unsure, it asks you.",
+  news3153Cap:
+    "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
+  news3153CapText:
+    "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things.",
   news3142Import: "Your Claude Code conversations from anywhere, one by one",
   news3142ImportText:
     "Import › «Claude Code, scegli tu»: {product} reads Claude Code's files from this computer, from a folder you choose (another disk, an old home) or from a zip you upload. You see every project's conversations with title, dates and size, read a preview with secrets hidden, and bring only the ones you pick. A project whose folder is not on this computer comes in as a new empty project with its conversations and notes.",
@@ -11919,6 +11923,10 @@ const it: Record<Key, string> = {
   news3152Room: "La Conoscenza nella barra della sala, e God che sa quando aprire un progetto",
   news3152RoomText:
     "Nell'app sul computer la Conoscenza è una sezione della barra in alto, accanto a Squadra e Progetti, a tutta pagina; il pulsante rotondo sotto la casetta non c'è più. God giudica ogni richiesta: le cose piccole (un'immagine, un modello 3D, un testo breve, una ricerca) le fa lui subito; i lavori veri, con più passi o da mantenere (un sito, una piattaforma, un'app), li mette in un progetto con il suo orchestratore, che li divide tra gli agenti. Nel dubbio te lo chiede.",
+  news3153Cap:
+    "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
+  news3153CapText:
+    "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche.",
   news3142Import: "Le tue conversazioni di Claude Code da dove vuoi, una per una",
   news3142ImportText:
     "Importa › «Claude Code, scegli tu»: {product} legge i file di Claude Code da questo computer, da una cartella che scegli tu (un altro disco, una vecchia home) o da un archivio .zip che carichi. Vedi le conversazioni di ogni progetto con titolo, date e dimensione, ne leggi un'anteprima con i segreti nascosti e porti solo quelle che scegli. Un progetto la cui cartella non è su questo computer arriva come progetto nuovo e vuoto, con le sue conversazioni e note.",

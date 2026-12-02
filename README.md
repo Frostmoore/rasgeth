@@ -452,6 +452,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   Godot's export templates found on Windows and on a Mac with a portable copy.
 - **3.15.2**: the Knowledge as a section of the app's room, God doing small things itself and opening a project
   for real work.
+- **3.15.3**: Tools, Skills, Connections (programs included) and Generation in place of Extensions, camera and file
+  on the phone's attach, rule stops explained.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
