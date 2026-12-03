@@ -700,6 +700,7 @@ class _CredentialFormState extends State<_CredentialForm> {
           on: _allAgents,
           onChanged: (v) => setState(() => _allAgents = v),
         ),
+        AutoHelp(l.vkKcGodAlways),
         if (!_allAgents && workers.isNotEmpty) ...[
           AutoLb(l.vkKcSomeAgents),
           AutoChips<String>(

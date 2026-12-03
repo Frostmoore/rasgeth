@@ -10439,6 +10439,7 @@
   "vkKcUnlockRefused": "Not unlocked: the secret stays hidden.",
   "vkKcNoLockQ": "This device has no lock",
   "vkKcNoLockText": "Nothing on this device checks that it is you: no PIN, fingerprint or face is set in the system's settings. Anyone holding it could see your keys, so set a screen lock there. Go on anyway?",
+  "vkKcGodAlways": "God may always use it: he has every key, and gives it to an agent when its work needs it.",
   "vkKcSomeAgents": "The agents that may use it",
   "vkKcSomeone": "Someone",
   "vkKcSys_chat": "Chat: {what}",
@@ -14682,6 +14683,26 @@
   "g5GrantKindAction": "An action",
   "g5GrantAllow": "Allow",
   "g5GrantDeny": "Deny",
+  "g5GrantGranted": "{god} allowed {agent}: {kind} {name}. Why: {why}",
+  "@g5GrantGranted": {
+    "placeholders": {
+      "god": { "type": "String" },
+      "agent": { "type": "String" },
+      "kind": { "type": "String" },
+      "name": { "type": "String" },
+      "why": { "type": "String" }
+    }
+  },
+  "g5GrantRevoked": "{god} took it back from {agent}: {kind} {name}. Why: {why}",
+  "@g5GrantRevoked": {
+    "placeholders": {
+      "god": { "type": "String" },
+      "agent": { "type": "String" },
+      "kind": { "type": "String" },
+      "name": { "type": "String" },
+      "why": { "type": "String" }
+    }
+  },
   "g5GrantWhy": "Why: {why}",
   "@g5GrantWhy": {
     "placeholders": {

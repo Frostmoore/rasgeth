@@ -406,6 +406,24 @@ String noticeText(AppLocalizations l, NoticeItem n, String lang) {
   if (n.code == 'ruleStopped') {
     return l.cvRuleStoppedNotice(n.params['name'] ?? '', n.params['reason'] ?? n.text);
   }
+  if (n.code == 'godGranted' || n.code == 'godRevoked') {
+    final kind = switch (n.params['kind']) {
+      'credential' => l.g5GrantKindCredential,
+      'machine' => l.g5GrantKindMachine,
+      'tool' => l.g5GrantKindTool,
+      _ => l.g5GrantKindAction,
+    };
+    final args = (
+      n.params['god'] ?? '',
+      n.params['agent'] ?? '',
+      kind,
+      n.params['name'] ?? '',
+      n.params['why'] ?? '',
+    );
+    return n.code == 'godRevoked'
+        ? l.g5GrantRevoked(args.$1, args.$2, args.$3, args.$4, args.$5)
+        : l.g5GrantGranted(args.$1, args.$2, args.$3, args.$4, args.$5);
+  }
   return n.text;
 }
 

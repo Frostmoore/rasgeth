@@ -24783,6 +24783,12 @@ abstract class AppLocalizations {
   /// **'Nothing on this device checks that it is you: no PIN, fingerprint or face is set in the system\'s settings. Anyone holding it could see your keys, so set a screen lock there. Go on anyway?'**
   String get vkKcNoLockText;
 
+  /// No description provided for @vkKcGodAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'God may always use it: he has every key, and gives it to an agent when its work needs it.'**
+  String get vkKcGodAlways;
+
   /// No description provided for @vkKcSomeAgents.
   ///
   /// In en, this message translates to:
@@ -36797,6 +36803,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deny'**
   String get g5GrantDeny;
+
+  /// No description provided for @g5GrantGranted.
+  ///
+  /// In en, this message translates to:
+  /// **'{god} allowed {agent}: {kind} {name}. Why: {why}'**
+  String g5GrantGranted(String god, String agent, String kind, String name, String why);
+
+  /// No description provided for @g5GrantRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'{god} took it back from {agent}: {kind} {name}. Why: {why}'**
+  String g5GrantRevoked(String god, String agent, String kind, String name, String why);
 
   /// No description provided for @g5GrantWhy.
   ///

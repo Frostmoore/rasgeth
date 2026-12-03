@@ -31,6 +31,26 @@ void main() {
     expect(n.params, {'name': 'Weekly margin: stop', 'reason': 'margin +1 points'});
   });
 
+  test('God allowing or taking back something for an agent is a read-only line', () {
+    Map<String, dynamic> grant(String action) => {
+      'byName': 'God',
+      'agentName': 'Ada',
+      'kind': 'credential',
+      'name': 'gitea_token',
+      'why': 'to push the fix',
+      'action': action,
+    };
+    final items = buildItems([
+      RgEvent.fromJson(ev(4, 'permission.granted', grant('granted'))),
+      RgEvent.fromJson(ev(5, 'permission.granted', grant('revoked'))),
+    ]);
+    expect(items.map((i) => (i as NoticeItem).code), ['godGranted', 'godRevoked']);
+    final n = items.first as NoticeItem;
+    expect(n.level, NoticeLevel.ok);
+    expect(n.params['agent'], 'Ada');
+    expect(n.params['why'], 'to push the fix');
+  });
+
   test('transportFor: plain http only to this machine; never in clear over the network', () {
     final table = <(String, bool, TransportKind)>[
       ('http://127.0.0.1:7600', false, TransportKind.loopback),

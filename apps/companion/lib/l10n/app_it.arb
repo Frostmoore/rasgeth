@@ -4164,6 +4164,7 @@
   "vkKcUnlockRefused": "Non sbloccato: il segreto resta nascosto.",
   "vkKcNoLockQ": "Questo dispositivo non ha un blocco",
   "vkKcNoLockText": "Su questo dispositivo niente controlla che sia tu: nelle impostazioni di sistema non c'è un PIN, un'impronta o il volto. Chiunque lo tenga in mano potrebbe vedere le tue chiavi, quindi imposta lì un blocco schermo. Vuoi andare avanti lo stesso?",
+  "vkKcGodAlways": "God può sempre usarla: ha tutte le chiavi, e la dà a un agente quando il suo lavoro la richiede.",
   "vkKcSomeAgents": "Gli agenti che possono usarla",
   "vkKcSomeone": "Qualcuno",
   "vkKcSys_chat": "Chat: {what}",
@@ -6203,6 +6204,26 @@
   "g5GrantKindAction": "Un'azione",
   "g5GrantAllow": "Consenti",
   "g5GrantDeny": "Nega",
+  "g5GrantGranted": "{god} ha consentito a {agent}: {kind} {name}. Perché: {why}",
+  "@g5GrantGranted": {
+    "placeholders": {
+      "god": { "type": "String" },
+      "agent": { "type": "String" },
+      "kind": { "type": "String" },
+      "name": { "type": "String" },
+      "why": { "type": "String" }
+    }
+  },
+  "g5GrantRevoked": "{god} l'ha tolto a {agent}: {kind} {name}. Perché: {why}",
+  "@g5GrantRevoked": {
+    "placeholders": {
+      "god": { "type": "String" },
+      "agent": { "type": "String" },
+      "kind": { "type": "String" },
+      "name": { "type": "String" },
+      "why": { "type": "String" }
+    }
+  },
   "g5GrantWhy": "Perché: {why}",
   "@g5GrantWhy": {
     "placeholders": {

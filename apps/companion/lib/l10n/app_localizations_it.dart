@@ -14416,6 +14416,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Su questo dispositivo niente controlla che sia tu: nelle impostazioni di sistema non c\'è un PIN, un\'impronta o il volto. Chiunque lo tenga in mano potrebbe vedere le tue chiavi, quindi imposta lì un blocco schermo. Vuoi andare avanti lo stesso?';
 
   @override
+  String get vkKcGodAlways =>
+      'God può sempre usarla: ha tutte le chiavi, e la dà a un agente quando il suo lavoro la richiede.';
+
+  @override
   String get vkKcSomeAgents => 'Gli agenti che possono usarla';
 
   @override
@@ -21363,6 +21367,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get g5GrantDeny => 'Nega';
+
+  @override
+  String g5GrantGranted(String god, String agent, String kind, String name, String why) {
+    return '$god ha consentito a $agent: $kind $name. Perché: $why';
+  }
+
+  @override
+  String g5GrantRevoked(String god, String agent, String kind, String name, String why) {
+    return '$god l\'ha tolto a $agent: $kind $name. Perché: $why';
+  }
 
   @override
   String g5GrantWhy(String why) {

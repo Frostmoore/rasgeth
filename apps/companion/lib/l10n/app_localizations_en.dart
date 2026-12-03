@@ -14372,6 +14372,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing on this device checks that it is you: no PIN, fingerprint or face is set in the system\'s settings. Anyone holding it could see your keys, so set a screen lock there. Go on anyway?';
 
   @override
+  String get vkKcGodAlways =>
+      'God may always use it: he has every key, and gives it to an agent when its work needs it.';
+
+  @override
   String get vkKcSomeAgents => 'The agents that may use it';
 
   @override
@@ -21299,6 +21303,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get g5GrantDeny => 'Deny';
+
+  @override
+  String g5GrantGranted(String god, String agent, String kind, String name, String why) {
+    return '$god allowed $agent: $kind $name. Why: $why';
+  }
+
+  @override
+  String g5GrantRevoked(String god, String agent, String kind, String name, String why) {
+    return '$god took it back from $agent: $kind $name. Why: $why';
+  }
 
   @override
   String g5GrantWhy(String why) {

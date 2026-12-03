@@ -916,6 +916,23 @@ List<ChatItem> buildItems(
         }
       case 'permission.requested':
         out.add(NoticeItem(NoticeLevel.warn, '${p['reason']} (${p['askedTo']})', key: key));
+      case 'permission.granted':
+        // God allowed (or took back) something for an agent (2026-12-03): a line, read only.
+        out.add(
+          NoticeItem(
+            NoticeLevel.ok,
+            '${p['byName']}: ${p['agentName']} ${p['kind']} ${p['name']}',
+            key: key,
+            code: p['action'] == 'revoked' ? 'godRevoked' : 'godGranted',
+            params: {
+              'god': '${p['byName']}',
+              'agent': '${p['agentName']}',
+              'kind': '${p['kind']}',
+              'name': '${p['name']}',
+              'why': '${p['why']}',
+            },
+          ),
+        );
       case 'permission.resolved':
         final d = p['decision'];
         out.add(
