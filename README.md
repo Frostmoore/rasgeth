@@ -454,6 +454,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   for real work.
 - **3.15.3**: Tools, Skills, Connections (programs included) and Generation in place of Extensions, camera and file
   on the phone's attach, rule stops explained.
+- **3.15.4**: only truly dangerous actions ask (by what a command does, not by `sudo`), God holding every key and
+  deciding what other agents may use, the subscription's reasoning shown live.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
