@@ -169,6 +169,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("ask_user", "talk", true),
   // A switched-off tool comes back only through the person (G36.15): the way to ask must stay.
   one("request_tool", "talk", true),
+  // What an agent may not do yet is asked of the person with a button (2026-12-03).
+  one("request_permission", "talk", true),
   one("propose_plan", "talk", true),
   // Demi-God's one tool.
   one("ask_god", "talk", true),

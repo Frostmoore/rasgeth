@@ -705,7 +705,8 @@ export function attachWebSocket(
               )
             )
               return fail("not_found", "No such pending request");
-            if (toolRequest) return;
+            // A permission asked with request_permission is a plain yes or no: no rule is made.
+            if (toolRequest || pending?.tool === "request_permission") return;
             // For this conversation only (2026-11-05): never for a danger, which asks every time.
             if (
               msg.scope === "session" &&

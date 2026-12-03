@@ -5997,6 +5997,11 @@ const en = {
   toolDo_request_tool:
     "Switches on a group of tools when the work needs it; asks you only for the tools you switched off.",
   toolWhy_request_tool: "so an agent can ask for a switched-off tool instead of working around it",
+  tool_request_permission: "Ask for a permission",
+  toolDo_request_permission:
+    "Asks you to allow a key, a machine, a tool or an action it may not use yet; you answer with a button.",
+  toolWhy_request_permission:
+    "so an agent asks you with a button instead of waiting for you to guess what it needs",
   toolsExceptOn: "Still on for: {names} (their own choice)",
   toolsExceptOff: "Off for: {names} (their own choice)",
   toolsExceptReset: "As for every agent",
@@ -15194,6 +15199,11 @@ const it: Record<Key, string> = {
   toolDo_request_tool:
     "Accende un gruppo di strumenti quando il lavoro lo chiede; ti chiede il permesso solo per quelli che hai spento tu.",
   toolWhy_request_tool: "perché un agente possa chiedere uno strumento spento invece di aggirarlo",
+  tool_request_permission: "Chiedere un permesso",
+  toolDo_request_permission:
+    "Ti chiede di consentire una chiave, una macchina, uno strumento o un'azione che ancora non può usare; rispondi con un pulsante.",
+  toolWhy_request_permission:
+    "perché un agente te lo chieda con un pulsante invece di aspettare che tu indovini cosa gli serve",
   toolsExceptOn: "Acceso lo stesso per: {names} (scelta loro)",
   toolsExceptOff: "Spento per: {names} (scelta loro)",
   toolsExceptReset: "Come per tutti",

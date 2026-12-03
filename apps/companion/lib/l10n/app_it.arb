@@ -6188,5 +6188,27 @@
   "g5AgPermProt": "Può cambiare le protezioni di Rasgeth senza chiedermi",
   "g5AgPermPerOp": "Al massimo per un pagamento",
   "g5AgPermPerDay": "Al massimo in un giorno",
-  "g5AgPermNoCap": "Senza limite"
+  "g5AgPermNoCap": "Senza limite",
+  "g5GrantAsk": "{agent} ti chiede un permesso",
+  "@g5GrantAsk": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "g5GrantKindCredential": "Uso di una chiave",
+  "g5GrantKindMachine": "Accesso a una macchina",
+  "g5GrantKindTool": "Uno strumento",
+  "g5GrantKindAction": "Un'azione",
+  "g5GrantAllow": "Consenti",
+  "g5GrantDeny": "Nega",
+  "g5GrantWhy": "Perché: {why}",
+  "@g5GrantWhy": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  }
 }

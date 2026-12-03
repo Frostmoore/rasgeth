@@ -6803,7 +6803,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get g4RqAlwaysYou =>
-      'Anche con «Non chiedermi niente», le richieste davvero pericolose arrivano sempre a te, ovunque: cancellazioni definitive, file di sistema, segreti che escono, pagamenti veri e le protezioni di Rasgeth.';
+      'Anche con «Non chiedermi niente», le richieste davvero pericolose arrivano sempre a te, ovunque: cancellazioni definitive, dischi e database, e (se non li hai spenti qui sotto) segreti che escono, pagamenti veri e le protezioni di Rasgeth.';
 
   @override
   String get g4RqModeAskText =>
@@ -21340,4 +21340,32 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get g5AgPermNoCap => 'Senza limite';
+
+  @override
+  String g5GrantAsk(String agent) {
+    return '$agent ti chiede un permesso';
+  }
+
+  @override
+  String get g5GrantKindCredential => 'Uso di una chiave';
+
+  @override
+  String get g5GrantKindMachine => 'Accesso a una macchina';
+
+  @override
+  String get g5GrantKindTool => 'Uno strumento';
+
+  @override
+  String get g5GrantKindAction => 'Un\'azione';
+
+  @override
+  String get g5GrantAllow => 'Consenti';
+
+  @override
+  String get g5GrantDeny => 'Nega';
+
+  @override
+  String g5GrantWhy(String why) {
+    return 'Perché: $why';
+  }
 }

@@ -6786,7 +6786,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get g4RqAlwaysYou =>
-      'Even with «Don\'t ask me anything», the truly dangerous requests always reach you, everywhere: deletions for good, system files, secrets leaving, real payments and Rasgeth\'s own protections.';
+      'Even with «Don\'t ask me anything», the truly dangerous requests always reach you, everywhere: deletions for good, disks and databases, and (unless you switched them off below) secrets leaving, real payments and Rasgeth\'s own protections.';
 
   @override
   String get g4RqModeAskText =>
@@ -21276,4 +21276,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get g5AgPermNoCap => 'No limit';
+
+  @override
+  String g5GrantAsk(String agent) {
+    return '$agent asks you a permission';
+  }
+
+  @override
+  String get g5GrantKindCredential => 'Use of a key';
+
+  @override
+  String get g5GrantKindMachine => 'Access to a machine';
+
+  @override
+  String get g5GrantKindTool => 'A tool';
+
+  @override
+  String get g5GrantKindAction => 'An action';
+
+  @override
+  String get g5GrantAllow => 'Allow';
+
+  @override
+  String get g5GrantDeny => 'Deny';
+
+  @override
+  String g5GrantWhy(String why) {
+    return 'Why: $why';
+  }
 }

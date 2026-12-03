@@ -1201,6 +1201,7 @@ class PermissionRequest extends PersonRequest {
       danger.isNotEmpty &&
       !isCritical &&
       tool != 'request_tool' &&
+      tool != 'request_permission' &&
       tool != 'artifact_capability' &&
       !danger.any(const ['outgoing-mail', 'agent-model', 'platform'].contains);
 }

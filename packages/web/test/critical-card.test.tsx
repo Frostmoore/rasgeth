@@ -124,7 +124,7 @@ describe("the red card of a truly dangerous request (p3.5.4)", () => {
       "Danger: an action that cannot be undone",
     );
     expect(container.querySelector(".critical-what li")?.textContent).toMatch(
-      /Deletions nothing brings back/
+      /Deletions nothing brings back/,
     );
   });
 });

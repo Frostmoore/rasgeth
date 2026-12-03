@@ -42,6 +42,7 @@ class ChatRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (request.tool) {
     'request_tool' => ToolRequestCard(request: request),
+    'request_permission' => PermissionGrantCard(request: request),
     artifactGrantTool => ArtifactGrantCard(request: request),
     _ => ToolPermissionCard(request: request),
   };
@@ -736,6 +737,103 @@ class _CapChip extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An agent asks for what it may not do yet (2026-12-03, `request_permission`; the page's
+/// `PermissionGrantCard.tsx`): a key, a machine, a tool or an action, with what and why, and
+/// «Consenti» / «Nega». The same request reaches the page, the notification and every chat.
+class PermissionGrantCard extends StatefulWidget {
+  const PermissionGrantCard({super.key, required this.request});
+
+  final PermissionRequest request;
+
+  @override
+  State<PermissionGrantCard> createState() => _PermissionGrantCardState();
+}
+
+class _PermissionGrantCardState extends State<PermissionGrantCard> with _Armed {
+  bool _sent = false;
+
+  Future<void> _resolve(bool allow) async {
+    if (!armed || _sent) return;
+    setState(() => _sent = true);
+    final ok = await AppScope.read(context)
+        .resolvePermission(widget.request, allow: allow, scope: 'session');
+    if (!ok && mounted) setState(() => _sent = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final r = widget.request;
+    final input = r.input is Map ? r.input as Map : const {};
+    final kind = input['kind'] is String ? input['kind'] as String : 'action';
+    final name = input['name'] is String ? input['name'] as String : '';
+    final why = input['why'] is String ? input['why'] as String : null;
+    final on = armed && !_sent;
+    final (icon, kindWords) = switch (kind) {
+      'credential' => (RgIcons.key, l.g5GrantKindCredential),
+      'machine' => (RgIcons.monitor, l.g5GrantKindMachine),
+      'tool' => (RgIcons.tool, l.g5GrantKindTool),
+      _ => (RgIcons.shield, l.g5GrantKindAction),
+    };
+    return RequestFrame(
+      id: r.requestId,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                RgIcon(icon, size: 18, color: c.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l.g5GrantAsk(r.agentName),
+                    style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 15),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '$kindWords: $name',
+                key: Key('chat-grant-what-${r.requestId}'),
+                style: TextStyle(color: c.text, fontSize: 14.5, fontWeight: FontWeight.w600),
+              ),
+            ),
+            if (why != null && why.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(l.g5GrantWhy(why), style: TextStyle(color: c.text, fontSize: 14.5)),
+              ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ActButton(
+                  key: Key('chat-allow-${r.requestId}'),
+                  label: l.g5GrantAllow,
+                  kind: ActKind.yes,
+                  onTap: on ? () => _resolve(true) : null,
+                ),
+                ActButton(
+                  key: Key('chat-deny-${r.requestId}'),
+                  label: l.g5GrantDeny,
+                  kind: ActKind.no,
+                  onTap: on ? () => _resolve(false) : null,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

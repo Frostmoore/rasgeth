@@ -372,6 +372,36 @@ const SENTENCES: Record<string, Record<Lang, Sentence>> = {
     en: ({ i }) =>
       `Asks to switch the tool ${str(i.tool) ?? "?"} back on${str(i.why) ? `: ${short(str(i.why) ?? "", 120)}` : ""}`,
   },
+  request_permission: {
+    it: ({ i, q }) => {
+      const what = q(str(i.name) ?? "?");
+      const why = str(i.why) ? `: ${short(str(i.why) ?? "", 120)}` : "";
+      switch (str(i.kind)) {
+        case "credential":
+          return `Chiede di usare la chiave ${what}${why}`;
+        case "machine":
+          return `Chiede di usare la macchina ${what}${why}`;
+        case "tool":
+          return `Chiede di accendere lo strumento ${what}${why}`;
+        default:
+          return `Chiede il permesso di ${what}${why}`;
+      }
+    },
+    en: ({ i, q }) => {
+      const what = q(str(i.name) ?? "?");
+      const why = str(i.why) ? `: ${short(str(i.why) ?? "", 120)}` : "";
+      switch (str(i.kind)) {
+        case "credential":
+          return `Asks to use the key ${what}${why}`;
+        case "machine":
+          return `Asks to use the machine ${what}${why}`;
+        case "tool":
+          return `Asks to switch on the tool ${what}${why}`;
+        default:
+          return `Asks permission to ${what}${why}`;
+      }
+    },
+  },
   request_connection: {
     it: ({ i, q }) =>
       `Chiede di collegare il servizio ${q(str(i.service) ?? "?")}${str(i.why) ? `: ${short(str(i.why) ?? "", 120)}` : ""}`,
@@ -765,6 +795,19 @@ export function offersWorkAllow(r: {
 }): boolean {
   if (!r.sessionId || r.danger.length === 0) return false;
   if ((r.critical?.length ?? 0) > 0 || r.danger.some(isCriticalId)) return false;
-  if (r.tool === "request_tool" || r.tool === ARTIFACT_GRANT_TOOL) return false;
+  if (
+    r.tool === "request_tool" ||
+    r.tool === "request_permission" ||
+    r.tool === ARTIFACT_GRANT_TOOL
+  )
+    return false;
   return !r.danger.some((d) => ONE_BY_ONE.includes(d));
 }
+
+/**
+ * What an agent may ask the person to allow with `request_permission` (2026-12-03): a key, a
+ * machine, a tool or one action. The page, the app and every chat show the same request and
+ * answer it with «Allow» / «Deny».
+ */
+export const PERMISSION_KINDS = ["credential", "machine", "tool", "action"] as const;
+export type PermissionKind = (typeof PERMISSION_KINDS)[number];

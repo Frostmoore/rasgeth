@@ -14667,5 +14667,27 @@
   "g5AgPermProt": "May change Rasgeth's protections without asking",
   "g5AgPermPerOp": "Most for one payment",
   "g5AgPermPerDay": "Most in a day",
-  "g5AgPermNoCap": "No limit"
+  "g5AgPermNoCap": "No limit",
+  "g5GrantAsk": "{agent} asks you a permission",
+  "@g5GrantAsk": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
+  "g5GrantKindCredential": "Use of a key",
+  "g5GrantKindMachine": "Access to a machine",
+  "g5GrantKindTool": "A tool",
+  "g5GrantKindAction": "An action",
+  "g5GrantAllow": "Allow",
+  "g5GrantDeny": "Deny",
+  "g5GrantWhy": "Why: {why}",
+  "@g5GrantWhy": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  }
 }

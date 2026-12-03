@@ -101,6 +101,7 @@ import { MailRequestPreview, MailToolCard, mailSummary } from "./MailCards.js";
 import { Mascot } from "./Mascot.js";
 import { MetricsBar } from "./MetricsBar.js";
 import { ModelMenu, modelName } from "./ModelMenu.js";
+import { PermissionGrantCard } from "./PermissionGrantCard.js";
 import { ProductCards } from "./ProductCards.js";
 import { ArchivedNotice } from "./ProjectArchive.js";
 import { QuestionCard } from "./QuestionCard.js";
@@ -622,6 +623,8 @@ function OtherWork({ sessionId, agentId }: { sessionId: string; agentId: string 
 export function PermissionCard({ r }: { r: PermissionRequestInfo }) {
   // A switched-off tool asked back (G36.15) has its own words and choices.
   if (r.tool === "request_tool") return <ToolRequestCard r={r} />;
+  // A key, a machine or an action the agent may not use yet (2026-12-03): allowed from here.
+  if (r.tool === "request_permission") return <PermissionGrantCard r={r} />;
   // An artifact's first use of a capability (3.6, G38.7): its own words and the spending cap.
   if (r.tool === ARTIFACT_GRANT_TOOL) return <ArtifactGrantCard r={r} />;
   return <ToolPermission r={r} />;

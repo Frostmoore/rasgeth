@@ -283,6 +283,18 @@ export class Machines {
     return m;
   }
 
+  /**
+   * The person allowed this agent to use the machine (a `request_permission` answered yes,
+   * 2026-12-03): it joins the machine's `access`, as if they had ticked it on the page.
+   */
+  async allowAgent(ownerId: string, idOrName: string, agentId: string): Promise<MachineView> {
+    const m = await this.get(ownerId, idOrName);
+    if (m.access.everyone || m.access.agents.includes(agentId)) return m;
+    return this.update(ownerId, m.id, {
+      access: { ...m.access, agents: [...m.access.agents, agentId] },
+    });
+  }
+
   async update(ownerId: string, id: string, p: MachinePatch): Promise<MachineView> {
     const list = await this.list(ownerId);
     const i = list.findIndex((m) => m.id === id);

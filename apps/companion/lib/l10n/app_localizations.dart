@@ -11640,7 +11640,7 @@ abstract class AppLocalizations {
   /// No description provided for @g4RqAlwaysYou.
   ///
   /// In en, this message translates to:
-  /// **'Even with «Don\'t ask me anything», the truly dangerous requests always reach you, everywhere: deletions for good, system files, secrets leaving, real payments and Rasgeth\'s own protections.'**
+  /// **'Even with «Don\'t ask me anything», the truly dangerous requests always reach you, everywhere: deletions for good, disks and databases, and (unless you switched them off below) secrets leaving, real payments and Rasgeth\'s own protections.'**
   String get g4RqAlwaysYou;
 
   /// No description provided for @g4RqModeAskText.
@@ -36755,6 +36755,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No limit'**
   String get g5AgPermNoCap;
+
+  /// No description provided for @g5GrantAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{agent} asks you a permission'**
+  String g5GrantAsk(String agent);
+
+  /// No description provided for @g5GrantKindCredential.
+  ///
+  /// In en, this message translates to:
+  /// **'Use of a key'**
+  String get g5GrantKindCredential;
+
+  /// No description provided for @g5GrantKindMachine.
+  ///
+  /// In en, this message translates to:
+  /// **'Access to a machine'**
+  String get g5GrantKindMachine;
+
+  /// No description provided for @g5GrantKindTool.
+  ///
+  /// In en, this message translates to:
+  /// **'A tool'**
+  String get g5GrantKindTool;
+
+  /// No description provided for @g5GrantKindAction.
+  ///
+  /// In en, this message translates to:
+  /// **'An action'**
+  String get g5GrantKindAction;
+
+  /// No description provided for @g5GrantAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get g5GrantAllow;
+
+  /// No description provided for @g5GrantDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Deny'**
+  String get g5GrantDeny;
+
+  /// No description provided for @g5GrantWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why: {why}'**
+  String g5GrantWhy(String why);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

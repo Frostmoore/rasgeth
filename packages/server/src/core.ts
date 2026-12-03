@@ -372,6 +372,12 @@ import {
 import { migratePush, type PushOptions, PushService } from "./push/service.js";
 import { askHuman, HumanQuestions, questionTools } from "./questions.js";
 import {
+  PERMISSION_SECTION,
+  REQUEST_PERMISSION_DRY,
+  REQUEST_PERMISSION_TIMEOUT_MS,
+  requestPermission,
+} from "./request-permission.js";
+import {
   REQUEST_TOOL_DRY,
   REQUEST_TOOL_TIMEOUT_MS,
   type RequestToolHost,
@@ -2893,6 +2899,8 @@ export class RedGiantCore implements OrchestrationHost {
             })),
         // The keychain (G33.4): always offered; without credentials it says where to add them.
         vaultTool(agent, this.vault, (sid) => this.automationOfSession(sid)),
+        // What an agent may not do yet is asked of the person with a button (2026-12-03).
+        this.requestPermissionTool(agent, () => tools.find((t) => t.def.name === "request_tool")),
         // A password export in the workspace (3.9.8): proposed to the person, never read aloud.
         ...(ws ? [importPasswordsTool(ws)] : []),
         // The person's machines (G38.2): always offered; the list is asked (ssh_list), never in
@@ -3056,6 +3064,7 @@ export class RedGiantCore implements OrchestrationHost {
           : "",
         // The language the person chose for the agents (G33.5); fixed for the conversation.
         replyLanguageLine(this.agentLang),
+        PERMISSION_SECTION,
         this.instructions
           ? `## The person's instructions for every agent\n${this.instructions}`
           : "",
@@ -3511,6 +3520,68 @@ export class RedGiantCore implements OrchestrationHost {
     this.toolRequestScopes.set(requestId, scope === "always" ? "agent" : "session");
   }
 
+  /**
+   * request_permission for one conversation (2026-12-03): what the agent may not do is asked of the
+   * person on every channel, as `request_tool` is, and a yes grants it from there. A tool is
+   * asked through the conversation's `request_tool`, which also adds it to the session.
+   */
+  private requestPermissionTool(agent: AgentRecord, findRequestTool: () => Tool | undefined): Tool {
+    return requestPermission({
+      delegateTool: async (input, ctx) => {
+        const t = findRequestTool();
+        if (!t) return undefined;
+        const r = await t.run({ tool: input.name, why: input.why }, ctx);
+        return typeof r === "string"
+          ? { content: r }
+          : { content: r.content, ...(r.isError && { isError: true }) };
+      },
+      ask: async (input, ctx) => {
+        const id = `perm_${randomUUID().slice(0, 12)}`;
+        const answer = await this.person.approve(
+          {
+            requestId: id,
+            requester: agent,
+            call: {
+              callId: id,
+              name: "request_permission",
+              input: { kind: input.kind, name: input.name, why: input.why },
+            },
+            reasons: [`Allow ${agent.name} ${input.kind} "${input.name}": ${input.why}`],
+            danger: [],
+            sessionId: ctx.sessionId,
+          },
+          ctx.signal ?? new AbortController().signal,
+          {
+            kind: input.kind === "credential" ? "credential" : "approval",
+            critical: false,
+            what: `Allow ${input.kind} "${input.name}": ${input.why}`,
+            defaultTimeoutMs: REQUEST_PERMISSION_TIMEOUT_MS,
+          },
+        );
+        if (allows(answer)) return { allow: true };
+        return {
+          allow: false,
+          ...(typeof answer === "object" && {
+            reason: "deny" in answer ? answer.deny : answer.reason,
+          }),
+        };
+      },
+      grant: async (input, ctx) => {
+        if (input.kind === "credential") {
+          await this.vault.allowAgent(agent.ownerId, input.name, agent.id);
+          return `The person allowed you to use the key "${input.name}". Use it with use_credential from your next step (only towards its hosts; you never see the value).`;
+        }
+        if (input.kind === "machine") {
+          await this.machines.allowAgent(agent.ownerId, input.name, agent.id);
+          return `The person allowed you to use the machine "${input.name}". Its tools work for you from your next step.`;
+        }
+        // One action, once, in this conversation: the tool it names stops asking.
+        if (ctx.sessionId) this.broker.allowForSession(ctx.sessionId, input.name);
+        return `The person allowed "${input.name}" for this conversation. Go ahead.`;
+      },
+    });
+  }
+
   /** request_tool for one conversation of an agent (G36.15). */
   private requestToolTool(
     agent: AgentRecord,
@@ -3644,12 +3715,14 @@ export class RedGiantCore implements OrchestrationHost {
     const choice = await this.toolChoices.get(ownerId);
     // Every agent with something aside has request_tool to switch it on (G36.15, 3.9.4).
     const ask = toolChars(requestTool([], new Set(), REQUEST_TOOL_DRY));
+    const permission = toolChars(requestPermission(REQUEST_PERMISSION_DRY));
     if (agentId) {
       const agent = this.registry.get(agentId);
       if (!agent || agent.ownerId !== ownerId)
         throw new NotFoundError(`Agent "${agentId}" not found`);
       const measured = await this.measureTools(agent);
       measured.set("request_tool", ask);
+      measured.set("request_permission", permission);
       return toolsView(choice, measured, {
         agentId,
         parentId: agent.kind === "subagent" ? agent.parentId : undefined,
@@ -3662,6 +3735,7 @@ export class RedGiantCore implements OrchestrationHost {
       for (const [name, chars] of m) measured.set(name, Math.max(chars, measured.get(name) ?? 0));
     }
     measured.set("request_tool", ask);
+    measured.set("request_permission", permission);
     const names = new Map(
       this.registry.list({ ownerId, activeOnly: true }).map((a) => [a.id, a.name] as const),
     );

@@ -788,6 +788,22 @@ export class Vault {
     await this.publish();
   }
 
+  /**
+   * The person allowed this agent to use the key (a `request_permission` answered yes, 2026-12-03):
+   * it joins the key's agents. The key still goes only to its hosts and the agent never sees it.
+   */
+  async allowAgent(ownerId: string, name: string, agentId: string): Promise<VaultEntry> {
+    this.need();
+    const e = this.entry(ownerId, name);
+    if (!e.allow.allAgents && !e.allow.agents.includes(agentId)) {
+      e.allow = { ...e.allow, agents: [...e.allow.agents, agentId] };
+      e.updatedAt = this.now().toISOString();
+      await this.save();
+      await this.publish();
+    }
+    return this.show(e);
+  }
+
   /** G38.3: these tools no longer receive any credential (they were uninstalled). */
   async unbindTools(ownerId: string, tools: string[]) {
     if (!this.ready || tools.length === 0) return;

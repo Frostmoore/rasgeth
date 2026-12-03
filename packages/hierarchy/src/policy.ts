@@ -374,6 +374,8 @@ export const READ_ONLY_TOOLS = new Set([
   "propose_magic_extension",
   // Asking the person to switch a tool back on (G36.15): the person's yes is asked by the tool itself.
   "request_tool",
+  // Asking the person to allow a key, a machine, a tool or an action (2026-12-03): the tool asks.
+  "request_permission",
   // Another machine's folders and text files (G38.2): looked at, never changed.
   "ssh_list",
   "ssh_read",

@@ -115,6 +115,43 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('an agent asks for a permission: what and why, «Consenti» / «Nega» (2026-12-03)', (
+    tester,
+  ) async {
+    server.permissions.addAll([
+      perm(
+        'g1',
+        tool: 'request_permission',
+        input: {'kind': 'credential', 'name': 'gitea_token', 'why': 'per riportare la correzione'},
+      ),
+      perm(
+        'g2',
+        tool: 'request_permission',
+        input: {'kind': 'machine', 'name': 'web', 'why': 'per il rilascio'},
+      ),
+    ]);
+    await open(tester);
+    expect(find.text('God ti chiede un permesso'), findsNWidgets(2));
+    expect(find.text('Uso di una chiave: gitea_token'), findsOneWidget);
+    expect(find.text('Accesso a una macchina: web'), findsOneWidget);
+    expect(find.text('Perché: per riportare la correzione'), findsOneWidget);
+    // Not yet armed: a tap decides nothing.
+    await tester.tap(find.byKey(const Key('chat-allow-g1')), warnIfMissed: false);
+    await _settle(tester, 2);
+    expect(server.resolves, isEmpty);
+    await _armed(tester);
+    await tester.ensureVisible(find.byKey(const Key('chat-allow-g1')));
+    await tester.tap(find.byKey(const Key('chat-allow-g1')));
+    await _settle(tester);
+    expect(server.resolves.single, containsPair('decision', 'allow'));
+    await tester.ensureVisible(find.byKey(const Key('chat-deny-g2')));
+    await _armed(tester);
+    await tester.tap(find.byKey(const Key('chat-deny-g2')));
+    await _settle(tester);
+    expect(server.resolves.last, containsPair('decision', 'deny'));
+    await done(tester);
+  });
+
   testWidgets('«sempre», and «nega e spiega» with the words the agent reads', (tester) async {
     server.permissions.addAll([perm('p1'), perm('p2')]);
     await open(tester);
