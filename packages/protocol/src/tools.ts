@@ -171,6 +171,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("request_tool", "talk", true),
   // What an agent may not do yet is asked of the person with a button (2026-12-03).
   one("request_permission", "talk", true),
+  // God grants (or takes back) a key, a machine or a tool for an agent on his own judgement (2026-12-03).
+  one("grant_permission", "agents", "platform"),
   one("propose_plan", "talk", true),
   // Demi-God's one tool.
   one("ask_god", "talk", true),
@@ -285,7 +287,10 @@ export function kitState(choice: ToolChoice, kit: ToolKit, who: ToolStateFor | n
     ? (choice.agentKits?.[who.agentId]?.[kit] ??
       (who.parentId ? choice.agentKits?.[who.parentId]?.[kit] : undefined))
     : undefined;
-  return own ?? choice.kits?.[kit] ?? kitDefault(kit, who?.kind);
+  if (own) return own;
+  // God has every kit on whatever is chosen for every agent (2026-12-03).
+  if (who?.kind === "god") return "on";
+  return choice.kits?.[kit] ?? kitDefault(kit, who?.kind);
 }
 
 /**
@@ -306,6 +311,9 @@ export function toolState(choice: ToolChoice, id: string, who: ToolStateFor): Ki
     choice.agentKits?.[who.agentId]?.[e.kit] ??
     (who.parentId ? choice.agentKits?.[who.parentId]?.[e.kit] : undefined);
   if (ownKit) return ownKit;
+  // God has every tool (2026-12-03): a switch-off «for every agent» does not reach him, only one
+  // aimed at God himself (above) does.
+  if (who.kind === "god") return "on";
   if (choice.off.includes(e.id)) return "off";
   return choice.kits?.[e.kit] ?? kitDefault(e.kit, who.kind);
 }
