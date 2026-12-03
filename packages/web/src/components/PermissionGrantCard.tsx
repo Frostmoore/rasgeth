@@ -56,3 +56,30 @@ export function PermissionGrantCard({ r }: { r: PermissionRequestInfo }) {
     </div>
   );
 }
+
+/** What God decided, in the conversation (2026-12-03): who got what from whom and why. Read only. */
+export function PermissionGrantedCard(p: {
+  god: string;
+  agent: string;
+  permission: PermissionKind;
+  name: string;
+  why: string;
+  revoked: boolean;
+}) {
+  const kind: PermissionKind = p.permission in ICONS ? p.permission : "action";
+  const Icon = ICONS[kind];
+  return (
+    <div class="permission grant-req done">
+      <div class="row">
+        <Icon />
+        <strong>
+          {t(p.revoked ? "grantRevoked" : "grantGranted", { god: p.god, agent: p.agent })}
+        </strong>
+      </div>
+      <p>
+        <b>{t(`grantKind_${kind}`)}</b>: {p.name}
+      </p>
+      {p.why && <p>{t("grantWhy", { why: p.why })}</p>}
+    </div>
+  );
+}

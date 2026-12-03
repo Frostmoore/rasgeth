@@ -572,6 +572,7 @@ export function CredentialWindow({
           on={f.allAgents}
           onChange={(on) => set({ allAgents: on })}
         />
+        <p class="kc-note">{t("kcGodAlways")}</p>
         {!f.allAgents && workers.length > 0 && (
           <>
             <span class="wz-lb">{t("kcSomeAgents")}</span>

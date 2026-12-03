@@ -101,7 +101,7 @@ import { MailRequestPreview, MailToolCard, mailSummary } from "./MailCards.js";
 import { Mascot } from "./Mascot.js";
 import { MetricsBar } from "./MetricsBar.js";
 import { ModelMenu, modelName } from "./ModelMenu.js";
-import { PermissionGrantCard } from "./PermissionGrantCard.js";
+import { PermissionGrantCard, PermissionGrantedCard } from "./PermissionGrantCard.js";
 import { ProductCards } from "./ProductCards.js";
 import { ArchivedNotice } from "./ProjectArchive.js";
 import { QuestionCard } from "./QuestionCard.js";
@@ -1031,6 +1031,8 @@ function Item({
         </button>
       );
     }
+    case "grant":
+      return <PermissionGrantedCard {...item} />;
     case "notice":
       return (
         <div class={`notice ${item.tone}`}>

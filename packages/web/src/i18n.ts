@@ -5173,6 +5173,8 @@ const en = {
     "Agents never see the value: they ask for it by name, and {product} puts it on the request.",
   kcAllAgents: "Every agent",
   kcAllAgentsHelp: "Off: only the agents you choose.",
+  kcGodAlways:
+    "God may always use it: he has every key, and gives it to an agent when its work needs it.",
   kcSomeAgents: "The agents that may use it",
   kcTools: "Extensions' tools that receive it",
   kcToolsHelp:
@@ -6270,6 +6272,8 @@ const en = {
   grantAllow: "Allow",
   grantDeny: "Deny",
   grantWhy: "Why: {why}",
+  grantGranted: "{god} allowed {agent}",
+  grantRevoked: "{god} took it back from {agent}",
   rqTimeNone:
     "The agent waits as long as it takes. Requests to switch on a tool or use a key still end after 15 and 10 minutes.",
   rqAfterQ: "If you do not answer within {time}:",
@@ -14359,6 +14363,8 @@ const it: Record<Key, string> = {
     "Gli agenti non vedono mai il valore: lo chiedono per nome e {product} lo mette sulla richiesta.",
   kcAllAgents: "Tutti gli agenti",
   kcAllAgentsHelp: "Spento: solo gli agenti che scegli tu.",
+  kcGodAlways:
+    "God può sempre usarla: ha tutte le chiavi, e la dà a un agente quando il suo lavoro la richiede.",
   kcSomeAgents: "Gli agenti che possono usarla",
   kcTools: "Strumenti delle estensioni che la ricevono",
   kcToolsHelp:
@@ -15475,6 +15481,8 @@ const it: Record<Key, string> = {
   grantAllow: "Consenti",
   grantDeny: "Nega",
   grantWhy: "Perché: {why}",
+  grantGranted: "{god} ha consentito a {agent}",
+  grantRevoked: "{god} l'ha tolto a {agent}",
   rqTimeNone:
     "L'agente aspetta quanto serve. Le richieste di accendere uno strumento o di usare una chiave finiscono comunque dopo 15 e 10 minuti.",
   rqAfterQ: "Se non rispondi entro {time}:",

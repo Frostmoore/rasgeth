@@ -12,7 +12,10 @@ vi.mock("../src/state.js", async (orig) => ({
   getLive: () => ({ send: (m: unknown) => sent.push(m) }),
 }));
 
-const { PermissionGrantCard } = await import("../src/components/PermissionGrantCard.js");
+const { PermissionGrantCard, PermissionGrantedCard } = await import(
+  "../src/components/PermissionGrantCard.js"
+);
+const { buildItems } = await import("../src/state.js");
 
 afterEach(() => {
   cleanup();
@@ -73,5 +76,54 @@ describe("the permission card", () => {
     lang.value = "en";
     const r = render(<PermissionGrantCard r={req({ kind: "weird", name: "x", why: "y" })} />);
     expect(r.getByText("An action")).toBeTruthy();
+  });
+});
+
+describe("what God decided (2026-12-03): read only, in the conversation", () => {
+  const e = (action: "granted" | "revoked") =>
+    ({
+      seq: 7,
+      type: "permission.granted",
+      payload: {
+        by: "g1",
+        byName: "God",
+        agentId: "a1",
+        agentName: "Ada",
+        kind: "credential",
+        name: "gitea_token",
+        why: "to push the fix",
+        action,
+        via: "request",
+      },
+    }) as unknown as import("@redgiant/protocol").Event;
+
+  it("becomes a grant item, without buttons, in both languages", () => {
+    const [item] = buildItems([e("granted")]);
+    expect(item).toMatchObject({
+      kind: "grant",
+      god: "God",
+      agent: "Ada",
+      permission: "credential",
+      name: "gitea_token",
+      revoked: false,
+    });
+    if (item?.kind !== "grant") throw new Error("not a grant");
+    lang.value = "it";
+    const r = render(<PermissionGrantedCard {...item} />);
+    expect(r.getByText("God ha consentito a Ada")).toBeTruthy();
+    expect(r.getByText("Perché: to push the fix")).toBeTruthy();
+    expect(r.queryAllByRole("button")).toHaveLength(0);
+    cleanup();
+    lang.value = "en";
+    const en = render(<PermissionGrantedCard {...item} />);
+    expect(en.getByText("God allowed Ada")).toBeTruthy();
+  });
+
+  it("a revoke says so", () => {
+    lang.value = "en";
+    const [item] = buildItems([e("revoked")]);
+    if (item?.kind !== "grant") throw new Error("not a grant");
+    const r = render(<PermissionGrantedCard {...item} />);
+    expect(r.getByText("God took it back from Ada")).toBeTruthy();
   });
 });

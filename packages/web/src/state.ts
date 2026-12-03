@@ -10,6 +10,7 @@ import type {
   JobProgress,
   MessageMetrics,
   MessageQuote,
+  PermissionKind,
   PermissionRequestInfo,
   ProductCard,
   Question,
@@ -152,6 +153,17 @@ export type ChatItem =
       answers?: Answers | null;
     }
   | { kind: "notice"; key: string; tone: "info" | "warn" | "ok" | "error"; text: string }
+  /** God allowed (or took back) a key, a machine or a tool for an agent (2026-12-03): read only. */
+  | {
+      kind: "grant";
+      key: string;
+      god: string;
+      agent: string;
+      permission: PermissionKind;
+      name: string;
+      why: string;
+      revoked: boolean;
+    }
   /** A call that should have been in the cache was not (G24.14c). */
   | { kind: "cache"; key: string; expected: number; cached: number }
   /** A file the agent sent (G25.2): seen in place when it can be, otherwise opened or saved. */
@@ -511,6 +523,18 @@ export function buildItems(events: Event[]): ChatItem[] {
           key,
           tone: "warn",
           text: `${e.payload.reason} (${e.payload.askedTo})`,
+        });
+        break;
+      case "permission.granted":
+        items.push({
+          kind: "grant",
+          key,
+          god: e.payload.byName,
+          agent: e.payload.agentName,
+          permission: e.payload.kind,
+          name: e.payload.name,
+          why: e.payload.why,
+          revoked: e.payload.action === "revoked",
         });
         break;
       case "permission.resolved":
