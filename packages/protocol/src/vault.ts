@@ -28,6 +28,11 @@ export type VaultInject = z.infer<typeof VaultInject>;
 export const VaultAllow = z.object({
   /** Every agent may ask for it (each use still follows `ask`). */
   allAgents: z.boolean().default(true),
+  /**
+   * God may use it (2026-12-03: «God deve avere accesso a tutto»): on by default for every key, the
+   * person's own and the ones Rasgeth keeps; the key still goes only to its hosts, through the proxy.
+   */
+  god: z.boolean().default(true),
   agents: z.array(z.string()).default([]),
   /** Tools the person approved (extensions) that receive it on their requests through the proxy. */
   tools: z.array(z.string()).default([]),
@@ -54,7 +59,13 @@ export const VaultInput = z.object({
   /** When it stops working (an ISO date), for the warning. */
   expires: z.string().max(40).nullable().default(null),
   ask: VaultAsk.default("session"),
-  allow: VaultAllow.default({ allAgents: true, agents: [], tools: [], automations: [] }),
+  allow: VaultAllow.default({
+    allAgents: true,
+    god: true,
+    agents: [],
+    tools: [],
+    automations: [],
+  }),
   inject: VaultInject.default({ header: "Authorization", format: "Bearer {value}" }),
 });
 export type VaultInput = z.input<typeof VaultInput>;

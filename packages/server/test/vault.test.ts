@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Redactor } from "@redgiant/events";
@@ -8,6 +8,8 @@ import {
   blankPastedSecrets,
   fileKeyStore,
   type MasterKeyStore,
+  seal,
+  unseal,
   Vault,
   type VaultCaller,
   type VaultRoute,
@@ -254,6 +256,97 @@ describe("agents use a credential by name (G33.4)", () => {
       headers: {},
     });
     expect(none.content).toContain("Settings > Keychain");
+  });
+
+  // 2026-12-03, «God deve avere accesso a tutto»: God is in every key's allow, new or old; the key
+  // still goes only to its hosts and God never sees the value.
+  it("God may use every key by default, a person's own or the system's, only towards its hosts", async () => {
+    const { f, calls } = fakeFetch();
+    const { v } = await vault({ fetch: f, ask: async () => true });
+    // A key nobody but the person may use: no agents, not allAgents.
+    const own = await v.put("me", {
+      ...revolut,
+      ask: "never",
+      allow: { allAgents: false, agents: [], tools: [], automations: [] },
+    });
+    expect(own.allow.god).toBe(true);
+    await v.setSystem("me", "setup:keys.gitea", "gitea-token-value-1234567890", {
+      name: "gitea_token",
+      service: "Gitea",
+      category: "api",
+      hosts: ["gitea.example.com"],
+      section: "git",
+      kind: "git",
+      what: "Gitea",
+      ask: "never",
+    });
+    const sys = (await v.view("me")).entries.find((e) => e.name === "gitea_token");
+    expect(sys?.allow.god).toBe(true);
+    const req = (c: VaultCaller, credential = "revolut_api", url = "https://b2b.revolut.com/x") =>
+      v.request(c, { credential, method: "GET", url, headers: {} });
+    const god = caller({ agentId: "god_1", agentKind: "god" });
+    expect((await req(god)).isError).toBeUndefined();
+    expect(
+      (await req(god, "gitea_token", "https://gitea.example.com/api")).isError,
+    ).toBeUndefined();
+    // Other agents still may not; the hosts still hold for God; it never sees the value.
+    expect((await req(caller({ agentId: "agent_x" }))).content).toContain("this agent may not");
+    expect((await req(god, "revolut_api", "https://evil.example/x")).content).toContain(
+      "not among its hosts",
+    );
+    expect(JSON.stringify(await req(god))).not.toContain(KEY);
+    expect(calls.length).toBe(3);
+  });
+
+  it("the person may take God away from one key", async () => {
+    const { f } = fakeFetch();
+    const { v } = await vault({ fetch: f, ask: async () => true });
+    await v.put("me", {
+      ...revolut,
+      ask: "never",
+      allow: { allAgents: false, god: false, agents: [], tools: [], automations: [] },
+    });
+    const r = await v.request(caller({ agentId: "god_1", agentKind: "god" }), {
+      credential: "revolut_api",
+      method: "GET",
+      url: "https://b2b.revolut.com/x",
+      headers: {},
+    });
+    expect(r.content).toContain("this agent may not");
+  });
+
+  it("a one-time migration adds God to the keys that were already there, and never again", async () => {
+    const { v, dir, keys } = await vault();
+    await v.put("me", {
+      ...revolut,
+      allow: { allAgents: false, agents: [], tools: [], automations: [] },
+    });
+    // As an older keychain: no `god` in any allow and no migration recorded.
+    const path = join(dir, "keychain.enc");
+    const key = keys.key as Buffer;
+    const old = JSON.parse(unseal(key, JSON.parse(await readFile(path, "utf8"))).toString("utf8"));
+    for (const e of old.entries) delete e.allow.god;
+    delete old.migrated;
+    await writeFile(path, JSON.stringify(seal(key, Buffer.from(JSON.stringify(old)))));
+    const again = new Vault({ dir, keyStores: [keys] });
+    await again.open();
+    expect((await again.view("me")).entries[0]?.allow.god).toBe(true);
+    // Saved: the file now says the migration was done.
+    const done = JSON.parse(unseal(key, JSON.parse(await readFile(path, "utf8"))).toString("utf8"));
+    expect(done.migrated).toContain("god-allow");
+    // The person takes God away; the next start leaves it so.
+    const id = (await again.view("me")).entries[0]?.id as string;
+    await again.put(
+      "me",
+      {
+        ...revolut,
+        allow: { allAgents: false, god: false, agents: [], tools: [], automations: [] },
+      },
+      id,
+    );
+    const third = new Vault({ dir, keyStores: [keys] });
+    await third.open();
+    expect((await third.view("me")).entries[0]?.allow.god).toBe(false);
   });
 
   it("gives a bound tool the proxy's address for it, never the value", async () => {

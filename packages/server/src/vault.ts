@@ -286,6 +286,8 @@ interface StoredUse extends VaultUse {
 interface Contents {
   entries: Stored[];
   uses: StoredUse[];
+  /** One-time migrations already done (`god-allow`: God added to every key's `allow`). */
+  migrated?: string[];
 }
 
 /** Who wants a credential, for its rules and its record. */
@@ -293,6 +295,8 @@ export interface VaultCaller {
   ownerId: string;
   agentId: string | null;
   agentName: string | null;
+  /** The agent's kind (`god`…), for the keys God may always use. */
+  agentKind?: string | null | undefined;
   sessionId: string | null;
   /** The automation whose run this is, if any. */
   automationId?: string | null | undefined;
@@ -455,6 +459,14 @@ export class Vault {
       }
       this.key = key;
       this.reason = undefined;
+      // One time: God may use every key that was already here (2026-12-03). The person may take
+      // it away from a key afterwards: the migration never runs twice.
+      const migrated = this.data.migrated ?? [];
+      if (!migrated.includes("god-allow")) {
+        for (const e of this.data.entries) e.allow = { ...e.allow, god: true };
+        this.data.migrated = [...migrated, "god-allow"];
+        if (exists) await this.save();
+      }
       for (const e of this.data.entries) this.remember(e);
       await this.publish();
     } catch (err) {
@@ -742,7 +754,13 @@ export class Vault {
       expires: null,
       // RedGiant uses it by itself; an agent only if the person allows it here.
       ask: meta.ask ?? "always",
-      allow: { allAgents: false, agents: [], tools: [...(meta.allowTools ?? [])], automations: [] },
+      allow: {
+        allAgents: false,
+        god: true,
+        agents: [],
+        tools: [...(meta.allowTools ?? [])],
+        automations: [],
+      },
       inject: meta.inject ?? { header: "Authorization", format: "Bearer {value}" },
       usedBy: { key, section: meta.section, kind: meta.kind, what: meta.what },
       createdAt: at,
@@ -1013,6 +1031,7 @@ export class Vault {
     else if (
       caller.tool === "use_credential" &&
       !e.allow.allAgents &&
+      !(caller.agentKind === "god" && e.allow.god === true) &&
       !(caller.agentId && e.allow.agents.includes(caller.agentId))
     )
       return refuse("this agent may not use it");
@@ -1227,7 +1246,7 @@ export class Vault {
         url: r.url.slice(0, 500),
         hosts: h ? [h] : [],
         notes: r.notes.slice(0, 4000),
-        allow: { allAgents: false, agents: [], tools: [], automations: [] },
+        allow: { allAgents: false, god: true, agents: [], tools: [], automations: [] },
         ask: "always",
         inject: { header: "", format: "{value}" },
       });
@@ -1279,7 +1298,7 @@ export class Vault {
         notes: r.notes.slice(0, 4000),
         expires: null,
         ask: "always",
-        allow: { allAgents: false, agents: [], tools: [], automations: [] },
+        allow: { allAgents: false, god: true, agents: [], tools: [], automations: [] },
         inject: { header: "", format: "{value}" },
         createdAt: at,
         updatedAt: at,
@@ -1382,7 +1401,7 @@ const UseInput = z.object({
  * keychain holds); without credentials it says where the person adds them.
  */
 export function vaultTool(
-  agent: { id: string; name: string; ownerId: string },
+  agent: { id: string; name: string; ownerId: string; kind?: string },
   vault: Vault,
   automationOf: (sessionId: string) => Promise<string | null>,
 ): Tool {
@@ -1423,6 +1442,7 @@ export function vaultTool(
           ownerId: agent.ownerId,
           agentId: agent.id,
           agentName: agent.name,
+          agentKind: agent.kind ?? null,
           sessionId: ctx.sessionId,
           automationId: ctx.sessionId ? await automationOf(ctx.sessionId).catch(() => null) : null,
           tool: "use_credential",

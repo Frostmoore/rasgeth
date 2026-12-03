@@ -457,7 +457,7 @@ export class BrowserLinks {
       hosts,
       // Saved from a browser: for the person; agents get it only if the person allows them later.
       ask: "always",
-      allow: { allAgents: false, agents: [], tools: [], automations: [] },
+      allow: { allAgents: false, god: true, agents: [], tools: [], automations: [] },
       inject: { header: "", format: "{value}" },
     });
     await v.recordUse(this.caller(dev), saved.id, page.host, "SAVE", "used");
