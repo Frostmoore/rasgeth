@@ -245,6 +245,48 @@ describe("Claude on a subscription", () => {
     expect(log).toEqual(["message text,tool_call out=250", "tool toolu_9", "message text out=40"]);
   });
 
+  it("asks for the reasoning as a summary and says «reasoning» as soon as a reasoning block starts (2026-12-03)", async () => {
+    // Seen with the real engine: with its default display the reasoning pieces arrive empty, so the page
+    // stayed on «waiting for the first token» while the model reasoned for seconds.
+    const asked: Record<string, unknown>[] = [];
+    const sdk: ClaudeSdk = {
+      tool: (name, _d, _s, handler) => ({ name, handler }),
+      createSdkMcpServer: (o) => o,
+      query({ prompt, options }) {
+        asked.push(options);
+        async function* run() {
+          for await (const _ of prompt) break;
+          yield { type: "system", subtype: "init", session_id: "s3" };
+          const ev = (event: unknown) => ({ type: "stream_event", event });
+          yield ev({ type: "message_start", message: { id: "m1" } });
+          yield ev({ type: "content_block_start", content_block: { type: "thinking" } });
+          yield ev({
+            type: "content_block_delta",
+            delta: { type: "thinking_delta", thinking: "" },
+          });
+          yield ev({
+            type: "content_block_delta",
+            delta: { type: "thinking_delta", thinking: "Conto i minuti." },
+          });
+          yield ev({ type: "content_block_start", content_block: { type: "text" } });
+          yield ev({ type: "content_block_delta", delta: { type: "text_delta", text: "12" } });
+          yield ev({ type: "message_stop" });
+          yield { type: "result", subtype: "success", session_id: "s3", result: "12" };
+        }
+        return run() as ReturnType<ClaudeSdk["query"]>;
+      },
+    };
+    const p = new ClaudeSubscriptionProvider({ token: "t", configDir: "/tmp/c", cwd: "/tmp", sdk });
+    const seen: string[] = [];
+    const { t } = turn({});
+    t.live = (e) => {
+      if (e.type === "thinking_delta" || e.type === "text_delta") seen.push(`${e.type}:${e.text}`);
+    };
+    await p.engine.turn(t);
+    expect(asked[0]).toMatchObject({ thinking: { type: "adaptive", display: "summarized" } });
+    expect(seen).toEqual(["thinking_delta:", "thinking_delta:Conto i minuti.", "text_delta:12"]);
+  });
+
   it("reports a refused token as a rejected key", async () => {
     const { sdk } = fakeSdk("refused");
     const p = new ClaudeSubscriptionProvider({
