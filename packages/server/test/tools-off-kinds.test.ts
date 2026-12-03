@@ -53,6 +53,11 @@ describe("a tool switched off for every agent (3.5.3)", () => {
     expect((await s.api("PUT", "/api/tools", { off: ["find_files"] })).status).toBe(200);
     for (const [kind, id] of Object.entries(ids)) {
       const c = await start(s, id);
+      // God is not reached by a switch-off for everyone (2026-12-03).
+      if (kind === "god") {
+        expect(c.toolsOff, kind).toEqual([]);
+        continue;
+      }
       expect(c.tools, kind).not.toContain("find_files");
       expect(c.tools, kind).toContain("request_tool");
       expect(c.toolsOff, kind).toEqual(["find_files"]);

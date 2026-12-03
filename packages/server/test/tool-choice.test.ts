@@ -177,9 +177,10 @@ describe("tools switched off (G34.5)", () => {
     await (await s.core.send("me", c, "hi")).done;
     expect(lastTools(s)).toContain("web_search");
     expect(lastTools(s)).not.toContain("show_file");
+    // God is not reached by a switch-off for everyone (2026-12-03): he keeps his own default.
     const g = await newSession(s, god);
     await (await s.core.send("me", g, "hi")).done;
-    expect(lastTools(s)).not.toContain("web_search");
+    expect(lastTools(s)).toContain("web_search");
     expect(lastTools(s)).toContain("show_file");
     // Back to the rule for everyone.
     await s.api("PUT", `/api/agents/${coder}/tools`, { tools: { web_search: "default" } });
