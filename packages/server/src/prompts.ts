@@ -21,6 +21,15 @@ export type Placeholder = "name" | "god" | "demigod" | "role";
 
 const PLACEHOLDER = /\{(name|god|demigod|role)\}/g;
 
+/**
+ * God's line about granting (2026-12-03, «God ha tutto abilitato e decide se abilitarlo a un
+ * agente»): every key, machine and tool is his; the agents ask him, and he gives what their work
+ * really needs. Added to his instructions (after the built-in text, so a text the person saved
+ * keeps following the built-in one).
+ */
+export const GOD_PERMISSION_SECTION =
+  "## Granting to your agents\nEvery key, machine and tool is yours without asking. An agent asks you for one with request_permission, and you answer it: give what its work really needs, refuse what it does not, and say why in one line. You may also give one yourself with grant_permission (agent, kind, name, why; revoke takes it back) when you see an agent needs it. Never give more than the work needs. What is truly dangerous (real payments, secrets leaving, system files, permanent deletions) is not yours to give: it goes to the person.";
+
 /** The built-in instructions of a kind of agent, with placeholders for the names. */
 export function defaultTemplate(kind: AgentRecord["kind"], hasRole: boolean): string {
   switch (kind) {

@@ -94,8 +94,8 @@ export function switchedOffSection(
 }
 
 export type ToolRequestAnswer =
-  | { allow: false; reason?: string }
-  | { allow: true; scope: "session" | "agent" };
+  | { allow: false; reason?: string; by?: "god" }
+  | { allow: true; scope: "session" | "agent"; by?: "god" };
 
 export interface RequestToolHost {
   /** Asks the person; resolves to a no on error, timeout or abort. */
@@ -115,7 +115,7 @@ export interface RequestToolHost {
       entry: string;
       why: string;
       scope: "session" | "agent";
-      by: "agent" | "person";
+      by: "agent" | "person" | "god";
     },
   ): Promise<string[]>;
   /**
@@ -206,7 +206,7 @@ export function requestTool(aside: Tool[], off: ReadonlySet<string>, host: Reque
         }
         if (!answer.allow)
           said.push(
-            `The person did not switch ${wanted} on${answer.reason ? `: ${answer.reason}` : ""}. Carry on without it, or say plainly what you cannot do without it.`,
+            `${answer.by === "god" ? "God" : "The person"} did not switch ${wanted} on${answer.reason ? `: ${answer.reason}` : ""}. Carry on without it, or say plainly what you cannot do without it.`,
           );
         else {
           if (answer.scope === "agent") for (const e of entries(asked).keys()) await host.keepOn(e);
@@ -216,7 +216,7 @@ export function requestTool(aside: Tool[], off: ReadonlySet<string>, host: Reque
               entry: wanted,
               why: i.why,
               scope: answer.scope,
-              by: "person",
+              by: answer.by === "god" ? "god" : "person",
             })),
           );
           said.push(

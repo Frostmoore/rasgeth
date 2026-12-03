@@ -26,6 +26,7 @@ export * from "./first-access.js";
 export * from "./firstboot.js";
 export * from "./firstboot-routes.js";
 export * from "./git-hosts.js";
+export * from "./grant-permission.js";
 export * from "./hardware.js";
 export * from "./hf.js";
 export * from "./images.js";

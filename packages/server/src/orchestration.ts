@@ -1680,45 +1680,91 @@ const APPROVER_INSTRUCTIONS =
   "and is safe for the project, deny what is clearly wrong, escalate when you are unsure or it goes beyond " +
   "your responsibility. Answer with exactly one word: ALLOW, DENY or ESCALATE.";
 
+const PERMISSION_INSTRUCTIONS =
+  "An agent asks you, God, to allow it something it may not do yet (a key, a machine, a tool or an action). " +
+  "Decide by whether its work really needs it: allow what the work needs, deny what it does not, answer " +
+  "ESCALATE only when you cannot tell and the person should decide. Answer with one word, ALLOW, DENY or " +
+  "ESCALATE, then a dash and one line saying why.";
+
+/** One decision of an approver's own model, in a separate request (its conversation is not touched). */
+async function decideWithModel(
+  o: {
+    registry: AgentRegistry;
+    providers: ProviderRegistry;
+    budget: PersistentBudget;
+    defaultModel?: ModelSpec;
+    systemFor: (a: AgentRecord) => string;
+  },
+  approver: AgentRecord,
+  question: string,
+  instructions: string,
+): Promise<{ answer: AgentAnswer; reason: string }> {
+  const model = o.registry.effectiveModel(approver.id) ?? o.defaultModel;
+  if (!model) return { answer: "escalate", reason: "" };
+  const c = await complete(
+    streamWithFallback(o.providers, model, {
+      system: `${o.systemFor(approver)}\n\n${instructions}`,
+      tools: [],
+      messages: [{ role: "user", parts: [{ type: "text", text: question }] }],
+      maxTokens: 2000,
+    }),
+  );
+  const usd = costUsd(c.usage, o.providers.get(c.provider).modelInfo(c.model).pricing);
+  await o.budget.record(budgetKeys(approver, o.registry.resolve), c.usage, usd, {
+    ownerId: approver.ownerId,
+    projectId: approver.projectId,
+    agentId: approver.id,
+  });
+  const text = c.message.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ");
+  const m = text.toUpperCase().match(/\b(ALLOW|DENY|ESCALATE)\b/);
+  const word = m?.[1];
+  const after = m?.index === undefined ? "" : text.slice(m.index + (word?.length ?? 0));
+  return {
+    answer: word === "ALLOW" ? "allow" : word === "DENY" ? "deny" : "escalate",
+    reason: after
+      .replace(/^[\s\-–—:.,]+/, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300),
+  };
+}
+
+type ApproverOptions = Parameters<typeof decideWithModel>[0];
+
 /**
  * A parent decides with its own model, in a separate request (its conversation is not
  * touched). Anything but a clear ALLOW or DENY escalates.
  */
-export function modelApprover(o: {
-  registry: AgentRegistry;
-  providers: ProviderRegistry;
-  budget: PersistentBudget;
-  defaultModel?: ModelSpec;
-  systemFor: (a: AgentRecord) => string;
-}): (approver: AgentRecord, request: ApprovalRequest) => Promise<AgentAnswer> {
+export function modelApprover(
+  o: ApproverOptions,
+): (approver: AgentRecord, request: ApprovalRequest) => Promise<AgentAnswer> {
   return async (approver, req) => {
-    const model = o.registry.effectiveModel(approver.id) ?? o.defaultModel;
-    if (!model) return "escalate";
     const input = JSON.stringify(req.call.input);
     const question =
       `${req.requester.name} (${req.requester.kind}) wants to run ${req.call.name} with:\n${input.length > 2000 ? `${input.slice(0, 2000)}…` : input}\n` +
       `Why it needs approval: ${req.reasons.join("; ") || "policy"}.${req.danger.length ? ` Danger: ${req.danger.join(", ")}.` : ""}`;
-    const c = await complete(
-      streamWithFallback(o.providers, model, {
-        system: `${o.systemFor(approver)}\n\n${APPROVER_INSTRUCTIONS}`,
-        tools: [],
-        messages: [{ role: "user", parts: [{ type: "text", text: question }] }],
-        maxTokens: 2000,
-      }),
-    );
-    const usd = costUsd(c.usage, o.providers.get(c.provider).modelInfo(c.model).pricing);
-    await o.budget.record(budgetKeys(approver, o.registry.resolve), c.usage, usd, {
-      ownerId: approver.ownerId,
-      projectId: approver.projectId,
-      agentId: approver.id,
-    });
-    const text = c.message.parts
-      .flatMap((p) => (p.type === "text" ? [p.text] : []))
-      .join(" ")
-      .toUpperCase();
-    const word = text.match(/\b(ALLOW|DENY|ESCALATE)\b/)?.[1];
-    return word === "ALLOW" ? "allow" : word === "DENY" ? "deny" : "escalate";
+    return (await decideWithModel(o, approver, question, APPROVER_INSTRUCTIONS)).answer;
   };
+}
+
+/**
+ * God answers an agent's `request_permission` (2026-12-03) with his own model: allow, deny or
+ * escalate (to the person), and one line of why. A failure is the caller's no.
+ */
+export function modelPermissionJudge(
+  o: ApproverOptions,
+): (
+  god: AgentRecord,
+  agent: AgentRecord,
+  ask: { kind: string; name: string; why: string },
+) => Promise<{ answer: AgentAnswer; reason: string }> {
+  return (god, agent, ask) =>
+    decideWithModel(
+      o,
+      god,
+      `${agent.name} (${agent.kind}) asks you to allow it ${ask.kind} "${ask.name.slice(0, 200)}". Its reason: ${ask.why.slice(0, 1000)}`,
+      PERMISSION_INSTRUCTIONS,
+    );
 }
 
 /** What remove_agent left in the project (3.10.1): the worktrees whose work is not merged yet. */

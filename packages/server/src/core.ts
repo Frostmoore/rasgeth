@@ -112,6 +112,7 @@ import {
   nativeToolNote,
   notedText,
   ownWords,
+  type PermissionKind,
   type PortraitView,
   PRODUCT_NAME,
   PROJECT_AGENTS_DEFAULT,
@@ -136,6 +137,7 @@ import {
   type TopicRouted,
   type TurnQueueView,
   textLanguage,
+  toolEntryOf,
   toolsAside,
   type UiLanguage,
   UNATTENDED_MAX_TURNS,
@@ -276,6 +278,7 @@ import { FileTriggers } from "./file-triggers.js";
 import { FOUND_GUIDANCE, type FoundToolHost, showResultsTool } from "./found-widgets.js";
 import type { GitHosts } from "./git-hosts.js";
 import { type GodotAsk, GodotTemplates, type GodotToolDeps, godotTool } from "./godot.js";
+import { grantPermission } from "./grant-permission.js";
 import { IMAGE_MODEL, imageFileName } from "./images.js";
 import { importPasswordsTool } from "./import-passwords.js";
 import { Inspector } from "./inspector.js";
@@ -333,6 +336,7 @@ import { NudgeService } from "./nudges.js";
 import {
   completeTaskTool,
   modelApprover,
+  modelPermissionJudge,
   type OrchestrationHost,
   orchestrationTools,
   proofNote,
@@ -362,6 +366,7 @@ import { kindLabel, PromptRefiner, RefineError, type RefineJob } from "./prompt-
 import {
   defaultTemplate,
   expandPrompt,
+  GOD_PERMISSION_SECTION,
   ownPrompt,
   type PromptNames,
   type PromptView,
@@ -373,7 +378,10 @@ import { migratePush, type PushOptions, PushService } from "./push/service.js";
 import { askHuman, HumanQuestions, questionTools } from "./questions.js";
 import {
   PERMISSION_SECTION,
+  type PermissionAsk,
+  permissionIsCritical,
   REQUEST_PERMISSION_DRY,
+  REQUEST_PERMISSION_GOD_TIMEOUT_MS,
   REQUEST_PERMISSION_TIMEOUT_MS,
   requestPermission,
 } from "./request-permission.js";
@@ -383,6 +391,7 @@ import {
   type RequestToolHost,
   requestTool,
   switchedOffSection,
+  type ToolRequestAnswer,
 } from "./request-tool.js";
 import { lastTurnAt, pausedNote, resumeNote, turnCut } from "./resume-work.js";
 import { migrateRooms, Rooms } from "./rooms.js";
@@ -1265,8 +1274,14 @@ export class RedGiantCore implements OrchestrationHost {
     this.onTurnEnded(
       (t) => void this.topics.turnEnded(t.ownerId, t.sessionId, t.stopReason).catch(() => {}),
     );
-    // The person's confirmations of dangerous targets last one job (2026-12-03).
-    this.onTurnEnded((t) => this.broker.endJob(t.sessionId));
+    // The person's confirmations of dangerous targets (and a God's or the person's grant from a
+    // request) last one job (2026-12-03): the end of the task, or of the turn when there is none.
+    this.onTurnEnded((t) => {
+      if (!this.tasks.openFor(t.agentId, t.sessionId)) this.broker.endJob(t.sessionId);
+    });
+    this.store.subscribe((e: Event) => {
+      if (e.type === "task.closed" && e.sessionId) this.broker.endJob(e.sessionId);
+    });
     this.board = new Board(o.db, this.store);
     // Apart from every workspace (2026-11-05: in the assistants' folder an assistant could read and
     // rewrite any agent's or project's notes with its file tools).
@@ -2303,6 +2318,8 @@ export class RedGiantCore implements OrchestrationHost {
     await core.emulatorSettings.load();
     await core.acpWorkers.load();
     await core.tasks.rebuild();
+    // What each agent paid today, from the log (the caps per day survive a restart).
+    await core.broker.restoreSpent().catch(() => {});
     // Echo (3.9.6): the conversations' index catches up with the log, then follows it.
     core.echo.start();
     await core.reapCommands();
@@ -2901,6 +2918,8 @@ export class RedGiantCore implements OrchestrationHost {
         vaultTool(agent, this.vault, (sid) => this.automationOfSession(sid)),
         // What an agent may not do yet is asked of the person with a button (2026-12-03).
         this.requestPermissionTool(agent, () => tools.find((t) => t.def.name === "request_tool")),
+        // God gives an agent a key, a machine or a tool on his own judgement (2026-12-03).
+        ...(agent.kind === "god" ? [this.grantPermissionTool(agent)] : []),
         // A password export in the workspace (3.9.8): proposed to the person, never read aloud.
         ...(ws ? [importPasswordsTool(ws)] : []),
         // The person's machines (G38.2): always offered; the list is asked (ssh_list), never in
@@ -3065,6 +3084,7 @@ export class RedGiantCore implements OrchestrationHost {
         // The language the person chose for the agents (G33.5); fixed for the conversation.
         replyLanguageLine(this.agentLang),
         PERMISSION_SECTION,
+        agent.kind === "god" ? GOD_PERMISSION_SECTION : "",
         this.instructions
           ? `## The person's instructions for every agent\n${this.instructions}`
           : "",
@@ -3520,10 +3540,195 @@ export class RedGiantCore implements OrchestrationHost {
     this.toolRequestScopes.set(requestId, scope === "always" ? "agent" : "session");
   }
 
+  /** How long God has to answer an agent's request_permission (tests make it short). */
+  requestPermissionGodTimeoutMs = REQUEST_PERMISSION_GOD_TIMEOUT_MS;
+
   /**
-   * request_permission for one conversation (2026-12-03): what the agent may not do is asked of the
-   * person on every channel, as `request_tool` is, and a yes grants it from there. A tool is
-   * asked through the conversation's `request_tool`, which also adds it to the session.
+   * Whether what an agent asks is truly dangerous (`permissionIsCritical`): then the person decides.
+   * A key's category (the bank's) comes from the keychain.
+   */
+  private async permissionCritical(agent: AgentRecord, input: PermissionAsk): Promise<boolean> {
+    let category: string | undefined;
+    if (input.kind === "credential")
+      try {
+        category = (await this.vault.view(agent.ownerId)).entries.find(
+          (e) => e.name === input.name,
+        )?.category;
+      } catch {
+        // A locked keychain: nothing to read, the rest of the rules still apply.
+      }
+    return permissionIsCritical(input, category ? { category } : {});
+  }
+
+  /** The conversation's one line in the log: God allowed (or took back) something for an agent. */
+  private async logGrant(
+    god: AgentRecord,
+    target: AgentRecord,
+    input: { kind: PermissionKind; name: string; why: string },
+    o: {
+      action: "granted" | "revoked";
+      via: "request" | "initiative";
+      sessionId?: string | undefined;
+      requestId?: string | undefined;
+    },
+  ): Promise<void> {
+    await this.store.append({
+      ownerId: god.ownerId,
+      projectId: target.projectId,
+      agentId: god.id,
+      sessionId: o.sessionId ?? null,
+      body: {
+        type: "permission.granted",
+        payload: {
+          by: god.id,
+          byName: god.name,
+          agentId: target.id,
+          agentName: target.name,
+          kind: input.kind,
+          name: input.name,
+          why: input.why,
+          action: o.action,
+          via: o.via,
+          ...(o.requestId && { requestId: o.requestId }),
+        },
+      },
+    });
+  }
+
+  /**
+   * God answers an agent's request (2026-12-03): the approval path of the parent agents, with God
+   * as the approver (`askAgent`, or his own model). A failure, a timeout or no answer is a no;
+   * "escalate" (he cannot tell) is the only way it reaches the person.
+   */
+  private async askGod(
+    god: AgentRecord,
+    agent: AgentRecord,
+    input: PermissionAsk,
+    ctx: ToolContext,
+    requestId: string,
+  ): Promise<{ answer: AgentAnswer; reason: string }> {
+    const reason = `Allow ${agent.name} ${input.kind} "${input.name}": ${input.why}`;
+    const log = (body: Parameters<EventStore["append"]>[0]["body"]) =>
+      this.store
+        .append({
+          ownerId: agent.ownerId,
+          projectId: agent.projectId,
+          agentId: agent.id,
+          sessionId: ctx.sessionId ?? null,
+          body,
+        })
+        .catch(() => {});
+    await log({
+      type: "permission.requested",
+      payload: { requestId, callId: requestId, reason, askedTo: god.id },
+    });
+    const request: ApprovalRequest = {
+      requestId,
+      requester: agent,
+      call: {
+        callId: requestId,
+        name: "request_permission",
+        input: { kind: input.kind, name: input.name, why: input.why },
+      },
+      reasons: [reason],
+      danger: [],
+      ...(ctx.sessionId && { sessionId: ctx.sessionId }),
+    };
+    let verdict: { answer: AgentAnswer; reason: string } = {
+      answer: "deny",
+      reason: "God did not answer",
+    };
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const asked: Promise<{ answer: AgentAnswer; reason: string }> = this.o.askAgent
+        ? this.o.askAgent(god, request).then((answer) => ({ answer, reason: "" }))
+        : modelPermissionJudge({
+            registry: this.registry,
+            providers: this.o.providers,
+            budget: this.budget,
+            ...(this.o.defaultModel && { defaultModel: this.o.defaultModel }),
+            systemFor: (x) => this.systemFor(x),
+          })(god, agent, input);
+      const late = new Promise<{ answer: AgentAnswer; reason: string }>((ok) => {
+        timer = setTimeout(
+          () => ok({ answer: "deny", reason: "God did not answer in time" }),
+          this.requestPermissionGodTimeoutMs,
+        );
+      });
+      verdict = await Promise.race([asked, late]);
+    } catch {
+      verdict = { answer: "deny", reason: "God could not answer" };
+    } finally {
+      clearTimeout(timer);
+    }
+    await log({
+      type: "permission.resolved",
+      payload: { requestId, decision: verdict.answer, by: god.id },
+    });
+    return verdict;
+  }
+
+  /**
+   * Who decides what an agent asks: God, unless it is truly dangerous (then the person), and the
+   * person too when God cannot tell. God asking for himself and an install without God go to the
+   * person as before. `person` asks the person on every channel.
+   */
+  private async decidePermission(
+    agent: AgentRecord,
+    input: PermissionAsk,
+    ctx: ToolContext,
+    person: () => Promise<{ allow: boolean; reason?: string; scope?: "session" | "agent" }>,
+  ): Promise<{
+    allow: boolean;
+    reason?: string;
+    by: "god" | "person";
+    scope?: "session" | "agent";
+  }> {
+    const god =
+      agent.kind === "god"
+        ? undefined
+        : this.registry
+            .list({ ownerId: agent.ownerId, activeOnly: true })
+            .find((a) => a.kind === "god");
+    const toPerson = async () => ({ ...(await person()), by: "person" as const });
+    if (!god || (await this.permissionCritical(agent, input))) return toPerson();
+    const verdict = await this.askGod(god, agent, input, ctx, `perm_${randomUUID().slice(0, 12)}`);
+    if (verdict.answer === "escalate") return toPerson();
+    return {
+      allow: verdict.answer === "allow",
+      ...(verdict.reason && { reason: verdict.reason }),
+      by: "god",
+      scope: "session",
+    };
+  }
+
+  /** What God does for an agent (a key or a machine joins its allow list), or takes back. */
+  private async applyGrant(
+    target: AgentRecord,
+    input: { kind: PermissionKind; name: string },
+    revoke = false,
+  ): Promise<void> {
+    if (input.kind === "credential")
+      await (revoke ? this.vault.revokeAgent : this.vault.allowAgent).call(
+        this.vault,
+        target.ownerId,
+        input.name,
+        target.id,
+      );
+    else if (input.kind === "machine")
+      await (revoke ? this.machines.revokeAgent : this.machines.allowAgent).call(
+        this.machines,
+        target.ownerId,
+        input.name,
+        target.id,
+      );
+  }
+
+  /**
+   * request_permission for one conversation (2026-12-03): what the agent may not do is asked of
+   * GOD, who gives what its work needs; only what is truly dangerous (and what God cannot tell) is
+   * asked of the person on every channel, as `request_tool` is. A yes grants it from there. A tool
+   * is asked through the conversation's `request_tool`, which also adds it to the session.
    */
   private requestPermissionTool(agent: AgentRecord, findRequestTool: () => Tool | undefined): Tool {
     return requestPermission({
@@ -3536,48 +3741,101 @@ export class RedGiantCore implements OrchestrationHost {
           : { content: r.content, ...(r.isError && { isError: true }) };
       },
       ask: async (input, ctx) => {
-        const id = `perm_${randomUUID().slice(0, 12)}`;
-        const answer = await this.person.approve(
-          {
-            requestId: id,
-            requester: agent,
-            call: {
-              callId: id,
-              name: "request_permission",
-              input: { kind: input.kind, name: input.name, why: input.why },
+        // God has every key and machine already.
+        if (agent.kind === "god" && (input.kind === "credential" || input.kind === "machine"))
+          return { allow: true, by: "god" };
+        const answer = await this.decidePermission(agent, input, ctx, async () => {
+          const id = `perm_${randomUUID().slice(0, 12)}`;
+          const answer = await this.person.approve(
+            {
+              requestId: id,
+              requester: agent,
+              call: {
+                callId: id,
+                name: "request_permission",
+                input: { kind: input.kind, name: input.name, why: input.why },
+              },
+              reasons: [`Allow ${agent.name} ${input.kind} "${input.name}": ${input.why}`],
+              danger: [],
+              sessionId: ctx.sessionId,
             },
-            reasons: [`Allow ${agent.name} ${input.kind} "${input.name}": ${input.why}`],
-            danger: [],
-            sessionId: ctx.sessionId,
-          },
-          ctx.signal ?? new AbortController().signal,
-          {
-            kind: input.kind === "credential" ? "credential" : "approval",
-            critical: false,
-            what: `Allow ${input.kind} "${input.name}": ${input.why}`,
-            defaultTimeoutMs: REQUEST_PERMISSION_TIMEOUT_MS,
-          },
-        );
-        if (allows(answer)) return { allow: true };
+            ctx.signal ?? new AbortController().signal,
+            {
+              kind: input.kind === "credential" ? "credential" : "approval",
+              critical: false,
+              what: `Allow ${input.kind} "${input.name}": ${input.why}`,
+              defaultTimeoutMs: REQUEST_PERMISSION_TIMEOUT_MS,
+            },
+          );
+          if (allows(answer)) return { allow: true };
+          return {
+            allow: false,
+            ...(typeof answer === "object" && {
+              reason: "deny" in answer ? answer.deny : answer.reason,
+            }),
+          };
+        });
         return {
-          allow: false,
-          ...(typeof answer === "object" && {
-            reason: "deny" in answer ? answer.deny : answer.reason,
-          }),
+          allow: answer.allow,
+          ...(answer.reason && { reason: answer.reason }),
+          by: answer.by,
         };
       },
-      grant: async (input, ctx) => {
+      grant: async (input, ctx, by) => {
+        if (agent.kind === "god" && (input.kind === "credential" || input.kind === "machine"))
+          return `Every key and machine is yours already: use "${input.name}" directly.`;
+        const who = by === "god" ? "God" : "The person";
+        if (by === "god") {
+          const god = this.registry
+            .list({ ownerId: agent.ownerId, activeOnly: true })
+            .find((a) => a.kind === "god");
+          if (god)
+            await this.logGrant(god, agent, input, {
+              action: "granted",
+              via: "request",
+              sessionId: ctx.sessionId,
+            });
+        }
         if (input.kind === "credential") {
-          await this.vault.allowAgent(agent.ownerId, input.name, agent.id);
-          return `The person allowed you to use the key "${input.name}". Use it with use_credential from your next step (only towards its hosts; you never see the value).`;
+          await this.applyGrant(agent, input);
+          return `${who} allowed you to use the key "${input.name}". Use it with use_credential from your next step (only towards its hosts; you never see the value).`;
         }
         if (input.kind === "machine") {
-          await this.machines.allowAgent(agent.ownerId, input.name, agent.id);
-          return `The person allowed you to use the machine "${input.name}". Its tools work for you from your next step.`;
+          await this.applyGrant(agent, input);
+          return `${who} allowed you to use the machine "${input.name}". Its tools work for you from your next step.`;
         }
-        // One action, once, in this conversation: the tool it names stops asking.
+        // One action, for the whole job (the task, or the turn when there is none): the tool it
+        // names stops asking.
         if (ctx.sessionId) this.broker.allowForSession(ctx.sessionId, input.name);
-        return `The person allowed "${input.name}" for this conversation. Go ahead.`;
+        return `${who} allowed "${input.name}" for this job. Go ahead.`;
+      },
+    });
+  }
+
+  /** grant_permission, God's own: he gives an agent a key, a machine or a tool, or takes it back. */
+  private grantPermissionTool(god: AgentRecord): Tool {
+    return grantPermission({
+      apply: async (input, ctx) => {
+        const key = input.agent.trim().toLowerCase();
+        const target = this.registry
+          .list({ ownerId: god.ownerId })
+          .find((a) => a.id === input.agent || a.name.toLowerCase() === key);
+        if (!target) throw new Error(`There is no agent "${input.agent}"`);
+        if (!can({ type: "agent", agent: god }, "grant", target, this.registry.resolve))
+          throw new Error(`${target.name} cannot be given anything (God has everything already)`);
+        const revoke = input.revoke === true;
+        if (input.kind === "tool") {
+          const entry = toolEntryOf(input.name);
+          if (!entry || entry.essential)
+            throw new Error(`"${input.name}" is not a tool that can be switched`);
+          await this.setAgentTools(god.ownerId, target.id, { [entry.id]: revoke ? "off" : "on" });
+        } else await this.applyGrant(target, input, revoke);
+        await this.logGrant(god, target, input, {
+          action: revoke ? "revoked" : "granted",
+          via: "initiative",
+          sessionId: ctx.sessionId,
+        });
+        return `${revoke ? "Took" : "Gave"} ${input.kind} "${input.name}" ${revoke ? "back from" : "to"} ${target.name}${input.kind === "tool" ? " (from its next conversation)" : ""}.`;
       },
     });
   }
@@ -3594,45 +3852,67 @@ export class RedGiantCore implements OrchestrationHost {
       ...(guidance && { guidance }),
       ask: async (input, ctx) => {
         const id = `tool_${randomUUID().slice(0, 12)}`;
-        try {
-          const answer = await this.person.approve(
-            {
-              requestId: id,
-              requester: agent,
-              call: {
-                callId: id,
-                name: "request_tool",
-                input: { tool: input.entry, why: input.why },
+        const person = async (): Promise<ToolRequestAnswer> => {
+          try {
+            const answer = await this.person.approve(
+              {
+                requestId: id,
+                requester: agent,
+                call: {
+                  callId: id,
+                  name: "request_tool",
+                  input: { tool: input.entry, why: input.why },
+                },
+                reasons: [
+                  `Switch on ${input.entry} (${input.tools.join(", ")}) for ${agent.name}: ${input.why}`,
+                ],
+                danger: [],
+                sessionId: ctx.sessionId,
               },
-              reasons: [
-                `Switch on ${input.entry} (${input.tools.join(", ")}) for ${agent.name}: ${input.why}`,
-              ],
-              danger: [],
-              sessionId: ctx.sessionId,
-            },
-            ctx.signal ?? new AbortController().signal,
-            {
-              kind: "tool",
-              critical: false,
-              what: `Switch on ${input.entry}: ${input.why}`,
-              defaultTimeoutMs: this.requestToolTimeoutMs,
-            },
-          );
-          // The classifier's yes is for this conversation only: "always" is the person's.
-          if (allows(answer))
+              ctx.signal ?? new AbortController().signal,
+              {
+                kind: "tool",
+                critical: false,
+                what: `Switch on ${input.entry}: ${input.why}`,
+                defaultTimeoutMs: this.requestToolTimeoutMs,
+              },
+            );
+            // The classifier's yes is for this conversation only: "always" is the person's.
+            if (allows(answer))
+              return {
+                allow: true,
+                scope:
+                  answer === "allow" ? (this.toolRequestScopes.get(id) ?? "session") : "session",
+              };
             return {
-              allow: true,
-              scope: answer === "allow" ? (this.toolRequestScopes.get(id) ?? "session") : "session",
+              allow: false,
+              ...(typeof answer === "object" && {
+                reason: "deny" in answer ? answer.deny : answer.reason,
+              }),
             };
-          return {
-            allow: false,
-            ...(typeof answer === "object" && {
-              reason: "deny" in answer ? answer.deny : answer.reason,
-            }),
-          };
-        } finally {
-          this.toolRequestScopes.delete(id);
-        }
+          } finally {
+            this.toolRequestScopes.delete(id);
+          }
+        };
+        // God decides a tool the person switched off, as he does any request (2026-12-03).
+        const decided = await this.decidePermission(
+          agent,
+          { kind: "tool", name: input.entry, why: input.why },
+          ctx,
+          async () => {
+            const a = await person();
+            return a.allow
+              ? { allow: true, scope: a.scope }
+              : { allow: false, ...(a.reason && { reason: a.reason }) };
+          },
+        );
+        if (decided.by === "god")
+          return decided.allow
+            ? { allow: true, scope: "session", by: "god" }
+            : { allow: false, ...(decided.reason && { reason: decided.reason }), by: "god" };
+        return decided.allow
+          ? { allow: true, scope: decided.scope ?? "session" }
+          : { allow: false, ...(decided.reason && { reason: decided.reason }) };
       },
       keepOn: async (entry) => {
         const now = await this.toolChoices.get(agent.ownerId);
