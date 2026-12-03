@@ -298,7 +298,7 @@ describe("agents use a credential by name (G33.4)", () => {
     expect(calls.length).toBe(3);
   });
 
-  it("the person may take God away from one key", async () => {
+  it("God uses every key whatever `allow.god` says (2026-12-03); the others still follow the key", async () => {
     const { f } = fakeFetch();
     const { v } = await vault({ fetch: f, ask: async () => true });
     await v.put("me", {
@@ -306,13 +306,28 @@ describe("agents use a credential by name (G33.4)", () => {
       ask: "never",
       allow: { allAgents: false, god: false, agents: [], tools: [], automations: [] },
     });
-    const r = await v.request(caller({ agentId: "god_1", agentKind: "god" }), {
-      credential: "revolut_api",
-      method: "GET",
-      url: "https://b2b.revolut.com/x",
-      headers: {},
+    const call = (c: VaultCaller) =>
+      v.request(c, {
+        credential: "revolut_api",
+        method: "GET",
+        url: "https://b2b.revolut.com/x",
+        headers: {},
+      });
+    expect((await call(caller({ agentId: "god_1", agentKind: "god" }))).isError).toBeUndefined();
+    expect((await call(caller({ agentId: "a1" }))).content).toContain("this agent may not");
+  });
+
+  it("revokeAgent takes a key back from an agent", async () => {
+    const { v } = await vault();
+    await v.put("me", {
+      ...revolut,
+      ask: "never",
+      allow: { allAgents: false, god: true, agents: [], tools: [], automations: [] },
     });
-    expect(r.content).toContain("this agent may not");
+    await v.allowAgent("me", "revolut_api", "a1");
+    expect((await v.view("me")).entries[0]?.allow.agents).toEqual(["a1"]);
+    await v.revokeAgent("me", "revolut_api", "a1");
+    expect((await v.view("me")).entries[0]?.allow.agents).toEqual([]);
   });
 
   it("a one-time migration adds God to the keys that were already there, and never again", async () => {

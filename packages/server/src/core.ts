@@ -3885,6 +3885,7 @@ export class RedGiantCore implements OrchestrationHost {
       machines: () =>
         this.machines.allowed(ownerId, {
           id: agent.id,
+          kind: agent.kind,
           parentId: agent.parentId,
           projectId: assignedTo ?? agent.projectId,
         }),

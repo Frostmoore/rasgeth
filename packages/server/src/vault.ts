@@ -804,6 +804,19 @@ export class Vault {
     return this.show(e);
   }
 
+  /** God took the key back from an agent (`grant_permission` with revoke, 2026-12-03). */
+  async revokeAgent(ownerId: string, name: string, agentId: string): Promise<VaultEntry> {
+    this.need();
+    const e = this.entry(ownerId, name);
+    if (e.allow.agents.includes(agentId)) {
+      e.allow = { ...e.allow, agents: e.allow.agents.filter((a) => a !== agentId) };
+      e.updatedAt = this.now().toISOString();
+      await this.save();
+      await this.publish();
+    }
+    return this.show(e);
+  }
+
   /** G38.3: these tools no longer receive any credential (they were uninstalled). */
   async unbindTools(ownerId: string, tools: string[]) {
     if (!this.ready || tools.length === 0) return;
@@ -1047,7 +1060,8 @@ export class Vault {
     else if (
       caller.tool === "use_credential" &&
       !e.allow.allAgents &&
-      !(caller.agentKind === "god" && e.allow.god === true) &&
+      // God uses every key (2026-12-03): `allow.god` stays in the data but restricts nothing.
+      caller.agentKind !== "god" &&
       !(caller.agentId && e.allow.agents.includes(caller.agentId))
     )
       return refuse("this agent may not use it");

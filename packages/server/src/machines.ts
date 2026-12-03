@@ -91,13 +91,15 @@ export function folderOf(m: Pick<MachineView, "folder" | "user">): string | unde
 /** Who asks: an agent, the one it works for, its project. */
 export interface MachineCaller {
   id: string;
+  /** "god" reaches every machine whatever its access says (2026-12-03). */
+  kind?: string | undefined;
   parentId?: string | null | undefined;
   projectId?: string | null | undefined;
 }
 
 /** Whether an agent may use a machine (the person's choice on the page). */
 export function mayUse(access: MachineAccess, a: MachineCaller): boolean {
-  if (access.everyone) return true;
+  if (access.everyone || a.kind === "god") return true;
   if (access.agents.includes(a.id)) return true;
   if (a.parentId && access.agents.includes(a.parentId)) return true;
   return a.projectId != null && access.projects.includes(a.projectId);
@@ -292,6 +294,15 @@ export class Machines {
     if (m.access.everyone || m.access.agents.includes(agentId)) return m;
     return this.update(ownerId, m.id, {
       access: { ...m.access, agents: [...m.access.agents, agentId] },
+    });
+  }
+
+  /** God took the machine back from an agent (`grant_permission` with revoke, 2026-12-03). */
+  async revokeAgent(ownerId: string, idOrName: string, agentId: string): Promise<MachineView> {
+    const m = await this.get(ownerId, idOrName);
+    if (!m.access.agents.includes(agentId)) return m;
+    return this.update(ownerId, m.id, {
+      access: { ...m.access, agents: m.access.agents.filter((a) => a !== agentId) },
     });
   }
 

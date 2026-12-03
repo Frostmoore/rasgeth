@@ -637,6 +637,9 @@ describe.runIf(process.platform !== "win32")(
       expect(mayUse(access, { id: "a2", projectId: "p1" })).toBe(true);
       expect(mayUse(access, { id: "a2", projectId: "p2" })).toBe(false);
       expect(mayUse({ ...access, everyone: true }, { id: "x" })).toBe(true);
+      // God reaches every machine whatever its access says (2026-12-03).
+      expect(mayUse(access, { id: "g", kind: "god" })).toBe(true);
+      expect(mayUse(access, { id: "x", kind: "agent" })).toBe(false);
       expect(homeOf("root")).toBe("/root");
       expect(homeOf("deploy")).toBe("/home/deploy");
     });
