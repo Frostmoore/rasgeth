@@ -1225,6 +1225,15 @@
       ],
       "phase": "3.12",
       "note": "«Spostato in «Titolo»» where an exchange left (message.moved): the moved messages leave the document, the line opens the topic they went to."
+    },
+    "grant": {
+      "app": "native",
+      "files": [
+        "lib/api/conversation.dart",
+        "lib/ui/chat/chat_parts.dart"
+      ],
+      "phase": "p3.15.4",
+      "note": "God's grant (permission.granted) as a read-only line: «God allowed X to agent Y» with the reason."
     }
   },
   "client": {

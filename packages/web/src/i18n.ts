@@ -6007,6 +6007,9 @@ const en = {
     "Asks you to allow a key, a machine, a tool or an action it may not use yet; you answer with a button.",
   toolWhy_request_permission:
     "so an agent asks you with a button instead of waiting for you to guess what it needs",
+  tool_grant_permission: "Give a permission",
+  toolDo_grant_permission:
+    "God gives an agent a key, a machine or a tool its work needs, or takes it back; you see it in the conversation.",
   toolsExceptOn: "Still on for: {names} (their own choice)",
   toolsExceptOff: "Off for: {names} (their own choice)",
   toolsExceptReset: "As for every agent",
@@ -15216,6 +15219,9 @@ const it: Record<Key, string> = {
     "Ti chiede di consentire una chiave, una macchina, uno strumento o un'azione che ancora non può usare; rispondi con un pulsante.",
   toolWhy_request_permission:
     "perché un agente te lo chieda con un pulsante invece di aspettare che tu indovini cosa gli serve",
+  tool_grant_permission: "Dare un permesso",
+  toolDo_grant_permission:
+    "God dà a un agente una chiave, una macchina o uno strumento che serve al suo lavoro, o glielo toglie; lo vedi nella conversazione.",
   toolsExceptOn: "Acceso lo stesso per: {names} (scelta loro)",
   toolsExceptOff: "Spento per: {names} (scelta loro)",
   toolsExceptReset: "Come per tutti",
