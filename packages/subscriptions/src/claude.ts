@@ -158,6 +158,9 @@ export class ClaudeEngine implements Engine {
     return {
       model: model.model,
       ...(model.effort && { effort: model.effort }),
+      // The reasoning as a summary while it happens (2026-12-03): the engine's default is
+      // «omitted», empty thinking pieces, and the page could only say «waiting for the first token».
+      thinking: { type: "adaptive", display: "summarized" },
       // Only the engine's own web search among its tools (the rest are RedGiant's).
       tools: this.o.nativeWebSearch === false ? [] : ["WebSearch"],
       // No skills listing, no settings files: the agent is RedGiant's, not Claude Code's.
@@ -413,6 +416,7 @@ export class ClaudeEngine implements Engine {
           const e = m.event as {
             type?: string;
             delta?: { type?: string; text?: string; thinking?: string };
+            content_block?: { type?: string };
             message?: { id?: string };
             usage?: Record<string, number>;
           };
@@ -420,6 +424,9 @@ export class ClaudeEngine implements Engine {
           if (e.type === "message_delta" && e.usage && streaming)
             final.set(streaming, { ...(final.get(streaming) ?? {}), ...e.usage });
           if (e.type === "message_stop" && held && held.id === streaming) await flush();
+          // A reasoning block starts: the page says «reasoning» from now, before its first words.
+          if (e.type === "content_block_start" && e.content_block?.type === "thinking")
+            t.live?.({ type: "thinking_delta", text: "" });
           if (e.type === "content_block_delta" && e.delta?.type === "text_delta" && e.delta.text)
             t.live?.({ type: "text_delta", text: e.delta.text });
           if (
