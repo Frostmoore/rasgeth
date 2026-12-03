@@ -78,8 +78,19 @@ export class PermissionBroker {
   readonly grants = new CriticalGrants();
   /** What each agent paid today (for the caps of its exception), by agent and day. */
   private readonly spent = new Map<string, number>();
-  private dayKey(agentId: string) {
-    return `${agentId}\u0000${new Date().toISOString().slice(0, 10)}`;
+  private dayKey(agentId: string, day = new Date().toISOString().slice(0, 10)) {
+    return `${agentId}\u0000${day}`;
+  }
+  /**
+   * The day's totals come back from the log after a restart (2026-12-03): every payment that went
+   * through is a `payment.spent` event, so a cap per day does not start again at zero.
+   */
+  async restoreSpent(): Promise<void> {
+    for (const e of await this.o.store.list({ types: ["payment.spent"] })) {
+      if (e.type !== "payment.spent" || !e.agentId || !e.payload) continue;
+      const k = this.dayKey(e.agentId, new Date(e.ts).toISOString().slice(0, 10));
+      this.spent.set(k, (this.spent.get(k) ?? 0) + e.payload.amount);
+    }
   }
   /** What the agent paid today. */
   spentToday(agentId: string): number {
@@ -135,6 +146,10 @@ export class PermissionBroker {
     if (decision.allow && paid.payment?.amount) {
       const k = this.dayKey(agent.id);
       this.spent.set(k, (this.spent.get(k) ?? 0) + paid.payment.amount);
+      await this.log(agent, sessionId, {
+        type: "payment.spent",
+        payload: { amount: paid.payment.amount },
+      }).catch(() => {});
     }
     return decision;
   }

@@ -433,7 +433,7 @@ export class AgentSession {
       entry: string;
       why: string;
       scope: "session" | "agent";
-      by?: "agent" | "person";
+      by?: "agent" | "person" | "god";
     },
   ): Promise<string[]> {
     const fresh = tools.filter((t) => !this.callable.some((x) => x.def.name === t.def.name));

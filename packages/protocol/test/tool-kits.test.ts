@@ -116,11 +116,12 @@ describe("toolState: on, off by default, or switched off by the person", () => {
     ["create_agent", "g", "god", null, "on"],
     ["platform_status", "g", "god", null, "on"],
     ["create_agent", "o", "orchestrator", null, "on"],
-    // God has everything (2026-12-03): a switch-off for every agent, and a kit off for everyone, do not reach him.
+    // God has everything (2026-12-03): a switch-off for every agent, and a kit off for everyone, do
+    // not reach him: he starts with his own default (a kit off by default comes on with request_tool).
     ["fetch", "g", "god", null, "on"],
-    ["blender", "g", "god", null, "on"],
-    ["mail_send", "g", "god", null, "on"],
-    ["glob", "g", "god", null, "on"],
+    ["blender", "g", "god", null, "auto"],
+    ["mail_send", "g", "god", null, "auto"],
+    ["glob", "g", "god", null, "auto"],
     ["grant_permission", "g", "god", null, "on"],
     ["grant_permission", "b", "agent", null, "auto"],
     // ...but one aimed at God himself still applies.
@@ -151,7 +152,7 @@ describe("toolState: on, off by default, or switched off by the person", () => {
     expect(kitState(choice, "images", { agentId: "a" })).toBe("off");
     expect(kitState(choice, "3d", { agentId: "a" })).toBe("auto");
     expect(kitState(choice, "team", { agentId: "g", kind: "god" })).toBe("on");
-    expect(kitState(choice, "mail", { agentId: "g", kind: "god" })).toBe("on");
+    expect(kitState(choice, "mail", { agentId: "g", kind: "god" })).toBe("auto");
     expect(kitState(choice, "images", { agentId: "a", kind: "god" })).toBe("off");
     expect(kitState(choice, "video", { agentId: "s", parentId: "parent" })).toBe("on");
   });

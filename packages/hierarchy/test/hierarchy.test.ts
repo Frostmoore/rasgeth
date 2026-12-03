@@ -527,6 +527,20 @@ describe("PermissionBroker", () => {
     expect(asked).toHaveLength(2);
     // 40 fits in what is left.
     expect(await broker.check(w.t.sub, order(40), "s1")).toEqual({ allow: true });
+    // The day's total survives a restart: it comes back from the log (2026-12-03).
+    expect(broker.spentToday(w.t.sub.id)).toBe(100);
+    const restarted: PermissionBroker = new PermissionBroker({
+      store,
+      resolve: registry.resolve,
+      settingsFor: () => ({ ...DEFAULT_POLICY, approverKinds: [] }),
+      modeFor: () => "auto",
+      askAgent: async () => "escalate",
+      askHuman: async () => "deny",
+    });
+    expect(restarted.spentToday(w.t.sub.id)).toBe(0);
+    await restarted.restoreSpent();
+    expect(restarted.spentToday(w.t.sub.id)).toBe(100);
+    expect(restarted.spentToday("someone-else")).toBe(0);
   });
 
   it("«Always allow for this job» never comes from a failing channel (3.9.8)", async () => {

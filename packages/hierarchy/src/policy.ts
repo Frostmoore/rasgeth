@@ -376,6 +376,8 @@ export const READ_ONLY_TOOLS = new Set([
   "request_tool",
   // Asking the person to allow a key, a machine, a tool or an action (2026-12-03): the tool asks.
   "request_permission",
+  // God giving an agent a key, a machine or a tool (2026-12-03): his own decision, recorded in the log.
+  "grant_permission",
   // Another machine's folders and text files (G38.2): looked at, never changed.
   "ssh_list",
   "ssh_read",

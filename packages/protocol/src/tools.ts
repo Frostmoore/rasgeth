@@ -288,9 +288,9 @@ export function kitState(choice: ToolChoice, kit: ToolKit, who: ToolStateFor | n
       (who.parentId ? choice.agentKits?.[who.parentId]?.[kit] : undefined))
     : undefined;
   if (own) return own;
-  // God has every kit on whatever is chosen for every agent (2026-12-03).
-  if (who?.kind === "god") return "on";
-  return choice.kits?.[kit] ?? kitDefault(kit, who?.kind);
+  // A kit switched off for every agent does not reach God (2026-12-03).
+  const shared = choice.kits?.[kit] ?? kitDefault(kit, who?.kind);
+  return who?.kind === "god" && shared === "off" ? kitDefault(kit, "god") : shared;
 }
 
 /**
@@ -311,11 +311,13 @@ export function toolState(choice: ToolChoice, id: string, who: ToolStateFor): Ki
     choice.agentKits?.[who.agentId]?.[e.kit] ??
     (who.parentId ? choice.agentKits?.[who.parentId]?.[e.kit] : undefined);
   if (ownKit) return ownKit;
-  // God has every tool (2026-12-03): a switch-off «for every agent» does not reach him, only one
-  // aimed at God himself (above) does.
-  if (who.kind === "god") return "on";
-  if (choice.off.includes(e.id)) return "off";
-  return choice.kits?.[e.kit] ?? kitDefault(e.kit, who.kind);
+  const shared = choice.off.includes(e.id)
+    ? "off"
+    : (choice.kits?.[e.kit] ?? kitDefault(e.kit, who.kind));
+  // God has every tool (2026-12-03): a switch-off «for every agent» does not reach him (he starts
+  // with his own default and brings the rest on with request_tool, which never asks him); only
+  // a switch-off aimed at God himself (above) does.
+  return who.kind === "god" && shared === "off" ? kitDefault(e.kit, "god") : shared;
 }
 
 /**

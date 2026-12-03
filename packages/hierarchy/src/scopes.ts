@@ -71,7 +71,13 @@ export type Action =
    * Resume a stopped agent (p3.8.9): stopping is a pause, and whoever may stop an agent may bring
    * it back (its open tasks go on); never inside an archived project, never oneself.
    */
-  | "resume";
+  | "resume"
+  /**
+   * Give the target a key, a machine or a tool, or take it back (2026-12-03, decision «God decide
+   * se abilitarlo a un agente»): God for every agent but God and Demi-God (God has everything
+   * already), the human for any of theirs; no other agent, whatever its place in the tree.
+   */
+  | "grant";
 
 /** God, Demi-God and the Chat are never removed (p3.8.9), by anyone. */
 const removable = (t: AgentNode) => t.kind !== "god" && t.kind !== "demigod" && !t.chat;
@@ -128,6 +134,11 @@ export function can(
     );
   const a = actor.agent;
   if (action === "join" || action === "tools") return false;
+  if (
+    action === "grant" &&
+    (a.kind !== "god" || target.kind === "god" || target.kind === "demigod")
+  )
+    return false;
   if (a.ownerId !== target.ownerId) return false;
   if ((a.archived || target.archived) && action !== "read") return false;
   const self = a.id === target.id;

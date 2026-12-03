@@ -78,7 +78,7 @@ export const EventBody = z.discriminatedUnion("type", [
        * Who switched them on (3.9.4): the agent itself (tools off by default), or the person's yes
        * (absent: the person, as before).
        */
-      by: z.enum(["agent", "person"]).optional(),
+      by: z.enum(["agent", "person", "god"]).optional(),
       /**
        * They were declared from the start as deferred tools and surfaced by reference in
        * request_tool's result (Anthropic's deferred loading): the cached prefix did not change.
@@ -196,6 +196,34 @@ export const EventBody = z.discriminatedUnion("type", [
        */
       refs: z.array(z.string()).optional(),
     }),
+  }),
+  /**
+   * God allowed (or took back) a key, a machine, a tool or an action for an agent (2026-12-03):
+   * on his own (`grant_permission`) or answering the agent's `request_permission`. The person
+   * reads it in the conversation: who, what, why.
+   */
+  z.object({
+    type: z.literal("permission.granted"),
+    payload: z.object({
+      /** Who decided: God's id and name (the actor of the log). */
+      by: z.string(),
+      byName: z.string(),
+      /** The agent that got it (or lost it). */
+      agentId: z.string(),
+      agentName: z.string(),
+      kind: z.enum(["credential", "machine", "tool", "action"]),
+      name: z.string(),
+      why: z.string(),
+      action: z.enum(["granted", "revoked"]),
+      /** "request": the agent asked; "initiative": God gave it on his own. */
+      via: z.enum(["request", "initiative"]),
+      requestId: z.string().optional(),
+    }),
+  }),
+  /** What a payment that went through cost (2026-12-03): the day's total per agent survives a restart. */
+  z.object({
+    type: z.literal("payment.spent"),
+    payload: z.object({ amount: z.number() }),
   }),
   z.object({
     type: z.literal("permission.requested"),
