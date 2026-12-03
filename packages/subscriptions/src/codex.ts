@@ -222,6 +222,22 @@ const USAGE_WAIT_MS = 5_000;
 /** A message as the engine says it: metrics and model are added when it is recorded. */
 type Said = { parts: AssistantPart[]; stopReason: "end_turn" | "tool_use" };
 
+/**
+ * Codex tells the model its sandbox is read-only: that sandbox is only Codex's own shell, which is
+ * off. With RedGiant's file tools the model believed it could not write and never tried them
+ * (2026-12-03, a .docx refused in the Chat). One fixed paragraph, the same for every turn of a thread.
+ */
+export const CODEX_FILES_NOTE =
+  "## Files\nCodex's sandbox is read-only only for Codex's own shell, which is off here. You create, change and hand over files with the tools you have (write_file, edit_file, bash, send_file): they work in the person's workspace. Never say you cannot write or attach files because the sandbox is read-only: use those tools.";
+
+const FILE_TOOLS = ["write_file", "edit_file", "bash", "send_file"];
+
+function withFiles(system: string, tools: { name: string }[]): string {
+  return tools.some((d) => FILE_TOOLS.includes(d.name))
+    ? `${system}\n\n${CODEX_FILES_NOTE}`
+    : system;
+}
+
 /** One turn on Codex: a thread per RedGiant session, RedGiant's tools as dynamic tools. */
 export class CodexEngine implements Engine {
   readonly id = CHATGPT_SUBSCRIPTION;
@@ -386,7 +402,7 @@ export class CodexEngine implements Engine {
       cwd: this.o.cwd,
       approvalPolicy: "never",
       sandbox: "read-only",
-      baseInstructions: t.system,
+      baseInstructions: withFiles(t.system, tools),
       dynamicTools: tools,
       // Codex's own shell off (commands run through RedGiant's tools); its web search live.
       config: {

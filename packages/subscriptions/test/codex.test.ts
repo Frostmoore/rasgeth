@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   askInput,
   ChatgptSubscriptionProvider,
+  CODEX_FILES_NOTE,
   codexAnswers,
   codexImage,
   codexWindows,
@@ -143,6 +144,28 @@ describe("ChatGPT on a subscription", () => {
         web_search: "live",
       },
     });
+  });
+
+  it("tells the model its file tools write, despite Codex's read-only sandbox (2026-12-03)", async () => {
+    const p = await provider();
+    const started: { baseInstructions: string }[] = [];
+    const conn = (
+      p as unknown as {
+        conn: { request: (m: string, x: unknown) => Promise<unknown> };
+      }
+    ).conn;
+    const original = conn.request.bind(conn);
+    conn.request = async (m: string, x: unknown) => {
+      if (m === "thread/start") started.push(x as { baseInstructions: string });
+      return original(m, x);
+    };
+    const t = turn("make a docx", []);
+    t.tools = [
+      ...t.tools,
+      { name: "write_file", description: "Write", inputSchema: { type: "object" } },
+    ];
+    await p.engine.turn(t);
+    expect(started[0]?.baseInstructions).toBe(`You are God.\n\n${CODEX_FILES_NOTE}`);
   });
 
   it("lets Codex draw only when the conversation allows it, and hands over the file it saved", async () => {
