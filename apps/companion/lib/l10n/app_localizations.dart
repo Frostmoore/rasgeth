@@ -36653,6 +36653,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On this computer: {where}'**
   String xtCapProgramWhere(String where);
+
+  /// No description provided for @g5RqChoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What you choose'**
+  String get g5RqChoicesTitle;
+
+  /// No description provided for @g5RqChoicesQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Which of these should still stop and ask you?'**
+  String get g5RqChoicesQ;
+
+  /// No description provided for @g5RqChoicesText.
+  ///
+  /// In en, this message translates to:
+  /// **'Three kinds are yours to choose. On, the agent stops and asks you. Off, it becomes an ordinary request that follows your choice above (with «Don\'t ask me anything» the classifier decides). Each agent can also have its own exception, in its Tools tab.'**
+  String get g5RqChoicesText;
+
+  /// No description provided for @g5RqChoicePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Real payments'**
+  String get g5RqChoicePay;
+
+  /// No description provided for @g5RqChoicePayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying, paying, transfers and refunds with real money.'**
+  String get g5RqChoicePayHelp;
+
+  /// No description provided for @g5RqChoiceKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys and passwords going out'**
+  String get g5RqChoiceKeys;
+
+  /// No description provided for @g5RqChoiceKeysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A key or a password sent, saved in git or published.'**
+  String get g5RqChoiceKeysHelp;
+
+  /// No description provided for @g5RqChoiceProt.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching off the protections'**
+  String get g5RqChoiceProt;
+
+  /// No description provided for @g5RqChoiceProtHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the permission rules, Rasgeth\'s own files or its code.'**
+  String get g5RqChoiceProtHelp;
+
+  /// No description provided for @g5AgPermTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'May do without asking'**
+  String get g5AgPermTitle;
+
+  /// No description provided for @g5AgPermLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Exceptions for this agent only, whatever the switches in Settings > Requests to you say. Above a cap it asks anyway.'**
+  String get g5AgPermLead;
+
+  /// No description provided for @g5AgPermPay.
+  ///
+  /// In en, this message translates to:
+  /// **'May pay without asking'**
+  String get g5AgPermPay;
+
+  /// No description provided for @g5AgPermKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'May send keys and passwords without asking'**
+  String get g5AgPermKeys;
+
+  /// No description provided for @g5AgPermProt.
+  ///
+  /// In en, this message translates to:
+  /// **'May change Rasgeth\'s protections without asking'**
+  String get g5AgPermProt;
+
+  /// No description provided for @g5AgPermPerOp.
+  ///
+  /// In en, this message translates to:
+  /// **'Most for one payment'**
+  String get g5AgPermPerOp;
+
+  /// No description provided for @g5AgPermPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Most in a day'**
+  String get g5AgPermPerDay;
+
+  /// No description provided for @g5AgPermNoCap.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get g5AgPermNoCap;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

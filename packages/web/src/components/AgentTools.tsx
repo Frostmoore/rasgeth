@@ -1,13 +1,20 @@
 // An agent's Tools tab (G34.5, the person: «Ovviamente devo poter scegliere agente per agente»): each
 // of its tools as for every agent, always on for it, or off; the essential ones locked, with why.
 // On top, what its tools weigh on every message now. New conversations only.
-import type { AgentEditMode, AgentToolState, EditorSettings, ToolView } from "@redgiant/protocol";
+import type {
+  AgentEditMode,
+  AgentException,
+  AgentToolState,
+  EditorSettings,
+  RequestSettings,
+  ToolView,
+} from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
 import type { Agent } from "../api.js";
 import { t } from "../i18n.js";
 import { IconArrowRight, IconLock } from "../icons.js";
 import { attempt, getApi, openTab } from "../state.js";
-import { Seg } from "./SettingsKit.js";
+import { Seg, SwitchRow } from "./SettingsKit.js";
 import { ToolKits } from "./ToolKits.js";
 import {
   aboutTokens,
@@ -55,6 +62,90 @@ export function AgentEditRule({ agent }: { agent: Agent }) {
           ["propose", t("docModePropose")],
         ]}
         onChange={pick}
+      />
+    </section>
+  );
+}
+
+/** A number a person typed (a comma or a point), or undefined when it is not a positive one. */
+const cap = (v: string): number | undefined => {
+  const n = Number(v.trim().replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+};
+
+/**
+ * What this agent may do without asking, whatever the three switches of Settings > Requests to
+ * you say (2026-12-03): pay (with an optional cap for one payment and for a day, above which it
+ * asks), send keys, change the protections. Saved in the person's settings, by agent.
+ */
+export function AgentPermissionRule({ agent }: { agent: Agent }) {
+  const [s, setS] = useState<RequestSettings>();
+  useEffect(() => {
+    void getApi()
+      .requestSettings()
+      .then(
+        (r) => setS(r.settings),
+        () => {},
+      );
+  }, [agent.id]);
+  if (!s) return null;
+  const mine: AgentException = s.agentExceptions[agent.id] ?? {};
+  const save = (next: AgentException) => {
+    const agents = { ...s.agentExceptions };
+    if (!next.payments?.allow && !next.secrets && !next.protections) delete agents[agent.id];
+    else agents[agent.id] = next;
+    const all = { ...s, agentExceptions: agents };
+    setS(all);
+    void attempt(() => getApi().setRequestSettings(all));
+  };
+  const pay = mine.payments;
+  const num = (v: number | undefined) => (v === undefined ? "" : String(v));
+  const setCap = (k: "perOperation" | "perDay", v: string) => {
+    const { [k]: _was, ...rest } = pay ?? { allow: true };
+    const n = cap(v);
+    save({ ...mine, payments: { ...rest, allow: true, ...(n !== undefined && { [k]: n }) } });
+  };
+  return (
+    <section class="tl-section tl-perm-rule">
+      <h4>{t("agPermTitle")}</h4>
+      <p class="tl-lead">{t("agPermLead")}</p>
+      <SwitchRow
+        title={t("agPermPay")}
+        on={pay?.allow === true}
+        onChange={(on) =>
+          save({ ...mine, payments: on ? { ...(pay ?? {}), allow: true } : { allow: false } })
+        }
+      />
+      {pay?.allow === true && (
+        <div class="tl-perm-caps">
+          {(
+            [
+              ["perOperation", "agPermPerOp"],
+              ["perDay", "agPermPerDay"],
+            ] as const
+          ).map(([k, label]) => (
+            <label key={k} class="st-field">
+              <span class="wz-lb">{t(label)}</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder={t("agPermNoCap")}
+                value={num(pay[k])}
+                onChange={(e) => setCap(k, (e.target as HTMLInputElement).value)}
+              />
+            </label>
+          ))}
+        </div>
+      )}
+      <SwitchRow
+        title={t("agPermKeys")}
+        on={mine.secrets === true}
+        onChange={(on) => save({ ...mine, secrets: on })}
+      />
+      <SwitchRow
+        title={t("agPermProt")}
+        on={mine.protections === true}
+        onChange={(on) => save({ ...mine, protections: on })}
       />
     </section>
   );
@@ -114,6 +205,7 @@ export function AgentTools({ agent }: { agent: Agent }) {
             agentName={agent.name}
           />
           <AgentEditRule agent={agent} />
+          <AgentPermissionRule agent={agent} />
           <button
             type="button"
             class="wz-btn small tl-all"

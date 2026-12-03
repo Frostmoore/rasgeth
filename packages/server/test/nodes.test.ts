@@ -395,9 +395,16 @@ describe("using a node (G39.4)", () => {
     expect(outside.message).toMatch(/guardian of this machine refused/);
     // Truly dangerous: refused there unless the person here said yes to it.
     const critical = await ws.execApproved("rm -rf /", { timeoutMs: 10_000 }, []).catch((e) => e);
-    expect(critical.message).toMatch(/guardian|Truly dangerous/);
-    const sudo = await ws.execApproved("sudo true", { timeoutMs: 10_000 }, []).catch((e) => e);
-    expect(sudo.message).toMatch(/Truly dangerous here/);
+    expect(critical.message).toMatch(/guardian|Never done here/);
+    // Even with the person's yes for the kind, a whole system folder is never wiped.
+    const approvedWipe = await ws
+      .execApproved("rm -rf /", { timeoutMs: 10_000 }, ["critical-delete"])
+      .catch((e) => e);
+    expect(approvedWipe.message).toMatch(/guardian|Never done here/);
+    const disk = await ws
+      .execApproved("mkfs.ext4 /dev/sdb1", { timeoutMs: 10_000 }, [])
+      .catch((e) => e);
+    expect(disk.message).toMatch(/Truly dangerous here/);
     const refused = (await nodeEvents(rig)).filter((e) => e.payload.status === "refused");
     expect(refused.length).toBeGreaterThanOrEqual(2);
   }, 90_000);
@@ -655,12 +662,13 @@ describe("a node without a container (p3.7.2: Windows without Docker, the 3.7.1 
 
   it("who manages it runs on the machine itself; the truly dangerous asks the person here first, «Sul nodo «Rig»», and a no sends nothing", async () => {
     const answers: string[] = [];
-    const never = `~/rg-node-never-${Date.now()}.txt`;
+    // Harmless on purpose: with the person's yes it really runs on the machine (only prints help).
+    const never = "fdisk --help";
     const steps = [
       { name: "node_run", input: { node: "Rig", command: "ls /" } },
-      { name: "node_run", input: { node: "Rig", command: `rm -f ${never}` } },
+      { name: "node_run", input: { node: "Rig", command: never } },
       // Pinned for the agent, naming no node: the request still says which one.
-      { name: "node_run", input: { command: "rm -f /c/Users/Pixel/Desktop/prova-collaudo.txt" } },
+      { name: "node_run", input: { command: "wipefs --help" } },
     ];
     const severino = await machine("severino", (req, i) => {
       const last = req.messages.at(-1)?.parts.find((p) => p.type === "tool_result") as
@@ -710,15 +718,13 @@ describe("a node without a container (p3.7.2: Windows without Docker, the 3.7.1 
     );
     expect(served.map((e) => e.payload.what)).toEqual(["exec ls /"]);
     expect(served[0]?.payload.peerName).toBe("severino");
-    // The node reads it again: without the person's yes it refuses, `~` being its real home.
+    // The node reads it again: without the person's yes it refuses.
     const ws = await severino.core.nodeWorkspace("me", { fingerprint: n, name: "Rig" }, "p1");
-    const refused = await ws
-      .execApproved(`rm -f ${never}`, { timeoutMs: 10_000 }, [])
-      .catch((e) => e);
+    const refused = await ws.execApproved(never, { timeoutMs: 10_000 }, []).catch((e) => e);
     expect(refused.message).toMatch(/Truly dangerous here/);
-    // With the yes for exactly that, it runs (the file never existed: nothing is lost).
-    const ok = await ws.execApproved(`rm -f ${never}`, { timeoutMs: 10_000 }, ["critical-delete"]);
-    expect(ok.exitCode).toBe(0);
+    // With the yes for exactly that, it runs (the tool may not exist there: the shell still ran it).
+    const ok = await ws.execApproved(never, { timeoutMs: 10_000 }, ["critical-delete"]);
+    expect(typeof ok.exitCode).toBe("number");
   }, 90_000);
 
   it("the person's name for the node holds when it reports its own, and goes back when cleared", async () => {

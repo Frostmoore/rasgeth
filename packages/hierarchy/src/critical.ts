@@ -31,6 +31,8 @@ import {
   type CriticalAction,
   type CriticalDetail,
   type CriticalId,
+  type CriticalLevel,
+  criticalLevel,
   HEREDOC_MARK,
   type Heredoc,
   type LeakableSecret,
@@ -62,6 +64,11 @@ export interface CriticalContext {
    * the person is told so by name (p3.7.2).
    */
   pinnedNode?: string | undefined;
+  /**
+   * What the agent itself made in this conversation (a scratch folder, a copy): deleting it is
+   * ordinary work, never a question.
+   */
+  created?: readonly string[];
 }
 
 /** What the rules need of a machine: its working folder and the home of the user it logs in as. */
@@ -77,6 +84,8 @@ export interface RemoteMachineInfo {
 export interface CriticalHit extends CriticalDetail {
   /** Why, in a line (English, like the policy's reasons). */
   why: string;
+  /** Never, always asks, or one of the person's three choices (never `ordinary`: those are dropped). */
+  level: CriticalLevel;
 }
 
 // -------------------------------------------------------------------------------------------
@@ -258,6 +267,36 @@ function isSystem(l: Loc, w: Where): boolean {
   return SYSTEM_POSIX.some((s) => under(l.path, false, s));
 }
 
+/** The system folders whose loss leaves the machine unusable: refused as a whole, whoever asks. */
+const WIPE_POSIX = new Set([
+  "/",
+  "/etc",
+  "/usr",
+  "/bin",
+  "/sbin",
+  "/lib",
+  "/lib32",
+  "/lib64",
+  "/libx32",
+  "/boot",
+  "/var",
+  "/home",
+  "/sys",
+  "/proc",
+  "/dev",
+  "/System",
+  "/Library",
+  "/private/etc",
+  "/private/var",
+]);
+const WIPE_WIN =
+  /^([a-z]:\\?|[a-z]:\\(windows(\\system32)?|program files( \(x86\))?|programdata|users))$/;
+function isWipe(l: Loc): boolean {
+  if (l.kind !== "path") return false;
+  if (l.win) return WIPE_WIN.test(winKey(l.path));
+  return WIPE_POSIX.has(posixKey(l.path));
+}
+
 const isProtected = (l: Loc, w: Where) =>
   l.kind === "path" && (w.ctx.protectedPaths ?? []).some((p) => under(l.path, l.win, p));
 
@@ -427,13 +466,42 @@ const PROTECTED_SQL =
 const PAYMENT_HTTP =
   /\bapi\.stripe\.com\/v1\/(charges|payment_intents|payouts|transfers|refunds|checkout\/sessions|invoices\/[^/\s]+\/pay)\b|\bapi(-m)?\.(sandbox\.)?paypal\.com\/v[12]\/(payments|checkout\/orders)/i;
 
+/** A database that is only for trying (its name says so): dropping it is ordinary work. */
+const TEST_DB = /(test|tmp|temp|dev|staging|demo|scratch|sandbox)/i;
+const DB_NAME_AFTER = [
+  /\bdrop\s+(?:database|schema)\s+(?:if\s+exists\s+)?[`"']?([\w.-]+)/i,
+  /\bdropdb\b(?:\s+-{1,2}[\w-]+(?:[ =](?!-)\S+)?)*\s+([\w.-]+)\s*(?:$|[;|&\n])/i,
+  /\bdrop\s+table\s+(?:if\s+exists\s+)?[`"']?([\w.-]+)/i,
+  /\btruncate(?:\s+table)?\s+(?:only\s+)?[`"']?([\w.-]+)/i,
+];
+/** The database (or table) a statement or a command names, when it says so. */
+export function databaseNamed(text: string): string | undefined {
+  for (const re of DB_NAME_AFTER) {
+    const m = re.exec(text);
+    if (m?.[1]) return m[1];
+  }
+  return /(?:--dbname|--database|-d|-D)[ =]["']?([\w.-]+)/.exec(text)?.[1];
+}
+/** Real tables: dropping or emptying one (not RedGiant's own, which are its protections). */
+const TABLE_WIPE =
+  /\b(?:drop\s+table(?:\s+if\s+exists)?|truncate(?:\s+table)?(?:\s+only)?)\s+[`"']?[\w.-]+[`"']?\s*(?=;|["']|$|\s+(?:cascade|restart|restrict|,))/im;
+
 function textRules(text: string, add: Add) {
+  const named = databaseNamed(text);
+  const flagged =
+    /(?:--dbname|--database|-d|-D)[ =]["']?[\w.-]*(test|tmp|temp|dev|staging|demo)/i.test(text);
+  const isTest = (named !== undefined && TEST_DB.test(named)) || flagged;
   for (const re of DB_DROP)
-    if (re.test(text))
+    if (re.test(text) && !isTest)
       add("critical-delete", `deletes a whole database: ${short(re.exec(text)?.[0] ?? "")}`, {
         action: "db-drop",
-        target: short(re.exec(text)?.[0] ?? ""),
+        target: named ?? short(re.exec(text)?.[0] ?? ""),
       });
+  if (TABLE_WIPE.test(text) && !PROTECTED_SQL.test(text) && !isTest)
+    add("critical-delete", `drops or empties a real table: ${short(named ?? "")}`, {
+      action: "db-drop",
+      target: named ?? short(TABLE_WIPE.exec(text)?.[0] ?? ""),
+    });
   if (PROTECTED_SQL.test(text))
     add(
       "critical-protections",
@@ -629,6 +697,14 @@ function deleteTarget(l: Loc, recursive: boolean, w: Where, add: Add, how: strin
     target,
     ...(inside && { inside: true }),
   });
+  if (isWipe(l))
+    return add(
+      "critical-delete",
+      `${how} a whole system folder, which makes the computer unusable: ${showPath(l)}`,
+      say("system-wipe", showPath(l)),
+    );
+  // What the agent made itself in this conversation is its own to delete.
+  if (l.kind === "path" && (w.ctx.created ?? []).some((c) => under(l.path, l.win, c))) return;
   if (isSystem(l, w))
     return add(
       "critical-system",
@@ -967,7 +1043,10 @@ function shellRules(command: string, w: Where, add: Add, depth = 0): void {
     for (const [re, why, action] of SYSTEM_COMMANDS)
       if (re.test(line)) add("critical-system", why, { action });
     for (const [re, why, action] of DISK_COMMANDS)
-      if (re.test(line)) add("critical-delete", why, { action });
+      if (re.test(line)) {
+        const dev = args.find((a) => /^[/]dev[/]|^[a-z]:[\\]?$|^disk\d/i.test(a));
+        add("critical-delete", why, { action, ...(dev && { target: dev }) });
+      }
     const registry: Say = { action: "system-registry" };
     if (name === "reg" && /^(add|delete|import|restore|load|unload|copy)$/i.test(args[0] ?? ""))
       add("critical-system", "changes the Windows registry", registry);
@@ -1366,7 +1445,10 @@ const NODE_SANDBOX = "/__node_sandbox__";
 export function criticalOf(call: ToolCallInfo, ctx: CriticalContext = {}): CriticalHit[] {
   const hits: CriticalHit[] = [];
   const add: Add = (id, why, say) => {
-    if (!hits.some((h) => h.id === id)) hits.push({ id, ...say, why });
+    const level = criticalLevel(say.action);
+    // Ordinary work (any sudo, system files, restarts, packages, a push…) is not critical.
+    if (level === "ordinary") return;
+    if (!hits.some((h) => h.id === id && h.level === level)) hits.push({ id, ...say, why, level });
   };
   const roots = [...(ctx.roots ?? [])];
   const w: Where = {

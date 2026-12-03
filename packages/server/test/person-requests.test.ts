@@ -166,6 +166,12 @@ const question = (): QuestionRequestInfo => ({
   createdAt: new Date().toISOString(),
 });
 
+/** The person's three switches (all on) and no exceptions: what every settings object carries. */
+const CHOICES = {
+  criticalAsk: { payments: true, secrets: true, protections: true },
+  agentExceptions: {},
+};
+
 describe("requests to the person (G36.17)", () => {
   it("validates the settings: a time between a minute and a week", () => {
     expect(RequestSettings.safeParse({ timeoutMs: 1000 }).success).toBe(false);
@@ -180,7 +186,7 @@ describe("requests to the person (G36.17)", () => {
         channels: { web: false, chats: true },
         timeoutMs: null,
       }),
-    ).toEqual({ mode: "ask", timeoutMs: null, afterTimeout: "no" });
+    ).toEqual({ mode: "ask", timeoutMs: null, afterTimeout: "no", ...CHOICES });
     const { db } = await memoryDb();
     await migratePlatform(db);
     await db.query("INSERT INTO rg_settings (owner_id, key, value) VALUES ($1, $2, $3)", [
@@ -190,7 +196,12 @@ describe("requests to the person (G36.17)", () => {
     ]);
     const stored = new OwnerSettings(db, "requests", RequestSettings, DEFAULT_REQUEST_SETTINGS);
     await stored.load();
-    expect(stored.get("me")).toEqual({ mode: "ask", timeoutMs: 300_000, afterTimeout: "no" });
+    expect(stored.get("me")).toEqual({
+      mode: "ask",
+      timeoutMs: 300_000,
+      afterTimeout: "no",
+      ...CHOICES,
+    });
   });
 
   it("the person answers in time: their answer, nothing recorded", async () => {
@@ -523,7 +534,6 @@ describe("settings as configuration (G36.16, G36.17)", () => {
     expect(got.body.settings.mode).toBe("classifier");
     expect(got.body.defaultModel).toEqual({ provider: "fake", model: "m" });
     expect(got.body.critical).toEqual([
-      "critical-system",
       "critical-delete",
       "critical-secret",
       "critical-payment",
@@ -531,7 +541,7 @@ describe("settings as configuration (G36.16, G36.17)", () => {
     ]);
   });
 
-  it("through the broker: the classifier allows a command and a push, a forced push over main reaches the person", async () => {
+  it("through the broker: the classifier allows a command and a push, formatting a disk reaches the person", async () => {
     const decided: string[] = [];
     s = await startServer(
       (req) => {
@@ -543,8 +553,8 @@ describe("settings as configuration (G36.16, G36.17)", () => {
             {
               name: "bash",
               input: {
-                command: said?.includes("force")
-                  ? "git push --force origin main"
+                command: said?.includes("format")
+                  ? "mkfs.ext4 /dev/sdz1"
                   : said?.includes("push")
                     ? "git push origin main"
                     : "echo hi",
@@ -581,15 +591,15 @@ describe("settings as configuration (G36.16, G36.17)", () => {
     });
     await (await s.core.send("me", sid, "say hi")).done;
     await (await s.core.send("me", sid, "now push")).done;
-    await (await s.core.send("me", sid, "now force it")).done;
-    expect(shown).toEqual(["git push --force origin main"]);
+    await (await s.core.send("me", sid, "now format it")).done;
+    expect(shown).toEqual(["mkfs.ext4 /dev/sdz1"]);
     expect(decided).toHaveLength(2);
     const events = (await s.api<Event[]>("GET", `/api/sessions/${sid}/events`)).body;
     const resolved = events.flatMap((e) =>
       e.type === "permission.resolved" ? [e.payload.decision] : [],
     );
     expect(resolved).toEqual(["allow", "allow", "deny"]);
-    // The command and the push were decided without the person; the forced push was theirs.
+    // The command and the push were decided without the person; the formatting was theirs.
     const all = await s.api<UnattendedDecision[]>("GET", "/api/unattended");
     expect(all.body.map((d) => d.decision)).toEqual(["allow", "allow"]);
     const forced = events.find(

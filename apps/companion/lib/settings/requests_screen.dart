@@ -18,6 +18,7 @@ import '../theme/colors.dart';
 import '../ui/icons.dart';
 import '../ui/model_sheet.dart';
 import 'api/rules_api.dart';
+import 'critical_choices.dart';
 import 'rules_kit.dart';
 import '../ui/systems.dart';
 
@@ -283,6 +284,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
             for (final id in critical) _Critical(id: id),
             RuleSay(l.g4RqSpecialNot),
           ],
+        ),
+        RuleCard(
+          key: const Key('rq-choices'),
+          icon: RgIcons.bag,
+          title: l.g5RqChoicesTitle,
+          question: l.g5RqChoicesQ,
+          children: [RuleSay(l.g5RqChoicesText), ...criticalChoiceRows(l, s, _set)],
         ),
         if (usesClassifier)
           RuleCard(

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PermissionDecision, ToolCallInfo } from "@redgiant/agent";
 import type { EventStore } from "@redgiant/events";
 import type { CriticalDetail, PermissionMode } from "@redgiant/protocol";
+import { CriticalGrants } from "./critical-choice.js";
 import { ALWAYS_HUMAN, evaluate, type PolicySettings, workKind } from "./policy.js";
 import { type AgentNode, approvalChain, type Resolve } from "./scopes.js";
 
@@ -70,6 +71,43 @@ export interface PermissionBrokerOptions {
 export class PermissionBroker {
   constructor(private readonly o: PermissionBrokerOptions) {}
 
+  /**
+   * What the person confirmed in this job (2026-12-03): one yes to a dangerous target passes every
+   * action on that same target until `endJob`; another target asks again.
+   */
+  readonly grants = new CriticalGrants();
+  /** What each agent paid today (for the caps of its exception), by agent and day. */
+  private readonly spent = new Map<string, number>();
+  private dayKey(agentId: string) {
+    return `${agentId}\u0000${new Date().toISOString().slice(0, 10)}`;
+  }
+  /** What the agent paid today. */
+  spentToday(agentId: string): number {
+    return this.spent.get(this.dayKey(agentId)) ?? 0;
+  }
+  /** The job ended (the turn or the task): the person's confirmations end with it. */
+  endJob(sessionId: string): void {
+    this.grants.end(sessionId);
+    this.created.delete(sessionId);
+  }
+  /**
+   * What the agent made itself in this conversation (absolute folders and files it created with
+   * `mkdir` or `write_file`): deleting them is ordinary work, never asked.
+   */
+  private readonly created = new Map<string, string[]>();
+  private noteCreated(sessionId: string | undefined, call: ToolCallInfo) {
+    if (!sessionId) return;
+    const input = (call.input ?? {}) as Record<string, unknown>;
+    const found: string[] = [];
+    if (call.name === "write_file" && typeof input.path === "string") found.push(input.path);
+    if (call.name === "bash" && typeof input.command === "string")
+      for (const m of input.command.matchAll(/(?:^|[;&|]\s*)mkdir\s+(?:-\S+\s+)*([^\s;&|]+)/g))
+        found.push((m[1] ?? "").replace(/^["']|["']$/g, ""));
+    const abs = found.filter((p) => p.startsWith("/") && p.length > 1);
+    if (abs.length === 0) return;
+    this.created.set(sessionId, [...(this.created.get(sessionId) ?? []), ...abs].slice(-200));
+  }
+
   /** `sessionId` ties the request events to the conversation that raised them. */
   async check(
     agent: AgentNode,
@@ -90,8 +128,37 @@ export class PermissionBroker {
       signal?: AbortSignal;
     } = {},
   ): Promise<PermissionDecision> {
-    const settings = this.o.settingsFor(agent);
+    const paid: { payment?: { amount?: number } } = {};
+    const decision = await this.checkCall(agent, call, sessionId, o, paid);
+    if (decision.allow) this.noteCreated(sessionId, call);
+    // A payment that goes through counts for the agent's day.
+    if (decision.allow && paid.payment?.amount) {
+      const k = this.dayKey(agent.id);
+      this.spent.set(k, (this.spent.get(k) ?? 0) + paid.payment.amount);
+    }
+    return decision;
+  }
+
+  private async checkCall(
+    agent: AgentNode,
+    call: ToolCallInfo,
+    sessionId: string | undefined,
+    o: Parameters<PermissionBroker["check"]>[3] & object,
+    paid: { payment?: { amount?: number } },
+  ): Promise<PermissionDecision> {
+    const base = this.o.settingsFor(agent);
+    const settings: PolicySettings = sessionId
+      ? {
+          ...base,
+          critical: {
+            ...base.critical,
+            granted: (d) => this.grants.has(sessionId, d),
+            created: () => this.created.get(sessionId) ?? [],
+          },
+        }
+      : base;
     const evaluated = evaluate(this.o.modeFor(agent), call, settings);
+    if (evaluated.payment) paid.payment = evaluated.payment;
     const ev =
       o.ask && evaluated.decision === "allow"
         ? {
@@ -101,6 +168,8 @@ export class PermissionBroker {
           }
         : evaluated;
     if (ev.decision === "allow") return { allow: true };
+    // The person confirmed this dangerous target earlier in the job: no other question about it.
+    if (ev.decision === "ask" && ev.granted) return { allow: true };
     if (o.signal?.aborted) return { allow: false, reason: "the turn was stopped" };
     // Allowed for this conversation by the person, unless it is a danger only they approve or a
     // truly dangerous one (G36.17b: asked every time).
@@ -200,8 +269,11 @@ export class PermissionBroker {
         return { allow: false, reason: `denied by the person, who said: ${said}` };
       if (answer === "allow") {
         // The person's own yes to a truly dangerous call: the tool may check it was given.
-        if (!approver && ev.critical.length > 0)
+        if (!approver && ev.critical.length > 0) {
           this.rememberYes(sessionId, call.callId, ev.critical);
+          // One confirmation per job: the same target passes until the job ends.
+          if (sessionId && ev.criticalDetail) this.grants.grant(sessionId, ev.criticalDetail);
+        }
         return { allow: true };
       }
       if (answer === "deny")

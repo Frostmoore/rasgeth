@@ -22,11 +22,12 @@ const dangerIds = <String>[
   'git-publish',
   'outgoing-browser',
   'remove-agent',
+  'device-install',
+  'device-phone-app',
 ];
 
 /// The truly dangerous requests (`CRITICAL_IDS`), in order.
 const criticalIds = <String>[
-  'critical-system',
   'critical-delete',
   'critical-secret',
   'critical-payment',
@@ -101,6 +102,14 @@ const ruleWords = <String, ({Map<String, DangerWords> dangers, Map<String, Criti
         name: r"Rimuovere un agente dalla squadra",
         hint: r"God o un orchestratore rimuove un agente e chi è sotto di lui: i turni si fermano, i compiti si chiudono; la storia resta e si possono ripristinare. Spento di serie: non si chiede a nessuno; acceso, lo approvi solo tu.",
       ),
+      'device-install': (
+        name: r"Installare un'app su un emulatore",
+        hint: r"Un agente installa su un emulatore Android un'app costruita nel progetto, per provarla.",
+      ),
+      'device-phone-app': (
+        name: r"Installare o aprire un'app su un telefono vero",
+        hint: r"Su un telefono collegato via USB o Wi-Fi: lo approvi solo tu, e installare chiede sempre a te.",
+      ),
       'outgoing-mail': (
         name: r"Inviare un'email",
         hint: r"Un agente invia un'email da una delle tue caselle: vedi a chi va e cosa dice prima che parta.",
@@ -124,18 +133,17 @@ const ruleWords = <String, ({Map<String, DangerWords> dangers, Map<String, Criti
       ),
       'critical-delete': (
         name: r"Cancellare per sempre cose importanti",
-        hint: r"Cancellazioni che saltano il cestino e la storia del progetto: dopo, niente le riporta indietro.",
+        hint: r"Cancellazioni che niente riporta indietro: un progetto intero, la tua cartella personale, una cartella grossa di dati, un database vero, un disco. Chiede una volta per ogni lavoro e bersaglio.",
         examples: [
-          r"Cancellare la tua cartella personale, i documenti, un disco intero o cartelle fuori dal progetto",
-          r"Formattare un disco",
-          r"Cancellare un database",
-          r"Cancellare un repository o dei rami online, o forzare un invio sopra main",
-          r"Su una delle tue macchine (SSH), cancellare fuori dalla sua cartella di lavoro",
+          r"Cancellare un progetto intero, la tua cartella personale o una cartella dei tuoi dati",
+          r"Eliminare un database che non è di prova, o svuotarne le tabelle vere",
+          r"Formattare un disco o scriverci sopra direttamente (mkfs, dd)",
+          r"Cancellare una cartella di sistema intera (rm -rf /) non si fa mai, nemmeno se lo chiedi",
         ],
       ),
       'critical-secret': (
         name: r"Rendere pubbliche password e chiavi",
-        hint: r"Inviare, incollare, salvare in git o mettere online una password, una chiave API, un token, una chiave privata o un valore del tuo portachiavi.",
+        hint: r"Inviare, incollare, salvare in git o mettere online una password, una chiave API, un token, una chiave privata o un valore del tuo portachiavi. Puoi spegnere questa domanda, per tutti o per un solo agente.",
         examples: [
           r"Scrivere una chiave in un file che finisce in git",
           r"Mandare una chiave a un sito che non è il suo, o a un sito di incolla-testo",
@@ -144,7 +152,7 @@ const ruleWords = <String, ({Map<String, DangerWords> dangers, Map<String, Criti
       ),
       'critical-payment': (
         name: r"Pagare con soldi veri",
-        hint: r"Pagamenti, acquisti, ordini, bonifici e rimborsi, in un servizio collegato o nel browser.",
+        hint: r"Pagamenti, acquisti, ordini, bonifici e rimborsi, in un servizio collegato o nel browser. Puoi spegnere questa domanda, per tutti o per un solo agente (con un tetto).",
         examples: [
           r"Premere «Compra» o «Paga» su un sito",
           r"Un pagamento attraverso un servizio collegato",
@@ -152,7 +160,7 @@ const ruleWords = <String, ({Map<String, DangerWords> dangers, Map<String, Criti
       ),
       'critical-protections': (
         name: r"Spegnere le protezioni di Rasgeth",
-        hint: r"Cambiare le regole dei permessi, il guardiano, il classificatore o questo elenco, o mettere in funzione codice nuovo di Rasgeth.",
+        hint: r"Cambiare le regole dei permessi, il guardiano, il classificatore o questo elenco, o mettere in funzione codice nuovo di Rasgeth. Puoi spegnere questa domanda.",
         examples: [
           r"Cambiare la politica dei permessi",
           r"Cambiare i file delle impostazioni di Rasgeth o il suo portachiavi",
@@ -227,6 +235,14 @@ const ruleWords = <String, ({Map<String, DangerWords> dangers, Map<String, Criti
         name: r"Removing an agent from the team",
         hint: r"God or an orchestrator removes an agent and those below it: their turns stop, their tasks close; the history stays and they can be restored. Off by default: nobody is asked; on, only you approve it.",
       ),
+      'device-install': (
+        name: r"Installing an app on an emulator",
+        hint: r"An agent installs an app built in the project on an Android emulator to try it.",
+      ),
+      'device-phone-app': (
+        name: r"Installing or launching an app on a real phone",
+        hint: r"On a phone attached over USB or Wi-Fi: only you approve it, and installing always asks you.",
+      ),
       'outgoing-mail': (
         name: r"Sending an email",
         hint: r"An agent sends an email from one of your mailboxes: you see who it goes to and what it says before it leaves.",
@@ -250,18 +266,17 @@ const ruleWords = <String, ({Map<String, DangerWords> dangers, Map<String, Criti
       ),
       'critical-delete': (
         name: r"Deleting important things for good",
-        hint: r"Deletions that skip the recycle bin and the project's history, so nothing brings them back.",
+        hint: r"Deletions nothing brings back: a whole project, your home, a big folder of data, a real database, a disk. It asks once for each job and target.",
         examples: [
-          r"Deleting your home, your documents or a whole disk, or folders outside the project",
-          r"Formatting a disk",
-          r"Deleting a database",
-          r"Deleting a repository or branches online, or forcing a push over main",
-          r"On one of your machines (SSH), deleting outside its working folder",
+          r"Deleting a whole project, your home or a folder of your data",
+          r"Dropping a database that is not for testing, or emptying its real tables",
+          r"Formatting a disk or writing straight onto it (mkfs, dd)",
+          r"Wiping a whole system folder (rm -rf /) is never done, even if you ask",
         ],
       ),
       'critical-secret': (
         name: r"Publishing passwords and keys",
-        hint: r"Sending, pasting, committing or putting online a password, an API key, a token, a private key or a value from your keychain.",
+        hint: r"Sending, pasting, committing or putting online a password, an API key, a token, a private key or a value from your keychain. You can switch this question off, for everyone or for one agent.",
         examples: [
           r"Writing a key into a file that goes into git",
           r"Sending a key to a site that is not its own, or to a paste site",
@@ -270,12 +285,12 @@ const ruleWords = <String, ({Map<String, DangerWords> dangers, Map<String, Criti
       ),
       'critical-payment': (
         name: r"Paying with real money",
-        hint: r"Payments, purchases, orders, transfers and refunds, in a connected service or in the browser.",
+        hint: r"Payments, purchases, orders, transfers and refunds, in a connected service or in the browser. You can switch this question off, for everyone or for one agent (with a cap).",
         examples: [r"Pressing «Buy» or «Pay» on a site", r"A payment through a connected service"],
       ),
       'critical-protections': (
         name: r"Switching off Rasgeth's protections",
-        hint: r"Changing the permission rules, the guardian, the classifier or this list, or putting new Rasgeth code live.",
+        hint: r"Changing the permission rules, the guardian, the classifier or this list, or putting new Rasgeth code live. You can switch this question off.",
         examples: [
           r"Changing the permission policy",
           r"Changing Rasgeth's settings files or its keychain",

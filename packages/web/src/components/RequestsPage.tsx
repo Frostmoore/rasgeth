@@ -36,7 +36,7 @@ import { explain } from "./Brain.js";
 import { spanWords } from "./CommandLimits.js";
 import { modelName } from "./ModelMenu.js";
 import { ModelSelect, type Spec, useModels } from "./ModelSelect.js";
-import { Chips, Head, SCard, Seg, Sub, WzPage } from "./SettingsKit.js";
+import { Chips, Head, SCard, Seg, Sub, SwitchRow, WzPage } from "./SettingsKit.js";
 
 const MIN = 60_000;
 const TIMES = [5 * MIN, 15 * MIN, 60 * MIN, 24 * 60 * MIN, null] as const;
@@ -239,6 +239,25 @@ export function RequestsPage() {
           <p class="wz-say">{t("rqSpecialText")}</p>
           <CriticalList ids={loaded.critical} />
           <p class="wz-say rq-critical-not">{t("rqSpecialNot")}</p>
+        </SCard>
+
+        <SCard icon={<IconWallet size={22} />} title={t("rqChoicesTitle")} q={t("rqChoicesQ")}>
+          <p class="wz-say">{t("rqChoicesText")}</p>
+          {(
+            [
+              ["payments", "rqChoicePay", "rqChoicePayHelp"],
+              ["secrets", "rqChoiceKeys", "rqChoiceKeysHelp"],
+              ["protections", "rqChoiceProt", "rqChoiceProtHelp"],
+            ] as const
+          ).map(([k, title, help]) => (
+            <SwitchRow
+              key={k}
+              title={t(title)}
+              help={t(help)}
+              on={s.criticalAsk[k]}
+              onChange={(on) => change({ criticalAsk: { ...s.criticalAsk, [k]: on } })}
+            />
+          ))}
         </SCard>
 
         {usesClassifier && (

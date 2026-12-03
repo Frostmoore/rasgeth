@@ -57,7 +57,7 @@ typedef CriticalWords = ({String name, String hint, List<String> examples});
 const dangerIds = <String>[${dangers.DANGER_IDS.map((x) => `'${x}'`).join(", ")}];
 
 /// The truly dangerous requests (\`CRITICAL_IDS\`), in order.
-const criticalIds = <String>[${critical.CRITICAL_IDS.map((x) => `'${x}'`).join(", ")}];
+const criticalIds = <String>[${critical.CRITICAL_ASKED_IDS.map((x) => `'${x}'`).join(", ")}];
 
 const ruleWords = <String, ({Map<String, DangerWords> dangers, Map<String, CriticalWords> critical})>{
 ${lang("it")}

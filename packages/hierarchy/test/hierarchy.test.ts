@@ -455,14 +455,78 @@ describe("PermissionBroker", () => {
       { answer: "allow", scope: "work" },
       { answer: "deny" },
     ]);
-    const wipe = bash("rm -rf /etc/caddy");
-    expect(await w.broker.check(w.t.sub, wipe, "s1")).toEqual({ allow: true });
+    // Three different disks: each is asked, the person's «for this job» never carries over.
+    expect(await w.broker.check(w.t.sub, bash("mkfs.ext4 /dev/sdb1"), "s1")).toEqual({
+      allow: true,
+    });
     const resolved = (await store.list()).filter((e) => e.type === "permission.resolved");
     expect(resolved.at(-1)?.payload).not.toHaveProperty("scope");
-    // Asked again, every time.
-    await w.broker.check(w.t.sub, wipe, "s1");
-    expect(await w.broker.check(w.t.sub, wipe, "s1")).toMatchObject({ allow: false });
+    await w.broker.check(w.t.sub, bash("mkfs.ext4 /dev/sdc1"), "s1");
+    expect(await w.broker.check(w.t.sub, bash("mkfs.ext4 /dev/sdd1"), "s1")).toMatchObject({
+      allow: false,
+    });
     expect(w.asked).toHaveLength(3);
+  });
+
+  it("one confirmation per job: the same target passes after a yes, until the job ends (2026-12-03)", async () => {
+    const w = await workSetup([{ answer: "allow" }, { answer: "allow" }, { answer: "deny" }]);
+    const format = bash("mkfs.ext4 /dev/sdb1");
+    expect(await w.broker.check(w.t.sub, format, "s1")).toEqual({ allow: true });
+    // The same disk, in other commands: no new question.
+    expect(await w.broker.check(w.t.sub, bash("parted /dev/sdb mklabel gpt"), "s1")).toEqual({
+      allow: true,
+    });
+    expect(await w.broker.check(w.t.sub, format, "s1")).toEqual({ allow: true });
+    expect(w.asked).toHaveLength(1);
+    // Another disk, or another conversation, asks again.
+    await w.broker.check(w.t.sub, bash("mkfs.ext4 /dev/sdc1"), "s1");
+    await w.broker.check(w.t.sub, format, "s2");
+    expect(w.asked).toHaveLength(3);
+    // The job ended: asked again (and the answer was no).
+    w.broker.endJob("s1");
+    expect(await w.broker.check(w.t.sub, format, "s1")).toMatchObject({ allow: false });
+    expect(w.asked).toHaveLength(4);
+  });
+
+  it("a payment above the agent's daily cap asks; under it, it does not (2026-12-03)", async () => {
+    const asked: string[] = [];
+    const broker: PermissionBroker = new PermissionBroker({
+      store,
+      resolve: registry.resolve,
+      settingsFor: () => ({
+        ...DEFAULT_POLICY,
+        approverKinds: [],
+        critical: {
+          choices: () => ({ payments: true, secrets: true, protections: true }),
+          exception: () => ({ payments: { allow: true, perOperation: 100, perDay: 100 } }),
+          spentToday: () => broker.spentToday(w.t.sub.id),
+        },
+      }),
+      modeFor: () => "auto",
+      askAgent: async () => "escalate",
+      askHuman: async (req) => {
+        asked.push(req.call.name);
+        return "deny";
+      },
+    });
+    const w = await workSetup([]);
+    const order = (amount: number) => ({
+      callId: `c${amount}`,
+      name: "mcp__shop__place_order",
+      input: { amount },
+    });
+    const first = await broker.check(w.t.sub, order(60), "s1");
+    expect(first).toEqual({ allow: true });
+    expect(broker.spentToday(w.t.sub.id)).toBe(60);
+    // 60 + 60 is above the day's 100: it asks (and the answer is no); the 60 is not counted.
+    expect(await broker.check(w.t.sub, order(60), "s1")).toMatchObject({ allow: false });
+    expect(asked).toEqual(["mcp__shop__place_order"]);
+    expect(broker.spentToday(w.t.sub.id)).toBe(60);
+    // Above the cap of one operation it asks even on a new day's first payment.
+    expect(await broker.check(w.t.sub, order(150), "s2")).toMatchObject({ allow: false });
+    expect(asked).toHaveLength(2);
+    // 40 fits in what is left.
+    expect(await broker.check(w.t.sub, order(40), "s1")).toEqual({ allow: true });
   });
 
   it("«Always allow for this job» never comes from a failing channel (3.9.8)", async () => {

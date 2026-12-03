@@ -70,7 +70,40 @@ export const DEFAULT_COMMAND_SETTINGS: CommandSettings = CommandSettings.parse({
  * (dangers only the person approves, keychain keys): those reach every channel in both modes, are
  * never the classifier's, and a time that runs out on them is always a no.
  */
+/**
+ * The three kinds of dangerous call the person chooses (2026-12-03): real payments, keys and
+ * passwords going out, switching off the protections. `true` (the default) is a question to the
+ * person; `false` makes it an ordinary request, which follows their choice (the classifier too).
+ */
+export const CriticalChoices = z.object({
+  payments: z.boolean().default(true),
+  secrets: z.boolean().default(true),
+  protections: z.boolean().default(true),
+});
+export type CriticalChoices = z.infer<typeof CriticalChoices>;
+
+/**
+ * What one agent may do without asking, whatever the switches say (the agent's window): the
+ * trader may pay, up to `perOperation` each time and `perDay` in a day (above it, it asks).
+ */
+export const AgentException = z.object({
+  payments: z
+    .object({
+      allow: z.boolean(),
+      perOperation: z.number().positive().optional(),
+      perDay: z.number().positive().optional(),
+    })
+    .optional(),
+  secrets: z.boolean().optional(),
+  protections: z.boolean().optional(),
+});
+export type AgentException = z.infer<typeof AgentException>;
+
 const RequestSettingsShape = z.object({
+  /** The three switches of the dangerous calls the person chooses (all on: they ask). */
+  criticalAsk: CriticalChoices.default({ payments: true, secrets: true, protections: true }),
+  /** Per agent id: what it may do without asking. */
+  agentExceptions: z.record(z.string(), AgentException).default({}),
   mode: z.enum(["ask", "classifier"]).default("ask"),
   /** How long a request waits for the person; null: no limit. */
   timeoutMs: z

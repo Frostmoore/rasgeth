@@ -21222,4 +21222,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String xtCapProgramWhere(String where) {
     return 'On this computer: $where';
   }
+
+  @override
+  String get g5RqChoicesTitle => 'What you choose';
+
+  @override
+  String get g5RqChoicesQ => 'Which of these should still stop and ask you?';
+
+  @override
+  String get g5RqChoicesText =>
+      'Three kinds are yours to choose. On, the agent stops and asks you. Off, it becomes an ordinary request that follows your choice above (with «Don\'t ask me anything» the classifier decides). Each agent can also have its own exception, in its Tools tab.';
+
+  @override
+  String get g5RqChoicePay => 'Real payments';
+
+  @override
+  String get g5RqChoicePayHelp => 'Buying, paying, transfers and refunds with real money.';
+
+  @override
+  String get g5RqChoiceKeys => 'Keys and passwords going out';
+
+  @override
+  String get g5RqChoiceKeysHelp => 'A key or a password sent, saved in git or published.';
+
+  @override
+  String get g5RqChoiceProt => 'Switching off the protections';
+
+  @override
+  String get g5RqChoiceProtHelp =>
+      'Changing the permission rules, Rasgeth\'s own files or its code.';
+
+  @override
+  String get g5AgPermTitle => 'May do without asking';
+
+  @override
+  String get g5AgPermLead =>
+      'Exceptions for this agent only, whatever the switches in Settings > Requests to you say. Above a cap it asks anyway.';
+
+  @override
+  String get g5AgPermPay => 'May pay without asking';
+
+  @override
+  String get g5AgPermKeys => 'May send keys and passwords without asking';
+
+  @override
+  String get g5AgPermProt => 'May change Rasgeth\'s protections without asking';
+
+  @override
+  String get g5AgPermPerOp => 'Most for one payment';
+
+  @override
+  String get g5AgPermPerDay => 'Most in a day';
+
+  @override
+  String get g5AgPermNoCap => 'No limit';
 }

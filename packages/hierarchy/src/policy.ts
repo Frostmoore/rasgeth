@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import type { ToolCallInfo } from "@redgiant/agent";
-import { criticalOf, type RemoteMachineInfo } from "./critical.js";
+import { type CriticalHit, criticalOf, type RemoteMachineInfo } from "./critical.js";
+import { applyChoices, exceptionAllows, paymentAmount } from "./critical-choice.js";
 import {
   editReadsOnly,
   type LockedFolder,
@@ -50,7 +51,13 @@ export const REMOVE_AGENT = "remove-agent";
 /** Dangers only the person answers whatever their settings say (the broker reads this). */
 export const ALWAYS_HUMAN: readonly string[] = [OUTGOING_MAIL, AGENT_MODEL];
 
-import type { AgentKind, CriticalDetail, PermissionMode } from "@redgiant/protocol";
+import type {
+  AgentException,
+  AgentKind,
+  CriticalChoices,
+  CriticalDetail,
+  PermissionMode,
+} from "@redgiant/protocol";
 
 export type Decision = "allow" | "ask" | "deny";
 
@@ -270,6 +277,16 @@ export interface PolicySettings {
     machines?: () => Readonly<Record<string, RemoteMachineInfo>>;
     /** The name of the node pinned for this agent (G39.4), for a `node_run` naming none. */
     pinnedNode?: () => string | undefined;
+    /** The person's three switches (payments, keys going out, protections), read when a call is checked. */
+    choices?: () => CriticalChoices | undefined;
+    /** What this agent may do without asking (the person's exceptions for it). */
+    exception?: () => AgentException | undefined;
+    /** What this agent already paid today, for the caps of an exception. */
+    spentToday?: () => number;
+    /** What the agent made itself in this conversation: deleting it is ordinary. */
+    created?: () => readonly string[];
+    /** The person already confirmed this target in this job: it passes. */
+    granted?: (d: CriticalDetail) => boolean;
   };
   /**
    * Archived projects' folders (p3.5.3): no agent writes there or runs a command there, whatever
@@ -548,6 +565,16 @@ export interface Evaluation {
   critical: string[];
   /** What each of them does, for the person (p3.5.4: the red card's sentences). */
   criticalDetail?: CriticalDetail[];
+  /**
+   * The call pays with real money (whether the person is asked or an exception lets it through):
+   * the broker adds its amount to the agent's day for the daily cap.
+   */
+  payment?: { amount?: number };
+  /**
+   * A dangerous target the person already confirmed in this job let the call through: the
+   * ordinary questions about the same action (a disk, a deletion) are not asked again either.
+   */
+  granted?: boolean;
 }
 
 /**
@@ -578,15 +605,50 @@ export function evaluate(mode: PermissionMode, call: ToolCallInfo, s: PolicySett
   }
   const e = evaluateRules(mode, call, s);
   if (e.decision === "deny") return e;
-  const hits = criticalOf(call, {
+  const all = criticalOf(call, {
     ...(s.roots && { roots: s.roots }),
     ...(s.home && { home: s.home }),
     ...(s.critical?.knownSecrets && { knownSecrets: s.critical.knownSecrets() }),
     ...(s.critical?.protectedPaths && { protectedPaths: s.critical.protectedPaths }),
     ...(s.critical?.machines && { machines: s.critical.machines() }),
     ...(s.critical?.pinnedNode && { pinnedNode: s.critical.pinnedNode() }),
+    ...(s.critical?.created && { created: s.critical.created() }),
   });
-  if (hits.length === 0) return e;
+  // What makes the machine unusable is refused, even if the person asks: never a request.
+  const never = all.filter((h) => h.level === "never");
+  if (never.length > 0)
+    return {
+      decision: "deny",
+      reasons: never.map(
+        (h) => `never done, whoever asks: it ${h.why}. Choose a narrower target instead.`,
+      ),
+      danger: e.danger,
+      critical: [],
+    };
+  const choices = s.critical?.choices?.();
+  const exception = s.critical?.exception?.();
+  const amount = paymentAmount(call.input);
+  const payment = all.some((h) => h.level === "payments")
+    ? { ...(amount !== undefined && { amount }) }
+    : undefined;
+  const excepted = all.some(
+    (h) =>
+      (h.level === "payments" || h.level === "secrets" || h.level === "protections") &&
+      exceptionAllows(h.level, { exception, amount, spentToday: s.critical?.spentToday?.() }),
+  );
+  const asked = applyChoices(all, {
+    choices,
+    exception,
+    amount,
+    spentToday: s.critical?.spentToday?.(),
+  });
+  const hits = asked.filter((h) => !s.critical?.granted?.(detailOf(h)));
+  if (hits.length === 0)
+    return {
+      ...e,
+      ...(payment && { payment }),
+      ...((asked.length > 0 || excepted) && { granted: true }),
+    };
   const critical = hits.map((h) => h.id);
   return {
     decision: "ask",
@@ -596,9 +658,13 @@ export function evaluate(mode: PermissionMode, call: ToolCallInfo, s: PolicySett
     ],
     danger: [...e.danger, ...critical.filter((id) => !e.danger.includes(id))],
     critical,
-    criticalDetail: hits.map(({ why: _why, ...d }) => d),
+    criticalDetail: hits.map(detailOf),
+    ...(payment && { payment }),
   };
 }
+
+/** A hit as the person sees it: without the English reason and the level. */
+const detailOf = ({ why: _why, level: _level, ...d }: CriticalHit): CriticalDetail => d;
 
 function evaluateRules(mode: PermissionMode, call: ToolCallInfo, s: PolicySettings): Evaluation {
   const matched = classify(call, s.danger, { roots: s.roots });

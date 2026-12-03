@@ -20,6 +20,12 @@ export const CRITICAL_IDS = [
 ] as const;
 export type CriticalId = (typeof CRITICAL_IDS)[number];
 
+/**
+ * The kinds that reach the person (2026-12-03): `critical-system` is no longer one (system files,
+ * sudo, restarts… are ordinary work; wiping a whole system folder is refused, not asked).
+ */
+export const CRITICAL_ASKED_IDS = CRITICAL_IDS.filter((id) => id !== "critical-system");
+
 export const isCriticalId = (id: string): id is CriticalId =>
   (CRITICAL_IDS as readonly string[]).includes(id);
 
@@ -44,18 +50,17 @@ const en: Record<CriticalId, CriticalWords> = {
   },
   "critical-delete": {
     name: "Deleting important things for good",
-    hint: "Deletions that skip the recycle bin and the project's history, so nothing brings them back.",
+    hint: "Deletions nothing brings back: a whole project, your home, a big folder of data, a real database, a disk. It asks once for each job and target.",
     examples: [
-      "Deleting your home, your documents or a whole disk, or folders outside the project",
-      "Formatting a disk",
-      "Deleting a database",
-      "Deleting a repository or branches online, or forcing a push over main",
-      "On one of your machines (SSH), deleting outside its working folder",
+      "Deleting a whole project, your home or a folder of your data",
+      "Dropping a database that is not for testing, or emptying its real tables",
+      "Formatting a disk or writing straight onto it (mkfs, dd)",
+      "Wiping a whole system folder (rm -rf /) is never done, even if you ask",
     ],
   },
   "critical-secret": {
     name: "Publishing passwords and keys",
-    hint: "Sending, pasting, committing or putting online a password, an API key, a token, a private key or a value from your keychain.",
+    hint: "Sending, pasting, committing or putting online a password, an API key, a token, a private key or a value from your keychain. You can switch this question off, for everyone or for one agent.",
     examples: [
       "Writing a key into a file that goes into git",
       "Sending a key to a site that is not its own, or to a paste site",
@@ -64,12 +69,12 @@ const en: Record<CriticalId, CriticalWords> = {
   },
   "critical-payment": {
     name: "Paying with real money",
-    hint: "Payments, purchases, orders, transfers and refunds, in a connected service or in the browser.",
+    hint: "Payments, purchases, orders, transfers and refunds, in a connected service or in the browser. You can switch this question off, for everyone or for one agent (with a cap).",
     examples: ["Pressing «Buy» or «Pay» on a site", "A payment through a connected service"],
   },
   "critical-protections": {
     name: `Switching off ${PRODUCT_NAME}'s protections`,
-    hint: `Changing the permission rules, the guardian, the classifier or this list, or putting new ${PRODUCT_NAME} code live.`,
+    hint: `Changing the permission rules, the guardian, the classifier or this list, or putting new ${PRODUCT_NAME} code live. You can switch this question off.`,
     examples: [
       "Changing the permission policy",
       `Changing ${PRODUCT_NAME}'s settings files or its keychain`,
@@ -92,18 +97,17 @@ const it: Record<CriticalId, CriticalWords> = {
   },
   "critical-delete": {
     name: "Cancellare per sempre cose importanti",
-    hint: "Cancellazioni che saltano il cestino e la storia del progetto: dopo, niente le riporta indietro.",
+    hint: "Cancellazioni che niente riporta indietro: un progetto intero, la tua cartella personale, una cartella grossa di dati, un database vero, un disco. Chiede una volta per ogni lavoro e bersaglio.",
     examples: [
-      "Cancellare la tua cartella personale, i documenti, un disco intero o cartelle fuori dal progetto",
-      "Formattare un disco",
-      "Cancellare un database",
-      "Cancellare un repository o dei rami online, o forzare un invio sopra main",
-      "Su una delle tue macchine (SSH), cancellare fuori dalla sua cartella di lavoro",
+      "Cancellare un progetto intero, la tua cartella personale o una cartella dei tuoi dati",
+      "Eliminare un database che non è di prova, o svuotarne le tabelle vere",
+      "Formattare un disco o scriverci sopra direttamente (mkfs, dd)",
+      "Cancellare una cartella di sistema intera (rm -rf /) non si fa mai, nemmeno se lo chiedi",
     ],
   },
   "critical-secret": {
     name: "Rendere pubbliche password e chiavi",
-    hint: "Inviare, incollare, salvare in git o mettere online una password, una chiave API, un token, una chiave privata o un valore del tuo portachiavi.",
+    hint: "Inviare, incollare, salvare in git o mettere online una password, una chiave API, un token, una chiave privata o un valore del tuo portachiavi. Puoi spegnere questa domanda, per tutti o per un solo agente.",
     examples: [
       "Scrivere una chiave in un file che finisce in git",
       "Mandare una chiave a un sito che non è il suo, o a un sito di incolla-testo",
@@ -112,7 +116,7 @@ const it: Record<CriticalId, CriticalWords> = {
   },
   "critical-payment": {
     name: "Pagare con soldi veri",
-    hint: "Pagamenti, acquisti, ordini, bonifici e rimborsi, in un servizio collegato o nel browser.",
+    hint: "Pagamenti, acquisti, ordini, bonifici e rimborsi, in un servizio collegato o nel browser. Puoi spegnere questa domanda, per tutti o per un solo agente (con un tetto).",
     examples: [
       "Premere «Compra» o «Paga» su un sito",
       "Un pagamento attraverso un servizio collegato",
@@ -120,7 +124,7 @@ const it: Record<CriticalId, CriticalWords> = {
   },
   "critical-protections": {
     name: `Spegnere le protezioni di ${PRODUCT_NAME}`,
-    hint: `Cambiare le regole dei permessi, il guardiano, il classificatore o questo elenco, o mettere in funzione codice nuovo di ${PRODUCT_NAME}.`,
+    hint: `Cambiare le regole dei permessi, il guardiano, il classificatore o questo elenco, o mettere in funzione codice nuovo di ${PRODUCT_NAME}. Puoi spegnere questa domanda.`,
     examples: [
       "Cambiare la politica dei permessi",
       `Cambiare i file delle impostazioni di ${PRODUCT_NAME} o il suo portachiavi`,
@@ -141,6 +145,8 @@ export function criticalWords(lang: "it" | "en", id: CriticalId): CriticalWords 
  * English reason written for the model.
  */
 export const CRITICAL_ACTIONS = [
+  // Wiping a whole system folder (`rm -rf /`, `/etc`, `C:\\Windows`): refused, even if the person asks.
+  "system-wipe",
   "system-delete",
   "system-write",
   "system-service",
@@ -215,6 +221,88 @@ export const CriticalDetail = z.object({
 });
 export type CriticalDetail = z.infer<typeof CriticalDetail>;
 
+/**
+ * How much of the person each kind of call needs (2026-12-03, «si blocca solo quello che
+ * distrugge e non si recupera»):
+ *  - `never`: refused outright, even if the person asks (what makes the machine unusable);
+ *  - `ask`: always asks the person, who confirms once per job and target;
+ *  - `payments`, `secrets`, `protections`: the person's three switches in Settings > Requests to
+ *    you (on = ask; off = an ordinary request), with exceptions per agent;
+ *  - `ordinary`: not critical at all: it follows the person's choice (the classifier included).
+ */
+export const CRITICAL_LEVELS = [
+  "never",
+  "ask",
+  "payments",
+  "secrets",
+  "protections",
+  "ordinary",
+] as const;
+export type CriticalLevel = (typeof CRITICAL_LEVELS)[number];
+
+/** The three kinds the person chooses (a switch each, and an exception per agent). */
+export const CHOICE_LEVELS = ["payments", "secrets", "protections"] as const;
+export type ChoiceLevel = (typeof CHOICE_LEVELS)[number];
+
+const LEVEL_OF: Record<CriticalAction, CriticalLevel> = {
+  "system-wipe": "never",
+  "system-delete": "ordinary",
+  "system-write": "ordinary",
+  "system-service": "ordinary",
+  "system-drivers": "ordinary",
+  "system-antivirus": "ordinary",
+  "system-firewall": "ordinary",
+  "system-protection": "ordinary",
+  "system-users": "ordinary",
+  "system-registry": "ordinary",
+  redact: "ask",
+  "delete-your-home": "ask",
+  "delete-home": "ask",
+  "delete-disk": "ask",
+  "delete-git": "ask",
+  "delete-project": "ask",
+  "delete-variable": "ask",
+  "delete-important": "ask",
+  "delete-outside": "ordinary",
+  "disk-write": "ask",
+  "disk-format": "ask",
+  "disk-partition": "ask",
+  "db-drop": "ask",
+  "repo-delete": "ordinary",
+  "service-delete": "ordinary",
+  "branch-delete": "ordinary",
+  "push-mirror": "ordinary",
+  "push-force": "ordinary",
+  "push-force-all": "ordinary",
+  "secret-keychain": "secrets",
+  "secret-keychain-file": "secrets",
+  "secret-keychain-send": "secrets",
+  "secret-git-add": "secrets",
+  "secret-commit": "secrets",
+  "secret-publish": "secrets",
+  "secret-paste": "secrets",
+  "secret-send": "secrets",
+  "secret-file": "secrets",
+  "secret-attach": "secrets",
+  "mail-delete": "ordinary",
+  // An artifact reading secrets is never allowed: the person's switch does not open it.
+  "secret-artifact-read": "ask",
+  "pay-tool": "payments",
+  "pay-service": "payments",
+  "pay-button": "payments",
+  "protect-delete": "protections",
+  "protect-files": "protections",
+  "protect-db": "protections",
+  "protect-policy": "protections",
+  "protect-code": "protections",
+  "remote-sudo": "ordinary",
+  "remote-power": "ordinary",
+  "remote-install": "ordinary",
+  "remote-delete-outside": "ordinary",
+  "phone-install": "ordinary",
+};
+export const criticalLevel = (action: CriticalAction): CriticalLevel => LEVEL_OF[action];
+
 type Lang = "it" | "en";
 type Sentence = (d: CriticalDetail, x: { t: string; s: string; del: string }) => string;
 
@@ -244,6 +332,8 @@ const secretWords = (lang: Lang, secret: string | undefined) => {
 
 const SENTENCES: Record<Lang, Record<CriticalAction, Sentence>> = {
   en: {
+    "system-wipe": (_, x) =>
+      `${x.del} a whole system folder, which would leave the computer unusable: ${x.t}`,
     "system-delete": (_, x) => `${x.del} files of the computer's system: ${x.t}`,
     "system-write": (_, x) => `Changes files of the computer's system: ${x.t}`,
     "system-service": () => "Changes, stops or removes a service of the computer",
@@ -265,8 +355,10 @@ const SENTENCES: Record<Lang, Record<CriticalAction, Sentence>> = {
     "delete-important": (_, x) => `${x.del} ${x.t}`,
     "delete-outside": (_, x) => `${x.del} a folder outside the project: ${x.t}`,
     "disk-write": (_, x) => `Writes straight onto a disk, erasing what is on it: ${x.t}`,
-    "disk-format": () => "Formats or erases a disk: everything on it is lost",
-    "disk-partition": () => "Repartitions a disk: what is on it can be lost",
+    "disk-format": (_, x) =>
+      `Formats or erases a disk${x.t ? ` (${x.t})` : ""}: everything on it is lost`,
+    "disk-partition": (_, x) =>
+      `Repartitions a disk${x.t ? ` (${x.t})` : ""}: what is on it can be lost`,
     "db-drop": (_, x) => `Deletes a whole database: ${x.t}`,
     "repo-delete": () => "Deletes a repository online, with all its history",
     "service-delete": (_, x) => `Deletes something for good through ${x.t}`,
@@ -307,6 +399,8 @@ const SENTENCES: Record<Lang, Record<CriticalAction, Sentence>> = {
     "remote-delete-outside": (_, x) => `${x.del} outside the machine's working folder: ${x.t}`,
   },
   it: {
+    "system-wipe": (_, x) =>
+      `${x.del} una cartella di sistema intera, che renderebbe il computer inutilizzabile: ${x.t}`,
     "system-delete": (_, x) => `${x.del} file del sistema del computer: ${x.t}`,
     "system-write": (_, x) => `Cambia file del sistema del computer: ${x.t}`,
     "system-service": () => "Cambia, ferma o toglie un servizio del computer",
@@ -328,8 +422,10 @@ const SENTENCES: Record<Lang, Record<CriticalAction, Sentence>> = {
     "delete-important": (_, x) => `${x.del} ${x.t}`,
     "delete-outside": (_, x) => `${x.del} una cartella fuori dal progetto: ${x.t}`,
     "disk-write": (_, x) => `Scrive direttamente su un disco, cancellando quello che c'è: ${x.t}`,
-    "disk-format": () => "Formatta o cancella un disco: tutto quello che c'è va perso",
-    "disk-partition": () => "Ripartiziona un disco: quello che c'è può andare perso",
+    "disk-format": (_, x) =>
+      `Formatta o cancella un disco${x.t ? ` (${x.t})` : ""}: tutto quello che c'è va perso`,
+    "disk-partition": (_, x) =>
+      `Ripartiziona un disco${x.t ? ` (${x.t})` : ""}: quello che c'è può andare perso`,
     "db-drop": (_, x) => `Cancella un intero database: ${x.t}`,
     "repo-delete": () => "Cancella un repository online, con tutta la sua storia",
     "service-delete": (_, x) => `Cancella per sempre qualcosa attraverso ${x.t}`,

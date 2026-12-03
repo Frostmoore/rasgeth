@@ -212,6 +212,13 @@ export function nodeHandlers(o: NodeServeOptions): NodeHandlers {
       );
       const asNode = criticalOf({ callId: "", name: "node_run", input: { node: "here", command } });
       const hits = [...local, ...asNode.filter((h) => !local.some((l) => l.id === h.id))];
+      // What makes a machine unusable is never run, whoever says yes (2026-12-03).
+      const never = hits.filter((h) => h.level === "never");
+      if (never.length)
+        throw new NodeError(
+          "refused",
+          `Never done here, whoever asks (${never.map((h) => h.why).join("; ")}): refused`,
+        );
       const approved = new Set(Array.isArray(b.approvedCritical) ? b.approvedCritical : []);
       const missing = hits.filter((h) => !approved.has(h.id));
       if (missing.length)

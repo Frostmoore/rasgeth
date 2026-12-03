@@ -1259,6 +1259,8 @@ export class RedGiantCore implements OrchestrationHost {
     this.onTurnEnded(
       (t) => void this.topics.turnEnded(t.ownerId, t.sessionId, t.stopReason).catch(() => {}),
     );
+    // The person's confirmations of dangerous targets last one job (2026-12-03).
+    this.onTurnEnded((t) => this.broker.endJob(t.sessionId));
     this.board = new Board(o.db, this.store);
     // Apart from every workspace (2026-11-05: in the assistants' folder an assistant could read and
     // rewrite any agent's or project's notes with its file tools).
@@ -1903,6 +1905,10 @@ export class RedGiantCore implements OrchestrationHost {
                 agent.id,
                 this.agentNodeScope.get(agent.id) ?? agent.projectId,
               ),
+            // The person's three switches and this agent's exceptions (2026-12-03).
+            choices: () => this.requestSettings.get(agent.ownerId).criticalAsk,
+            exception: () => this.requestSettings.get(agent.ownerId).agentExceptions[agent.id],
+            spentToday: () => this.broker.spentToday(agent.id),
           },
         };
         // The system's scratch folder is free too (on Windows it is not /tmp).

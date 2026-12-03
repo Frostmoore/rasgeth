@@ -16,6 +16,7 @@ import 'package:rgcompanion/l10n/app_localizations_it.dart';
 import 'package:rgcompanion/l10n/rule_words.g.dart';
 import 'package:rgcompanion/settings/api/rules_api.dart';
 import 'package:rgcompanion/settings/commands_screen.dart';
+import 'package:rgcompanion/settings/critical_choices.dart';
 import 'package:rgcompanion/settings/requests_screen.dart';
 import 'package:rgcompanion/settings/rules_kit.dart';
 import 'package:rgcompanion/settings/safety_screen.dart';
@@ -211,6 +212,75 @@ void main() {
       await reveal(tester, find.byKey(const Key('rq-decision-u1')));
       expect(find.text('Mandare il codice online'), findsOneWidget);
       expect(find.textContaining('An ordinary push'), findsOneWidget);
+      await done(tester);
+    });
+
+    testWidgets('Requests: the three dangerous kinds the person chooses (2026-12-03)', (
+      tester,
+    ) async {
+      var settings = <String, dynamic>{'mode': 'ask', 'timeoutMs': null, 'afterTimeout': 'no'};
+      final puts = <Map<String, dynamic>>[];
+      server.routes['GET /api/settings/requests'] = (r) => server.answer(r, 200, {
+        'settings': settings,
+        'defaults': {'mode': 'ask', 'timeoutMs': null, 'afterTimeout': 'no'},
+        'defaultModel': null,
+        'critical': criticalIds,
+      });
+      server.routes['PUT /api/settings/requests'] = (r) async {
+        final b = await _body(r);
+        puts.add(b);
+        settings = b;
+        await server.answer(r, 200, {'id': 'chg8'});
+      };
+      server.routes['GET /api/unattended'] = (r) => server.answer(r, 200, <Object>[]);
+      await start(tester);
+      await push(tester, const RequestsScreen());
+      await reveal(tester, find.byKey(const Key('rq-choices')));
+      expect(find.text('Pagamenti veri'), findsOneWidget);
+      // On by default (ask); the payments switch off, the others stay on.
+      await tap(tester, 'rq-choice-payments');
+      await tap(tester, 'rules-save');
+      expect(puts.single['criticalAsk'], {'payments': false, 'secrets': true, 'protections': true});
+      await done(tester);
+    });
+
+    testWidgets('An agent\'s exception: may pay, with a cap, saved by agent (2026-12-03)', (
+      tester,
+    ) async {
+      var settings = <String, dynamic>{'mode': 'ask', 'agentExceptions': <String, dynamic>{}};
+      final puts = <Map<String, dynamic>>[];
+      server.routes['GET /api/settings/requests'] = (r) =>
+          server.answer(r, 200, {'settings': settings, 'critical': criticalIds});
+      server.routes['PUT /api/settings/requests'] = (r) async {
+        final b = await _body(r);
+        puts.add(b);
+        settings = b;
+        await server.answer(r, 200, {'id': 'chg9'});
+      };
+      await start(tester);
+      await push(
+        tester,
+        const Scaffold(
+          body: SingleChildScrollView(child: AgentPermissionRule(agentId: 'trader')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Può pagare senza chiedermi'), findsOneWidget);
+      await tap(tester, 'ag-perm-pay');
+      expect(puts.last['agentExceptions'], {
+        'trader': {
+          'payments': {'allow': true},
+        },
+      });
+      await tester.ensureVisible(find.byKey(const Key('ag-perm-perDay')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('ag-perm-perDay')), '500');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      expect(puts.last['agentExceptions']['trader']['payments'], {'allow': true, 'perDay': 500.0});
+      // Switching it off again leaves no exception behind.
+      await tap(tester, 'ag-perm-pay');
+      expect(puts.last['agentExceptions'], <String, dynamic>{});
       await done(tester);
     });
 

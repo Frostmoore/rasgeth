@@ -32,6 +32,7 @@ import 'new_agent_screen.dart' show RgSwitch;
 import 'team_screen.dart' show AgentModelRow, openAgentConversation;
 // G42.10: the whole knowledge and the shared memory, native.
 import '../settings/agents/agent_connections.dart';
+import '../settings/critical_choices.dart';
 import '../settings/knowledge_kit.dart' show kbNum;
 import '../settings/knowledge_screen.dart' show openKnowledgeSettings;
 import '../settings/memory_screen.dart' show openSharedMemory, memCountWords;
@@ -1571,6 +1572,7 @@ class _ToolsState extends State<_Tools> {
             ),
           ),
         ],
+        AgentPermissionRule(agentId: widget.agent.id),
         // The groups (3.9.4): as for everyone, or its own choice.
         SectionHead(l.tkTitle),
         AgentKits(agentId: widget.agent.id, agentName: widget.agent.name),

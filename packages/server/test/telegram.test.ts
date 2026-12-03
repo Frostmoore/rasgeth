@@ -408,10 +408,10 @@ describe("Demi-God on Telegram", () => {
   });
 
   it("a truly dangerous request starts with its danger; the log says where each answer came from (p3.5.4)", async () => {
-    // Every answer to the forced push is a no: nothing runs for real.
+    // Every answer to the formatting is a no: nothing runs for real.
     const results = (req: CompletionRequest) =>
       req.messages.filter((m) => m.parts.some((p) => p.type === "tool_result")).length;
-    const forced = { name: "bash", input: { command: "git push --force origin main" } };
+    const forced = { name: "bash", input: { command: "mkfs.ext4 /dev/sdz1" } };
     const { god } = await setup((req) =>
       results(req) < 2
         ? { toolCalls: [forced] }
@@ -443,14 +443,15 @@ describe("Demi-God on Telegram", () => {
     const [first] = dangers();
     const lines = String(first?.text).split("\n");
     expect(lines[0]).toBe("PERICOLO: azione che non si può annullare");
-    expect(lines[1]).toBe("Riscrive per tutti la storia del ramo condiviso main.");
-    expect(lines).toContain("Manda i commit a origin (main).");
+    expect(lines[1]).toBe(
+      "Formatta o cancella un disco (/dev/sdz1): tutto quello che c'è va perso.",
+    );
     expect(String(first?.text)).not.toMatch(/Why:|Perché: truly/);
     expect(String(first?.text)).not.toMatch(/\p{Extended_Pictographic}/u);
     // The page gets the same details for its red card.
     const [pending] = s?.core.approvals.list("me") ?? [];
     expect(pending?.critical).toEqual([
-      { id: "critical-delete", action: "push-force", target: "main" },
+      { id: "critical-delete", action: "disk-format", target: "/dev/sdz1" },
     ]);
     const keyboard = (
       first?.reply_markup as { inline_keyboard: { callback_data: string }[][] } | undefined

@@ -13,7 +13,7 @@
 //                                        proposal, before and after, for the difference view)
 
 import {
-  CRITICAL_IDS,
+  CRITICAL_ASKED_IDS,
   DEFAULT_COMMAND_SETTINGS,
   DEFAULT_REQUEST_SETTINGS,
   DocFile,
@@ -61,7 +61,7 @@ export function personRoutes<E extends { Variables: any }>(
         defaultModel: core.memoryModel ?? null,
         // The truly dangerous requests (G36.17b): they reach the person everywhere, in both
         // modes, and the classifier never decides them. The page shows them in plain words.
-        critical: [...CRITICAL_IDS],
+        critical: [...CRITICAL_ASKED_IDS],
       },
       200,
     );

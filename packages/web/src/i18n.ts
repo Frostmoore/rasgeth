@@ -6219,7 +6219,7 @@ const en = {
   rqModeAsk: "Ask me",
   rqModeClassifier: "Don't ask me anything",
   rqAlwaysYou:
-    "Even with «Don't ask me anything», the truly dangerous requests always reach you, everywhere: deletions for good, system files, secrets leaving, real payments and {product}'s own protections.",
+    "Even with «Don't ask me anything», the truly dangerous requests always reach you, everywhere: deletions for good, disks and databases, and (unless you switched them off below) secrets leaving, real payments and {product}'s own protections.",
   rqModeAskText:
     "Requests reach you everywhere: here and on the chats you connected. Answer where it suits you: the first answer counts, and the other copies close by themselves.",
   rqModeClassifierText:
@@ -6238,6 +6238,33 @@ const en = {
   rqSpecialNot:
     "Everyday work is not on this list: sending code with git push, an ordinary message or email, putting a site online, changing the project's files, using a key from the keychain for its own site. Those follow your choice above.",
   rqCriticalExamples: "For example:",
+  rqChoicesTitle: "What you choose",
+  rqChoicesQ: "Which of these should still stop and ask you?",
+  rqChoicesText:
+    "Three kinds are yours to choose. On, the agent stops and asks you. Off, it becomes an ordinary request that follows your choice above (with «Don't ask me anything» the classifier decides). Each agent can also have its own exception, in its Tools tab.",
+  rqChoicePay: "Real payments",
+  rqChoicePayHelp: "Buying, paying, transfers and refunds with real money.",
+  rqChoiceKeys: "Keys and passwords going out",
+  rqChoiceKeysHelp: "A key or a password sent, saved in git or published.",
+  rqChoiceProt: "Switching off the protections",
+  rqChoiceProtHelp: "Changing the permission rules, {product}'s own files or its code.",
+  agPermTitle: "May do without asking",
+  agPermLead:
+    "Exceptions for this agent only, whatever the switches in Settings > Requests to you say. Above a cap it asks anyway.",
+  agPermPay: "May pay without asking",
+  agPermKeys: "May send keys and passwords without asking",
+  agPermProt: "May change {product}'s protections without asking",
+  agPermPerOp: "Most for one payment",
+  agPermPerDay: "Most in a day",
+  agPermNoCap: "No limit",
+  grantAsk: "{agent} asks you a permission",
+  grantKind_credential: "Use of a key",
+  grantKind_machine: "Access to a machine",
+  grantKind_tool: "A tool",
+  grantKind_action: "An action",
+  grantAllow: "Allow",
+  grantDeny: "Deny",
+  grantWhy: "Why: {why}",
   rqTimeNone:
     "The agent waits as long as it takes. Requests to switch on a tool or use a key still end after 15 and 10 minutes.",
   rqAfterQ: "If you do not answer within {time}:",
@@ -15392,7 +15419,7 @@ const it: Record<Key, string> = {
   rqModeAsk: "Chiedimelo",
   rqModeClassifier: "Non chiedermi niente",
   rqAlwaysYou:
-    "Anche con «Non chiedermi niente», le richieste davvero pericolose arrivano sempre a te, ovunque: cancellazioni definitive, file di sistema, segreti che escono, pagamenti veri e le protezioni di {product}.",
+    "Anche con «Non chiedermi niente», le richieste davvero pericolose arrivano sempre a te, ovunque: cancellazioni definitive, dischi e database, e (se non li hai spenti qui sotto) segreti che escono, pagamenti veri e le protezioni di {product}.",
   rqModeAskText:
     "Le richieste ti arrivano ovunque: qui e sulle chat collegate. Rispondi dove ti è comodo: vale la prima risposta, e le altre copie si chiudono da sole.",
   rqModeClassifierText:
@@ -15411,6 +15438,33 @@ const it: Record<Key, string> = {
   rqSpecialNot:
     "Il lavoro di tutti i giorni non è in questo elenco: mandare il codice con git push, un messaggio o una email normale, mettere online un sito, cambiare i file del progetto, usare una chiave del portachiavi per il suo sito. Questi seguono la tua scelta qui sopra.",
   rqCriticalExamples: "Per esempio:",
+  rqChoicesTitle: "Cosa scegli tu",
+  rqChoicesQ: "Quali di queste devono fermarsi e chiederti?",
+  rqChoicesText:
+    "Tre tipi li scegli tu. Accesi, l'agente si ferma e ti chiede. Spenti, diventano una richiesta normale che segue la tua scelta qui sopra (con «Non chiedermi niente» decide il classificatore). Ogni agente può avere anche una sua eccezione, nella scheda Strumenti.",
+  rqChoicePay: "Pagamenti veri",
+  rqChoicePayHelp: "Comprare, pagare, bonifici e rimborsi con soldi veri.",
+  rqChoiceKeys: "Chiavi e password che escono",
+  rqChoiceKeysHelp: "Una chiave o una password mandata, salvata in git o pubblicata.",
+  rqChoiceProt: "Spegnere le protezioni",
+  rqChoiceProtHelp: "Cambiare le regole dei permessi, i file di {product} o il suo codice.",
+  agPermTitle: "Può fare senza chiedere",
+  agPermLead:
+    "Eccezioni solo per questo agente, qualunque cosa dicano gli interruttori in Impostazioni > Richieste a te. Oltre un tetto chiede comunque.",
+  agPermPay: "Può pagare senza chiedermi",
+  agPermKeys: "Può mandare chiavi e password senza chiedermi",
+  agPermProt: "Può cambiare le protezioni di {product} senza chiedermi",
+  agPermPerOp: "Al massimo per un pagamento",
+  agPermPerDay: "Al massimo in un giorno",
+  agPermNoCap: "Senza limite",
+  grantAsk: "{agent} ti chiede un permesso",
+  grantKind_credential: "Uso di una chiave",
+  grantKind_machine: "Accesso a una macchina",
+  grantKind_tool: "Uno strumento",
+  grantKind_action: "Un'azione",
+  grantAllow: "Consenti",
+  grantDeny: "Nega",
+  grantWhy: "Perché: {why}",
   rqTimeNone:
     "L'agente aspetta quanto serve. Le richieste di accendere uno strumento o di usare una chiave finiscono comunque dopo 15 e 10 minuti.",
   rqAfterQ: "Se non rispondi entro {time}:",
