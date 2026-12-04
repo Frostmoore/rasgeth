@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.15.6';
+const newsVersion = '3.15.7';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.15.7', 'news3157Simple', 'news3157SimpleText'),
   NewsRow('3.15.6', 'news3156Enter', 'news3156EnterText'),
   NewsRow('3.15.4', 'news3154Rules', 'news3154RulesText'),
   NewsRow('3.15.3', 'news3153Cap', 'news3153CapText'),
@@ -546,6 +547,8 @@ const generalWords = <String, Map<String, String>>{
     'news3154RulesText': 'Rasgeth non chiede più per ogni sudo, cat o grep: guarda cosa fa un comando e su cosa. Non fa mai quello che non si recupera (cancellare il disco del sistema), chiede sempre prima di cancellare un progetto intero o un database vero, e su pagamenti veri, file di sistema e segreti che escono scegli tu in Impostazioni > Richieste a te, con eccezioni e tetti di spesa per un singolo agente. Un sì vale per tutto il lavoro. God può usare ogni chiave, macchina e strumento; quando a un altro agente serve qualcosa che non può fare, lo chiede a God, che gli dà quello che serve al lavoro e te lo dice nella conversazione; le richieste davvero pericolose arrivano sempre a te. Con l\'abbonamento Claude vedi il ragionamento mentre avviene.',
     'news3156Enter': 'Invio va a capo, Ctrl+Invio manda',
     'news3156EnterText': 'Dovunque scrivi a un agente, nella pagina e nell\'app, sul telefono e sul computer, Invio va a capo. Il messaggio parte con il pulsante di invio, oppure con Ctrl+Invio (Cmd+Invio sul Mac). Sul telefono finalmente puoi scrivere su più righe.',
+    'news3157Simple': 'Detta, ritrova le chat vecchie, e il lato che hai scelto',
+    'news3157SimpleText': 'Nell\'interfaccia semplice la casella ha il microfono per dettare (le parole finiscono nella casella e le mandi tu), e il testo è allineato con la graffetta e il pulsante di invio. In fondo alle ultime chiacchiere «Archiviate» apre quelle più vecchie, con la ricerca per titolo e per quello che vi è stato detto. L\'app e la pagina ricordano se l\'ultima volta avevi scelto God o Satellite.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -977,6 +980,8 @@ const generalWords = <String, Map<String, String>>{
     'news3154RulesText': 'Rasgeth no longer asks for every sudo, cat or grep: it looks at what a command does and on what. It never does what cannot be undone (wiping a system disk), always asks before deleting a whole project or a real database, and lets you choose in Settings > Requests to you about real payments, system files and secrets leaving, with exceptions and spending caps for a single agent. One yes covers the whole job. God can use every key, machine and tool; when another agent needs something it is not allowed, it asks God, who gives it what the work needs and tells you in the conversation; the truly dangerous requests still come to you. With the Claude subscription you see the reasoning while it happens.',
     'news3156Enter': 'Enter writes a new line, Ctrl+Enter sends',
     'news3156EnterText': 'Everywhere you write to an agent, in the page and in the app, on a phone and on a computer, Enter goes to a new line. The message leaves with the send button, or with Ctrl+Enter (Cmd+Enter on a Mac). On a phone you can finally write more than one line.',
+    'news3157Simple': 'Dictate, find old chats, and the side you chose',
+    'news3157SimpleText': 'In the simple interface the box has a microphone to dictate (the words go into the box, you send them), and the text lines up with the paperclip and the send button. At the end of the latest chats «Archived» opens the older ones, with a search by title and by what was said. The app and the page remember whether you last chose God or Satellite.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

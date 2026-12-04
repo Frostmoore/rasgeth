@@ -2784,6 +2784,9 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3157Simple: "Dictate, find old chats, and the side you chose",
+  news3157SimpleText:
+    "In the simple interface the box has a microphone to dictate (the words go into the box, you send them), and the text lines up with the paperclip and the send button. At the end of the latest chats «Archived» opens the older ones, with a search by title and by what was said. The app and the page remember whether you last chose God or Satellite.",
   news3156Enter: "Enter writes a new line, Ctrl+Enter sends",
   news3156EnterText:
     "Everywhere you write to an agent, in the page and in the app, on a phone and on a computer, Enter goes to a new line. The message leaves with the send button, or with Ctrl+Enter (Cmd+Enter on a Mac). On a phone you can finally write more than one line.",
@@ -11983,6 +11986,9 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3157Simple: "Detta, ritrova le chat vecchie, e il lato che hai scelto",
+  news3157SimpleText:
+    "Nell'interfaccia semplice la casella ha il microfono per dettare (le parole finiscono nella casella e le mandi tu), e il testo è allineato con la graffetta e il pulsante di invio. In fondo alle ultime chiacchiere «Archiviate» apre quelle più vecchie, con la ricerca per titolo e per quello che vi è stato detto. L'app e la pagina ricordano se l'ultima volta avevi scelto God o Satellite.",
   news3156Enter: "Invio va a capo, Ctrl+Invio manda",
   news3156EnterText:
     "Dovunque scrivi a un agente, nella pagina e nell'app, sul telefono e sul computer, Invio va a capo. Il messaggio parte con il pulsante di invio, oppure con Ctrl+Invio (Cmd+Invio sul Mac). Sul telefono finalmente puoi scrivere su più righe.",
