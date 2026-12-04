@@ -70,9 +70,7 @@ class LinuxPlatformSslAuthError extends PlatformSslAuthError {
   }) : _onProceed = onProceed,
        _onCancel = onCancel,
        super(
-         certificate: certificate == null
-             ? null
-             : X509Certificate(data: certificate),
+         certificate: certificate == null ? null : X509Certificate(data: certificate),
          description: description,
        );
 
