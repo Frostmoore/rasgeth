@@ -26,6 +26,7 @@ import {
   IconChevronLeft,
   IconClose,
   IconFile,
+  IconMic,
   IconMonitor,
   IconMoon,
   IconMore,
@@ -35,6 +36,7 @@ import {
   IconSearch,
   IconSend,
   IconSettings,
+  IconSpinner,
   IconStop,
   IconSun,
   Logo,
@@ -45,6 +47,7 @@ import {
   activeSide,
   activeTab,
   agents,
+  archivedChats,
   archivedCount,
   archivedTopics,
   archiveTopic,
@@ -109,7 +112,7 @@ import { AccentPicker } from "./AccentPicker.js";
 import { WidgetCard } from "./ArtifactFrame.js";
 import { useArmed } from "./armed.js";
 import { FileCard } from "./Chat.js";
-import { type Attachment, packMessage, takeFiles } from "./Composer.js";
+import { type Attachment, packMessage, takeFiles, useDictation } from "./Composer.js";
 import { askText } from "./dialogs.js";
 import { FoundCard } from "./FoundWidgets.js";
 import { useFollow } from "./follow-hook.js";
@@ -217,6 +220,7 @@ export function SimpleApp() {
       {s.kind === "topic" && <TopicScreen key={s.id} id={s.id} title={s.title} />}
       {s.kind === "chat" && <TopicScreen key={s.id} id={s.id} title={s.title} chat />}
       {s.kind === "archive" && <ArchiveScreen />}
+      {s.kind === "chatArchive" && <ChatArchiveScreen />}
       {s.kind === "artifacts" && <ArtifactsScreen />}
       {s.kind === "requests" && <RequestsScreen />}
       {s.kind === "settings" && <SettingsScreen />}
@@ -271,6 +275,15 @@ function AskBox({
   };
   const [busy, setBusy] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  // The microphone: the full composer's dictation (the server's transcription, else the browser's
+  // own); what is heard goes into the box, never sent by itself.
+  const dictation = useDictation({
+    lang: lang.value,
+    text,
+    setText,
+    setProblem,
+    focus: () => area.current?.focus(),
+  });
   const target = sessionId ?? simpleLastSent.value;
   const running = target ? sessionView(target).value.state === "running" : false;
   const send = async () => {
@@ -362,6 +375,30 @@ function AskBox({
             }
           }}
         />
+        {dictation.available && (
+          <button
+            type="button"
+            class={`smp-mic${dictation.recording ? " recording" : ""}`}
+            aria-label={
+              dictation.transcribing
+                ? t("transcribing")
+                : dictation.recording
+                  ? t("stopDictation")
+                  : t("dictate")
+            }
+            title={
+              dictation.transcribing
+                ? t("transcribing")
+                : dictation.recording
+                  ? t("stopDictation")
+                  : t("dictate")
+            }
+            disabled={dictation.transcribing}
+            onClick={dictation.toggleMic}
+          >
+            {dictation.transcribing ? <IconSpinner size={18} /> : <IconMic size={19} />}
+          </button>
+        )}
         {running && target && (
           <button
             type="button"
@@ -552,7 +589,86 @@ function RecentChats() {
           ))}
         </div>
       )}
+      <div class="smp-foot">
+        <button
+          type="button"
+          class="smp-link"
+          onClick={() => (simpleScreen.value = { kind: "chatArchive" })}
+        >
+          <IconArchive size={15} /> {t("smpChatsArchived")}
+        </button>
+      </div>
     </>
+  );
+}
+
+/**
+ * «Archiviate»: the Chat's older conversations, newest first, with a search by title and by what
+ * was said (the same search the full interface and the agents use, `/api/conversations/search`).
+ * One tap opens a chat as the recent ones do.
+ */
+function ChatArchiveScreen() {
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const words = q.trim();
+    if (!words) {
+      setFound(new Set());
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      void getApi()
+        .searchConversations(words, 50)
+        .then((hits) => {
+          if (live) setFound(new Set(hits.map((h) => h.sessionId)));
+        })
+        .catch(() => {});
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [q]);
+  const list = archivedChats(sessionRows.value, chatAgentId.value, q, found);
+  return (
+    <div class="smp-screen smp-archive">
+      <div class="smp-wrap">
+        <TopBar title={t("smpChatsArchiveTitle")} />
+        <div class="smp-set">
+          <p class="smp-lead">{t("smpChatsArchiveLead")}</p>
+          <label class="smp-search">
+            <IconSearch size={16} />
+            <input
+              type="search"
+              value={q}
+              placeholder={t("smpChatsSearchHint")}
+              aria-label={t("smpChatsSearchHint")}
+              onInput={(e) => setQ((e.target as HTMLInputElement).value)}
+            />
+          </label>
+          {list.length === 0 ? (
+            <p class="smp-empty">{t(q.trim() ? "smpNothingFound" : "smpChatsArchiveEmpty")}</p>
+          ) : (
+            <div class="smp-grp">
+              {list.map((r) => (
+                <button
+                  type="button"
+                  key={r.id}
+                  class="smp-row smp-archived"
+                  onClick={() => openChat(r.id, r.title ?? t("smpUntitledChat"))}
+                >
+                  <span>
+                    <b>{r.title ?? t("smpUntitledChat")}</b>
+                  </span>
+                  <span class="smp-row-val">{whenSaid(r.lastAt ?? r.createdAt)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

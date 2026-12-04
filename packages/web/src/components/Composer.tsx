@@ -230,6 +230,101 @@ function speechRecognition(): (new () => Recognition) | undefined {
 }
 
 /**
+ * Dictation, as the full composer has it and the simple box reuses (2026-12-05): the server's
+ * transcription of a recording where it has one, else the browser's own speech recognition. What
+ * is heard goes into the box (never sent by itself) where it can be corrected.
+ */
+export function useDictation({
+  lang,
+  text,
+  setText,
+  setProblem,
+  focus,
+}: {
+  lang: string;
+  text: string;
+  setText: (update: string | ((now: string) => string)) => void;
+  setProblem: (p: string | null) => void;
+  focus?: () => void;
+}) {
+  const [recording, setRecording] = useState(false);
+  const recognition = useRef<Recognition | null>(null);
+  const Speech = speechRecognition();
+  const serverVoice = platformInfo.value?.voice === true && typeof MediaRecorder !== "undefined";
+  const recorder = useRef<MediaRecorder | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+  const append = (heard: string) =>
+    setText((now) => `${now}${now && !now.endsWith(" ") && heard ? " " : ""}${heard}`);
+
+  // With a transcription service: record, then the server turns it into text in the box,
+  // where it can be corrected before sending (as Officina does with its voice notes).
+  const record = async () => {
+    if (recorder.current) {
+      recorder.current.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const r = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      r.ondataavailable = (e) => chunks.push(e.data);
+      r.onstop = async () => {
+        for (const track of stream.getTracks()) track.stop();
+        recorder.current = null;
+        setRecording(false);
+        const blob = new Blob(chunks, { type: (r.mimeType || "audio/webm").split(";")[0] });
+        if (blob.size === 0) return;
+        setTranscribing(true);
+        try {
+          // As WAV: every service reads it, whisper.cpp on this computer included (2026-11-05).
+          append(await getApi().transcribe(await toWav(blob).catch(() => blob), lang));
+          focus?.();
+        } catch (err) {
+          setProblem(t("transcriptionFailed", { error: explain(err) }));
+        } finally {
+          setTranscribing(false);
+        }
+      };
+      recorder.current = r;
+      r.start();
+      setRecording(true);
+      setProblem(null);
+    } catch (err) {
+      setProblem(t("noMicrophone", { error: (err as Error).message }));
+    }
+  };
+
+  const toggleMic = () => {
+    if (serverVoice) {
+      void record();
+      return;
+    }
+    if (recording) {
+      recognition.current?.stop();
+      return;
+    }
+    if (!Speech) return;
+    const r = new Speech();
+    r.lang = lang === "it" ? "it-IT" : "en-US";
+    r.continuous = true;
+    r.interimResults = false;
+    const before = text;
+    let heard = "";
+    r.onresult = (e) => {
+      heard = Array.from(e.results)
+        .map((x) => x[0]?.transcript ?? "")
+        .join(" ");
+      setText(`${before}${before && !before.endsWith(" ") ? " " : ""}${heard}`);
+    };
+    r.onend = () => setRecording(false);
+    recognition.current = r;
+    r.start();
+    setRecording(true);
+  };
+  return { available: Boolean(serverVoice || Speech), recording, transcribing, toggleMic };
+}
+
+/**
  * The composer, as in Officina: everything in one box — attachments (picked or dropped),
  * the text with the microphone, then a bar with the chips (mode, model) and stop or send.
  */
@@ -312,9 +407,7 @@ export function Composer({
   const [files, setFiles] = useState<Attachment[]>([]);
   const [viewing, setViewing] = useState<Extract<Attachment, { kind: "pasted" }> | null>(null);
   const [drop, setDrop] = useState(false);
-  const [recording, setRecording] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
-  const recognition = useRef<Recognition | null>(null);
 
   // The box grows with the text, up to its maximum height.
   useEffect(() => {
@@ -437,78 +530,18 @@ export function Composer({
     }
   };
 
-  const Speech = speechRecognition();
-  const serverVoice = platformInfo.value?.voice === true && typeof MediaRecorder !== "undefined";
-  const recorder = useRef<MediaRecorder | null>(null);
-  const [transcribing, setTranscribing] = useState(false);
-  const append = (heard: string) =>
-    setText((now) => `${now}${now && !now.endsWith(" ") && heard ? " " : ""}${heard}`);
-
-  // With a transcription service: record, then the server turns it into text in the box,
-  // where it can be corrected before sending (as Officina does with its voice notes).
-  const record = async () => {
-    if (recorder.current) {
-      recorder.current.stop();
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const r = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      r.ondataavailable = (e) => chunks.push(e.data);
-      r.onstop = async () => {
-        for (const track of stream.getTracks()) track.stop();
-        recorder.current = null;
-        setRecording(false);
-        const blob = new Blob(chunks, { type: (r.mimeType || "audio/webm").split(";")[0] });
-        if (blob.size === 0) return;
-        setTranscribing(true);
-        try {
-          // As WAV: every service reads it, whisper.cpp on this computer included (2026-11-05).
-          append(await getApi().transcribe(await toWav(blob).catch(() => blob), lang));
-          area.current?.focus();
-        } catch (err) {
-          setProblem(t("transcriptionFailed", { error: explain(err) }));
-        } finally {
-          setTranscribing(false);
-        }
-      };
-      recorder.current = r;
-      r.start();
-      setRecording(true);
-      setProblem(null);
-    } catch (err) {
-      setProblem(t("noMicrophone", { error: (err as Error).message }));
-    }
-  };
-
-  const toggleMic = () => {
-    if (serverVoice) {
-      void record();
-      return;
-    }
-    if (recording) {
-      recognition.current?.stop();
-      return;
-    }
-    if (!Speech) return;
-    const r = new Speech();
-    r.lang = lang === "it" ? "it-IT" : "en-US";
-    r.continuous = true;
-    r.interimResults = false;
-    const before = text;
-    let heard = "";
-    r.onresult = (e) => {
-      heard = Array.from(e.results)
-        .map((x) => x[0]?.transcript ?? "")
-        .join(" ");
-      setText(`${before}${before && !before.endsWith(" ") ? " " : ""}${heard}`);
-    };
-    r.onend = () => setRecording(false);
-    recognition.current = r;
-    r.start();
-    setRecording(true);
-  };
+  const {
+    available: canDictate,
+    recording,
+    transcribing,
+    toggleMic,
+  } = useDictation({
+    lang,
+    text,
+    setText,
+    setProblem,
+    focus: () => area.current?.focus(),
+  });
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a drop target for files; the paperclip does the same by keyboard.
@@ -635,7 +668,7 @@ export function Composer({
               }
             }}
           />
-          {(serverVoice || Speech) && (
+          {canDictate && (
             <button
               type="button"
               class={`icon-button ${recording ? "recording" : ""}`}

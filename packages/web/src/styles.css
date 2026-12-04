@@ -25127,6 +25127,8 @@ html[data-theme="dark"] .app-simple {
   font-size: calc(15.5px * var(--text-scale, 1));
 }
 .smp-ask {
+  /* The height of one line of the box, the buttons' too: the text sits in the middle of it. */
+  --smp-h: 42px;
   margin: 6px 16px 14px;
   background: var(--smp-card);
   border-radius: 20px;
@@ -25146,11 +25148,33 @@ html[data-theme="dark"] .app-simple {
   flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: var(--smp-h);
+  height: var(--smp-h);
   border-radius: 50%;
   color: var(--dim);
   cursor: pointer;
+}
+/* The microphone (2026-12-05): as the attach button, red while it records. */
+.smp-mic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--smp-h);
+  height: var(--smp-h);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+}
+.smp-mic:hover:not(:disabled) {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.smp-mic.recording {
+  color: var(--err);
+  background: color-mix(in srgb, var(--err) 14%, transparent);
 }
 .smp-attach:hover {
   background: var(--panel-2);
@@ -25211,6 +25235,7 @@ html[data-theme="dark"] .app-simple {
   font-size: calc(12.5px * var(--text-scale, 1));
 }
 .smp-ask.big {
+  --smp-h: 48px;
   padding: 12px 12px 12px 14px;
 }
 .smp-ask textarea {
@@ -25223,11 +25248,11 @@ html[data-theme="dark"] .app-simple {
   font: inherit;
   font-size: calc(16.5px * var(--text-scale, 1));
   line-height: 1.45;
-  padding: 8px 0;
-  min-height: 24px;
-}
-.smp-ask.big textarea {
-  min-height: 48px;
+  /* One line is as tall as the buttons, the text in the middle; more lines grow upward and the
+     buttons stay at the bottom (the row aligns to the end). */
+  box-sizing: border-box;
+  padding: calc((var(--smp-h) - 1.45em) / 2) 0;
+  min-height: var(--smp-h);
 }
 .smp-ask textarea::placeholder {
   color: color-mix(in srgb, var(--dim) 85%, transparent);
@@ -25245,8 +25270,8 @@ html[data-theme="dark"] .app-simple {
 }
 .smp-send {
   flex: none;
-  width: 42px;
-  height: 42px;
+  width: var(--smp-h, 42px);
+  height: var(--smp-h, 42px);
   border: 0;
   border-radius: 12px;
   background: var(--accent);

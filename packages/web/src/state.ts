@@ -1,4 +1,4 @@
-import { computed, type Signal, signal } from "@preact/signals";
+import { computed, effect, type Signal, signal } from "@preact/signals";
 import type {
   Answers,
   AsideView,
@@ -2985,6 +2985,8 @@ export type SimpleScreen =
   | { kind: "requests" }
   /** A conversation with the Chat (Satellite, 3.12.1), read as a document like a topic. */
   | { kind: "chat"; id: string; title: string }
+  /** The Chat's older conversations, with their search (2026-12-05). */
+  | { kind: "chatArchive" }
   | { kind: "settings" };
 export const simpleScreen = signal<SimpleScreen>({ kind: "today" });
 
@@ -3335,7 +3337,13 @@ export function finishedWork(before: readonly TopicView[], after: readonly Topic
 // the list: God's topics or the latest chats). Writing there talks to the Chat agent.
 
 export type StageFront = "god" | "chat";
-export const stageFront = signal<StageFront>("god");
+/** The side the person chose, remembered on this device (2026-12-05). */
+export const SIDE_KEY = "rg.simpleSide";
+const savedSide = typeof localStorage !== "undefined" ? localStorage.getItem(SIDE_KEY) : null;
+export const stageFront = signal<StageFront>(savedSide === "chat" ? "chat" : "god");
+effect(() => {
+  if (typeof localStorage !== "undefined") localStorage.setItem(SIDE_KEY, stageFront.value);
+});
 
 /** How far round the orbit the one behind sits (radians, the board's). */
 export const ORBIT_BACK = 2.55;
@@ -3372,6 +3380,30 @@ export function recentChats(
     .filter((r) => r.agentId === chatId && !r.archived)
     .sort((a, b) => (b.lastAt ?? b.createdAt).localeCompare(a.lastAt ?? a.createdAt))
     .slice(0, n);
+}
+
+/**
+ * The Chat's older conversations for the «Archiviate» screen, newest first. Without a search: all
+ * but the latest [n] that «Oggi» already shows (archived ones included). With one: every chat of
+ * the Chat whose title has the words, or whose id is in [byContent] (found by their content). Pure.
+ */
+export function archivedChats(
+  rows: readonly SessionRow[],
+  chatId: string | null,
+  query = "",
+  byContent: ReadonlySet<string> = new Set(),
+  n = 5,
+): SessionRow[] {
+  if (!chatId) return [];
+  const all = rows
+    .filter((r) => r.agentId === chatId)
+    .sort((a, b) => (b.lastAt ?? b.createdAt).localeCompare(a.lastAt ?? a.createdAt));
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    const recent = new Set(recentChats(rows, chatId, n).map((r) => r.id));
+    return all.filter((r) => !recent.has(r.id));
+  }
+  return all.filter((r) => (r.title ?? "").toLowerCase().includes(q) || byContent.has(r.id));
 }
 
 /** A message to the Chat is on its way (Satellite thinks). */
