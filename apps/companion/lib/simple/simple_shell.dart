@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import '../api/artifacts.dart' show ArtifactInfo;
 import '../api/attachments.dart';
 import '../api/conversation.dart';
+import '../api/echo_api.dart';
 import '../api/image_shrink.dart' show prepareAttachment;
 import '../api/metrics.dart' show usd;
 import '../api/types.dart' show Agent;
@@ -37,7 +38,8 @@ import '../ui/markdown.dart';
 import '../ui/model_sheet.dart' show ChoiceRow;
 import '../canvas/canvas_shell.dart' show showInCanvas;
 import '../screens/board_screen.dart' show openBoard;
-import '../screens/conversation_screen.dart' show ChatFileCard, formatBytes, isChatPicture;
+import '../screens/conversation_screen.dart'
+    show ChatFileCard, TalkButton, formatBytes, isChatPicture;
 import '../screens/canvas_screen.dart' show openCanvas;
 import '../ui/artifact_frame_view.dart' show WidgetCard;
 import '../ui/chat/chat_image.dart' show ChatImagePreview;
@@ -198,6 +200,26 @@ class _AskBoxState extends State<AskBox> {
     }
   }
 
+  // ---- the microphone: the full composer's «press and talk»; the words go into the box ----
+
+  Future<void> _talkStart() async {
+    final l = AppLocalizations.of(context);
+    setState(() => _note = null);
+    await AppScope.read(context).voice.startRecording(l);
+  }
+
+  Future<void> _talkEnd() async {
+    final l = AppLocalizations.of(context);
+    final app = AppScope.read(context);
+    final lang = app.locale?.languageCode ?? Localizations.localeOf(context).languageCode;
+    final heard = await app.voice.stopAndTranscribe(l, lang);
+    if (!mounted || heard == null) return;
+    final now = _text.text.trimRight();
+    _text.text = now.isEmpty ? heard : '$now $heard';
+    _text.selection = TextSelection.collapsed(offset: _text.text.length);
+    widget.onTyping?.call(_text.text);
+  }
+
   Future<void> _attach() async {
     final files = await chooseAttachments(context, pickFilesForSimple);
     for (final (name, bytes) in files) {
@@ -235,6 +257,10 @@ class _AskBoxState extends State<AskBox> {
       listenable: Listenable.merge([app.live, ?view]),
       builder: (context, _) {
         final running = view?.running ?? false;
+        // One line is as tall as the buttons, the text in the middle of it; more lines grow and
+        // the buttons stay at the bottom (2026-12-05, as the page's `--smp-h`).
+        final h = widget.big ? 46.0 : 42.0;
+        const fontSize = 16.5, lineHeight = 1.4;
         return Container(
           margin: EdgeInsets.fromLTRB(16, 6, 16, widget.big ? 14 : 12),
           padding: EdgeInsets.fromLTRB(
@@ -288,12 +314,54 @@ class _AskBoxState extends State<AskBox> {
                     ],
                   ),
                 ),
+              ListenableBuilder(
+                listenable: app.voice,
+                builder: (context, _) {
+                  final v = app.voice;
+                  final line = v.recording
+                      ? l.voiceListening
+                      : v.transcribing
+                      ? l.voiceWriting
+                      : v.problem;
+                  if (line == null) return const SizedBox.shrink();
+                  final bad = v.problem != null && !v.recording && !v.transcribing;
+                  return Padding(
+                    key: const Key('simple-voice-line'),
+                    padding: const EdgeInsets.fromLTRB(8, 0, 0, 4),
+                    child: Row(
+                      children: [
+                        if (!v.recording && v.transcribing)
+                          RgSpinner(size: 15, color: c.dim)
+                        else
+                          RgIcon(
+                            v.recording ? RgIcons.mic : RgIcons.alert,
+                            size: 15,
+                            color: v.recording || bad ? c.err : c.dim,
+                          ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            line,
+                            style: TextStyle(color: bad ? c.err : c.dim, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   IconButton(
                     key: const Key('simple-attach'),
                     tooltip: l.attach,
+                    padding: EdgeInsets.zero,
+                    style: IconButton.styleFrom(
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: Size(h, h),
+                      fixedSize: Size(h, h),
+                    ),
                     onPressed: () => unawaited(_attach()),
                     icon: RgIcon(RgIcons.paperclip, size: 20, color: c.dim),
                   ),
@@ -303,7 +371,7 @@ class _AskBoxState extends State<AskBox> {
                       child: TextField(
                         key: Key(widget.big ? 'simple-ask' : 'simple-reply'),
                         controller: _text,
-                        minLines: widget.big ? 2 : 1,
+                        minLines: 1,
                         maxLines: 6,
                         // Enter is a new line everywhere (2026-12-04: the person could not go to a
                         // new line on the phone); the button sends, and Ctrl+Enter on a computer,
@@ -311,20 +379,33 @@ class _AskBoxState extends State<AskBox> {
                         keyboardType: TextInputType.multiline,
                         textInputAction: TextInputAction.newline,
                         onChanged: widget.onTyping,
-                        style: TextStyle(fontSize: 16.5, color: c.text, height: 1.4),
+                        style: TextStyle(fontSize: fontSize, color: c.text, height: lineHeight),
                         decoration: InputDecoration(
                           hintText: widget.hint,
+                          hintMaxLines: 1,
+                          hintStyle: const TextStyle(overflow: TextOverflow.ellipsis),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           filled: false,
                           isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                          contentPadding: EdgeInsets.symmetric(
+                            vertical: (h - fontSize * lineHeight) / 2,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 2),
+                  TalkButton(
+                    key: const Key('simple-talk'),
+                    size: h,
+                    onStart: () => unawaited(_talkStart()),
+                    onEnd: () => unawaited(_talkEnd()),
+                    onCancel: () => unawaited(app.voice.cancelRecording()),
+                    onTap: () => setState(() => _note = l.voiceHoldToTalk),
+                  ),
+                  const SizedBox(width: 2),
                   if (running && target != null) ...[
                     Semantics(
                       button: true,
@@ -344,8 +425,8 @@ class _AskBoxState extends State<AskBox> {
                             }
                           },
                           child: SizedBox(
-                            width: 42,
-                            height: 42,
+                            width: h,
+                            height: h,
                             child: Center(child: RgIcon(RgIcons.stop, size: 16, color: c.text)),
                           ),
                         ),
@@ -363,10 +444,12 @@ class _AskBoxState extends State<AskBox> {
                         key: Key(widget.big ? 'simple-ask-send' : 'simple-reply-send'),
                         borderRadius: BorderRadius.circular(12),
                         onTap: _busy ? null : () => unawaited(_send()),
-                        child: const SizedBox(
-                          width: 42,
-                          height: 42,
-                          child: Center(child: RgIcon(RgIcons.send, size: 18, color: Colors.white)),
+                        child: SizedBox(
+                          width: h,
+                          height: h,
+                          child: const Center(
+                            child: RgIcon(RgIcons.send, size: 18, color: Colors.white),
+                          ),
                         ),
                       ),
                     ),
@@ -470,26 +553,27 @@ class _NudgeBalloon extends StatelessWidget {
   }
 }
 
+/// When a chat was last used, in plain words («Oggi, 13:05», «Ieri», a date).
+String _chatWhen(AppLocalizations l, String iso) {
+  final at = DateTime.tryParse(iso)?.toLocal();
+  if (at == null) return '';
+  final now = DateTime.now();
+  final days = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime(at.year, at.month, at.day)).inDays;
+  String two(int v) => v.toString().padLeft(2, '0');
+  if (days == 0) return l.smpTodayAt('${two(at.hour)}:${two(at.minute)}');
+  if (days == 1) return l.smpYesterday;
+  return '${at.day}/${at.month}';
+}
+
 /// Satellite's list: the Chat's latest conversations, newest first.
 class _RecentChats extends StatelessWidget {
   const _RecentChats({required this.app});
 
   final AppController app;
-
-  String _when(AppLocalizations l, String iso) {
-    final at = DateTime.tryParse(iso)?.toLocal();
-    if (at == null) return '';
-    final now = DateTime.now();
-    final days = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime(at.year, at.month, at.day)).inDays;
-    String two(int v) => v.toString().padLeft(2, '0');
-    if (days == 0) return l.smpTodayAt('${two(at.hour)}:${two(at.minute)}');
-    if (days == 1) return l.smpYesterday;
-    return '${at.day}/${at.month}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -542,7 +626,7 @@ class _RecentChats extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _when(l, r.lastAt ?? r.createdAt),
+                          _chatWhen(l, r.lastAt ?? r.createdAt),
                           style: TextStyle(color: c.dim, fontSize: 13),
                         ),
                       ],
@@ -551,7 +635,136 @@ class _RecentChats extends StatelessWidget {
                 ),
               ),
             ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('chats-archived'),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => const SimpleChatArchiveScreen())),
+              icon: RgIcon(RgIcons.archive, size: 15, color: c.accent),
+              label: Text(l.smpChatsArchived, style: TextStyle(color: c.accent, fontSize: 14.5)),
+            ),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// «Archiviate»: the Chat's older conversations, newest first, with a search by title and by what
+/// was said (`GET /api/conversations/search`, the same the full interface and the agents use).
+/// One tap opens a chat as the recent ones do. The list is the one the app already holds (no paging
+/// in the API).
+class SimpleChatArchiveScreen extends StatefulWidget {
+  const SimpleChatArchiveScreen({super.key});
+
+  @override
+  State<SimpleChatArchiveScreen> createState() => _SimpleChatArchiveScreenState();
+}
+
+class _SimpleChatArchiveScreenState extends State<SimpleChatArchiveScreen> {
+  String _q = '';
+  Set<String> _found = const {};
+  Timer? _search;
+
+  @override
+  void dispose() {
+    _search?.cancel();
+    super.dispose();
+  }
+
+  void _changed(String v) {
+    setState(() => _q = v);
+    _search?.cancel();
+    final words = v.trim();
+    if (words.isEmpty) {
+      setState(() => _found = const {});
+      return;
+    }
+    final client = AppScope.read(context).client;
+    if (client == null) return;
+    _search = Timer(const Duration(milliseconds: 300), () async {
+      try {
+        final hits = await client.searchConversations(words, limit: 50);
+        if (!mounted || _q.trim() != words) return;
+        setState(() => _found = {for (final h in hits) h.sessionId});
+      } on Object {
+        // The title search still works.
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final list = archivedChats(app.live.sessions, app.chatAgentId, query: _q, byContent: _found);
+    return Scaffold(
+      key: const Key('simple-chat-archive'),
+      body: DecoratedBox(
+        decoration: _wash(context),
+        child: SafeArea(
+          child: _Column(
+            child: Column(
+              children: [
+                _Top(title: l.smpChatsArchiveTitle),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+                        child: Text(
+                          l.smpChatsArchiveLead,
+                          style: TextStyle(color: c.dim, fontSize: 15, height: 1.45),
+                        ),
+                      ),
+                      TextField(
+                        key: const Key('chats-search'),
+                        decoration: InputDecoration(
+                          hintText: l.smpChatsSearchHint,
+                          prefixIcon: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: RgIcon(RgIcons.search, size: 16, color: c.dim),
+                          ),
+                        ),
+                        onChanged: _changed,
+                      ),
+                      const SizedBox(height: 6),
+                      if (list.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            _q.trim().isEmpty ? l.smpChatsArchiveEmpty : l.smpNothingFound,
+                            style: TextStyle(color: c.dim, fontSize: 15),
+                          ),
+                        )
+                      else
+                        _Group(
+                          children: [
+                            for (final r in list)
+                              _Row(
+                                key: Key('archived-chat-${r.id}'),
+                                title: r.title ?? l.smpUntitledChat,
+                                trailing: Text(
+                                  _chatWhen(l, r.lastAt ?? r.createdAt),
+                                  style: TextStyle(color: c.dim, fontSize: 13.5),
+                                ),
+                                onTap: () => openChat(context, r.id, r.title ?? l.smpUntitledChat),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

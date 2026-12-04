@@ -1684,7 +1684,7 @@ class _ComposerState extends State<_Composer> {
                     ],
                   ),
                   const Spacer(),
-                  _TalkButton(
+                  TalkButton(
                     onStart: w.onTalkStart,
                     onEnd: w.onTalkEnd,
                     onCancel: w.onTalkCancel,
@@ -2584,15 +2584,18 @@ bool isChatPicture(String mime, String name) =>
     (mime.startsWith('image/') && mime != 'image/svg+xml') ||
     (mime.isEmpty && RegExp(r'\.(png|jpe?g|gif|webp|bmp)$', caseSensitive: false).hasMatch(name));
 
-/// «Press and talk»: the microphone, held down while speaking.
-class _TalkButton extends StatelessWidget {
-  const _TalkButton({
+/// «Press and talk»: the microphone, held down while speaking (the simple box's too, [size] its own).
+class TalkButton extends StatelessWidget {
+  const TalkButton({
+    super.key,
+    this.size = 40,
     required this.onStart,
     required this.onEnd,
     required this.onCancel,
     required this.onTap,
   });
 
+  final double size;
   final VoidCallback onStart;
   final VoidCallback onEnd;
   final VoidCallback onCancel;
@@ -2618,8 +2621,8 @@ class _TalkButton extends StatelessWidget {
             onLongPressCancel: onCancel,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
-              width: 40,
-              height: 40,
+              width: size,
+              height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: v.recording ? c.err.withValues(alpha: .14) : Colors.transparent,

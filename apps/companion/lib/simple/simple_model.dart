@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/client.dart';
 import '../api/conversation.dart' show RgEvent, SessionRow;
+import '../api/servers.dart' show AppPrefs;
 import '../api/topics.dart';
 import '../api/types.dart' show MascotState;
 
@@ -91,6 +92,9 @@ bool finishedWork(List<TopicView> before, List<TopicView> after) {
 /// Who is in front on the orbit: God or Satellite (the Chat).
 enum StageFront { god, chat }
 
+/// Where the side the person chose is kept (this device's preferences).
+const kSideKey = 'simpleSide';
+
 /// How far round the orbit the one behind sits (radians, the page's `ORBIT_BACK`).
 const double orbitBack = 2.55;
 
@@ -114,6 +118,33 @@ List<SessionRow> recentChats(List<SessionRow> rows, String? chatId, [int n = 5])
   final list = rows.where((r) => r.agentId == chatId && !r.archived).toList()
     ..sort((a, b) => (b.lastAt ?? b.createdAt).compareTo(a.lastAt ?? a.createdAt));
   return list.take(n).toList();
+}
+
+/// The Chat's older conversations for «Archiviate», newest first (the page's `archivedChats`).
+/// Without a search: all but the latest [n] that «Oggi» shows (archived ones included). With one:
+/// every conversation of the Chat whose title has the words, or whose id is in [byContent].
+List<SessionRow> archivedChats(
+  List<SessionRow> rows,
+  String? chatId, {
+  String query = '',
+  Set<String> byContent = const {},
+  int n = 5,
+}) {
+  if (chatId == null) return const [];
+  final all = rows.where((r) => r.agentId == chatId).toList()
+    ..sort((a, b) => (b.lastAt ?? b.createdAt).compareTo(a.lastAt ?? a.createdAt));
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) {
+    final recent = {for (final r in recentChats(rows, chatId, n)) r.id};
+    return [
+      for (final r in all)
+        if (!recent.contains(r.id)) r,
+    ];
+  }
+  return [
+    for (final r in all)
+      if ((r.title ?? '').toLowerCase().contains(q) || byContent.contains(r.id)) r,
+  ];
 }
 
 // ---------- A conversation in the simple interface (3.12.1, the page's `workWord`) ----------
@@ -174,9 +205,10 @@ class SimpleAssistant {
 }
 
 class SimpleModel extends ChangeNotifier {
-  SimpleModel(this._client);
+  SimpleModel(this._client, [this._prefs]);
 
   final RedGiantClient? Function() _client;
+  final AppPrefs? _prefs;
 
   List<TopicView> topics = const [];
   int archivedCount = 0;
@@ -252,7 +284,18 @@ class SimpleModel extends ChangeNotifier {
     if (front == who) return;
     front = who;
     typing = false;
+    // The side the person chose is remembered on this device (2026-12-05).
+    final p = _prefs;
+    if (p != null) unawaited(p.set(kSideKey, who.name));
     notifyListeners();
+  }
+
+  /// At start: the side the person chose last (God when none).
+  Future<void> loadFront() async {
+    final saved = await _prefs?.get(kSideKey);
+    final was = front;
+    front = saved == 'chat' ? StageFront.chat : StageFront.god;
+    if (front != was) notifyListeners();
   }
 
   /// The conversation the big box sent to last (God's topic, or the Chat's new conversation):

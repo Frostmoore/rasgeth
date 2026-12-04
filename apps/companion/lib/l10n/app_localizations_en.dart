@@ -21318,4 +21318,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String g5GrantWhy(String why) {
     return 'Why: $why';
   }
+
+  @override
+  String get smpChatsArchived => 'Archived';
+
+  @override
+  String get smpChatsArchiveTitle => 'Archived chats';
+
+  @override
+  String get smpChatsArchiveLead =>
+      'Your older chats are here, the newest first. Tap one to open it.';
+
+  @override
+  String get smpChatsSearchHint => 'Search your chats';
+
+  @override
+  String get smpChatsArchiveEmpty => 'No older chats yet.';
 }

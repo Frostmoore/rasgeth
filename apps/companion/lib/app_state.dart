@@ -302,7 +302,7 @@ class AppController extends ChangeNotifier {
       (uiChoice != null || uiKnown) && effectiveUi(uiChoice, uiDefault) == 'simple';
 
   /// God's topics and the simple interface's actions.
-  late final SimpleModel simple = SimpleModel(() => client);
+  late final SimpleModel simple = SimpleModel(() => client, prefs);
 
   /// Switches this device's interface, remembered on it.
   void setUi(String ui) {
@@ -588,6 +588,7 @@ class AppController extends ChangeNotifier {
     locale = lang == null ? null : Locale(lang);
     reduceMotion = await prefs.get('reduceMotion') == '1';
     final ui = await prefs.get('ui');
+    await simple.loadFront();
     uiChoice = ui == 'simple' || ui == 'full' ? ui : null;
     commandStripMin = await prefs.get('cmdStrip') == 'min';
     canvasWidth = double.tryParse(await prefs.get('canvasWidth') ?? '');

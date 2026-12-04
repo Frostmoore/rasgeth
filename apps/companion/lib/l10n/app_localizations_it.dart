@@ -21381,4 +21381,20 @@ class AppLocalizationsIt extends AppLocalizations {
   String g5GrantWhy(String why) {
     return 'Perché: $why';
   }
+
+  @override
+  String get smpChatsArchived => 'Archiviate';
+
+  @override
+  String get smpChatsArchiveTitle => 'Chiacchierate archiviate';
+
+  @override
+  String get smpChatsArchiveLead =>
+      'Qui ci sono le chiacchierate più vecchie, le più recenti per prime. Toccane una per aprirla.';
+
+  @override
+  String get smpChatsSearchHint => 'Cerca nelle tue chiacchierate';
+
+  @override
+  String get smpChatsArchiveEmpty => 'Ancora nessuna chiacchierata più vecchia.';
 }

@@ -6251,5 +6251,10 @@
         "type": "String"
       }
     }
-  }
+  },
+  "smpChatsArchived": "Archiviate",
+  "smpChatsArchiveTitle": "Chiacchierate archiviate",
+  "smpChatsArchiveLead": "Qui ci sono le chiacchierate più vecchie, le più recenti per prime. Toccane una per aprirla.",
+  "smpChatsSearchHint": "Cerca nelle tue chiacchierate",
+  "smpChatsArchiveEmpty": "Ancora nessuna chiacchierata più vecchia."
 }

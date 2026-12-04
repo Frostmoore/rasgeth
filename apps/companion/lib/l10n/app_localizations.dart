@@ -36821,6 +36821,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Why: {why}'**
   String g5GrantWhy(String why);
+
+  /// No description provided for @smpChatsArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get smpChatsArchived;
+
+  /// No description provided for @smpChatsArchiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get smpChatsArchiveTitle;
+
+  /// No description provided for @smpChatsArchiveLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your older chats are here, the newest first. Tap one to open it.'**
+  String get smpChatsArchiveLead;
+
+  /// No description provided for @smpChatsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your chats'**
+  String get smpChatsSearchHint;
+
+  /// No description provided for @smpChatsArchiveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No older chats yet.'**
+  String get smpChatsArchiveEmpty;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
