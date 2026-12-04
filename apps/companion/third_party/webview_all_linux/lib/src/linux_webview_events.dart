@@ -344,7 +344,9 @@ extension LinuxWebViewControllerEventHandling on LinuxWebViewController {
 
     final LinuxPlatformSslAuthError request = LinuxPlatformSslAuthError(
       description: '${event['description'] ?? 'TLS certificate error'}',
-      certificate: event['certificate'] is Uint8List ? event['certificate'] as Uint8List : null,
+      certificate: event['certificate'] is Uint8List
+          ? event['certificate'] as Uint8List
+          : null,
       onProceed: () {
         return _invoke<void>('completeSslAuthError', <String, Object?>{
           'requestId': requestId,
