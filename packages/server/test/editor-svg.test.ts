@@ -16,6 +16,11 @@ import {
   type SvgAction,
 } from "@redgiant/protocol";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+// A fresh in-memory Postgres per test: GitHub's macOS runners took more than the default 10 s
+// (2026-12-03 and 12-04), failing a release round for nothing.
+const HOOK_MS = 60_000;
+
 import { EditorHost } from "../src/editor/host.js";
 import { svgFromAgent } from "../src/editor/svg/agent.js";
 import { elementBox, parseTransform, pathPoints } from "../src/editor/svg/geometry.js";
@@ -512,12 +517,12 @@ describe("a drawing in the editor's host", () => {
     const { db } = await memoryDb();
     await migrate(db);
     store = new EventStore(db);
-  });
+  }, HOOK_MS);
   afterEach(async () => {
     for (const h of hosts) await h.close();
     hosts = [];
     await rm(dir, { recursive: true, force: true });
-  });
+  }, HOOK_MS);
 
   it("agents and the person: applied, refused on the same element, rebased elsewhere, undone, saved, rebuilt", async () => {
     const file: DocFile = { scope: "platform", path: "poster.svg" };
@@ -644,7 +649,7 @@ describe("a drawing from end to end (FakeProvider)", () => {
   afterEach(async () => {
     await s?.close();
     s = undefined;
-  });
+  }, HOOK_MS);
 
   it("help, structure, an edit the page sees highlighted, the file written in place", async () => {
     const seen: string[] = [];

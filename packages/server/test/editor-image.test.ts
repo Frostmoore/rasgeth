@@ -24,6 +24,11 @@ import {
 } from "@redgiant/protocol";
 import { strToU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+// A fresh in-memory Postgres per test: GitHub's macOS runners took more than the default 10 s
+// (2026-12-03 and 12-04), failing a release round for nothing.
+const HOOK_MS = 60_000;
+
 import { packageZip, pngOf, psdToOra, rgbaOf } from "../src/convert-js.js";
 import { EditorHost } from "../src/editor/host.js";
 import { imageFromAgent } from "../src/editor/image/agent.js";
@@ -144,10 +149,10 @@ function roundTrip(m: ImageModel, list: ImageAction[]): ImageModel {
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "rg-image-"));
   blobs = new ImageBlobs(join(dir, "data"));
-});
+}, HOOK_MS);
 afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
-});
+}, HOOK_MS);
 
 describe("files", () => {
   it("reads an OpenRaster file and writes it back with its groups, attributes and entries", () => {
@@ -789,11 +794,11 @@ describe("a picture in the editor's host", () => {
     await migrate(db);
     store = new EventStore(db);
     fam = new ImageFamily({ dataDir: join(dir, "data") });
-  });
+  }, HOOK_MS);
   afterEach(async () => {
     for (const h of hosts) await h.close();
     hosts = [];
-  });
+  }, HOOK_MS);
   const host = () => {
     const h = new EditorHost({
       store,
@@ -1034,7 +1039,7 @@ describe("a picture from end to end (FakeProvider)", () => {
   afterEach(async () => {
     await s?.close();
     s = undefined;
-  });
+  }, HOOK_MS);
 
   it("help, structure, a generated picture put in as a layer, the page told, the file written", async () => {
     const seen: string[] = [];
