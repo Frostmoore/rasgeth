@@ -458,6 +458,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
   deciding what other agents may use, the subscription's reasoning shown live.
 - **3.15.5**: agents on the ChatGPT subscription write and send files again (Codex's read-only sandbox is only its
   own shell).
+- **3.15.6**: Enter writes a new line everywhere (page and app, phone and computer), Ctrl+Enter or the button sends.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.15.4';
+const newsVersion = '3.15.6';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.15.6', 'news3156Enter', 'news3156EnterText'),
   NewsRow('3.15.4', 'news3154Rules', 'news3154RulesText'),
   NewsRow('3.15.3', 'news3153Cap', 'news3153CapText'),
   NewsRow('3.15.2', 'news3152Room', 'news3152RoomText'),
@@ -543,6 +544,8 @@ const generalWords = <String, Map<String, String>>{
     'news3153CapText': 'In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell\'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.',
     'news3154Rules': 'Chiede solo quello che è davvero pericoloso, e i permessi li dà God',
     'news3154RulesText': 'Rasgeth non chiede più per ogni sudo, cat o grep: guarda cosa fa un comando e su cosa. Non fa mai quello che non si recupera (cancellare il disco del sistema), chiede sempre prima di cancellare un progetto intero o un database vero, e su pagamenti veri, file di sistema e segreti che escono scegli tu in Impostazioni > Richieste a te, con eccezioni e tetti di spesa per un singolo agente. Un sì vale per tutto il lavoro. God può usare ogni chiave, macchina e strumento; quando a un altro agente serve qualcosa che non può fare, lo chiede a God, che gli dà quello che serve al lavoro e te lo dice nella conversazione; le richieste davvero pericolose arrivano sempre a te. Con l\'abbonamento Claude vedi il ragionamento mentre avviene.',
+    'news3156Enter': 'Invio va a capo, Ctrl+Invio manda',
+    'news3156EnterText': 'Dovunque scrivi a un agente, nella pagina e nell\'app, sul telefono e sul computer, Invio va a capo. Il messaggio parte con il pulsante di invio, oppure con Ctrl+Invio (Cmd+Invio sul Mac). Sul telefono finalmente puoi scrivere su più righe.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -972,6 +975,8 @@ const generalWords = <String, Map<String, String>>{
     'news3153CapText': 'In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.',
     'news3154Rules': 'Only what is truly dangerous asks you, and God hands out permissions',
     'news3154RulesText': 'Rasgeth no longer asks for every sudo, cat or grep: it looks at what a command does and on what. It never does what cannot be undone (wiping a system disk), always asks before deleting a whole project or a real database, and lets you choose in Settings > Requests to you about real payments, system files and secrets leaving, with exceptions and spending caps for a single agent. One yes covers the whole job. God can use every key, machine and tool; when another agent needs something it is not allowed, it asks God, who gives it what the work needs and tells you in the conversation; the truly dangerous requests still come to you. With the Claude subscription you see the reasoning while it happens.',
+    'news3156Enter': 'Enter writes a new line, Ctrl+Enter sends',
+    'news3156EnterText': 'Everywhere you write to an agent, in the page and in the app, on a phone and on a computer, Enter goes to a new line. The message leaves with the send button, or with Ctrl+Enter (Cmd+Enter on a Mac). On a phone you can finally write more than one line.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',
