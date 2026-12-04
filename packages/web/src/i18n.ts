@@ -4358,7 +4358,7 @@ const en = {
   deleteChatConfirm: "Delete this chat for good?",
   chatHint:
     "Ask anything: the Chat searches the web and cites its sources, makes files, pages and pictures and shows them to you, and proposes variants to choose from.",
-  chatPlaceholder: "Write a message (Enter to send, Shift+Enter for a new line)",
+  chatPlaceholder: "Write a message (Ctrl+Enter to send)",
   attach: "Attach files and photos",
   notSent: "not sent: this chat has no folder for files",
   tooBig: "Too big (25 MB at most): {names}",
@@ -13548,7 +13548,7 @@ const it: Record<Key, string> = {
   deleteChatConfirm: "Eliminare questa chat per sempre?",
   chatHint:
     "Chiedi quello che vuoi: la Chat cerca sul web e cita le fonti, crea file, pagine e immagini e te li mostra, e ti propone varianti tra cui scegliere.",
-  chatPlaceholder: "Scrivi un messaggio (Invio per mandare, Maiusc+Invio per andare a capo)",
+  chatPlaceholder: "Scrivi un messaggio (Ctrl+Invio per mandare)",
   attach: "Allega file e foto",
   notSent: "non inviato: questa chat non ha una cartella per i file",
   tooBig: "Troppo grande (al massimo 25 MB): {names}",

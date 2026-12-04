@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // p3.5.4 (the person, 2026-11-10): a project's name opens its orchestrator's chat, a task handed
 // over shows up in the bar at once, and the composer's commands live in the «…» panel.
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { lang } from "../src/i18n.js";
 
@@ -339,5 +339,32 @@ describe("the composer's «…» (p3.5.4)", () => {
         from: { agentId: "orch", sessionId: "sess_c" },
       }),
     );
+  });
+});
+
+describe("the composer's keys (2026-12-04)", () => {
+  it("writes a new line on Enter and sends on Ctrl+Enter or Cmd+Enter", async () => {
+    const sent: string[] = [];
+    const r = render(
+      <Composer
+        placeholder="Scrivi"
+        running={false}
+        lang="it"
+        onSend={async (text: string) => {
+          sent.push(text);
+        }}
+      />,
+    );
+    const area = r.getByPlaceholderText("Scrivi") as HTMLTextAreaElement;
+    fireEvent.input(area, { target: { value: "Prima riga" } });
+    // Not taken: the browser writes the new line.
+    expect(fireEvent.keyDown(area, { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(area, { key: "Enter", shiftKey: true })).toBe(true);
+    expect(sent).toEqual([]);
+    fireEvent.keyDown(area, { key: "Enter", ctrlKey: true });
+    await waitFor(() => expect(sent).toEqual(["Prima riga"]));
+    fireEvent.input(area, { target: { value: "Dal Mac" } });
+    fireEvent.keyDown(area, { key: "Enter", metaKey: true });
+    await waitFor(() => expect(sent).toEqual(["Prima riga", "Dal Mac"]));
   });
 });

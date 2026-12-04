@@ -622,9 +622,9 @@ export function Composer({
               setFiles((now) => [...now, long]);
             }}
             onKeyDown={(e) => {
-              // On a phone Enter is a new line (as in Officina): the send button sends.
-              const touch = matchMedia("(pointer: coarse)").matches;
-              if (e.key === "Enter" && !e.shiftKey && !touch && !e.isComposing) {
+              // Enter is a new line everywhere (2026-12-04, as in the app's conversation): the
+              // button sends, and Ctrl+Enter (Cmd+Enter on a Mac).
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) {
                 e.preventDefault();
                 void send();
               }

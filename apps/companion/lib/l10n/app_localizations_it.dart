@@ -6105,8 +6105,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get cvTeachTitle => 'Come si chiama questo compito? (facoltativo)';
 
   @override
-  String get cvChatPlaceholder =>
-      'Scrivi un messaggio (Invio per mandare, Maiusc+Invio per andare a capo)';
+  String get cvChatPlaceholder => 'Scrivi un messaggio (Ctrl+Invio per mandare)';
 
   @override
   String get cvConversations => 'Conversazioni';

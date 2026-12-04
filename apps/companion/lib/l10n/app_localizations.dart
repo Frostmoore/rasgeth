@@ -10458,7 +10458,7 @@ abstract class AppLocalizations {
   /// The page's `chatPlaceholder` (packages/web/src/i18n.ts, tool/chat_words.mjs).
   ///
   /// In en, this message translates to:
-  /// **'Write a message (Enter to send, Shift+Enter for a new line)'**
+  /// **'Write a message (Ctrl+Enter to send)'**
   String get cvChatPlaceholder;
 
   /// The page's `conversations` (packages/web/src/i18n.ts, tool/chat_words.mjs).

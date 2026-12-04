@@ -5009,7 +5009,7 @@
   "@cvTeachTitle": {
     "description": "The page's `teachTitle` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
   },
-  "cvChatPlaceholder": "Write a message (Enter to send, Shift+Enter for a new line)",
+  "cvChatPlaceholder": "Write a message (Ctrl+Enter to send)",
   "@cvChatPlaceholder": {
     "description": "The page's `chatPlaceholder` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
   },
@@ -14686,21 +14686,41 @@
   "g5GrantGranted": "{god} allowed {agent}: {kind} {name}. Why: {why}",
   "@g5GrantGranted": {
     "placeholders": {
-      "god": { "type": "String" },
-      "agent": { "type": "String" },
-      "kind": { "type": "String" },
-      "name": { "type": "String" },
-      "why": { "type": "String" }
+      "god": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
     }
   },
   "g5GrantRevoked": "{god} took it back from {agent}: {kind} {name}. Why: {why}",
   "@g5GrantRevoked": {
     "placeholders": {
-      "god": { "type": "String" },
-      "agent": { "type": "String" },
-      "kind": { "type": "String" },
-      "name": { "type": "String" },
-      "why": { "type": "String" }
+      "god": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
     }
   },
   "g5GrantWhy": "Why: {why}",

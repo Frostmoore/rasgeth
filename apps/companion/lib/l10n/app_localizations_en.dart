@@ -6089,7 +6089,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvTeachTitle => 'What is this task called? (optional)';
 
   @override
-  String get cvChatPlaceholder => 'Write a message (Enter to send, Shift+Enter for a new line)';
+  String get cvChatPlaceholder => 'Write a message (Ctrl+Enter to send)';
 
   @override
   String get cvConversations => 'Conversations';

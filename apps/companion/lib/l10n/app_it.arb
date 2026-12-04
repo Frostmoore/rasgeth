@@ -1727,7 +1727,7 @@
   "cvTeachRecording": "Registro per {name}: fai il compito, poi premi Fine. Le password non vengono mai annotate.",
   "cvTeachDone": "Fine",
   "cvTeachTitle": "Come si chiama questo compito? (facoltativo)",
-  "cvChatPlaceholder": "Scrivi un messaggio (Invio per mandare, Maiusc+Invio per andare a capo)",
+  "cvChatPlaceholder": "Scrivi un messaggio (Ctrl+Invio per mandare)",
   "cvConversations": "Conversazioni",
   "cvChatInstructions": "Le istruzioni della Chat",
   "termOpenAgain": "Apri di nuovo",
@@ -6207,21 +6207,41 @@
   "g5GrantGranted": "{god} ha consentito a {agent}: {kind} {name}. Perché: {why}",
   "@g5GrantGranted": {
     "placeholders": {
-      "god": { "type": "String" },
-      "agent": { "type": "String" },
-      "kind": { "type": "String" },
-      "name": { "type": "String" },
-      "why": { "type": "String" }
+      "god": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
     }
   },
   "g5GrantRevoked": "{god} l'ha tolto a {agent}: {kind} {name}. Perché: {why}",
   "@g5GrantRevoked": {
     "placeholders": {
-      "god": { "type": "String" },
-      "agent": { "type": "String" },
-      "kind": { "type": "String" },
-      "name": { "type": "String" },
-      "why": { "type": "String" }
+      "god": {
+        "type": "String"
+      },
+      "agent": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
     }
   },
   "g5GrantWhy": "Perché: {why}",
