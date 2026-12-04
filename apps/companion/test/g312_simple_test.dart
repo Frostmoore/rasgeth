@@ -195,6 +195,20 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('on a phone Enter is a new line, the button sends (2026-12-04)', (tester) async {
+      await open(tester);
+      await tester.enterText(find.byKey(const Key('simple-ask')), 'Prima riga');
+      final field = tester.widget<TextField>(find.byKey(const Key('simple-ask')));
+      expect(field.textInputAction, TextInputAction.newline);
+      expect(field.onSubmitted, isNull);
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pump();
+      expect(topics.bodies['POST /api/god/messages'], isNull);
+      await tap(tester, find.byKey(const Key('simple-ask-send')));
+      expect(topics.bodies['POST /api/god/messages'], {'text': 'Prima riga'});
+      await done(tester);
+    });
+
     testWidgets('what was sent shows at once while God chooses, the box already empty (3.12.1)', (
       tester,
     ) async {

@@ -354,7 +354,10 @@ function AskBox({
           aria-label={hint}
           onInput={(e) => typed((e.target as HTMLTextAreaElement).value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+            // On a touch screen Enter is a new line and the button sends (2026-12-04).
+            const touch =
+              typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+            if (e.key === "Enter" && !e.shiftKey && !touch && !e.isComposing) {
               e.preventDefault();
               void send();
             }

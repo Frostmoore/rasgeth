@@ -368,6 +368,28 @@ describe("«Oggi»", () => {
     expect(r.getByRole("heading", { level: 2 }).textContent).toBe("Vacanza in Sardegna");
   });
 
+  it("on a touch screen Enter is a new line, the button sends (2026-12-04)", async () => {
+    const before = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes("coarse"),
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const r = render(<SimpleApp />);
+      await waitFor(() => expect(r.getByText("Vacanza in Sardegna")).toBeTruthy());
+      const box = r.getByPlaceholderText("Chiedimi qualcosa…");
+      fireEvent.input(box, { target: { value: "Prima riga" } });
+      const enter = fireEvent.keyDown(box, { key: "Enter" });
+      // Not taken: the browser writes the new line.
+      expect(enter).toBe(true);
+      expect(called("godMessage")).toHaveLength(0);
+    } finally {
+      window.matchMedia = before;
+    }
+  });
+
   it("shows what was sent at once while God chooses its topic, the box already empty (3.12.1)", async () => {
     let answer: (v: unknown) => void = () => {};
     const routed = server.send.bind(server);

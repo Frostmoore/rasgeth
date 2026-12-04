@@ -302,8 +302,11 @@ class _AskBoxState extends State<AskBox> {
                       controller: _text,
                       minLines: widget.big ? 2 : 1,
                       maxLines: 6,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => unawaited(_send()),
+                      // On a phone Enter is a new line and the button sends (2026-12-04: the
+                      // person could not go to a new line); on a computer Enter still sends.
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: app.mobile ? TextInputAction.newline : TextInputAction.send,
+                      onSubmitted: app.mobile ? null : (_) => unawaited(_send()),
                       onChanged: widget.onTyping,
                       style: TextStyle(fontSize: 16.5, color: c.text, height: 1.4),
                       decoration: InputDecoration(
