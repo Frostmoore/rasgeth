@@ -30,6 +30,7 @@ import '../ui/chat/following_list.dart';
 import '../ui/chat/question_card.dart';
 import '../ui/chat/request_cards.dart' show armDelay;
 import '../ui/dialogs.dart';
+import '../ui/send_keys.dart';
 import '../ui/attach_sheet.dart';
 import '../ui/icons.dart';
 import '../ui/markdown.dart';
@@ -297,26 +298,29 @@ class _AskBoxState extends State<AskBox> {
                     icon: RgIcon(RgIcons.paperclip, size: 20, color: c.dim),
                   ),
                   Expanded(
-                    child: TextField(
-                      key: Key(widget.big ? 'simple-ask' : 'simple-reply'),
-                      controller: _text,
-                      minLines: widget.big ? 2 : 1,
-                      maxLines: 6,
-                      // On a phone Enter is a new line and the button sends (2026-12-04: the
-                      // person could not go to a new line); on a computer Enter still sends.
-                      keyboardType: TextInputType.multiline,
-                      textInputAction: app.mobile ? TextInputAction.newline : TextInputAction.send,
-                      onSubmitted: app.mobile ? null : (_) => unawaited(_send()),
-                      onChanged: widget.onTyping,
-                      style: TextStyle(fontSize: 16.5, color: c.text, height: 1.4),
-                      decoration: InputDecoration(
-                        hintText: widget.hint,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        filled: false,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    child: SendKeys(
+                      onSend: () => unawaited(_send()),
+                      child: TextField(
+                        key: Key(widget.big ? 'simple-ask' : 'simple-reply'),
+                        controller: _text,
+                        minLines: widget.big ? 2 : 1,
+                        maxLines: 6,
+                        // Enter is a new line everywhere (2026-12-04: the person could not go to a
+                        // new line on the phone); the button sends, and Ctrl+Enter on a computer,
+                        // as in the full conversation (SendKeys).
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                        onChanged: widget.onTyping,
+                        style: TextStyle(fontSize: 16.5, color: c.text, height: 1.4),
+                        decoration: InputDecoration(
+                          hintText: widget.hint,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
                       ),
                     ),
                   ),

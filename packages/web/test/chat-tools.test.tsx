@@ -269,7 +269,7 @@ describe("in the page", () => {
     ) as HTMLTextAreaElement;
     fireEvent.input(box, { target: { value: "is it slow?" } });
     await act(async () => {
-      fireEvent.keyDown(box, { key: "Enter" });
+      fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(calls.find(([n]) => n === "aside")?.[1]).toEqual(["s1", "is it slow?"]);

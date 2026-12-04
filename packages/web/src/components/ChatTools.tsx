@@ -505,10 +505,9 @@ export function AsidePanel({
           aria-label={t("asidePlaceholder")}
           onInput={(e) => setQuestion((e.target as HTMLTextAreaElement).value)}
           onKeyDown={(e) => {
-            // On a touch screen Enter is a new line and the button sends (2026-12-04).
-            const touch =
-              typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-            if (e.key === "Enter" && !e.shiftKey && !touch && !e.isComposing) {
+            // Enter is a new line (2026-12-04): the button sends, and Ctrl+Enter (Cmd+Enter on a
+            // Mac) as in the app's conversation.
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) {
               e.preventDefault();
               void ask();
             }

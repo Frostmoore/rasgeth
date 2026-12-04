@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rgcompanion/api/conversation.dart';
 import 'package:rgcompanion/api/servers.dart';
@@ -195,7 +196,7 @@ void main() {
       await done(tester);
     });
 
-    testWidgets('on a phone Enter is a new line, the button sends (2026-12-04)', (tester) async {
+    testWidgets('Enter is a new line, the button or Ctrl+Enter sends (2026-12-04)', (tester) async {
       await open(tester);
       await tester.enterText(find.byKey(const Key('simple-ask')), 'Prima riga');
       final field = tester.widget<TextField>(find.byKey(const Key('simple-ask')));
@@ -204,7 +205,10 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.newline);
       await tester.pump();
       expect(topics.bodies['POST /api/god/messages'], isNull);
-      await tap(tester, find.byKey(const Key('simple-ask-send')));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await _settle(tester);
       expect(topics.bodies['POST /api/god/messages'], {'text': 'Prima riga'});
       await done(tester);
     });
