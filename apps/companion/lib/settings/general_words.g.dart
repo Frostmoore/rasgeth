@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.15.7';
+const newsVersion = '3.15.8';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.15.8', 'news3158Local3d', 'news3158Local3dText'),
   NewsRow('3.15.7', 'news3157Simple', 'news3157SimpleText'),
   NewsRow('3.15.6', 'news3156Enter', 'news3156EnterText'),
   NewsRow('3.15.4', 'news3154Rules', 'news3154RulesText'),
@@ -549,6 +550,8 @@ const generalWords = <String, Map<String, String>>{
     'news3156EnterText': 'Dovunque scrivi a un agente, nella pagina e nell\'app, sul telefono e sul computer, Invio va a capo. Il messaggio parte con il pulsante di invio, oppure con Ctrl+Invio (Cmd+Invio sul Mac). Sul telefono finalmente puoi scrivere su più righe.',
     'news3157Simple': 'Detta, ritrova le chat vecchie, e il lato che hai scelto',
     'news3157SimpleText': 'Nell\'interfaccia semplice la casella ha il microfono per dettare (le parole finiscono nella casella e le mandi tu), e il testo è allineato con la graffetta e il pulsante di invio. In fondo alle ultime chiacchiere «Archiviate» apre quelle più vecchie, con la ricerca per titolo e per quello che vi è stato detto. L\'app e la pagina ricordano se l\'ultima volta avevi scelto God o Satellite.',
+    'news3158Local3d': 'Modelli 3D fatti sulla tua scheda, e un ingranaggio nella barra',
+    'news3158Local3dText': 'Con una scheda NVIDIA da 6 GB in su, in Impostazioni > Generazione c\'è «TripoSR (locale)» accanto ai servizi nel cloud: lo scarichi una volta con la barra (circa 5 GB) e trasforma un\'immagine in un modello 3D sul tuo computer, gratis e senza mandare niente fuori, in circa 10 secondi per una bozza e in meno di un minuto e mezzo alla qualità più alta, con una texture vera da «normale» in su. Il modello esce dritto e si apre nel Canvas. Nell\'app sul computer un ingranaggio accanto ad «avanzata» nella barra in basso apre le Impostazioni.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -982,6 +985,8 @@ const generalWords = <String, Map<String, String>>{
     'news3156EnterText': 'Everywhere you write to an agent, in the page and in the app, on a phone and on a computer, Enter goes to a new line. The message leaves with the send button, or with Ctrl+Enter (Cmd+Enter on a Mac). On a phone you can finally write more than one line.',
     'news3157Simple': 'Dictate, find old chats, and the side you chose',
     'news3157SimpleText': 'In the simple interface the box has a microphone to dictate (the words go into the box, you send them), and the text lines up with the paperclip and the send button. At the end of the latest chats «Archived» opens the older ones, with a search by title and by what was said. The app and the page remember whether you last chose God or Satellite.',
+    'news3158Local3d': '3D models made on your own card, and a gear in the bar',
+    'news3158Local3dText': 'With an NVIDIA card of 6 GB or more, Settings > Generation offers «TripoSR (local)» next to the cloud services: download it once with the bar (about 5 GB) and it turns a picture into a 3D model on your computer, free and private, in about 10 seconds for a draft and under a minute and a half at the highest quality, with a real texture from «normal» up. The model comes out upright and opens in the Canvas. In the computer app a gear next to «advanced» in the bottom bar opens Settings.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

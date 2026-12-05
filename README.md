@@ -461,6 +461,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.15.6**: Enter writes a new line everywhere (page and app, phone and computer), Ctrl+Enter or the button sends.
 - **3.15.7**: the simple interface's box with a microphone and aligned, «Archived» chats with search, God or Satellite
   remembered.
+- **3.15.8**: local 3D models with TripoSR on an NVIDIA card (draft, normal and high with a baked texture), a gear for
+  Settings in the computer app's bottom bar.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
