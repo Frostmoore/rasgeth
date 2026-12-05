@@ -414,6 +414,7 @@ import {
   toolsView,
 } from "./tool-choice.js";
 import { type RouterFn, Topics, type WarmEngine, WarmRouter } from "./topics.js";
+import { runTriposr, triposrReady } from "./triposr.js";
 import { type Seat, TurnSeats } from "./turn-seats.js";
 import { UpdateRequiredError, type UpdateWatcher } from "./updates.js";
 import {
@@ -584,6 +585,8 @@ export interface CoreOptions {
   images?: { key: string; model?: string; baseUrl?: string };
   /** Tests: who makes the media (default: the providers over HTTP). */
   mediaMaker?: typeof makeMedia;
+  /** Tests: the local 3D engine (TripoSR) without a GPU. */
+  triposrRunner?: typeof runTriposr;
   redactor?: Redactor;
   profileFor?: (model: ModelSpec) => ModelProfile;
   /** Model for board summaries and digests (default: `defaultModel`; none ⇒ no summaries). */
@@ -6311,6 +6314,7 @@ export class RedGiantCore implements OrchestrationHost {
   ): { choice: MediaChoice; key: string; baseUrl?: string } | string {
     const c = this.media.choices[kind];
     if (c) {
+      if (mediaProvider(c.provider)?.local) return this.localFor(c);
       const key = this.media.keys[c.provider];
       return key
         ? { choice: c, key }
@@ -6323,6 +6327,14 @@ export class RedGiantCore implements OrchestrationHost {
         ...(this.o.images.baseUrl && { baseUrl: this.o.images.baseUrl }),
       };
     return "Not set up yet: the human chooses who makes it in Settings, Generation.";
+  }
+
+  /** A local engine (G41.14, TripoSR): no key, but it must be downloaded first. */
+  private localFor(choice: MediaChoice): { choice: MediaChoice; key: string } | string {
+    const p = mediaProvider(choice.provider);
+    return triposrReady(this.dataDir)
+      ? { choice, key: "" }
+      : `${p?.name ?? choice.provider} is not downloaded on this computer yet: the human downloads it in Settings, Generation.`;
   }
 
   /** The chat's progress bar for a long making. */
@@ -6386,9 +6398,11 @@ export class RedGiantCore implements OrchestrationHost {
       const key = hit ? this.media.keys[hit.p.id] : undefined;
       m = !hit
         ? `There is no 3D engine "${i.engine}".`
-        : !key
-          ? `${hit.p.name} has no key yet: the human adds it in Settings, Generation.`
-          : { choice: { provider: hit.p.id, model: hit.mm.id }, key };
+        : hit.p.local
+          ? this.localFor({ provider: hit.p.id, model: hit.mm.id })
+          : !key
+            ? `${hit.p.name} has no key yet: the human adds it in Settings, Generation.`
+            : { choice: { provider: hit.p.id, model: hit.mm.id }, key };
     } else m = this.mediaFor("model");
     if (typeof m === "string") return { content: m, isError: true };
     const takes = mediaProvider(m.choice.provider)?.models.model?.find(
@@ -6445,22 +6459,34 @@ export class RedGiantCore implements OrchestrationHost {
       );
     }
     let made: MediaResult;
+    let localNote = "";
     try {
-      made = await make(
-        m.choice,
-        {
-          kind: "model",
-          prompt: i.prompt ?? "",
-          image,
-          texture: i.texture,
+      const shown = (p: number) => progress(spent.length ? 25 + Math.round((p * 3) / 4) : p);
+      if (mediaProvider(m.choice.provider)?.local) {
+        // TripoSR, on this computer: free, nothing leaves it.
+        if (!image) throw new MediaError('TripoSR makes 3D from a picture: give "image"');
+        const r = await (this.o.triposrRunner ?? runTriposr)({
+          dataDir: this.dataDir,
+          image: image.data,
+          mime: image.mime,
           quality: i.quality,
-        },
-        {
-          key: m.key,
           signal: ctx.signal,
-          progress: (p) => progress(spent.length ? 25 + Math.round((p * 3) / 4) : p),
-        },
-      );
+          progress: shown,
+        });
+        made = { data: r.data, mime: "model/gltf-binary", ext: "glb", costUsd: null };
+        localNote = `, free, made on this computer${r.texture === "baked" ? ", with a baked texture" : ", with vertex colours"}${r.note ? ` (${r.note})` : ""}`;
+      } else
+        made = await make(
+          m.choice,
+          {
+            kind: "model",
+            prompt: i.prompt ?? "",
+            image,
+            texture: i.texture,
+            quality: i.quality,
+          },
+          { key: m.key, signal: ctx.signal, progress: shown },
+        );
     } catch (err) {
       return { content: (err as Error).message, isError: true };
     }
@@ -6478,7 +6504,7 @@ export class RedGiantCore implements OrchestrationHost {
         await new LocalWorkspace(ws.root).resolve(rel.replace(/\.glb$/, ".png")),
         tidy.thumb,
       ).catch(() => {});
-    const cost = made.costUsd !== null ? `, about $${made.costUsd.toFixed(3)}` : "";
+    const cost = made.costUsd !== null ? `, about $${made.costUsd.toFixed(3)}` : localNote;
     return `Saved ${rel} (${m.choice.provider} ${m.choice.model}${cost}; ${tidy.note}).${spent.length ? ` It was made in two steps: ${spent.join("")}.` : ""} The person sees it in the chat; show opens it in the canvas 3D viewer, where it can be edited.`;
   }
 

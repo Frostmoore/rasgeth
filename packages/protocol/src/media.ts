@@ -36,6 +36,13 @@ export interface MediaProvider {
   sharesKeyWith?: string;
   /** What it can make, newest models first. */
   models: Partial<Record<MediaKind, readonly MediaModel[]>>;
+  /**
+   * It runs on the server's own computer (G41.14, TripoSR): no key, but a download and a machine
+   * able to run it. The pages ask the server whether it is offered here (`/api/triposr/status`).
+   */
+  local?: boolean;
+  /** Local engines: about what it weighs to download and on disk, in GB. */
+  localSizeGb?: { download: number; disk: number };
   /** Voices for speech, the first one the default. */
   voices?: readonly { id: string; label: string }[];
 }
@@ -237,6 +244,20 @@ export const MEDIA_PROVIDERS: readonly MediaProvider[] = [
           label: "Hunyuan3D v3",
           takes: ["image"],
         },
+      ],
+    },
+  },
+  {
+    // G41.14: TripoSR (MIT) on the server's own computer, from the picture only; free and private.
+    id: "triposr",
+    name: "TripoSR",
+    keyUrl: "",
+    keyExample: "",
+    local: true,
+    localSizeGb: { download: 5, disk: 10 },
+    models: {
+      model: [
+        { id: "triposr", label: "TripoSR", takes: ["image"], costUsd: 0, licence: "commercial" },
       ],
     },
   },

@@ -155,6 +155,7 @@ import { setupCaptive, setupNetworkRoutes } from "./setup-network-routes.js";
 import { MEMORY_ENTRY_LIMIT, MemoryError } from "./shared-memory.js";
 import { sheetRoutes } from "./sheet-routes.js";
 import { topicRoutes } from "./topic-routes.js";
+import { triposrRoutes } from "./triposr-routes.js";
 import { updateRoutes } from "./update-routes.js";
 import { UpdateRequiredError } from "./updates.js";
 import { VaultError } from "./vault.js";
@@ -1806,6 +1807,8 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   godotRoutes(app, core, owner);
   // Pixel sprites (G41.11): the preview of .pxo / .aseprite files, their PNG frames, the Godot atlas.
   pixelRoutes(app, core, owner);
+  // The local 3D engine (G41.14): whether TripoSR is offered here, its download.
+  triposrRoutes(app, core, owner);
   // The other programs as cards on the Connections page (Blender, LibreOffice, ffmpeg, Scribus).
   programRoutes(app, core, owner);
   // The video editor (G41.5a): media for the page's playback, the exact preview.

@@ -62,6 +62,7 @@ import { defaultTemplate, ownPrompt, toPlaceholders } from "./prompts.js";
 import { REMOTE_STEPS, type RemoteRequest } from "./remote.js";
 import { lanAddresses, SetupCode, setupCodeBanner } from "./setup-code.js";
 import { BIG_BATCHES, type EnginePlan, MOE_BATCH } from "./stream.js";
+import { triposrReady } from "./triposr.js";
 import { type SystemKeyMeta, shredFile } from "./vault.js";
 
 /** Applies a choice while the server runs (set by main.ts; tests pass fakes). */
@@ -1321,7 +1322,10 @@ export class SetupService {
         transcription: Boolean(this.secrets.transcriptionKey),
         voice: VOICE_PROVIDERS.filter((p) => this.voiceKey(p.id)).map((p) => p.id),
         images: Boolean(this.secrets.openaiImagesKey),
-        media: MEDIA_PROVIDERS.filter((p) => this.mediaKey(p.id)).map((p) => p.id),
+        // A local engine (TripoSR) has no key: it counts as set once it is downloaded.
+        media: MEDIA_PROVIDERS.filter(
+          (p) => this.mediaKey(p.id) || (p.local && triposrReady(this.o.dataDir)),
+        ).map((p) => p.id),
         claudeSubscription: Boolean(this.secrets.claudeSubscriptionToken),
         github: Boolean(this.secrets.githubToken),
         gitea: Boolean(this.secrets.giteaToken),
