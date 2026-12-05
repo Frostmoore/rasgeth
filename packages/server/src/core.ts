@@ -6847,7 +6847,7 @@ export class RedGiantCore implements OrchestrationHost {
         def: {
           name: "model_generation",
           description:
-            "Make a 3D model (a .glb) in the cloud from a description or from a picture in your workspace, with the engine the person chose in Settings (or `engine`). It is recentred on its base and brought to one metre, saved in models/<date>/ and sent to the person; show opens it in the canvas 3D viewer, where it can be edited. An engine that only takes pictures first has a picture drawn by the picture engine: two costs, said in the result. It can take minutes and costs money.",
+            "Make a 3D model (a .glb) from a description or from a picture in your workspace, with the engine the person chose in Settings (or `engine`): a cloud service (fal, meshy, tripo) or TripoSR on this computer's NVIDIA card (triposr: free and private, pictures only). It is recentred on its base and brought to one metre, saved in models/<date>/ and sent to the person; show opens it in the canvas 3D viewer, where it can be edited. An engine that only takes pictures first has a picture drawn by the picture engine (a cost, said in the result). A cloud engine can take minutes and costs money; TripoSR takes seconds (draft) to a few minutes (high) and costs nothing.",
           inputSchema: {
             type: "object",
             properties: {
@@ -6855,7 +6855,8 @@ export class RedGiantCore implements OrchestrationHost {
               image: { type: "string", description: "A picture in your workspace to make 3D" },
               engine: {
                 type: "string",
-                description: "A provider (fal, meshy, tripo) to use instead",
+                description:
+                  "An engine to use instead: fal, meshy, tripo (cloud) or triposr (local)",
               },
               texture: {
                 type: "boolean",

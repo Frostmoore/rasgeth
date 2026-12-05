@@ -5883,7 +5883,7 @@ const en = {
   toolDo_audio_generation: "Creates voices, music or sounds with the service you set up.",
   tool_model_generation: "Make 3D models",
   toolDo_model_generation:
-    "Creates a 3D model from a description or a picture with the 3D service you set up; it opens in the canvas.",
+    "Creates a 3D model from a description or a picture with the 3D engine you chose, in the cloud or on your NVIDIA card (TripoSR); it opens in the canvas.",
   tool_ask_user: "Ask you",
   toolDo_ask_user: "Asks you a question with a few answers to choose from.",
   toolWhy_ask_user: "to ask you instead of guessing; magic automations ask you this way",
@@ -15133,7 +15133,7 @@ const it: Record<Key, string> = {
   toolDo_audio_generation: "Crea voci, musica o suoni con il servizio che hai impostato.",
   tool_model_generation: "Creare modelli 3D",
   toolDo_model_generation:
-    "Crea un modello 3D da una descrizione o da un'immagine con il servizio 3D che hai impostato; si apre nel canvas.",
+    "Crea un modello 3D da una descrizione o da un'immagine con il motore 3D che hai scelto, nel cloud o sulla tua scheda NVIDIA (TripoSR); si apre nel canvas.",
   tool_ask_user: "Farti domande",
   toolDo_ask_user: "Ti fa una domanda con alcune risposte tra cui scegliere.",
   toolWhy_ask_user:
