@@ -1071,6 +1071,23 @@ class _StatusBar extends StatelessWidget {
             ),
           if (app.connected)
             AdvancedPill(on: app.advanced, onTap: () => app.setAdvanced(!app.advanced)),
+          // The gear (3.15.8): Settings in one click, the same page the File menu opens.
+          Tooltip(
+            message: l.deskSettings,
+            child: Semantics(
+              button: true,
+              label: l.deskSettings,
+              child: InkWell(
+                key: const Key('desk-status-settings'),
+                customBorder: const CircleBorder(),
+                onTap: () => desk.show(const PanelPage(PanelScreen.you)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: RgIcon(RgIcons.settings, size: 14, color: c.dim),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

@@ -601,6 +601,30 @@ void main() {
   // 3.8.9 (the person's Coder): the status bar said «0 da te» while the wall showed the agent
   // waiting for a real request. The bar is a const piece under the room's builder: it must draw
   // again when a request comes or goes on the live connection, and so must «al lavoro».
+  testWidgets('the status bar has a gear next to «avanzata» that opens Settings (3.15.8)', (
+    tester,
+  ) async {
+    await start(tester);
+    final gear = find.byKey(const Key('desk-status-settings'));
+    expect(gear, findsOneWidget);
+    // Right next to the advanced pill, in the same bar, with its tooltip.
+    expect(
+      find.descendant(of: find.byKey(const Key('desk-status')), matching: gear),
+      findsOneWidget,
+    );
+    final pill = tester.getRect(find.byKey(const Key('desk-advanced-pill')));
+    final at = tester.getRect(gear);
+    expect(at.left, greaterThanOrEqualTo(pill.right));
+    expect(at.left - pill.right, lessThan(24));
+    expect(find.byTooltip('Impostazioni'), findsOneWidget);
+    expect(find.byKey(const Key('you-list')), findsNothing);
+    await tester.tap(gear);
+    await _settle(tester, 6);
+    // The same Settings the File menu opens (Tu).
+    expect(find.byKey(const Key('you-list')), findsOneWidget);
+    await done(tester);
+  });
+
   testWidgets('the status bar follows the requests and the work that come live', (tester) async {
     final app = await start(tester);
     expect(find.text('2 da te'), findsOneWidget);
