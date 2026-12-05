@@ -463,6 +463,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   remembered.
 - **3.15.8**: local 3D models with TripoSR on an NVIDIA card (draft, normal and high with a baked texture), a gear for
   Settings in the computer app's bottom bar.
+- **3.15.9**: a turn whose model does not answer is never silent (it says why, or goes on with the backup model),
+  deletions the person named exactly are not asked twice, Godot's real logo in Connections.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

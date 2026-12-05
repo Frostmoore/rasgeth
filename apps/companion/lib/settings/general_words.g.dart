@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.15.8';
+const newsVersion = '3.15.9';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.15.9', 'news3159Turns', 'news3159TurnsText'),
   NewsRow('3.15.8', 'news3158Local3d', 'news3158Local3dText'),
   NewsRow('3.15.7', 'news3157Simple', 'news3157SimpleText'),
   NewsRow('3.15.6', 'news3156Enter', 'news3156EnterText'),
@@ -552,6 +553,9 @@ const generalWords = <String, Map<String, String>>{
     'news3157SimpleText': 'Nell\'interfaccia semplice la casella ha il microfono per dettare (le parole finiscono nella casella e le mandi tu), e il testo è allineato con la graffetta e il pulsante di invio. In fondo alle ultime chiacchiere «Archiviate» apre quelle più vecchie, con la ricerca per titolo e per quello che vi è stato detto. L\'app e la pagina ricordano se l\'ultima volta avevi scelto God o Satellite.',
     'news3158Local3d': 'Modelli 3D fatti sulla tua scheda, e un ingranaggio nella barra',
     'news3158Local3dText': 'Con una scheda NVIDIA da 6 GB in su, in Impostazioni > Generazione c\'è «TripoSR (locale)» accanto ai servizi nel cloud: lo scarichi una volta con la barra (circa 5 GB) e trasforma un\'immagine in un modello 3D sul tuo computer, gratis e senza mandare niente fuori, in circa 10 secondi per una bozza e in meno di un minuto e mezzo alla qualità più alta, con una texture vera da «normale» in su. Il modello esce dritto e si apre nel Canvas. Nell\'app sul computer un ingranaggio accanto ad «avanzata» nella barra in basso apre le Impostazioni.',
+    'news3159Turns':
+        'Niente più fermi silenziosi, il logo vero di Godot, e le cancellazioni che chiedi tu',
+    'news3159TurnsText': 'Quando il modello di un agente non risponde (una chiave scaduta, un modello che non c\'è più), la conversazione lo dice in chiaro, e se hai impostato un modello di riserva o predefinito che funziona il turno continua con quello e te lo dice. Se sei stato tu a chiedere appena prima, con il suo nome esatto, di cancellare un progetto, un database vero o una cartella, l\'agente non te lo richiede una seconda volta; quello che non hai nominato, e quello che non si recupera mai, chiede sempre. In Collegamenti Godot ha il suo logo vero (CC BY 4.0, con il credito); gli altri tengono le nostre icone finché la loro licenza non lo permette. Lo strumento 3D degli agenti ora sa che TripoSR lavora in locale ed è gratis.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -987,6 +991,8 @@ const generalWords = <String, Map<String, String>>{
     'news3157SimpleText': 'In the simple interface the box has a microphone to dictate (the words go into the box, you send them), and the text lines up with the paperclip and the send button. At the end of the latest chats «Archived» opens the older ones, with a search by title and by what was said. The app and the page remember whether you last chose God or Satellite.',
     'news3158Local3d': '3D models made on your own card, and a gear in the bar',
     'news3158Local3dText': 'With an NVIDIA card of 6 GB or more, Settings > Generation offers «TripoSR (local)» next to the cloud services: download it once with the bar (about 5 GB) and it turns a picture into a 3D model on your computer, free and private, in about 10 seconds for a draft and under a minute and a half at the highest quality, with a real texture from «normal» up. The model comes out upright and opens in the Canvas. In the computer app a gear next to «advanced» in the bottom bar opens Settings.',
+    'news3159Turns': 'No more silent stops, Godot\'s real logo, and deletions you asked for',
+    'news3159TurnsText': 'When an agent\'s model does not answer (an expired key, a model that is gone), the conversation says so in plain words, and if you set a backup or default model that works the turn goes on with it and tells you. If you yourself just asked, by its exact name, to delete a project, a real database or a folder, the agent does not ask you a second time; anything you did not name, and what can never be undone, still asks. In Connections, Godot shows its real logo (CC BY 4.0, credited); the others keep our icons until their licence allows it. The agents\' 3D tool now knows TripoSR is local and free.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',
