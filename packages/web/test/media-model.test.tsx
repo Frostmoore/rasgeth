@@ -189,8 +189,8 @@ describe("Settings › Media › 3D models › TripoSR, the local engine (G41.14
     for (const k of Object.keys(dictionaries.en).filter((k) =>
       /^(triposr|job_step_triposr|job_triposr)/.test(k),
     ))
-      expect(dictionaries.it[k], k).toBeTruthy();
-    for (const why of ["os", "arch", "no_nvidia", "vram"])
+      expect(dictionaries.it[k as keyof typeof dictionaries.it], k).toBeTruthy();
+    for (const why of ["os", "arch", "no_nvidia", "vram"] as const)
       for (const l of ["en", "it"] as const)
         expect(dictionaries[l][`triposrWhy_${why}`]).toBeTruthy();
   });

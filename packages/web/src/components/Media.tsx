@@ -81,8 +81,14 @@ function KeyField({
 }
 
 /** The words for why the local engine is not offered here. */
+const TRIPOSR_WHY = {
+  os: "triposrWhy_os",
+  arch: "triposrWhy_arch",
+  "no-nvidia": "triposrWhy_no_nvidia",
+  vram: "triposrWhy_vram",
+} as const;
 const triposrWhy = (s: TriposrStatus) =>
-  t(`triposrWhy_${(s.why ?? "no-nvidia").replace("-", "_")}`, {
+  t(TRIPOSR_WHY[(s.why ?? "no-nvidia") as keyof typeof TRIPOSR_WHY] ?? "triposrWhy_no_nvidia", {
     vram: String(s.vramGb ?? 0),
     min: String(s.minVramGb),
   });
