@@ -898,6 +898,18 @@ export interface PixelStatus {
   display: boolean;
 }
 
+/** The local 3D engine, TripoSR (G41.14, `GET /api/triposr/status`). */
+export interface TriposrStatus {
+  offered: boolean;
+  /** Why not: "os" | "arch" | "no-nvidia" | "vram". */
+  why?: "os" | "arch" | "no-nvidia" | "vram";
+  gpu?: string;
+  vramGb?: number;
+  minVramGb: number;
+  installed: boolean;
+  size: { download: number; disk: number };
+}
+
 /** What «Atlante per Godot» made (`POST /api/pixel/atlas`). */
 export interface PixelAtlas {
   png: string;
@@ -2947,6 +2959,10 @@ export class Api {
   // ---- Pixel sprites (G41.11) ----
   /** Pixelorama and Aseprite on this computer. */
   pixelStatus = () => this.call<PixelStatus>("GET", "/api/pixel/status");
+  // ---- The local 3D engine (G41.14) ----
+  triposrStatus = () => this.call<TriposrStatus>("GET", "/api/triposr/status");
+  /** TripoSR downloaded now, as a job with its bar. */
+  triposrInstall = () => this.call<Job>("POST", "/api/triposr/install", {});
   /** Pixelorama downloaded now, as a job with its bar. */
   pixelInstall = () => this.call<Job>("POST", "/api/pixel/install", {});
   /** The spritesheet PNG of a `.pxo` / `.aseprite` / `.ase` file, made by the program's command line. */

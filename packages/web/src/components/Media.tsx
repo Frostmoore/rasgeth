@@ -10,11 +10,12 @@ import {
   stillOpen,
 } from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
-import type { SetupState } from "../api.js";
+import type { SetupState, TriposrStatus } from "../api.js";
 import { t } from "../i18n.js";
+import { IconDownload } from "../icons.js";
 import { getApi } from "../state.js";
 import { explain } from "./Brain.js";
-import { Choice, DropChoice, Field } from "./ui.js";
+import { Choice, DropChoice, Field, JobView, useJob } from "./ui.js";
 
 type Pick = { provider: string; model: string; voice?: string };
 
@@ -79,9 +80,75 @@ function KeyField({
   );
 }
 
+/** The words for why the local engine is not offered here. */
+const triposrWhy = (s: TriposrStatus) =>
+  t(`triposrWhy_${s.why ?? "no-nvidia"}`, {
+    vram: String(s.vramGb ?? 0),
+    min: String(s.minVramGb),
+  });
+
+/**
+ * The local 3D engine (G41.14, TripoSR): what it is, its size, and its download with the bar the job
+ * reports; or, where it cannot run, why not.
+ */
+function LocalEngine({ status, onDone }: { status: TriposrStatus; onDone: () => void }) {
+  const [jobId, setJobId] = useState<string>();
+  const [error, setError] = useState<string>();
+  const job = useJob(jobId);
+  useEffect(() => {
+    if (job?.state === "done") onDone();
+  }, [job?.state]);
+  const running = job?.state === "running";
+  const install = () => {
+    setError(undefined);
+    getApi()
+      .triposrInstall()
+      .then(
+        (j) => setJobId(j.id),
+        (err: unknown) => setError(explain(err)),
+      );
+  };
+  return (
+    <div class="media-local" data-testid="triposr-engine">
+      <p class="ui-help">{t("triposrIntro", { min: String(status.minVramGb) })}</p>
+      <p class="ui-help">
+        {t("triposrSizeLine", {
+          download: String(status.size.download),
+          disk: String(status.size.disk),
+        })}
+      </p>
+      <p class="ui-help">{t("triposrRemoteNote")}</p>
+      {!status.offered && (
+        <p class="notice error">{t("triposrNotOffered", { why: triposrWhy(status) })}</p>
+      )}
+      {job && job.state !== "done" && <JobView job={job} cancellable />}
+      {error && <p class="notice error">{error}</p>}
+      {status.offered && (
+        <div class="row">
+          <button type="button" class="primary" disabled={running} onClick={install}>
+            <IconDownload size={14} />{" "}
+            {running
+              ? t("triposrDownloading")
+              : t("triposrDownload", { download: String(status.size.download) })}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The 3D engine's estimated cost with its date, what it takes in and the licence of the output. */
-function ModelInfo({ model }: { model: MediaModel | undefined }) {
+function ModelInfo({ model, local }: { model: MediaModel | undefined; local?: boolean }) {
   if (!model) return null;
+  if (local)
+    return (
+      <div class="media-model-info" data-testid="media-model-info">
+        <p class="ui-help">
+          {(model.takes ?? []).map((k) => t(`mediaModelTakes_${k}`)).join(" · ")}
+        </p>
+        <p class="ui-help">{t("triposrFreePrivate")}</p>
+      </div>
+    );
   return (
     <div class="media-model-info" data-testid="media-model-info">
       {model.takes && (
@@ -121,6 +188,14 @@ export function KindRow({
   const [voices, setVoices] = useState<{ id: string; label: string }[]>();
   const [error, setError] = useState<string>();
   const [changing, setChanging] = useState(false);
+  const [tri, setTri] = useState<TriposrStatus>();
+  const loadTri = () =>
+    void getApi()
+      .triposrStatus()
+      .then(setTri, () => {});
+  useEffect(() => {
+    if (kind === "model") loadTri();
+  }, [kind]);
   const linked = (id: string) => s.secretsSet.media?.includes(id) ?? false;
   const save = (c: Pick | null) => {
     setError(undefined);
@@ -137,6 +212,9 @@ export function KindRow({
   const pick = (id: string) => {
     const p = mediaProvider(id);
     const first = p?.models[kind]?.[0];
+    // The local engine is chosen only where it can run: otherwise the reason is said.
+    if (p?.local && tri && !tri.offered)
+      return setError(t("triposrNotOffered", { why: triposrWhy(tri) }));
     if (p && first)
       save({ provider: id, model: first.id, ...(p.voices?.[0] && { voice: p.voices[0].id }) });
   };
@@ -162,7 +240,7 @@ export function KindRow({
         <h3>{t(`media_${kind}`)}</h3>
         <span class={`chip ${ready ? "ok" : "muted"}`}>
           {ready
-            ? `${provider?.name} · ${chosen?.label ?? saved?.model}`
+            ? `${provider?.local ? `${provider.name} (${t("mediaLocal")})` : provider?.name} · ${chosen?.label ?? saved?.model}`
             : saved
               ? t("mediaNeedsKey")
               : t("mediaOff")}
@@ -178,11 +256,17 @@ export function KindRow({
             onChange={([id]) => id && pick(id)}
             options={able.map((p) => ({
               id: p.id,
-              title: p.name,
-              description: (p.models[kind] ?? [])
-                .map((m) => (m.closes ? `${m.label} (${m.closes})` : m.label))
-                .join(" · "),
-              ...(linked(p.id) && { badge: t("mediaHasKey") }),
+              title: p.local ? `${p.name} (${t("mediaLocal")})` : p.name,
+              description: p.local
+                ? tri && !tri.offered
+                  ? t("triposrNotOffered", { why: triposrWhy(tri) })
+                  : t("triposrChoiceHelp", { download: String(p.localSizeGb?.download ?? 5) })
+                : (p.models[kind] ?? [])
+                    .map((m) => (m.closes ? `${m.label} (${m.closes})` : m.label))
+                    .join(" · "),
+              ...(linked(p.id) && {
+                badge: p.local ? t("triposrReady", { gpu: "" }) : t("mediaHasKey"),
+              }),
             }))}
           />
           {saved && (
@@ -192,7 +276,18 @@ export function KindRow({
           )}
         </>
       )}
-      {step === 2 && provider && (
+      {step === 2 && provider?.local && tri && (
+        <>
+          <p class="media-step">{t("mediaStep2", { name: provider.name })}</p>
+          <LocalEngine status={tri} onDone={onChange} />
+          <div class="row">
+            <button type="button" class="link" onClick={() => setChanging(true)}>
+              {t("mediaOtherProvider")}
+            </button>
+          </div>
+        </>
+      )}
+      {step === 2 && provider && !provider.local && (
         <>
           <p class="media-step">{t("mediaStep2", { name: provider.name })}</p>
           <ol class="brain-steps">
@@ -227,7 +322,7 @@ export function KindRow({
                 onChange={(model) => save({ ...saved, model })}
               />
             </Field>
-            {kind === "model" && <ModelInfo model={chosen} />}
+            {kind === "model" && <ModelInfo model={chosen} local={provider?.local === true} />}
             {kind === "speech" && voices && voices.length > 0 && (
               <Field label={t("mediaVoice")}>
                 <DropChoice
@@ -243,7 +338,11 @@ export function KindRow({
               </Field>
             )}
           </div>
-          <KeyField provider={saved.provider} linked onSaved={onChange} />
+          {provider?.local ? (
+            <p class="notice ok">{t("triposrReady", { gpu: tri?.gpu ? ` (${tri.gpu})` : "" })}</p>
+          ) : (
+            <KeyField provider={saved.provider} linked onSaved={onChange} />
+          )}
           <div class="row">
             <button type="button" class="link" onClick={() => setChanging(true)}>
               {t("mediaOtherProvider")}
