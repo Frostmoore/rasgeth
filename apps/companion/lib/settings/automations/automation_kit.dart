@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../screens/new_agent_screen.dart' show RgSwitch;
@@ -189,7 +190,11 @@ class AutoTile extends StatelessWidget {
     this.trailing,
     this.gold = false,
     this.action,
+    this.logo,
   });
+
+  /// A licensed real logo (assets/logos/NOTICE.md) drawn instead of our icon; null: our icon.
+  final String? logo;
 
   /// A button under the lines (a program card's «Download and connect»).
   final Widget? action;
@@ -235,7 +240,11 @@ class AutoTile extends StatelessWidget {
                     color: on ? tone : c.panel2,
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Center(child: RgIcon(icon, size: 22, color: on ? Colors.white : c.text)),
+                  child: Center(
+                    child: logo != null
+                        ? SvgPicture.asset(logo!, width: 28, height: 28)
+                        : RgIcon(icon, size: 22, color: on ? Colors.white : c.text),
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

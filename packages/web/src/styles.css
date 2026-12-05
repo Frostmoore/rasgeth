@@ -11293,6 +11293,9 @@ html[data-theme="dark"] .brand-ico {
     fill: var(--b-d);
   }
 }
+.licensed-logo {
+  flex: none;
+}
 .wz-tile.on .wz-ico:has(> .brand-ico) {
   background: var(--panel);
   box-shadow: inset 0 0 0 2px var(--accent);

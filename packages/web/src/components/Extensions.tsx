@@ -28,7 +28,7 @@ import {
   type SkillPackState,
   type SkillVersion,
 } from "../api.js";
-import { BrandIcon, brandOr } from "../brands.js";
+import { brandOr } from "../brands.js";
 import { lang, t } from "../i18n.js";
 import {
   IconBell,
@@ -55,6 +55,7 @@ import {
   IconTool,
   IconUpload,
 } from "../icons.js";
+import { LicensedLogo } from "../logo-art.js";
 import { renderMarkdown } from "../markdown.js";
 import { agents, attempt, automationsVersion, getApi, openCanvas, projects } from "../state.js";
 import { explain } from "./Brain.js";
@@ -668,7 +669,7 @@ export function GodotTile({
     <>
       <ProgramCard
         testid="godot-tile"
-        icon={<BrandIcon id="godot" size={26} />}
+        icon={<LicensedLogo id="godot" size={26} />}
         title={ENGINE}
         text={t("capProgramGodot")}
         found={s.found}

@@ -818,6 +818,7 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
       key: const Key('xt-godot-tile'),
       on: godot.found,
       icon: RgIcons.play,
+      logo: 'assets/logos/godot.svg',
       title: 'Godot',
       badge: l.xtCapFilterComputer,
       text: l.xtCapProgramGodot,

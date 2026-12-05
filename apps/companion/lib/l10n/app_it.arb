@@ -6126,7 +6126,7 @@
   "xtCapGenNone": "Scegli un motore",
   "xtCapGenQ": "Cosa creano i tuoi agenti?",
   "xtCapGeneration": "Generazione",
-  "xtCapGodotCredit": "Logo di Godot Engine di Andrea Calabró, CC BY 4.0 (godotengine.org/press).",
+  "xtCapGodotCredit": "Logo di Godot Engine di Andrea Calabró, CC BY 4.0 (godotengine.org/press). Sui loghi: un logo vero compare solo dove la sua licenza lo permette; gli altri programmi e servizi tengono la nostra icona disegnata.",
   "xtCapGroup": "Cosa sanno fare i tuoi agenti",
   "xtCapLinkedNoCount": "Collegato",
   "xtCapLinkedProgram": "Collegato · {version}",

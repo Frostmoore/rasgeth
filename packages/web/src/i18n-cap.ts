@@ -60,7 +60,8 @@ export const capEn = {
   capMcpAdd: "Add an MCP server",
   capMcpOn: "On",
   capNothing: "Nothing here.",
-  capGodotCredit: "Godot Engine logo by Andrea Calabró, CC BY 4.0 (godotengine.org/press).",
+  capGodotCredit:
+    "Godot Engine logo by Andrea Calabró, CC BY 4.0 (godotengine.org/press). About the logos: a real logo appears only where its licence allows it; the other programs and services keep our drawn icon.",
   capProgramGodot: "The engine for games: control, trial run in the Canvas, export.",
   capProgramPixel: "Pixel art and animations for Godot.",
   capProgramBlender: "3D on this computer: models, renders, conversion.",
@@ -137,7 +138,8 @@ export const capIt: Record<keyof typeof capEn, string> = {
   capMcpAdd: "Aggiungi un server MCP",
   capMcpOn: "Acceso",
   capNothing: "Non c'è nulla.",
-  capGodotCredit: "Logo di Godot Engine di Andrea Calabró, CC BY 4.0 (godotengine.org/press).",
+  capGodotCredit:
+    "Logo di Godot Engine di Andrea Calabró, CC BY 4.0 (godotengine.org/press). Sui loghi: un logo vero compare solo dove la sua licenza lo permette; gli altri programmi e servizi tengono la nostra icona disegnata.",
   capProgramGodot: "Il motore per i giochi: controllo, prova nel Canvas, export.",
   capProgramPixel: "Pixel art e animazioni per Godot.",
   capProgramBlender: "3D sul computer: modelli, render, conversione.",

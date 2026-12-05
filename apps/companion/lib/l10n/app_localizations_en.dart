@@ -21072,7 +21072,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xtCapGodotCredit =>
-      'Godot Engine logo by Andrea Calabró, CC BY 4.0 (godotengine.org/press).';
+      'Godot Engine logo by Andrea Calabró, CC BY 4.0 (godotengine.org/press). About the logos: a real logo appears only where its licence allows it; the other programs and services keep our drawn icon.';
 
   @override
   String get xtCapGroup => 'What your agents can do';
