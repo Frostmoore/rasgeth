@@ -58,6 +58,9 @@ import '../api/secrets.dart';
 import '../settings/vault/keychain_screen.dart' show VaultDraft, openCredentialWindow;
 import '../api/password_export.dart';
 import 'board_screen.dart';
+import 'talk_button.dart';
+
+export 'talk_button.dart' show TalkButton;
 import '../canvas/canvas_shell.dart';
 import '../api/parallel.dart';
 import '../ui/chat/command_strip.dart';
@@ -2583,62 +2586,6 @@ class ChatFileCard extends StatelessWidget {
 bool isChatPicture(String mime, String name) =>
     (mime.startsWith('image/') && mime != 'image/svg+xml') ||
     (mime.isEmpty && RegExp(r'\.(png|jpe?g|gif|webp|bmp)$', caseSensitive: false).hasMatch(name));
-
-/// «Press and talk»: the microphone, held down while speaking (the simple box's too, [size] its own).
-class TalkButton extends StatelessWidget {
-  const TalkButton({
-    super.key,
-    this.size = 40,
-    required this.onStart,
-    required this.onEnd,
-    required this.onCancel,
-    required this.onTap,
-  });
-
-  final double size;
-  final VoidCallback onStart;
-  final VoidCallback onEnd;
-  final VoidCallback onCancel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final c = RgColors.of(context);
-    final v = AppScope.of(context).voice;
-    return ListenableBuilder(
-      listenable: v,
-      builder: (context, _) => Semantics(
-        button: true,
-        label: l.voiceHoldToTalk,
-        child: Tooltip(
-          message: l.voiceHoldToTalk,
-          child: GestureDetector(
-            key: const Key('composer-talk'),
-            onTap: onTap,
-            onLongPressStart: (_) => onStart(),
-            onLongPressEnd: (_) => onEnd(),
-            onLongPressCancel: onCancel,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: v.recording ? c.err.withValues(alpha: .14) : Colors.transparent,
-              ),
-              child: Center(
-                child: v.transcribing
-                    ? RgSpinner(size: 20, color: v.recording ? c.err : c.dim)
-                    : RgIcon(RgIcons.mic, size: 20, color: v.recording ? c.err : c.dim),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Reads an answer aloud with the voice chosen for RedGiant (Tu › Voce); again to stop.
 class _ReadAloud extends StatelessWidget {

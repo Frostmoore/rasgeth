@@ -3561,6 +3561,54 @@ abstract class AppLocalizations {
   /// **'Listening… let go to finish'**
   String get voiceListening;
 
+  /// No description provided for @voiceSlideToLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide up to lock'**
+  String get voiceSlideToLock;
+
+  /// No description provided for @voiceReleaseToFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to finish'**
+  String get voiceReleaseToFinish;
+
+  /// No description provided for @voiceReleaseToCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to cancel'**
+  String get voiceReleaseToCancel;
+
+  /// No description provided for @voiceRecordingLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording hands-free'**
+  String get voiceRecordingLocked;
+
+  /// No description provided for @voiceRecordingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get voiceRecordingNow;
+
+  /// No description provided for @voiceStopAndWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and write'**
+  String get voiceStopAndWrite;
+
+  /// No description provided for @voiceDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the recording'**
+  String get voiceDiscard;
+
+  /// No description provided for @voiceLockTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock the recording'**
+  String get voiceLockTarget;
+
   /// No description provided for @voiceWriting.
   ///
   /// In en, this message translates to:

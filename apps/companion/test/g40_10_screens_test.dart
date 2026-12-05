@@ -355,6 +355,103 @@ void main() {
     await done(tester);
   });
 
+  group('the microphone: a visible bubble, slide up to lock', () {
+    Future<AppController> open(WidgetTester tester) async {
+      server.setup = {
+        ...server.setup,
+        'secretsSet': {
+          'voice': ['openai'],
+        },
+      };
+      final app = await start(tester);
+      await push(tester, ConversationScreen(sessionId: 's1', agent: app.agents.first));
+      await _settle(tester);
+      return app;
+    }
+
+    String field(WidgetTester tester) =>
+        tester.widget<TextField>(find.byKey(const Key('composer-text'))).controller!.text;
+
+    Future<TestGesture> hold(WidgetTester tester) async {
+      final g = await tester.startGesture(tester.getCenter(find.byKey(const Key('composer-talk'))));
+      await tester.pump(const Duration(milliseconds: 700));
+      await _settle(tester, 4);
+      return g;
+    }
+
+    testWidgets('held: a bubble above the button with the hints; released: it writes', (
+      tester,
+    ) async {
+      final app = await open(tester);
+      expect(find.byKey(const Key('talk-bubble')), findsNothing);
+      final g = await hold(tester);
+      expect(app.voice.recording, isTrue);
+      expect(find.byKey(const Key('talk-bubble')), findsOneWidget);
+      expect(find.text('Scorri in su per bloccare'), findsOneWidget);
+      expect(find.text('Rilascia per finire'), findsOneWidget);
+      expect(find.byKey(const Key('talk-lock-target')), findsOneWidget);
+      expect(find.byKey(const Key('talk-time')), findsOneWidget);
+      final bubble = tester.getRect(find.byKey(const Key('talk-bubble')));
+      final button = tester.getRect(find.byKey(const Key('composer-talk')));
+      expect(bubble.bottom, lessThan(button.top));
+      await g.up();
+      await _settle(tester);
+      expect(find.byKey(const Key('talk-bubble')), findsNothing);
+      expect(field(tester), 'che ore sono a Roma');
+      await done(tester);
+    });
+
+    testWidgets('slide up locks: lifting the finger keeps recording; Stop writes', (tester) async {
+      final app = await open(tester);
+      final g = await hold(tester);
+      await g.moveBy(const Offset(0, -90));
+      await tester.pump();
+      expect(find.byKey(const Key('talk-locked-stop')), findsOneWidget);
+      expect(find.text('Registro senza mani'), findsWidgets);
+      await g.up();
+      await _settle(tester);
+      expect(app.voice.recording, isTrue);
+      expect(find.byKey(const Key('talk-locked-stop')), findsOneWidget);
+      expect(field(tester), '');
+      await tester.tap(find.byKey(const Key('talk-locked-stop')));
+      await _settle(tester);
+      expect(find.byKey(const Key('talk-bubble')), findsNothing);
+      expect(server.transcribed, hasLength(1));
+      expect(field(tester), 'che ore sono a Roma');
+      await done(tester);
+    });
+
+    testWidgets('locked then discarded: nothing is written', (tester) async {
+      final app = await open(tester);
+      final g = await hold(tester);
+      await g.moveBy(const Offset(0, -90));
+      await tester.pump();
+      await g.up();
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('talk-locked-cancel')));
+      await _settle(tester);
+      expect(app.voice.recording, isFalse);
+      expect(find.byKey(const Key('talk-bubble')), findsNothing);
+      expect(server.transcribed, isEmpty);
+      expect(field(tester), '');
+      await done(tester);
+    });
+
+    testWidgets('slide left and release: discarded', (tester) async {
+      final app = await open(tester);
+      final g = await hold(tester);
+      await g.moveBy(const Offset(-120, 0));
+      await tester.pump();
+      expect(find.text('Rilascia per annullare'), findsOneWidget);
+      await g.up();
+      await _settle(tester);
+      expect(app.voice.recording, isFalse);
+      expect(server.transcribed, isEmpty);
+      expect(field(tester), '');
+      await done(tester);
+    });
+  });
+
   testWidgets('Share to Rasgeth: to an agent, with a note and a photo', (tester) async {
     final dir = Directory.systemTemp.createTempSync('rg-share');
     addTearDown(() => dir.deleteSync(recursive: true));

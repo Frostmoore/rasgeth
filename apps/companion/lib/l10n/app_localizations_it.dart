@@ -1979,6 +1979,30 @@ class AppLocalizationsIt extends AppLocalizations {
   String get voiceListening => 'Ti ascolto… lascia per finire';
 
   @override
+  String get voiceSlideToLock => 'Scorri in su per bloccare';
+
+  @override
+  String get voiceReleaseToFinish => 'Rilascia per finire';
+
+  @override
+  String get voiceReleaseToCancel => 'Rilascia per annullare';
+
+  @override
+  String get voiceRecordingLocked => 'Registro senza mani';
+
+  @override
+  String get voiceRecordingNow => 'Sto registrando';
+
+  @override
+  String get voiceStopAndWrite => 'Ferma e scrivi';
+
+  @override
+  String get voiceDiscard => 'Scarta la registrazione';
+
+  @override
+  String get voiceLockTarget => 'Blocca la registrazione';
+
+  @override
   String get voiceWriting => 'Scrivo quello che hai detto…';
 
   @override
