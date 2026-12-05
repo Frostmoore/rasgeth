@@ -36,6 +36,16 @@ export const LOCAL_OWNER_ID = "local";
 
 const text = z.object({ text: z.string() });
 
+/** What is wrong with a model that did not answer (`turn.failed`, `turn.fallback`). */
+export const TurnFailureWhy = z.enum([
+  "provider_missing",
+  "key_rejected",
+  "no_models",
+  "model_missing",
+  "error",
+]);
+export type TurnFailureWhy = z.infer<typeof TurnFailureWhy>;
+
 /** Typed payloads, discriminated by `type`. */
 export const EventBody = z.discriminatedUnion("type", [
   z.object({
@@ -647,6 +657,34 @@ export const EventBody = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("rule.stopped"),
     payload: z.object({ ruleId: z.string().optional(), ruleName: z.string(), reason: z.string() }),
+  }),
+  /**
+   * A turn that died with an error (2026-12-05): the person reads why in the conversation instead
+   * of a silence. `why` says what is wrong with the model in words the page and the app draw
+   * (`TurnFailureWhy`); `detail` is the provider's own message, short.
+   */
+  z.object({
+    type: z.literal("turn.failed"),
+    payload: z.object({
+      provider: z.string(),
+      model: z.string(),
+      why: TurnFailureWhy,
+      detail: z.string().max(400).optional(),
+    }),
+  }),
+  /**
+   * The model of a conversation did not answer and the person's backup (or default) model took the
+   * turn (2026-12-05): one explicit line, never silent. The conversation stays on `to`.
+   */
+  z.object({
+    type: z.literal("turn.fallback"),
+    payload: z.object({
+      from: z.object({ provider: z.string(), model: z.string() }),
+      to: z.object({ provider: z.string(), model: z.string() }),
+      why: TurnFailureWhy,
+      /** Which setting gave it: the backup model, or the default model. */
+      via: z.enum(["backup", "default"]),
+    }),
   }),
   z.object({
     type: z.literal("budget.exceeded"),

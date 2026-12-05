@@ -320,6 +320,23 @@ export function generatingNow(events: readonly Event[]): "image" | "video" | "au
   return [...open.values()].at(-1);
 }
 
+/** What is wrong with a model that did not answer, in words (`turn.failed`, `turn.fallback`). */
+export function turnWhy(f: { provider: string; why: string; detail?: string | undefined }): string {
+  const vars = { provider: f.provider, detail: f.detail ?? "" };
+  switch (f.why) {
+    case "provider_missing":
+      return t("turnWhy_provider_missing", vars);
+    case "key_rejected":
+      return t("turnWhy_key_rejected", vars);
+    case "no_models":
+      return t("turnWhy_no_models", vars);
+    case "model_missing":
+      return t("turnWhy_model_missing", vars);
+    default:
+      return t("turnWhy_error", vars);
+  }
+}
+
 export function buildItems(events: Event[]): ChatItem[] {
   const items: ChatItem[] = [];
   // Calls by id, oldest first: an id given twice (an engine's two calls in the same instant,
@@ -653,6 +670,29 @@ export function buildItems(events: Event[]): ChatItem[] {
           key,
           tone: "error",
           text: t("ruleStoppedNotice", { name: e.payload.ruleName, reason: e.payload.reason }),
+        });
+        break;
+      case "turn.failed":
+        items.push({
+          kind: "notice",
+          key,
+          tone: "error",
+          text: t("turnFailedNotice", {
+            model: `${e.payload.provider}/${e.payload.model}`,
+            reason: turnWhy(e.payload),
+          }),
+        });
+        break;
+      case "turn.fallback":
+        items.push({
+          kind: "notice",
+          key,
+          tone: "info",
+          text: t(e.payload.via === "backup" ? "turnFallbackBackup" : "turnFallbackDefault", {
+            from: `${e.payload.from.provider}/${e.payload.from.model}`,
+            to: `${e.payload.to.provider}/${e.payload.to.model}`,
+            reason: turnWhy({ ...e.payload.from, why: e.payload.why }),
+          }),
         });
         break;
       case "budget.exceeded":

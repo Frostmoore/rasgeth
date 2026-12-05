@@ -21488,4 +21488,44 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get syJob_step_without => 'Senza il miglioramento';
+
+  @override
+  String cvTurnFailedNotice(String model, String reason) {
+    return '«$model» non risponde: $reason. Non è stato eseguito nulla. Cambia modello dal campo di scrittura, o sistema la chiave in Impostazioni > Provider.';
+  }
+
+  @override
+  String cvTurnWhyProviderMissing(String provider) {
+    return '$provider non è configurato';
+  }
+
+  @override
+  String cvTurnWhyKeyRejected(String provider) {
+    return 'la chiave di $provider è stata rifiutata';
+  }
+
+  @override
+  String cvTurnWhyNoModels(String provider) {
+    return 'la chiave di $provider non dà modelli';
+  }
+
+  @override
+  String cvTurnWhyModelMissing(String provider) {
+    return '$provider non ha un modello con questo nome';
+  }
+
+  @override
+  String cvTurnWhyError(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String cvTurnFallbackBackup(String from, String reason, String to) {
+    return '«$from» non risponde ($reason). Il tuo modello di riserva «$to» ha preso questo turno, e la conversazione continua con lui.';
+  }
+
+  @override
+  String cvTurnFallbackDefault(String from, String reason, String to) {
+    return '«$from» non risponde ($reason). Il modello predefinito «$to» ha preso questo turno, e la conversazione continua con lui.';
+  }
 }

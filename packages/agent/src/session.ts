@@ -173,6 +173,11 @@ export interface AgentSessionOptions {
    */
   beforeModelCall?: () => Promise<ModelGate>;
   /**
+   * A model call failed before any output (2026-12-05): another model to try the same call on, or
+   * undefined to let the turn fail. The session then goes on with it; the server records why.
+   */
+  onModelFailure?: (err: unknown, failed: ModelSpec) => Promise<ModelSpec | undefined>;
+  /**
    * A flat subscription's own agent runs the turns (G21); the tools stay these. A function is read
    * at every `send` (3.9.8): the provider's engine comes up after the server started (its program
    * found or downloaded) and is made again when the person signs in anew.
@@ -1148,6 +1153,20 @@ export class AgentSession {
   }
 
   private async callModel(signal?: AbortSignal): Promise<Completion> {
+    try {
+      return await this.streamModel(signal);
+    } catch (err) {
+      // The model itself does not answer (a refused key, a model that is not there): the server may
+      // hand the turn to the person's backup model, saying so in the log. Asked once per call.
+      if (signal?.aborted || !this.o.onModelFailure) throw err;
+      const next = await this.o.onModelFailure(err, this.o.model).catch(() => undefined);
+      if (!next) throw err;
+      this.o.model = next;
+      return this.streamModel(signal);
+    }
+  }
+
+  private async streamModel(signal?: AbortSignal): Promise<Completion> {
     for await (const e of streamWithFallback(
       this.o.providers,
       this.o.model,

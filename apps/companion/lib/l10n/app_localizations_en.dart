@@ -21425,4 +21425,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syJob_step_without => 'Without the improvement';
+
+  @override
+  String cvTurnFailedNotice(String model, String reason) {
+    return '«$model» does not answer: $reason. Nothing was run. Change the model from the composer, or fix the key in Settings > Providers.';
+  }
+
+  @override
+  String cvTurnWhyProviderMissing(String provider) {
+    return '$provider is not set up';
+  }
+
+  @override
+  String cvTurnWhyKeyRejected(String provider) {
+    return 'the $provider key was refused';
+  }
+
+  @override
+  String cvTurnWhyNoModels(String provider) {
+    return 'the $provider key gives no models';
+  }
+
+  @override
+  String cvTurnWhyModelMissing(String provider) {
+    return '$provider has no model with this name';
+  }
+
+  @override
+  String cvTurnWhyError(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String cvTurnFallbackBackup(String from, String reason, String to) {
+    return '«$from» does not answer ($reason). Your backup model «$to» took this turn, and the conversation goes on with it.';
+  }
+
+  @override
+  String cvTurnFallbackDefault(String from, String reason, String to) {
+    return '«$from» does not answer ($reason). The default model «$to» took this turn, and the conversation goes on with it.';
+  }
 }

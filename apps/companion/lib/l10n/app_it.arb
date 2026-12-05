@@ -6281,5 +6281,13 @@
   "syJob_step_triposr_uv": "Scarico uv (il gestore di Python)",
   "syJob_step_triposr_weights": "Scarico i pesi del modello",
   "syJob_step_with": "Con il miglioramento",
-  "syJob_step_without": "Senza il miglioramento"
+  "syJob_step_without": "Senza il miglioramento",
+  "cvTurnFailedNotice": "«{model}» non risponde: {reason}. Non è stato eseguito nulla. Cambia modello dal campo di scrittura, o sistema la chiave in Impostazioni > Provider.",
+  "cvTurnWhyProviderMissing": "{provider} non è configurato",
+  "cvTurnWhyKeyRejected": "la chiave di {provider} è stata rifiutata",
+  "cvTurnWhyNoModels": "la chiave di {provider} non dà modelli",
+  "cvTurnWhyModelMissing": "{provider} non ha un modello con questo nome",
+  "cvTurnWhyError": "{detail}",
+  "cvTurnFallbackBackup": "«{from}» non risponde ({reason}). Il tuo modello di riserva «{to}» ha preso questo turno, e la conversazione continua con lui.",
+  "cvTurnFallbackDefault": "«{from}» non risponde ({reason}). Il modello predefinito «{to}» ha preso questo turno, e la conversazione continua con lui."
 }

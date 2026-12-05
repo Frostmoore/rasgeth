@@ -31,6 +31,37 @@ void main() {
     expect(n.params, {'name': 'Weekly margin: stop', 'reason': 'margin +1 points'});
   });
 
+  test('a turn that never started says why, and a backup model taking it says so', () {
+    final items = buildItems([
+      RgEvent.fromJson(
+        ev(3, 'turn.failed', {
+          'provider': 'anthropic',
+          'model': 'claude-opus-5-5',
+          'why': 'no_models',
+          'detail': 'boom',
+        }),
+      ),
+      RgEvent.fromJson(
+        ev(4, 'turn.fallback', {
+          'from': {'provider': 'anthropic', 'model': 'claude-opus-5-5'},
+          'to': {'provider': 'deepseek', 'model': 'deepseek-chat'},
+          'why': 'key_rejected',
+          'via': 'backup',
+        }),
+      ),
+    ]);
+    expect(items, hasLength(2));
+    final failed = items[0] as NoticeItem;
+    expect(failed.level, NoticeLevel.error);
+    expect(failed.code, 'turnFailed');
+    expect(failed.params['model'], 'anthropic/claude-opus-5-5');
+    expect(failed.params['why'], 'no_models');
+    final fb = items[1] as NoticeItem;
+    expect(fb.level, NoticeLevel.info);
+    expect(fb.params, containsPair('to', 'deepseek/deepseek-chat'));
+    expect(fb.params, containsPair('via', 'backup'));
+  });
+
   test('God allowing or taking back something for an agent is a read-only line', () {
     Map<String, dynamic> grant(String action) => {
       'byName': 'God',

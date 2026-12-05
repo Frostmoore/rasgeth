@@ -394,6 +394,18 @@ class NoticeLine extends StatelessWidget {
   }
 }
 
+/// What is wrong with a model that did not answer (`turn.failed`, `turn.fallback`).
+String _turnWhy(AppLocalizations l, Map<String, String> p) {
+  final provider = p['provider'] ?? '';
+  return switch (p['why']) {
+    'provider_missing' => l.cvTurnWhyProviderMissing(provider),
+    'key_rejected' => l.cvTurnWhyKeyRejected(provider),
+    'no_models' => l.cvTurnWhyNoModels(provider),
+    'model_missing' => l.cvTurnWhyModelMissing(provider),
+    _ => l.cvTurnWhyError(p['detail'] ?? ''),
+  };
+}
+
 /// The words of a notice item (the codes the page says with `t()`).
 String noticeText(AppLocalizations l, NoticeItem n, String lang) {
   if (n.code == 'imported') {
@@ -405,6 +417,17 @@ String noticeText(AppLocalizations l, NoticeItem n, String lang) {
   }
   if (n.code == 'ruleStopped') {
     return l.cvRuleStoppedNotice(n.params['name'] ?? '', n.params['reason'] ?? n.text);
+  }
+  if (n.code == 'turnFailed') {
+    return l.cvTurnFailedNotice(n.params['model'] ?? '', _turnWhy(l, n.params));
+  }
+  if (n.code == 'turnFallback') {
+    final reason = _turnWhy(l, n.params);
+    final from = n.params['from'] ?? '';
+    final to = n.params['to'] ?? '';
+    return n.params['via'] == 'backup'
+        ? l.cvTurnFallbackBackup(from, to, reason)
+        : l.cvTurnFallbackDefault(from, to, reason);
   }
   if (n.code == 'godGranted' || n.code == 'godRevoked') {
     final kind = switch (n.params['kind']) {

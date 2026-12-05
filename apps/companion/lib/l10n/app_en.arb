@@ -14815,5 +14815,92 @@
   "syJob_step_triposr_uv": "Downloading uv (the Python manager)",
   "syJob_step_triposr_weights": "Downloading the model's weights",
   "syJob_step_with": "With the improvement",
-  "syJob_step_without": "Without the improvement"
+  "syJob_step_without": "Without the improvement",
+  "cvTurnFailedNotice": "«{model}» does not answer: {reason}. Nothing was run. Change the model from the composer, or fix the key in Settings > Providers.",
+  "@cvTurnFailedNotice": {
+    "description": "The page's `turnFailedNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "cvTurnWhyProviderMissing": "{provider} is not set up",
+  "@cvTurnWhyProviderMissing": {
+    "description": "The page's `turnWhy_provider_missing` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "cvTurnWhyKeyRejected": "the {provider} key was refused",
+  "@cvTurnWhyKeyRejected": {
+    "description": "The page's `turnWhy_key_rejected` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "cvTurnWhyNoModels": "the {provider} key gives no models",
+  "@cvTurnWhyNoModels": {
+    "description": "The page's `turnWhy_no_models` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "cvTurnWhyModelMissing": "{provider} has no model with this name",
+  "@cvTurnWhyModelMissing": {
+    "description": "The page's `turnWhy_model_missing` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "cvTurnWhyError": "{detail}",
+  "@cvTurnWhyError": {
+    "description": "The page's `turnWhy_error` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "cvTurnFallbackBackup": "«{from}» does not answer ({reason}). Your backup model «{to}» took this turn, and the conversation goes on with it.",
+  "@cvTurnFallbackBackup": {
+    "description": "The page's `turnFallbackBackup` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "cvTurnFallbackDefault": "«{from}» does not answer ({reason}). The default model «{to}» took this turn, and the conversation goes on with it.",
+  "@cvTurnFallbackDefault": {
+    "description": "The page's `turnFallbackDefault` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  }
 }

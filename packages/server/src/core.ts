@@ -415,6 +415,7 @@ import {
 } from "./tool-choice.js";
 import { type RouterFn, Topics, type WarmEngine, WarmRouter } from "./topics.js";
 import { runTriposr, triposrReady } from "./triposr.js";
+import { classifyModelFailure, type ModelFailure, pickBackup, swappable } from "./turn-failure.js";
 import { type Seat, TurnSeats } from "./turn-seats.js";
 import { UpdateRequiredError, type UpdateWatcher } from "./updates.js";
 import {
@@ -3198,6 +3199,8 @@ export class RedGiantCore implements OrchestrationHost {
         }));
       },
       priority: PRIORITY[agent.kind],
+      onModelFailure: (err: unknown, failed: ModelSpec) =>
+        this.modelFailed(ownerId, sessionId, err, failed),
       // Read at each message: a new setting applies to live conversations too (G36.15); the
       // default depends on who started the turn (3.5.6).
       maxTurns: ({ person }: { person: boolean }) => this.maxTurnsFor(ownerId, person),
@@ -9129,7 +9132,9 @@ export class RedGiantCore implements OrchestrationHost {
           );
           return r;
         },
-        (err: unknown) => {
+        async (err: unknown) => {
+          // Never a silent death (2026-12-05): the conversation says why, then the turn ends.
+          if (!controller.signal.aborted) await this.turnFailed(l, sessionId, err);
           ended(controller.signal.aborted ? "aborted" : "error");
           throw err;
         },
@@ -10084,6 +10089,94 @@ export class RedGiantCore implements OrchestrationHost {
     const agentId = this.live.get(sessionId)?.agentId;
     const t = agentId ? this.tasks.openFor(agentId, sessionId) : undefined;
     return t ? [t] : [];
+  }
+
+  /** What is wrong with a failed model call, with what the server knows (the providers, their models). */
+  private async diagnose(model: ModelSpec, err: unknown): Promise<ModelFailure> {
+    const providerKnown = this.o.providers.has(model.provider);
+    const listsModels = providerKnown
+      ? (await this.models().catch(() => [])).some((m) => m.provider === model.provider)
+      : false;
+    return classifyModelFailure(err, { providerKnown, listsModels });
+  }
+
+  /**
+   * A model call failed before any output (2026-12-05): when the model itself is unusable (a refused
+   * key, a model the provider does not have, a provider not set up) and the person has a backup
+   * model or a default model that works, the turn goes on there, saying so in the conversation; the
+   * conversation stays on it. Else undefined, and the turn fails out loud (`turnFailed`).
+   */
+  private async modelFailed(
+    ownerId: string,
+    sessionId: string,
+    err: unknown,
+    failed: ModelSpec,
+  ): Promise<ModelSpec | undefined> {
+    const l = this.live.get(sessionId);
+    if (!l) return undefined;
+    const f = await this.diagnose(failed, err);
+    if (!swappable(f.why)) return undefined;
+    const usable = new Map<string, boolean>();
+    for (const m of [this.backupModel, this.o.defaultModel])
+      if (m)
+        usable.set(
+          `${m.provider}/${m.model}`,
+          !this.keyProblems.has(m.provider) && (await this.modelProblem(m)) === undefined,
+        );
+    const pick = pickBackup({
+      failed,
+      backup: this.backupModel,
+      fallbackDefault: this.o.defaultModel,
+      usable: (m) => usable.get(`${m.provider}/${m.model}`) === true,
+    });
+    if (!pick) return undefined;
+    // The wrong key shows as a banner until a turn with that provider works again.
+    if (f.why === "key_rejected" || f.why === "no_models")
+      this.keyProblems.set(failed.provider, f.detail);
+    await this.store.append({
+      ownerId,
+      projectId: l.projectId,
+      agentId: l.agentId,
+      sessionId,
+      body: {
+        type: "turn.fallback",
+        payload: {
+          from: { provider: failed.provider, model: failed.model },
+          to: { provider: pick.model.provider, model: pick.model.model },
+          why: f.why,
+          via: pick.via,
+        },
+      },
+    });
+    await this.o.db
+      .query("UPDATE rg_sessions SET model = $2 WHERE id = $1", [
+        sessionId,
+        JSON.stringify(pick.model),
+      ])
+      .catch(() => {});
+    l.model = pick.model;
+    l.ownModel = true;
+    return pick.model;
+  }
+
+  /** A turn that threw: the reason in the conversation (`turn.failed`) and a line in the server's log. */
+  private async turnFailed(l: Live, sessionId: string, err: unknown): Promise<void> {
+    console.error(`turn failed (${sessionId}):`, err instanceof Error ? err.message : err);
+    const f = await this.diagnose(l.model, err).catch(
+      (): ModelFailure => ({ why: "error", detail: String(err).slice(0, 400) }),
+    );
+    await this.store
+      .append({
+        ownerId: l.ownerId,
+        projectId: l.projectId,
+        agentId: l.agentId,
+        sessionId,
+        body: {
+          type: "turn.failed",
+          payload: { provider: l.model.provider, model: l.model.model, ...f },
+        },
+      })
+      .catch((e) => console.error("turn failed: could not be written to the log:", e));
   }
 
   private async afterTurn(

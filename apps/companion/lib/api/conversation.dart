@@ -1039,6 +1039,39 @@ List<ChatItem> buildItems(
             params: {'name': '${p['ruleName']}', 'reason': '${p['reason']}'},
           ),
         );
+      case 'turn.failed':
+        out.add(
+          NoticeItem(
+            NoticeLevel.error,
+            '${p['provider']}/${p['model']}: ${p['detail'] ?? p['why']}',
+            key: key,
+            code: 'turnFailed',
+            params: {
+              'provider': '${p['provider']}',
+              'model': '${p['provider']}/${p['model']}',
+              'why': '${p['why']}',
+              'detail': '${p['detail'] ?? ''}',
+            },
+          ),
+        );
+      case 'turn.fallback':
+        final from = _map(p['from']);
+        final to = _map(p['to']);
+        out.add(
+          NoticeItem(
+            NoticeLevel.info,
+            '${from['provider']}/${from['model']} -> ${to['provider']}/${to['model']}',
+            key: key,
+            code: 'turnFallback',
+            params: {
+              'provider': '${from['provider']}',
+              'from': '${from['provider']}/${from['model']}',
+              'to': '${to['provider']}/${to['model']}',
+              'why': '${p['why']}',
+              'via': '${p['via']}',
+            },
+          ),
+        );
       case 'budget.exceeded':
         out.add(
           NoticeItem(
@@ -1093,7 +1126,7 @@ List<({String content, String status})> latestTodos(List<ChatItem> items) {
 }
 
 /// Events that leave a conversation blocked until the person does something.
-const blockingEvents = {'budget.exceeded', 'hook.blocked', 'rule.stopped'};
+const blockingEvents = {'budget.exceeded', 'hook.blocked', 'rule.stopped', 'turn.failed'};
 
 /// The todos of a conversation: the last `update_todos` input.
 ({int done, int total})? todosOf(List<RgEvent> events) {

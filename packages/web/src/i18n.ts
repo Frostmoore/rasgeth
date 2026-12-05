@@ -263,6 +263,17 @@ const en = {
   impNoAgent: "that agent is not there any more.",
   ruleStoppedNotice:
     "Stopped by the rule «{name}»: {reason}. Resume the agents in Settings > Rules.",
+  turnFailedNotice:
+    "«{model}» does not answer: {reason}. Nothing was run. Change the model from the composer, or fix the key in Settings > Providers.",
+  turnWhy_provider_missing: "{provider} is not set up",
+  turnWhy_key_rejected: "the {provider} key was refused",
+  turnWhy_no_models: "the {provider} key gives no models",
+  turnWhy_model_missing: "{provider} has no model with this name",
+  turnWhy_error: "{detail}",
+  turnFallbackBackup:
+    "«{from}» does not answer ({reason}). Your backup model «{to}» took this turn, and the conversation goes on with it.",
+  turnFallbackDefault:
+    "«{from}» does not answer ({reason}). The default model «{to}» took this turn, and the conversation goes on with it.",
   impChatNotice: "Conversation brought in from {source}{date}. You can go on with it here.",
   xwSummary: "Why it came",
   xwUpdates: "Update of an installed skill",
@@ -9458,6 +9469,17 @@ const it: Record<Key, string> = {
   impNoAgent: "quell'agente non c'è più.",
   ruleStoppedNotice:
     "Fermato dalla regola «{name}»: {reason}. Riprendi gli agenti da Impostazioni > Regole.",
+  turnFailedNotice:
+    "«{model}» non risponde: {reason}. Non è stato eseguito nulla. Cambia modello dal campo di scrittura, o sistema la chiave in Impostazioni > Provider.",
+  turnWhy_provider_missing: "{provider} non è configurato",
+  turnWhy_key_rejected: "la chiave di {provider} è stata rifiutata",
+  turnWhy_no_models: "la chiave di {provider} non dà modelli",
+  turnWhy_model_missing: "{provider} non ha un modello con questo nome",
+  turnWhy_error: "{detail}",
+  turnFallbackBackup:
+    "«{from}» non risponde ({reason}). Il tuo modello di riserva «{to}» ha preso questo turno, e la conversazione continua con lui.",
+  turnFallbackDefault:
+    "«{from}» non risponde ({reason}). Il modello predefinito «{to}» ha preso questo turno, e la conversazione continua con lui.",
   impChatNotice: "Conversazione portata da {source}{date}. Puoi continuarla qui.",
   xwSummary: "Perché è nata",
   xwUpdates: "Aggiornamento di una skill installata",

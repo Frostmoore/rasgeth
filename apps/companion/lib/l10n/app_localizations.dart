@@ -37001,6 +37001,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Without the improvement'**
   String get syJob_step_without;
+
+  /// The page's `turnFailedNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'«{model}» does not answer: {reason}. Nothing was run. Change the model from the composer, or fix the key in Settings > Providers.'**
+  String cvTurnFailedNotice(String model, String reason);
+
+  /// The page's `turnWhy_provider_missing` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} is not set up'**
+  String cvTurnWhyProviderMissing(String provider);
+
+  /// The page's `turnWhy_key_rejected` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'the {provider} key was refused'**
+  String cvTurnWhyKeyRejected(String provider);
+
+  /// The page's `turnWhy_no_models` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'the {provider} key gives no models'**
+  String cvTurnWhyNoModels(String provider);
+
+  /// The page's `turnWhy_model_missing` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} has no model with this name'**
+  String cvTurnWhyModelMissing(String provider);
+
+  /// The page's `turnWhy_error` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'{detail}'**
+  String cvTurnWhyError(String detail);
+
+  /// The page's `turnFallbackBackup` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'«{from}» does not answer ({reason}). Your backup model «{to}» took this turn, and the conversation goes on with it.'**
+  String cvTurnFallbackBackup(String from, String reason, String to);
+
+  /// The page's `turnFallbackDefault` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'«{from}» does not answer ({reason}). The default model «{to}» took this turn, and the conversation goes on with it.'**
+  String cvTurnFallbackDefault(String from, String reason, String to);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
