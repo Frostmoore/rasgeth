@@ -13320,7 +13320,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xtMedia_model_help =>
-      'A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose (the tool model_generation). It opens in the canvas, where you can edit it. Pay the provider for each one.';
+      'A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose or, with an NVIDIA card, on this computer by TripoSR (the tool model_generation). It opens in the canvas, where you can edit it. The cloud ones are paid to the provider for each model; TripoSR is free.';
 
   @override
   String xtMediaModelCost(String cost, String date) {
@@ -21334,4 +21334,95 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get smpChatsArchiveEmpty => 'No older chats yet.';
+
+  @override
+  String get xtMediaLocal => 'local';
+
+  @override
+  String xtTriposrChoiceHelp(String download) {
+    return 'From a picture, on this computer\'s NVIDIA card. Free and private. About $download GB to download.';
+  }
+
+  @override
+  String xtTriposrDownload(String download) {
+    return 'Download TripoSR (about $download GB)';
+  }
+
+  @override
+  String get xtTriposrDownloading => 'Downloading TripoSR…';
+
+  @override
+  String get xtTriposrFreePrivate =>
+      'Free and private: the picture never leaves this computer. The licence of the model is MIT.';
+
+  @override
+  String xtTriposrIntro(String min) {
+    return 'TripoSR makes the 3D model on this computer, from a picture. Free, and nothing leaves this computer. It needs an NVIDIA card with at least $min GB.';
+  }
+
+  @override
+  String xtTriposrNotOffered(String why) {
+    return 'Not available on this computer: $why';
+  }
+
+  @override
+  String xtTriposrReady(String gpu) {
+    return 'Ready on this computer$gpu';
+  }
+
+  @override
+  String get xtTriposrRemoteNote =>
+      'It runs on the computer where the server of Rasgeth is, not on the other machines.';
+
+  @override
+  String xtTriposrSizeLine(String disk, String download) {
+    return 'About $download GB to download and $disk GB on disk (Python, PyTorch and the model, in the data folder of Rasgeth).';
+  }
+
+  @override
+  String get xtTriposrWhy_arch => 'it needs a 64-bit Intel or AMD processor';
+
+  @override
+  String get xtTriposrWhy_no_nvidia => 'it needs an NVIDIA graphics card';
+
+  @override
+  String get xtTriposrWhy_os => 'it runs on Windows and Linux only';
+
+  @override
+  String xtTriposrWhy_vram(String min, String vram) {
+    return 'its NVIDIA card has $vram GB of memory and it needs at least $min GB';
+  }
+
+  @override
+  String get syJob_step_godot_export => 'Exporting the game for the web';
+
+  @override
+  String get syJob_step_godot_templates_download => 'Downloading the export templates';
+
+  @override
+  String get syJob_step_godot_templates_unpack => 'Unpacking the export templates';
+
+  @override
+  String get syJob_step_triposr_check => 'Checking the engine and the graphics card';
+
+  @override
+  String get syJob_step_triposr_packages => 'Installing PyTorch and the libraries (a few GB)';
+
+  @override
+  String get syJob_step_triposr_python => 'Installing Python 3.11';
+
+  @override
+  String get syJob_step_triposr_source => 'Downloading TripoSR';
+
+  @override
+  String get syJob_step_triposr_uv => 'Downloading uv (the Python manager)';
+
+  @override
+  String get syJob_step_triposr_weights => 'Downloading the model\'s weights';
+
+  @override
+  String get syJob_step_with => 'With the improvement';
+
+  @override
+  String get syJob_step_without => 'Without the improvement';
 }

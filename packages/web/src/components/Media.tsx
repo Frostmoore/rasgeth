@@ -82,7 +82,7 @@ function KeyField({
 
 /** The words for why the local engine is not offered here. */
 const triposrWhy = (s: TriposrStatus) =>
-  t(`triposrWhy_${s.why ?? "no-nvidia"}`, {
+  t(`triposrWhy_${(s.why ?? "no-nvidia").replace("-", "_")}`, {
     vram: String(s.vramGb ?? 0),
     min: String(s.minVramGb),
   });

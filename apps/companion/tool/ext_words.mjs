@@ -39,7 +39,7 @@ const groups = [
   {
     prefix: "xt",
     files: ["Extensions.tsx", "MagicExtension.tsx", "Media.tsx", "CapPages.tsx", "CapKit.tsx"],
-    families: ["extCat_", "extAuth_", "media_", "mxState_", "svHow_"],
+    families: ["extCat_", "extAuth_", "media_", "mxState_", "svHow_", "triposrWhy_"],
     extra: [
       // MagicStart and its words (MagicAutomation.tsx), the bell's proposals (Bell.tsx).
       // The group and the Tools page's additions (Settings.tsx, ToolsPage.tsx).

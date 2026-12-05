@@ -349,6 +349,16 @@ extension ExtensionsApi on RedGiantClient {
   Future<JobView> pixelInstall() async =>
       JobView.fromJson(objectOf(await callJson('POST', '/api/pixel/install', const {})));
 
+  // ---- The local 3D engine, TripoSR (3.15.8, G41.14) ----
+
+  /// `GET /api/triposr/status`: whether TripoSR is offered on the server's computer, and downloaded.
+  Future<TriposrState> triposrStatus() async =>
+      TriposrState(objectOf(await getJson('/api/triposr/status')));
+
+  /// `POST /api/triposr/install`: TripoSR downloaded now, as a job with its bar.
+  Future<JobView> triposrInstall() async =>
+      JobView.fromJson(objectOf(await callJson('POST', '/api/triposr/install', const {})));
+
   /// `GET /api/programs`: Blender, LibreOffice, ffmpeg and Scribus on the server's computer.
   Future<List<ProgramInfo>> programs() async => [
     for (final x in arrayOf(await getJson('/api/programs'))) ProgramInfo(x),
@@ -397,6 +407,23 @@ class ProgramInfo {
   /// About how much it weighs to download («275-410 MB»).
   String get size => _s(j['size']) ?? '';
   bool get canDownload => j['canDownload'] == true;
+}
+
+/// What `GET /api/triposr/status` says (read leniently, as the page's `TriposrStatus`).
+class TriposrState {
+  const TriposrState(this.j);
+  final Json j;
+
+  bool get offered => j['offered'] == true;
+
+  /// Why not: `os`, `arch`, `no-nvidia` or `vram`.
+  String? get why => _s(j['why']);
+  String? get gpu => _s(j['gpu']);
+  num get vramGb => j['vramGb'] is num ? j['vramGb'] as num : 0;
+  num get minVramGb => j['minVramGb'] is num ? j['minVramGb'] as num : 6;
+  bool get installed => j['installed'] == true;
+  int get downloadGb => ((j['size'] as Json?)?['download'] as num?)?.toInt() ?? 5;
+  int get diskGb => ((j['size'] as Json?)?['disk'] as num?)?.toInt() ?? 10;
 }
 
 /// What `GET /api/pixel/status` says (read leniently, as the page's `PixelStatus`).

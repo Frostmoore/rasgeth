@@ -15,6 +15,7 @@ import '../api/extensions_api.dart';
 import '../automations/automation_kit.dart';
 import 'ext_catalog.dart';
 import 'ext_kit.dart';
+import 'triposr_panel.dart';
 
 RgIcons mediaKindIcon(String k) => switch (k) {
   'image' => RgIcons.canvas,
@@ -58,7 +59,8 @@ String? mediaKindState(AppLocalizations l, MediaSetup s, String kind) {
   final model =
       p?.models(kind).where((m) => m.id == saved['model']).firstOrNull?.label ??
       '${saved['model']}';
-  return '${p?.name ?? id} · $model';
+  final name = p == null ? id : (p.local ? '${p.name} (${l.xtMediaLocal})' : p.name);
+  return '$name · $model';
 }
 
 class MediaKindView extends StatefulWidget {
@@ -79,6 +81,7 @@ class MediaKindView extends StatefulWidget {
 
 class _MediaKindViewState extends State<MediaKindView> {
   MediaSetup? _s;
+  TriposrState? _tri;
   bool _changing = false;
   bool _changingKey = false;
   String _key = '';
@@ -100,6 +103,10 @@ class _MediaKindViewState extends State<MediaKindView> {
       final s = await c.mediaSetup();
       if (!mounted) return;
       setState(() => _s = s);
+      if (kind == 'model') {
+        final t = await c.triposrStatus().then<TriposrState?>((x) => x, onError: (_) => null);
+        if (mounted) setState(() => _tri = t);
+      }
       final saved = s.choice(kind);
       if (kind == 'speech' && saved != null && s.hasKey('${saved['provider']}')) {
         final v = await c
@@ -135,6 +142,12 @@ class _MediaKindViewState extends State<MediaKindView> {
   Future<void> _pick(MediaProvider p) async {
     final first = p.models(kind).firstOrNull;
     if (first == null) return;
+    // The local engine is chosen only where it can run: otherwise the reason is said.
+    final tri = _tri;
+    if (p.local && tri != null && !tri.offered) {
+      final l = AppLocalizations.of(context);
+      return setState(() => _error = l.xtTriposrNotOffered(triposrWhy(l, tri)));
+    }
     await _save({
       'provider': p.id,
       'model': first.id,
@@ -199,9 +212,27 @@ class _MediaKindViewState extends State<MediaKindView> {
   }
 
   /// The 3D engine's estimated cost with its date, what it takes in and the licence of the result.
-  Widget _modelInfo(AppLocalizations l, MediaModel? m) {
+  Widget _modelInfo(AppLocalizations l, MediaModel? m, {bool local = false}) {
     if (m == null) return const SizedBox.shrink();
     final c = RgColors.of(context);
+    if (local) {
+      return Padding(
+        key: const Key('xt-media-model-info'),
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              m.takes
+                  .map((t) => t == 'image' ? l.xtMediaModelTakes_image : l.xtMediaModelTakes_text)
+                  .join(' · '),
+              style: TextStyle(color: c.dim, fontSize: 12.5),
+            ),
+            Text(l.xtTriposrFreePrivate, style: TextStyle(color: c.dim, fontSize: 12.5)),
+          ],
+        ),
+      );
+    }
     final cost = m.costUsd != null && m.costOn != null
         ? l.xtMediaModelCost(
             '\$${m.costUsd!.toStringAsFixed(2)}',
@@ -300,12 +331,16 @@ class _MediaKindViewState extends State<MediaKindView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                p.name,
+                                p.local ? '${p.name} (${l.xtMediaLocal})' : p.name,
                                 style: TextStyle(color: c.text, fontWeight: FontWeight.w800),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                p.models(kind).map((m) => m.label).join(' · '),
+                                p.local
+                                    ? (_tri != null && !_tri!.offered
+                                          ? l.xtTriposrNotOffered(triposrWhy(l, _tri!))
+                                          : l.xtTriposrChoiceHelp('${p.downloadGb}'))
+                                    : p.models(kind).map((m) => m.label).join(' · '),
                                 style: TextStyle(color: c.dim, fontSize: 12.5),
                               ),
                             ],
@@ -313,7 +348,7 @@ class _MediaKindViewState extends State<MediaKindView> {
                         ),
                         if (s.hasKey(p.id))
                           Text(
-                            l.xtMediaHasKey,
+                            p.local ? l.xtTriposrReady('') : l.xtMediaHasKey,
                             style: TextStyle(
                               color: c.ok,
                               fontSize: 12,
@@ -335,7 +370,19 @@ class _MediaKindViewState extends State<MediaKindView> {
               ),
             ),
         ],
-        if (step == 2 && provider != null) ...[
+        if (step == 2 && provider != null && provider.local && _tri != null) ...[
+          AutoLb(l.xtMediaStep2(provider.name)),
+          TriposrPanel(status: _tri!, onDone: _load),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: const Key('xt-media-other'),
+              onPressed: () => setState(() => _changing = true),
+              child: Text(l.xtMediaOtherProvider),
+            ),
+          ),
+        ],
+        if (step == 2 && provider != null && !provider.local) ...[
           AutoLb(l.xtMediaStep2(provider.name)),
           Text('1. ${l.xtMediaKeyStep1(provider.name)}', style: TextStyle(color: c.text)),
           OutsideLink(label: l.xtMediaGetKey, url: provider.keyUrl),
@@ -362,7 +409,11 @@ class _MediaKindViewState extends State<MediaKindView> {
             onChanged: (v) => _save({...saved, 'model': v}),
           ),
           if (kind == 'model')
-            _modelInfo(l, models.where((m) => m.id == saved['model']).firstOrNull),
+            _modelInfo(
+              l,
+              models.where((m) => m.id == saved['model']).firstOrNull,
+              local: provider.local,
+            ),
           if (kind == 'speech' && (_voices?.isNotEmpty ?? false)) ...[
             const SizedBox(height: 10),
             PickBox<String>(
@@ -374,7 +425,14 @@ class _MediaKindViewState extends State<MediaKindView> {
             ),
           ],
           const SizedBox(height: 12),
-          _keyField(l, provider, linked: true),
+          if (provider.local)
+            Text(
+              l.xtTriposrReady(_tri?.gpu != null ? ' (${_tri!.gpu})' : ''),
+              key: const Key('xt-triposr-ready'),
+              style: TextStyle(color: c.ok, fontWeight: FontWeight.w700),
+            )
+          else
+            _keyField(l, provider, linked: true),
           Wrap(
             spacing: 8,
             children: [

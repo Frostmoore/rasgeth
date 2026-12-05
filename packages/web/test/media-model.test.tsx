@@ -190,7 +190,7 @@ describe("Settings › Media › 3D models › TripoSR, the local engine (G41.14
       /^(triposr|job_step_triposr|job_triposr)/.test(k),
     ))
       expect(dictionaries.it[k], k).toBeTruthy();
-    for (const why of ["os", "arch", "no-nvidia", "vram"])
+    for (const why of ["os", "arch", "no_nvidia", "vram"])
       for (const l of ["en", "it"] as const)
         expect(dictionaries[l][`triposrWhy_${why}`]).toBeTruthy();
   });

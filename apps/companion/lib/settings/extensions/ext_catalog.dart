@@ -184,6 +184,12 @@ class MediaProvider {
   String get name => '${j['name']}';
   String get keyUrl => '${j['keyUrl'] ?? ''}';
   String get keyExample => '${j['keyExample'] ?? ''}';
+
+  /// It runs on the server's own computer (TripoSR, G41.14): no key, a download instead.
+  bool get local => j['local'] == true;
+
+  /// About how much a local engine weighs to download, in GB.
+  int get downloadGb => ((j['localSizeGb'] as Json?)?['download'] as num?)?.toInt() ?? 0;
   List<MediaModel> models(String kind) => [
     for (final m in ((j['models'] as Json?)?[kind] as List? ?? const []))
       MediaModel(

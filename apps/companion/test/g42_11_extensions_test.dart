@@ -482,6 +482,57 @@ void main() {
       await done(tester);
     });
 
+    testWidgets(
+      '3D models: TripoSR, the local engine: listed as local, its size, the download with its bar',
+      (tester) async {
+        await start(tester);
+        await pushPage(tester, ExtPage.generation);
+        await tap(tester, 'xt-media-tile-model');
+        expect(find.byKey(const Key('xt-media-provider-triposr')), findsOneWidget);
+        expect(find.text('TripoSR (locale)'), findsOneWidget);
+        await tap(tester, 'xt-media-provider-triposr');
+        final choice = ext.bodies['PUT /api/setup/media/model']! as Map<String, dynamic>;
+        expect(choice['choice'], {'provider': 'triposr', 'model': 'triposr'});
+        // Step 2 is the download, never a key.
+        expect(find.byKey(const Key('xt-triposr-engine')), findsOneWidget);
+        expect(find.byKey(const Key('xt-media-key')), findsNothing);
+        expect(find.textContaining('Circa 5 GB da scaricare e 10 GB su disco'), findsOneWidget);
+        expect(find.textContaining('Scarica TripoSR (circa 5 GB)'), findsOneWidget);
+        await tap(tester, 'xt-triposr-install');
+        expect(ext.calls, contains('POST /api/triposr/install'));
+        // The answer of the server comes back through a real socket: wait for it (in real time,
+        // so the job's poll, a second later, has not run yet).
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+        await tester.pump();
+        expect(find.byKey(const Key('xt-triposr-bar')), findsOneWidget);
+        expect(find.byKey(const Key('xt-triposr-step')), findsOneWidget);
+        expect(find.text('Scarico i pesi del modello'), findsOneWidget);
+        expect(find.textContaining('50%'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 1500));
+        await _settle(tester);
+        // Downloaded: ready, free and private, no key field.
+        expect(find.byKey(const Key('xt-triposr-ready')), findsOneWidget);
+        expect(find.byKey(const Key('xt-media-model-info')), findsOneWidget);
+        expect(find.textContaining('Gratis e privato'), findsOneWidget);
+        expect(find.byKey(const Key('xt-media-key-linked')), findsNothing);
+        await done(tester);
+      },
+    );
+
+    testWidgets('3D models: where TripoSR cannot run it says why and is not chosen', (
+      tester,
+    ) async {
+      ext.triposrOffered = false;
+      await start(tester);
+      await pushPage(tester, ExtPage.generation);
+      await tap(tester, 'xt-media-tile-model');
+      expect(find.textContaining('4 GB di memoria e ne servono almeno 6 GB'), findsOneWidget);
+      await tap(tester, 'xt-media-provider-triposr');
+      expect(ext.bodies['PUT /api/setup/media/model'], isNull);
+      expect(find.textContaining('Non disponibile su questo computer'), findsWidgets);
+      await done(tester);
+    });
+
     testWidgets('3D models: the engine, its key, then cost with its date and the licence', (
       tester,
     ) async {

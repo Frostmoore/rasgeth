@@ -29,6 +29,11 @@ class FakeExtensions {
   bool pixelFound = false;
   bool pixelAseprite = false;
 
+  /// TripoSR (3.15.8): whether the fake server's computer can run it (`triposrWhy` says why not), and has it.
+  bool triposrOffered = true;
+  String triposrWhy = 'vram';
+  bool triposrInstalled = false;
+
   /// Blender, LibreOffice, ffmpeg and Scribus (`/api/programs`): which ones are on the computer.
   final programsFound = <String>{'blender'};
 
@@ -183,7 +188,8 @@ class FakeExtensions {
         path.startsWith('/api/godot/') ||
         path == '/api/skills/off' ||
         path.startsWith('/api/programs') ||
-        path.startsWith('/api/pixel/');
+        path.startsWith('/api/pixel/') ||
+        path.startsWith('/api/triposr/');
     if (!ours) return false;
     calls.add('$m $path${r.uri.query.isEmpty ? '' : '?${r.uri.query}'}');
     Future<bool> ok(Object o, [int s = 200]) async {
@@ -453,6 +459,38 @@ class FakeExtensions {
             'id': 'tool_download',
             'state': 'running',
             'progress': {'done': 16000000, 'total': 32000000, 'rate': 2000000},
+          },
+        ],
+        'vars': {},
+      }, 202);
+    }
+
+    // ---- TripoSR (3.15.8) ----
+    if (m == 'GET' && path == '/api/triposr/status') {
+      return ok({
+        'offered': triposrOffered,
+        if (!triposrOffered) 'why': triposrWhy,
+        if (triposrOffered) 'gpu': 'RTX 4080 SUPER',
+        'vramGb': triposrOffered ? 16 : 4,
+        'minVramGb': 6,
+        'installed': triposrInstalled,
+        'size': {'download': 5, 'disk': 10},
+      });
+    }
+    if (m == 'POST' && path == '/api/triposr/install') {
+      triposrInstalled = true;
+      final secrets = setup['secretsSet'] as Json;
+      secrets['media'] = [for (final x in secrets['media'] as List? ?? const []) '$x', 'triposr'];
+      return ok({
+        'id': 'triposr1',
+        'kind': 'triposr_install',
+        'state': 'running',
+        'steps': [
+          {'id': 'triposr_uv', 'state': 'done'},
+          {
+            'id': 'triposr_weights',
+            'state': 'running',
+            'progress': {'done': 1000000000, 'total': 2000000000, 'rate': 20000000},
           },
         ],
         'vars': {},

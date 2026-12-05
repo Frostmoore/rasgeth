@@ -22920,7 +22920,7 @@ abstract class AppLocalizations {
   /// No description provided for @xtMedia_model_help.
   ///
   /// In en, this message translates to:
-  /// **'A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose (the tool model_generation). It opens in the canvas, where you can edit it. Pay the provider for each one.'**
+  /// **'A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose or, with an NVIDIA card, on this computer by TripoSR (the tool model_generation). It opens in the canvas, where you can edit it. The cloud ones are paid to the provider for each model; TripoSR is free.'**
   String get xtMedia_model_help;
 
   /// No description provided for @xtMediaModelCost.
@@ -36851,6 +36851,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No older chats yet.'**
   String get smpChatsArchiveEmpty;
+
+  /// No description provided for @xtMediaLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'local'**
+  String get xtMediaLocal;
+
+  /// No description provided for @xtTriposrChoiceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'From a picture, on this computer\'s NVIDIA card. Free and private. About {download} GB to download.'**
+  String xtTriposrChoiceHelp(String download);
+
+  /// No description provided for @xtTriposrDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download TripoSR (about {download} GB)'**
+  String xtTriposrDownload(String download);
+
+  /// No description provided for @xtTriposrDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading TripoSR…'**
+  String get xtTriposrDownloading;
+
+  /// No description provided for @xtTriposrFreePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Free and private: the picture never leaves this computer. The licence of the model is MIT.'**
+  String get xtTriposrFreePrivate;
+
+  /// No description provided for @xtTriposrIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'TripoSR makes the 3D model on this computer, from a picture. Free, and nothing leaves this computer. It needs an NVIDIA card with at least {min} GB.'**
+  String xtTriposrIntro(String min);
+
+  /// No description provided for @xtTriposrNotOffered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this computer: {why}'**
+  String xtTriposrNotOffered(String why);
+
+  /// No description provided for @xtTriposrReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready on this computer{gpu}'**
+  String xtTriposrReady(String gpu);
+
+  /// No description provided for @xtTriposrRemoteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'It runs on the computer where the server of Rasgeth is, not on the other machines.'**
+  String get xtTriposrRemoteNote;
+
+  /// No description provided for @xtTriposrSizeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'About {download} GB to download and {disk} GB on disk (Python, PyTorch and the model, in the data folder of Rasgeth).'**
+  String xtTriposrSizeLine(String disk, String download);
+
+  /// No description provided for @xtTriposrWhy_arch.
+  ///
+  /// In en, this message translates to:
+  /// **'it needs a 64-bit Intel or AMD processor'**
+  String get xtTriposrWhy_arch;
+
+  /// No description provided for @xtTriposrWhy_no_nvidia.
+  ///
+  /// In en, this message translates to:
+  /// **'it needs an NVIDIA graphics card'**
+  String get xtTriposrWhy_no_nvidia;
+
+  /// No description provided for @xtTriposrWhy_os.
+  ///
+  /// In en, this message translates to:
+  /// **'it runs on Windows and Linux only'**
+  String get xtTriposrWhy_os;
+
+  /// No description provided for @xtTriposrWhy_vram.
+  ///
+  /// In en, this message translates to:
+  /// **'its NVIDIA card has {vram} GB of memory and it needs at least {min} GB'**
+  String xtTriposrWhy_vram(String min, String vram);
+
+  /// No description provided for @syJob_step_godot_export.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting the game for the web'**
+  String get syJob_step_godot_export;
+
+  /// No description provided for @syJob_step_godot_templates_download.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the export templates'**
+  String get syJob_step_godot_templates_download;
+
+  /// No description provided for @syJob_step_godot_templates_unpack.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpacking the export templates'**
+  String get syJob_step_godot_templates_unpack;
+
+  /// No description provided for @syJob_step_triposr_check.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the engine and the graphics card'**
+  String get syJob_step_triposr_check;
+
+  /// No description provided for @syJob_step_triposr_packages.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing PyTorch and the libraries (a few GB)'**
+  String get syJob_step_triposr_packages;
+
+  /// No description provided for @syJob_step_triposr_python.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing Python 3.11'**
+  String get syJob_step_triposr_python;
+
+  /// No description provided for @syJob_step_triposr_source.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading TripoSR'**
+  String get syJob_step_triposr_source;
+
+  /// No description provided for @syJob_step_triposr_uv.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading uv (the Python manager)'**
+  String get syJob_step_triposr_uv;
+
+  /// No description provided for @syJob_step_triposr_weights.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the model\'s weights'**
+  String get syJob_step_triposr_weights;
+
+  /// No description provided for @syJob_step_with.
+  ///
+  /// In en, this message translates to:
+  /// **'With the improvement'**
+  String get syJob_step_with;
+
+  /// No description provided for @syJob_step_without.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the improvement'**
+  String get syJob_step_without;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

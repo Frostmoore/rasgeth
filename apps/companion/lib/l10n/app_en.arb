@@ -9868,7 +9868,7 @@
   "xtMedia_sound": "Sound effects",
   "xtMedia_sound_help": "Short sounds from a description: a door, rain, a crowd, an engine.",
   "xtMedia_model": "3D models",
-  "xtMedia_model_help": "A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose (the tool model_generation). It opens in the canvas, where you can edit it. Pay the provider for each one.",
+  "xtMedia_model_help": "A 3D model (a .glb) from a description or a picture, made in the cloud by the engine you choose or, with an NVIDIA card, on this computer by TripoSR (the tool model_generation). It opens in the canvas, where you can edit it. The cloud ones are paid to the provider for each model; TripoSR is free.",
   "xtMediaModelCost": "About {cost} each (the provider's page, {date})",
   "@xtMediaModelCost": {
     "placeholders": {
@@ -14735,5 +14735,85 @@
   "smpChatsArchiveTitle": "Archived chats",
   "smpChatsArchiveLead": "Your older chats are here, the newest first. Tap one to open it.",
   "smpChatsSearchHint": "Search your chats",
-  "smpChatsArchiveEmpty": "No older chats yet."
+  "smpChatsArchiveEmpty": "No older chats yet.",
+  "xtMediaLocal": "local",
+  "xtTriposrChoiceHelp": "From a picture, on this computer's NVIDIA card. Free and private. About {download} GB to download.",
+  "@xtTriposrChoiceHelp": {
+    "placeholders": {
+      "download": {
+        "type": "String"
+      }
+    }
+  },
+  "xtTriposrDownload": "Download TripoSR (about {download} GB)",
+  "@xtTriposrDownload": {
+    "placeholders": {
+      "download": {
+        "type": "String"
+      }
+    }
+  },
+  "xtTriposrDownloading": "Downloading TripoSR…",
+  "xtTriposrFreePrivate": "Free and private: the picture never leaves this computer. The licence of the model is MIT.",
+  "xtTriposrIntro": "TripoSR makes the 3D model on this computer, from a picture. Free, and nothing leaves this computer. It needs an NVIDIA card with at least {min} GB.",
+  "@xtTriposrIntro": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "xtTriposrNotOffered": "Not available on this computer: {why}",
+  "@xtTriposrNotOffered": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "xtTriposrReady": "Ready on this computer{gpu}",
+  "@xtTriposrReady": {
+    "placeholders": {
+      "gpu": {
+        "type": "String"
+      }
+    }
+  },
+  "xtTriposrRemoteNote": "It runs on the computer where the server of Rasgeth is, not on the other machines.",
+  "xtTriposrSizeLine": "About {download} GB to download and {disk} GB on disk (Python, PyTorch and the model, in the data folder of Rasgeth).",
+  "@xtTriposrSizeLine": {
+    "placeholders": {
+      "disk": {
+        "type": "String"
+      },
+      "download": {
+        "type": "String"
+      }
+    }
+  },
+  "xtTriposrWhy_arch": "it needs a 64-bit Intel or AMD processor",
+  "xtTriposrWhy_no_nvidia": "it needs an NVIDIA graphics card",
+  "xtTriposrWhy_os": "it runs on Windows and Linux only",
+  "xtTriposrWhy_vram": "its NVIDIA card has {vram} GB of memory and it needs at least {min} GB",
+  "@xtTriposrWhy_vram": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "vram": {
+        "type": "String"
+      }
+    }
+  },
+  "syJob_step_godot_export": "Exporting the game for the web",
+  "syJob_step_godot_templates_download": "Downloading the export templates",
+  "syJob_step_godot_templates_unpack": "Unpacking the export templates",
+  "syJob_step_triposr_check": "Checking the engine and the graphics card",
+  "syJob_step_triposr_packages": "Installing PyTorch and the libraries (a few GB)",
+  "syJob_step_triposr_python": "Installing Python 3.11",
+  "syJob_step_triposr_source": "Downloading TripoSR",
+  "syJob_step_triposr_uv": "Downloading uv (the Python manager)",
+  "syJob_step_triposr_weights": "Downloading the model's weights",
+  "syJob_step_with": "With the improvement",
+  "syJob_step_without": "Without the improvement"
 }
