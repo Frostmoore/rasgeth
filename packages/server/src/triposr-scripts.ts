@@ -118,6 +118,9 @@ def main():
         codes = model([image], device=device)
 
     progress(50, "mesh")
+    # A 512 grid took about 9.5 GB of VRAM on top of the rest (2026-12-05): below 12 GB it is 384.
+    if a.mc > 384 and device.startswith("cuda") and torch.cuda.get_device_properties(0).total_memory < 12 * 1024 ** 3:
+        a.mc = 384
     baked = a.texture > 0
     meshes = model.extract_mesh(codes, not baked, resolution=a.mc)
     mesh = meshes[0]
@@ -127,7 +130,22 @@ def main():
     if baked:
         try:
             progress(70, "texture")
-            from tsr.bake_texture import bake_texture
+            import tsr.bake_texture as tbt
+
+            # TripoSR's positions_to_colors builds the positions on the CPU and asks a model that sits on the
+            # GPU: "Expected all tensors to be on the same device" (seen on an RTX 4080 Super, 2026-12-05).
+            # The same function with the positions on the scene code's device and the colours brought back.
+            def positions_to_colors(model, scene_code, positions_texture, texture_resolution):
+                positions = torch.tensor(positions_texture.reshape(-1, 4)[:, :-1], device=scene_code.device)
+                with torch.no_grad():
+                    queried = model.renderer.query_triplane(model.decoder, positions, scene_code)
+                rgb_f = queried["color"].detach().float().cpu().numpy().reshape(-1, 3)
+                rgba_f = np.insert(rgb_f, 3, positions_texture.reshape(-1, 4)[:, -1], axis=1)
+                rgba_f[rgba_f[:, -1] == 0.0] = [0, 0, 0, 0]
+                return rgba_f.reshape(texture_resolution, texture_resolution, 4)
+
+            tbt.positions_to_colors = positions_to_colors
+            bake_texture = tbt.bake_texture
             out = bake_texture(mesh, model, codes[0], a.texture)
             tex = Image.fromarray((out["colors"] * 255.0).astype(np.uint8)).transpose(Image.FLIP_TOP_BOTTOM)
             visual = trimesh.visual.TextureVisuals(uv=out["uvs"], image=tex)
