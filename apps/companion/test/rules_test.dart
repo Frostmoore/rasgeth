@@ -62,6 +62,23 @@ void main() {
     expect(fb.params, containsPair('via', 'backup'));
   });
 
+  test('a deletion the person named shows its reason', () {
+    final n =
+        buildItems([
+              RgEvent.fromJson(
+                ev(6, 'permission.resolved', {
+                  'requestId': 'r',
+                  'decision': 'allow',
+                  'by': 'person-named',
+                  'reason': 'nominato dalla persona: «cancella old» (old)',
+                }),
+              ),
+            ]).single
+            as NoticeItem;
+    expect(n.level, NoticeLevel.ok);
+    expect(n.text, contains('nominato dalla persona'));
+  });
+
   test('God allowing or taking back something for an agent is a read-only line', () {
     Map<String, dynamic> grant(String action) => {
       'byName': 'God',

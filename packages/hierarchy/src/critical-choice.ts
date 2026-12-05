@@ -137,19 +137,109 @@ export class CriticalGrants {
   }
 }
 
+// -------------------------------------------------------------------------------------------
+// What the person named themselves (2026-12-05)
+
+/** A message the person wrote themself in this conversation (never an agent's, a webhook's…). */
+export interface PersonWords {
+  text: string;
+  /** When it was written, in ms. */
+  ts: number;
+}
+
+/** A project the server knows: its folder is the target of a «delete the whole project». */
+export interface ProjectName {
+  id: string;
+  name: string;
+  path: string;
+}
+
 /**
- * The person already named the target in their own words («cancella il progetto prova-vecchia»)
- * and exactly one thing has that name: no question is needed for it.
+ * The deletions the person can name so no second question is asked: a whole project, a database,
+ * a folder of their own. Never the home, a disk, `inside` deletions, `.git`, an unresolved
+ * variable, what the system's own files are, payments, secrets or the protections: those are not
+ * here, and the «never» level never reaches this far.
+ */
+export const NAMEABLE_ACTIONS = ["delete-project", "delete-important", "db-drop"] as const;
+
+/** How far back the person's words count, and how many of their last messages. */
+export const NAMED_WINDOW_MS = 30 * 60_000;
+export const NAMED_LAST_MESSAGES = 2;
+/** A longer message is probably something pasted or forwarded, not an order. */
+export const NAMED_MAX_CHARS = 400;
+
+const DELETE_WORDS =
+  /\b(?:cancella\w*|elimina\w*|rimuovi\w*|rimuover\w*|butta\w*|distrugg\w*|togli\w*|droppa\w*|delete\w*|remove\w*|drop|erase\w*|destroy\w*|wipe\w*|rm)\b/i;
+/** Any doubt in the words: the answer is to ask. */
+const DOUBT_WORDS =
+  /\b(?:non|mai|no|senza|evita\w*|aspetta\w*|ferma\w*|dont|don't|do not|never|without|avoid|wait|stop|should i|devo|vorrei sapere|cosa succede)\b/i;
+/** Quoted, forwarded or pasted: a line starting with `>`, a code fence, «forwarded», «inoltrato». */
+const PASTED = /^\s*>|```|\b(?:forwarded message|messaggio inoltrato|inoltrato)\b/im;
+
+const norm = (p: string) =>
+  (isWinPath(p) ? p.replace(/\//g, "\\").toLowerCase() : p).replace(/[\\/]+$/, "") || p;
+const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The whole token `needle` in `text`: not inside a longer name (letters, digits, `-`, `_`, `.`, a path). */
+function hasToken(text: string, needle: string): boolean {
+  if (needle.length < 3) return false;
+  const re = new RegExp(`(?<![\\w./\\\\-])${escapeRe(needle)}(?![\\w-]|[./\\\\]\\w)`, "i");
+  return re.test(text);
+}
+
+/**
+ * The person named exactly what the call deletes, in their own recent words: no second question.
+ * Conservative on every side (change the table first, test/critical-choice.test.ts):
+ *  - only `NAMEABLE_ACTIONS` with a target and not `inside`;
+ *  - only the person's last `NAMED_LAST_MESSAGES` messages of this conversation, written within
+ *    `NAMED_WINDOW_MS`, short, a deletion word in them and no doubt («non», «aspetta»…), not pasted;
+ *  - the target is matched exactly, never fuzzily: a project by its name, its id or its folder (the
+ *    call's folder must be that project's folder, and only one project has that name), a database
+ *    by its name as the call gives it, a folder by its absolute path.
+ * Returns what the person said (for the log) or undefined, which means: ask.
  */
 export function namedByPerson(
   d: CriticalDetail,
-  personText: string,
-  candidates: readonly string[],
-): boolean {
-  if (!d.target) return false;
-  const base = (p: string) => (p.split(/[\\/]/).filter(Boolean).at(-1) ?? "").toLowerCase();
-  const name = base(d.target);
-  if (name.length < 3) return false;
-  const matches = candidates.filter((c) => base(c) === name || c.toLowerCase() === name);
-  return matches.length === 1 && personText.toLowerCase().includes(name);
+  words: readonly PersonWords[],
+  projects: readonly ProjectName[],
+  now: number,
+): { matched: string; quote: string } | undefined {
+  if (!(NAMEABLE_ACTIONS as readonly string[]).includes(d.action)) return undefined;
+  if (!d.target || d.inside || d.machine || d.node) return undefined;
+  const recent = [...words]
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, NAMED_LAST_MESSAGES)
+    .filter(
+      (w) =>
+        now - w.ts <= NAMED_WINDOW_MS &&
+        w.ts <= now + 60_000 &&
+        w.text.length <= NAMED_MAX_CHARS &&
+        DELETE_WORDS.test(w.text) &&
+        !DOUBT_WORDS.test(w.text) &&
+        !PASTED.test(w.text),
+    );
+  if (recent.length === 0) return undefined;
+  // What can be said to mean this target, exactly.
+  let names: string[];
+  if (d.action === "delete-project") {
+    const mine = projects.filter((p) => norm(p.path) === norm(d.target as string));
+    if (mine.length !== 1) return undefined;
+    const p = mine[0] as ProjectName;
+    // Another project with the same name or id: the words do not say which.
+    const clash = (x: string) =>
+      projects.filter((q) => q.name.toLowerCase() === x || q.id.toLowerCase() === x).length;
+    names = [p.name, p.id, p.path].filter(
+      (x, i, all) => all.indexOf(x) === i && (x === p.path || clash(x.toLowerCase()) === 1),
+    );
+  } else if (d.action === "db-drop") {
+    names = [d.target];
+  } else {
+    // A folder: its whole absolute path, as the call gives it (a bare name could be anywhere).
+    if (!/^(?:\/|[A-Za-z]:[\\/]|\\\\)/.test(d.target)) return undefined;
+    names = [d.target, norm(d.target), norm(d.target).replace(/\\/g, "/")];
+  }
+  for (const w of recent)
+    for (const n of names)
+      if (hasToken(w.text, n)) return { matched: n, quote: w.text.trim().slice(0, 200) };
+  return undefined;
 }

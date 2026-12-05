@@ -61,3 +61,16 @@ describe("turn.fallback", () => {
     setLang("en");
   });
 });
+
+describe("permission.resolved with a reason", () => {
+  it("shows what the person named", () => {
+    const e = ev(5, "permission.resolved", {
+      requestId: "r",
+      decision: "allow",
+      by: "person-named",
+      reason: "nominato dalla persona: «cancella old» (old)",
+    });
+    expect(text(e)).toContain("person-named");
+    expect(text(e)).toContain("nominato dalla persona");
+  });
+});

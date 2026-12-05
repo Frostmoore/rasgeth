@@ -261,6 +261,11 @@ export const EventBody = z.discriminatedUnion("type", [
        */
       scope: z.literal("work").optional(),
       kind: z.string().optional(),
+      /**
+       * Why it was decided without asking (2026-12-05): «nominato dalla persona: …» when the person
+       * named exactly what is deleted in their own recent words (`by`: "person-named").
+       */
+      reason: z.string().optional(),
     }),
   }),
   /**

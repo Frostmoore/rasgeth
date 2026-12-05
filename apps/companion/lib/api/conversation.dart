@@ -942,7 +942,7 @@ List<ChatItem> buildItems(
                 : d == 'deny'
                 ? NoticeLevel.error
                 : NoticeLevel.info,
-            '$d (${p['by']})',
+            '$d (${p['by']})${_str(p['reason']) == null ? '' : ': ${_str(p['reason'])}'}',
             key: key,
           ),
         );

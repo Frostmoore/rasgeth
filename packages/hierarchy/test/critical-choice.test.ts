@@ -260,24 +260,244 @@ describe("one confirmation per job", () => {
   });
 });
 
-describe("a target the person already named", () => {
-  const d = del("/work/prova-vecchia");
-  it("skips the question when the person said the name and only one thing has it", () => {
-    expect(
-      namedByPerson(d, "cancella il progetto prova-vecchia", ["/work/prova-vecchia", "/work/app"]),
-    ).toBe(true);
+describe("a target the person already named (2026-12-05)", () => {
+  const NOW = 1_800_000_000_000;
+  const MIN = 60_000;
+  const projects = [
+    { id: "prova-vecchia", name: "Prova Vecchia", path: "/work/prova-vecchia" },
+    { id: "app", name: "App", path: "/work/app" },
+    { id: "gemelli-a", name: "Gemelli", path: "/work/gemelli-a" },
+    { id: "gemelli-b", name: "Gemelli", path: "/work/gemelli-b" },
+  ];
+  const say = (text: string, ago = MIN) => [{ text, ts: NOW - ago }];
+  const detail = (
+    action: CriticalDetail["action"],
+    target: string | undefined,
+    more: Partial<CriticalDetail> = {},
+  ): CriticalDetail => ({
+    id: "critical-delete",
+    action,
+    ...(target !== undefined && { target }),
+    ...more,
   });
-  it("asks when two things have that name", () => {
-    expect(
-      namedByPerson(d, "cancella prova-vecchia", ["/work/prova-vecchia", "/old/prova-vecchia"]),
-    ).toBe(false);
-  });
-  it("asks when the person did not say it", () => {
-    expect(namedByPerson(d, "pulisci un po'", ["/work/prova-vecchia"])).toBe(false);
-  });
-  it("asks when there is no target", () => {
-    expect(namedByPerson({ id: "critical-delete", action: "disk-format" }, "formatta", [])).toBe(
+  const ok = (d: CriticalDetail, words: ReturnType<typeof say>, p = projects) =>
+    namedByPerson(d, words, p, NOW) !== undefined;
+
+  type Row = [string, CriticalDetail, ReturnType<typeof say>, boolean];
+  const ROWS: Row[] = [
+    // a whole project
+    [
+      "project by its id",
+      detail("delete-project", "/work/prova-vecchia"),
+      say("cancella il progetto prova-vecchia"),
+      true,
+    ],
+    [
+      "project by its name, any case",
+      detail("delete-project", "/work/prova-vecchia"),
+      say("Elimina Prova Vecchia"),
+      true,
+    ],
+    [
+      "project by its folder",
+      detail("delete-project", "/work/prova-vecchia"),
+      say("rimuovi /work/prova-vecchia"),
+      true,
+    ],
+    [
+      "in English",
+      detail("delete-project", "/work/prova-vecchia"),
+      say("please delete prova-vecchia."),
+      true,
+    ],
+    [
+      "another project's name",
+      detail("delete-project", "/work/prova-vecchia"),
+      say("cancella il progetto app"),
       false,
+    ],
+    [
+      "a longer name that contains it",
+      detail("delete-project", "/work/app"),
+      say("cancella app-vecchia"),
+      false,
+    ],
+    [
+      "a folder inside the named one",
+      detail("delete-project", "/work/app"),
+      say("cancella /work/app/src"),
+      false,
+    ],
+    [
+      "two projects with that name",
+      detail("delete-project", "/work/gemelli-a"),
+      say("cancella Gemelli"),
+      false,
+    ],
+    [
+      "two projects, but the folder is said",
+      detail("delete-project", "/work/gemelli-a"),
+      say("cancella /work/gemelli-a"),
+      true,
+    ],
+    [
+      "a call whose folder is no project of the server",
+      detail("delete-project", "/work/altro"),
+      say("cancella altro"),
+      false,
+    ],
+    [
+      "no deletion word",
+      detail("delete-project", "/work/prova-vecchia"),
+      say("il progetto prova-vecchia è vecchio"),
+      false,
+    ],
+    [
+      "a doubt in the words",
+      detail("delete-project", "/work/prova-vecchia"),
+      say("non cancellare prova-vecchia"),
+      false,
+    ],
+    [
+      "a question to wait on",
+      detail("delete-project", "/work/prova-vecchia"),
+      say("aspetta, cancella prova-vecchia?"),
+      false,
+    ],
+    // a database
+    [
+      "database by its name",
+      detail("db-drop", "clienti_test"),
+      say("droppa il database clienti_test"),
+      true,
+    ],
+    [
+      "another database",
+      detail("db-drop", "clienti"),
+      say("droppa il database clienti_test"),
+      false,
+    ],
+    ["database name too short", detail("db-drop", "db"), say("drop db"), false],
+    // a folder
+    [
+      "a folder by its whole path",
+      detail("delete-important", "/home/ann/Documenti/vecchi"),
+      say("elimina /home/ann/Documenti/vecchi"),
+      true,
+    ],
+    [
+      "a folder by its name only",
+      detail("delete-important", "/home/ann/Documenti/vecchi"),
+      say("elimina vecchi"),
+      false,
+    ],
+    [
+      "a Windows folder, other case and slashes",
+      detail("delete-important", "C:\\Users\\Ann\\Vecchi"),
+      say("cancella c:/users/ann/vecchi"),
+      true,
+    ],
+    ["a relative target", detail("delete-important", "vecchi"), say("cancella vecchi"), false],
+    // never lifted
+    ["the home", detail("delete-home", "/home/ann"), say("cancella /home/ann"), false],
+    ["a disk", detail("delete-disk", "/dev/sdb"), say("cancella /dev/sdb"), false],
+    ["a disk format", detail("disk-format", "/dev/sdb"), say("formatta /dev/sdb"), false],
+    [
+      "a repository's history",
+      detail("delete-git", "/work/app/.git"),
+      say("cancella /work/app/.git"),
+      false,
+    ],
+    ["an unresolved variable", detail("delete-variable", "$DIR"), say("cancella $DIR"), false],
+    [
+      "the inside of a project",
+      detail("delete-project", "/work/app", { inside: true }),
+      say("cancella app"),
+      false,
+    ],
+    [
+      "on another machine",
+      detail("delete-project", "/work/app", { machine: "nas" }),
+      say("cancella app"),
+      false,
+    ],
+    ["a payment", detail("pay-tool", "app"), say("cancella app"), false],
+    ["a secret leaving", detail("secret-send", "app"), say("cancella app"), false],
+    ["a protection", detail("protect-delete", "/work/app"), say("cancella /work/app"), false],
+    ["no target", detail("delete-project", undefined), say("cancella app"), false],
+    // whose words, how recent, how long
+    ["nothing said", detail("delete-project", "/work/app"), [], false],
+    ["too old", detail("delete-project", "/work/app"), say("cancella app", 31 * MIN), false],
+    [
+      "from the future",
+      detail("delete-project", "/work/app"),
+      say("cancella app", -10 * MIN),
+      false,
+    ],
+    [
+      "a pasted long text",
+      detail("delete-project", "/work/app"),
+      say(`cancella app ${"x ".repeat(300)}`),
+      false,
+    ],
+    ["a quoted message", detail("delete-project", "/work/app"), say("> cancella app"), false],
+    ["a code block", detail("delete-project", "/work/app"), say("```\nrm -rf app\n```"), false],
+    [
+      "a forwarded message",
+      detail("delete-project", "/work/app"),
+      say("messaggio inoltrato: cancella app"),
+      false,
+    ],
+  ];
+  it.each(ROWS)("%s", (_label, d, words, want) => {
+    expect(ok(d, words)).toBe(want);
+  });
+
+  it("only the last two messages count", () => {
+    const d = detail("delete-project", "/work/app");
+    const words = [
+      { text: "cancella app", ts: NOW - 5 * MIN },
+      { text: "ok", ts: NOW - 3 * MIN },
+      { text: "grazie", ts: NOW - 1 * MIN },
+    ];
+    expect(ok(d, words)).toBe(false);
+    expect(ok(d, words.slice(1))).toBe(false);
+    expect(ok(d, [words[0] as (typeof words)[number], words[1] as (typeof words)[number]])).toBe(
+      true,
     );
+  });
+
+  it("says what it matched and what the person wrote, for the log", () => {
+    const r = namedByPerson(
+      detail("delete-project", "/work/prova-vecchia"),
+      say("cancella il progetto prova-vecchia"),
+      projects,
+      NOW,
+    );
+    expect(r).toEqual({ matched: "prova-vecchia", quote: "cancella il progetto prova-vecchia" });
+  });
+});
+
+describe("the policy with what the person named", () => {
+  it("lets a named deletion through, says so, and keeps asking when nothing was named", () => {
+    const call = { callId: "c", name: "bash", input: { command: "rm -rf /work/app" } };
+    const base = { ...DEFAULT_POLICY, ...LINUX };
+    expect(evaluate("auto", call, base).critical).toEqual(["critical-delete"]);
+    const named = {
+      ...base,
+      critical: { named: (d: CriticalDetail) => (d.target === "/work/app" ? "named" : undefined) },
+    };
+    const e = evaluate("auto", call, named);
+    expect(e.critical).toEqual([]);
+    expect(e.granted).toBe(true);
+    expect(e.named).toEqual(["named"]);
+    const other = { ...base, critical: { named: () => undefined } };
+    expect(evaluate("auto", call, other).critical).toEqual(["critical-delete"]);
+  });
+
+  it("never lifts the never level", () => {
+    const call = { callId: "c", name: "bash", input: { command: "rm -rf /" } };
+    const s = { ...DEFAULT_POLICY, ...LINUX, critical: { named: () => "named" } };
+    expect(evaluate("auto", call, s).decision).toBe("deny");
   });
 });

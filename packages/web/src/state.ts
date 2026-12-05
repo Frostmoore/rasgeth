@@ -564,7 +564,7 @@ export function buildItems(events: Event[]): ChatItem[] {
               : e.payload.decision === "deny"
                 ? "error"
                 : "info",
-          text: `${e.payload.decision} (${e.payload.by})`,
+          text: `${e.payload.decision} (${e.payload.by})${e.payload.reason ? `: ${e.payload.reason}` : ""}`,
         });
         break;
       case "hook.blocked":

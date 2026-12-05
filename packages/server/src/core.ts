@@ -1906,6 +1906,25 @@ export class RedGiantCore implements OrchestrationHost {
     });
     this.broker = new PermissionBroker({
       store: this.store,
+      // What the person wrote themself here (no agent, tool result, webhook or chat), and the
+      // projects: a deletion they named exactly is not asked twice (2026-12-05).
+      personWords: async (agent, sessionId) => ({
+        words: (await this.store.list({ sessionId, types: ["message.user"] })).flatMap((e) =>
+          e.type === "message.user" &&
+          e.payload &&
+          e.payload.from === undefined &&
+          e.payload.via === undefined &&
+          !e.payload.quotes?.length &&
+          !e.payload.notes?.length
+            ? [{ text: e.payload.text, ts: Date.parse(e.ts) }]
+            : [],
+        ),
+        projects: (await this.projects.list(agent.ownerId)).map((p) => ({
+          id: p.id,
+          name: p.name,
+          path: p.path,
+        })),
+      }),
       resolve: this.registry.resolve,
       settingsFor: (a) => {
         const agent = this.registry.get(a.id) as AgentRecord;

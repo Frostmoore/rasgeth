@@ -1,7 +1,12 @@
 import { posix } from "node:path";
 import type { ToolCallInfo } from "@redgiant/agent";
 import { type CriticalHit, criticalOf, type RemoteMachineInfo } from "./critical.js";
-import { applyChoices, exceptionAllows, paymentAmount } from "./critical-choice.js";
+import {
+  applyChoices,
+  exceptionAllows,
+  NAMEABLE_ACTIONS,
+  paymentAmount,
+} from "./critical-choice.js";
 import {
   editReadsOnly,
   type LockedFolder,
@@ -287,6 +292,12 @@ export interface PolicySettings {
     created?: () => readonly string[];
     /** The person already confirmed this target in this job: it passes. */
     granted?: (d: CriticalDetail) => boolean;
+    /**
+     * The person named exactly this deletion in their own recent words (`namedByPerson`, 2026-12-05):
+     * what they said, or undefined. Only a deletion the person can name (a project, a database, a
+     * folder) is lifted; the broker fills it only for the calls that need it.
+     */
+    named?: (d: CriticalDetail) => string | undefined;
   };
   /**
    * Archived projects' folders (p3.5.3): no agent writes there or runs a command there, whatever
@@ -574,6 +585,8 @@ export interface Evaluation {
    * the broker adds its amount to the agent's day for the daily cap.
    */
   payment?: { amount?: number };
+  /** What the person said that named the deletion, when that let the call through (2026-12-05). */
+  named?: string[];
   /**
    * A dangerous target the person already confirmed in this job let the call through: the
    * ordinary questions about the same action (a disk, a deletion) are not asked again either.
@@ -646,12 +659,25 @@ export function evaluate(mode: PermissionMode, call: ToolCallInfo, s: PolicySett
     amount,
     spentToday: s.critical?.spentToday?.(),
   });
-  const hits = asked.filter((h) => !s.critical?.granted?.(detailOf(h)));
+  const namedBy: string[] = [];
+  const hits = asked.filter((h) => {
+    if (s.critical?.granted?.(detailOf(h))) return false;
+    // The person named it themself: only the kinds they can name, never anything else.
+    if (h.level === "ask" && (NAMEABLE_ACTIONS as readonly string[]).includes(h.action)) {
+      const why = s.critical?.named?.(detailOf(h));
+      if (why) {
+        namedBy.push(why);
+        return false;
+      }
+    }
+    return true;
+  });
   if (hits.length === 0)
     return {
       ...e,
       ...(payment && { payment }),
       ...((asked.length > 0 || excepted) && { granted: true }),
+      ...(namedBy.length > 0 && { named: namedBy }),
     };
   const critical = hits.map((h) => h.id);
   return {

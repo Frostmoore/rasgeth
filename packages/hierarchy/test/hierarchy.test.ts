@@ -726,3 +726,69 @@ describe("spend per day", () => {
     expect(await b.daily("someone-else", "2026-11-01")).toEqual([]);
   });
 });
+
+describe("PermissionBroker: a deletion the person named (2026-12-05)", () => {
+  const projects = [{ id: "old", name: "Old", path: "/work/old" }];
+  async function named(
+    words: { text: string; ts: number }[] | "fail",
+    command = "rm -rf /work/old",
+  ) {
+    const t = await buildTree();
+    const asked: string[] = [];
+    const broker = new PermissionBroker({
+      store,
+      resolve: registry.resolve,
+      settingsFor: () => ({
+        ...DEFAULT_POLICY,
+        approverKinds: [],
+        roots: ["/work/old"],
+        home: "/home/ann",
+      }),
+      modeFor: () => "auto",
+      askAgent: async () => "escalate",
+      askHuman: () => {
+        asked.push("human");
+        return Promise.resolve("deny");
+      },
+      personWords: async () => {
+        if (words === "fail") throw new Error("the log could not be read");
+        return { words, projects };
+      },
+    });
+    const r = await broker.check(t.sub, call("bash", { command }), "s1");
+    return { r, asked };
+  }
+  const say = (text: string) => [{ text, ts: Date.now() - 1000 }];
+
+  it("does not ask again, and logs why", async () => {
+    const { r, asked } = await named(say("cancella il progetto old"));
+    expect(r).toEqual({ allow: true });
+    expect(asked).toEqual([]);
+    const logged = (await store.list({ types: ["permission.resolved"] })).filter(
+      (e) => e.type === "permission.resolved" && e.payload?.by === "person-named",
+    );
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged[0]?.payload)).toContain("nominato dalla persona");
+    expect(JSON.stringify(logged[0]?.payload)).toContain("cancella il progetto old");
+  });
+
+  it("asks when the person said nothing about it", async () => {
+    expect((await named([])).asked).toEqual(["human"]);
+  });
+
+  it("asks when the words are about something else", async () => {
+    expect((await named(say("sistema un po' il codice"))).asked).toEqual(["human"]);
+  });
+
+  it("asks when the words cannot be read (never allow on a failure)", async () => {
+    const failed = await named("fail");
+    expect(failed.asked).toEqual(["human"]);
+    expect(failed.r.allow).toBe(false);
+  });
+
+  it("never lifts the never level, even named", async () => {
+    const { r, asked } = await named(say("cancella /"), "rm -rf /");
+    expect(r.allow).toBe(false);
+    expect(asked).toEqual([]);
+  });
+});

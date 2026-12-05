@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import type { PermissionDecision, ToolCallInfo } from "@redgiant/agent";
 import type { EventStore } from "@redgiant/events";
 import type { CriticalDetail, PermissionMode } from "@redgiant/protocol";
-import { CriticalGrants } from "./critical-choice.js";
+import {
+  CriticalGrants,
+  NAMEABLE_ACTIONS,
+  namedByPerson,
+  type PersonWords,
+  type ProjectName,
+} from "./critical-choice.js";
 import { ALWAYS_HUMAN, evaluate, type PolicySettings, workKind } from "./policy.js";
 import { type AgentNode, approvalChain, type Resolve } from "./scopes.js";
 
@@ -45,6 +51,15 @@ export function allows(answer: HumanAnswer): boolean {
 export type AgentAnswer = "allow" | "deny" | "escalate";
 
 export interface PermissionBrokerOptions {
+  /**
+   * What the person wrote themself in this conversation (never an agent's, a tool's, a webhook's or
+   * a chat's), and the projects the server knows: read only when a call deletes something the person
+   * can name (`namedByPerson`). A failure to read is a no: the request is asked.
+   */
+  personWords?: (
+    agent: AgentNode,
+    sessionId: string,
+  ) => Promise<{ words: PersonWords[]; projects: ProjectName[] }>;
   store: EventStore;
   resolve: Resolve;
   /** Settings and mode of an agent (from the registry and the user's configuration). */
@@ -154,6 +169,26 @@ export class PermissionBroker {
     return decision;
   }
 
+  /** The person's own words and the projects, as the function that says what they named. */
+  private async namedLookup(
+    agent: AgentNode,
+    sessionId: string,
+  ): Promise<((d: CriticalDetail) => string | undefined) | undefined> {
+    try {
+      const { words, projects } = await (
+        this.o.personWords as NonNullable<PermissionBrokerOptions["personWords"]>
+      )(agent, sessionId);
+      const now = Date.now();
+      return (d) => {
+        const r = namedByPerson(d, words, projects, now);
+        return r ? `nominato dalla persona: «${r.quote}» (${r.matched})` : undefined;
+      };
+    } catch {
+      // Never allow on a failure: the request is asked as before.
+      return undefined;
+    }
+  }
+
   private async checkCall(
     agent: AgentNode,
     call: ToolCallInfo,
@@ -172,7 +207,36 @@ export class PermissionBroker {
           },
         }
       : base;
-    const evaluated = evaluate(this.o.modeFor(agent), call, settings);
+    let evaluated = evaluate(this.o.modeFor(agent), call, settings);
+    // A deletion the person named themself in their own recent words asks no second question.
+    if (
+      sessionId &&
+      this.o.personWords &&
+      evaluated.decision === "ask" &&
+      evaluated.criticalDetail?.some((d) =>
+        (NAMEABLE_ACTIONS as readonly string[]).includes(d.action),
+      )
+    ) {
+      const named = await this.namedLookup(agent, sessionId);
+      if (named) {
+        const again = evaluate(this.o.modeFor(agent), call, {
+          ...settings,
+          critical: { ...settings.critical, named },
+        });
+        if (again.named?.length) {
+          evaluated = again;
+          await this.log(agent, sessionId, {
+            type: "permission.resolved",
+            payload: {
+              requestId: randomUUID(),
+              decision: "allow",
+              by: "person-named",
+              reason: again.named.join("; "),
+            },
+          }).catch(() => {});
+        }
+      }
+    }
     if (evaluated.payment) paid.payment = evaluated.payment;
     const ev =
       o.ask && evaluated.decision === "allow"
