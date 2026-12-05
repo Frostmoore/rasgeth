@@ -12,7 +12,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, posix, win32 } from "node:path";
 import { agentEnv } from "@redgiant/tools";
 import {
   downloadFile,
@@ -180,8 +180,11 @@ export const triposrDir = (dataDir: string) => join(dataDir, "tools", "3d", "tri
 const isWin = (platform: string) => platform === "win32";
 export const uvExe = (dir: string, platform: string) =>
   join(dir, "uv", isWin(platform) ? "uv.exe" : "uv");
+// The target system's path rules, not the host's (a Linux plan built on Windows keeps its slashes).
 export const venvPython = (dir: string, platform: string) =>
-  isWin(platform) ? join(dir, "venv", "Scripts", "python.exe") : join(dir, "venv", "bin", "python");
+  isWin(platform)
+    ? win32.join(dir, "venv", "Scripts", "python.exe")
+    : posix.join(dir, "venv", "bin", "python");
 const READY = "ready.json";
 
 /** The install finished (its last step writes this mark) and the python is still there. */
