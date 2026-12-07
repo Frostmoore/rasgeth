@@ -14,7 +14,7 @@ import type { Tool, ToolContext } from "@redgiant/agent";
 import { z } from "zod";
 import { describe, type ModelProfile } from "./profiles.js";
 import { truncateMiddle } from "./text.js";
-import type { Workspace } from "./workspace.js";
+import type { ExecOptions, ExecResult, Workspace } from "./workspace.js";
 
 export type CommandStatus = "running" | "done" | "failed" | "stopped" | "interrupted";
 
@@ -61,6 +61,8 @@ export interface BackgroundOptions {
    */
   limits?: (ownerId: string) => BackgroundLimits;
   now?: () => Date;
+  /** How long a foreground command holds the turn before it moves (default `FOREGROUND_LIMIT_MS`). */
+  foregroundMs?: number;
 }
 
 export interface BackgroundLimits {
@@ -86,6 +88,52 @@ interface Live {
 }
 
 export class BackgroundLimitError extends Error {}
+
+/**
+ * A foreground command (bash, ssh_run, node_run) still running after this long moves to the
+ * background by itself (2026-12-07: a `sleep` loop held the conversation for ten minutes and the
+ * person could not ask anything). One constant for every command tool.
+ */
+export const FOREGROUND_LIMIT_MS = 45_000;
+
+/** A command already running in the foreground, taken over by the background machinery. */
+interface Adopted {
+  done: Promise<ExecResult>;
+  stop: AbortController;
+  /** What it wrote before the move. */
+  replay: { out: string; err: string };
+  /** From now on its output goes here. */
+  redirect(f: (text: string, stream: "out" | "err") => void): void;
+  pid(): number | undefined;
+  startedAt: Date;
+}
+
+/** What `runUntil` returns: the command ended, or it went on in the background. */
+export type ForegroundOutcome<R extends ExecResult> =
+  | {
+      kind: "done";
+      r: R;
+      /** It could not move (the conversation's limit) and was stopped at its time. */
+      forced?: boolean;
+    }
+  | { kind: "moved"; c: BackgroundCommand; soFar: string; afterMs: number };
+
+/** The answer of a command tool whose foreground command moved to the background by itself. */
+export function movedText(
+  m: { c: BackgroundCommand; soFar: string; afterMs: number },
+  where = "",
+): string {
+  const { c, soFar } = m;
+  const secs = Number((m.afterMs / 1000).toFixed(1));
+  return [
+    `Still running${where} after ${secs} s, so it moved to the background as ${c.id} (the conversation is free: it does not wait for it).`,
+    `Its output so far:\n${soFar ? truncateMiddle(soFar, 4_000) : "(nothing yet)"}`,
+    `Every line is logged with its time in ${c.path}. Check it with bash_output {"id": "${c.id}"} (new lines), wait for a text with wait_for, stop it with stop: true. Check when the person asks or between other work; never wait for it with a sleep loop.`,
+  ].join("\n");
+}
+
+/** Per stream, what a foreground command's output keeps in memory before the move. */
+const FOREGROUND_CAP = 4 * 1024 * 1024;
 
 // ---------------------------------------------------------------- The log
 
@@ -291,7 +339,12 @@ export class BackgroundCommands {
   }
 
   /** Starts a command; it runs until it ends, is stopped, or its conversation's work ends. */
-  async start(ws: Workspace, command: string, ctx: ToolContext): Promise<BackgroundCommand> {
+  async start(
+    ws: Workspace,
+    command: string,
+    ctx: ToolContext,
+    from?: Adopted,
+  ): Promise<BackgroundCommand> {
     const limits = this.limitsFor(ctx.ownerId);
     const running = this.list(ctx.sessionId).filter((c) => c.status === "running");
     if (limits.maxPerSession !== null && running.length >= limits.maxPerSession)
@@ -303,7 +356,7 @@ export class BackgroundCommands {
     const dir = join(ws.root, ".redgiant", "commands");
     const file = join(dir, `${id}.log`);
     mkdirSync(dir, { recursive: true });
-    const at = this.now();
+    const at = from?.startedAt ?? this.now();
     const by = this.o.who?.(ctx) ?? `agent ${ctx.agentId ?? "-"}, conversation ${ctx.sessionId}`;
     const c: BackgroundCommand = {
       id,
@@ -324,10 +377,11 @@ export class BackgroundCommands {
       `# folder   ${ws.root}`,
       `# by       ${by}`,
       `# run      ${command.replace(/\n/g, " ")}`,
+      ...(from ? ["# note     it ran in the foreground first and moved to the background"] : []),
       "",
     ].join("\n");
     writeFileSync(file, header);
-    const stop = new AbortController();
+    const stop = from?.stop ?? new AbortController();
     const l: Live = {
       c,
       ctx,
@@ -344,10 +398,18 @@ export class BackgroundCommands {
     let spawned: () => void = () => {};
     const ready = new Promise<void>((ok) => {
       spawned = ok;
-      setTimeout(ok, 2000);
+      setTimeout(ok, from ? 0 : 2000);
     });
-    l.done = ws
-      .exec(command, {
+    if (from) {
+      const pid = from.pid();
+      if (pid !== undefined) c.pid = pid;
+      this.take(l, from.replay.out, "out");
+      this.take(l, from.replay.err, "err");
+      from.redirect((text, stream) => this.take(l, text, stream));
+    }
+    l.done = (
+      from?.done ??
+      ws.exec(command, {
         // No limit: it runs until it is stopped (a development server, G36.16).
         timeoutMs: limits.maxMs ?? Number.POSITIVE_INFINITY,
         signal: stop.signal,
@@ -358,6 +420,7 @@ export class BackgroundCommands {
           spawned();
         },
       })
+    )
       .then(
         (r) => {
           // A workspace that collects the output (no streaming) gives it at the end.
@@ -389,6 +452,106 @@ export class BackgroundCommands {
     await ready;
     await Promise.resolve(this.o.events?.started(c, ctx)).catch(() => {});
     return c;
+  }
+
+  /**
+   * Runs a command in the foreground and, if it is still running after `afterMs`, moves it to the
+   * background as if it had been started there: same log, same events, same `bash_output`. The
+   * command's own `timeoutMs` (an explicit timeout the agent asked for) keeps killing it; without
+   * one the command runs on like any background command (the person's limit). `run` starts it
+   * with the options it is given (output, process id, stop signal). Without a background host,
+   * or when the conversation already has its limit of background commands, it stays in the
+   * foreground and is stopped at `fallbackMs`.
+   */
+  async runUntil<R extends ExecResult>(
+    ws: Workspace,
+    label: string,
+    ctx: ToolContext,
+    run: (o: ExecOptions) => Promise<R>,
+    o: {
+      /** The agent's own timeout (clamped to the person's maximum); undefined: none asked. */
+      timeoutMs: number | undefined;
+      /** How long a command without a timeout may hold the turn when it cannot move. */
+      fallbackMs: number;
+      afterMs?: number;
+    },
+  ): Promise<ForegroundOutcome<R>> {
+    const afterMs = o.afterMs ?? this.o.foregroundMs ?? FOREGROUND_LIMIT_MS;
+    const stop = new AbortController();
+    const forward = () => stop.abort();
+    if (ctx.signal?.aborted) stop.abort();
+    ctx.signal?.addEventListener("abort", forward, { once: true });
+    const limits = this.limitsFor(ctx.ownerId);
+    const startedAt = this.now();
+    const replay = { out: "", err: "" };
+    let sink: ((text: string, stream: "out" | "err") => void) | undefined;
+    let pid: number | undefined;
+    const keep = (text: string, stream: "out" | "err") => {
+      if (sink) return sink(text, stream);
+      const k = stream === "out" ? "out" : "err";
+      if (replay[k].length < FOREGROUND_CAP) replay[k] += text;
+    };
+    const timeoutMs =
+      o.timeoutMs ?? (limits.maxMs === null ? Number.POSITIVE_INFINITY : limits.maxMs);
+    const running = run({
+      timeoutMs,
+      signal: stop.signal,
+      onOutput: keep,
+      onSpawn: (p) => {
+        pid = p;
+      },
+    });
+    const finish = (r: R, forced = false): ForegroundOutcome<R> => {
+      ctx.signal?.removeEventListener("abort", forward);
+      return {
+        kind: "done",
+        r: { ...r, stdout: r.stdout || replay.out, stderr: r.stderr || replay.err },
+        ...(forced && { forced }),
+      };
+    };
+    const quick = Symbol("still running");
+    let timer: NodeJS.Timeout | undefined;
+    const first = await Promise.race([
+      running,
+      new Promise<typeof quick>((ok) => {
+        timer = setTimeout(() => ok(quick), afterMs);
+      }),
+    ]).finally(() => clearTimeout(timer));
+    if (first !== quick) return finish(first);
+    const soFar = () =>
+      [replay.out.trimEnd(), replay.err.trimEnd() && `stderr:\n${replay.err.trimEnd()}`]
+        .filter(Boolean)
+        .join("\n");
+    try {
+      const snapshot = soFar();
+      const c = await this.start(ws, label, ctx, {
+        done: running,
+        stop,
+        replay,
+        redirect: (f) => {
+          sink = f;
+        },
+        pid: () => pid,
+        startedAt,
+      });
+      // The turn's own stop no longer ends it: a background command outlives the turn.
+      ctx.signal?.removeEventListener("abort", forward);
+      return { kind: "moved", c, soFar: snapshot, afterMs };
+    } catch (err) {
+      if (!(err instanceof BackgroundLimitError)) throw err;
+      // It cannot move: it holds the turn up to its usual time, then stops.
+      const rest = Math.max(0, Math.min(o.timeoutMs ?? o.fallbackMs, o.fallbackMs) - afterMs);
+      let forced = false;
+      const cut = setTimeout(() => {
+        forced = true;
+        stop.abort();
+      }, rest);
+      try {
+        return finish(await running, forced);
+      } finally {
+        clearTimeout(cut);
+      }
+    }
   }
 
   /** Output in pieces: written line by line, each with its time and stream. */
@@ -611,7 +774,7 @@ export function bashOutputTool(
     def: {
       name: "bash_output",
       description: describe(profile, {
-        full: 'A background command (bash background: true): new output since your last look, every line with its time and stream. from/lines/tail, grep (text or /regex/), stream (out|err), since/until ("+30" seconds from start or "15:04:10"), summary (counts, errors, last activity), wait_for a text up to timeout_s, stop. No id: list.',
+        full: 'A background command (bash background: true): new output since your last look, every line with its time and stream. from/lines/tail, grep (text or /regex/), stream (out|err), since/until ("+30" seconds from start or "15:04:10"), summary (counts, errors, last activity), wait_for a text up to timeout_s (it holds the conversation while it waits: only for a short wait), stop. No id: list.',
         compact: "Read (with times), filter, wait on or stop a background command. No id: list.",
       }),
       inputSchema: {

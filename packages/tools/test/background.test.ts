@@ -313,3 +313,61 @@ describe("stopping a tree", () => {
     expect(queryLog(log, { since: "15:03:15" })).toHaveLength(1);
   });
 });
+
+// A foreground command still running after the threshold moves to the background by itself
+// (2026-12-07: a sleep loop held the conversation for ten minutes).
+describe.runIf(posix)("a foreground command that outlasts the threshold", () => {
+  const quick = () => new BackgroundCommands({ foregroundMs: 400 });
+
+  it("moves to the background, keeps running, and bash_output reads the rest", async () => {
+    const fg = quick();
+    const tool = bashTool(ws, "full", 30_000, fg);
+    const out = bashOutputTool(fg, "full");
+    const started = Date.now();
+    const answer = text(await tool.run({ command: "echo first; sleep 1.5; echo second" }, ctx()));
+    expect(Date.now() - started).toBeLessThan(1200);
+    expect(answer).toMatch(/moved to the background as (cmd_[0-9a-f]+)/);
+    expect(answer).toContain("first");
+    expect(answer).not.toContain("second");
+    const id = answer.match(/as (cmd_[0-9a-f]+)/)?.[1] as string;
+    expect(answer).toContain(`bash_output {"id": "${id}"}`);
+    expect(fg.get(id)?.status).toBe("running");
+    const rest = text(await out.run({ id, wait_for: "second", timeout_s: 10 }, ctx()));
+    expect(rest).toMatch(/«second» appeared/);
+    await fg.settled(id);
+    expect(fg.get(id)).toMatchObject({ status: "done", exitCode: 0 });
+    const log = readFileSync(fg.get(id)?.file ?? "", "utf8");
+    expect(log).toMatch(/out {2}first\n[^\n]*out {2}second/);
+    await fg.stopAll();
+  });
+
+  it("leaves a command that ends before the threshold as it was", async () => {
+    const fg = quick();
+    const answer = text(
+      await bashTool(ws, "full", 30_000, fg).run({ command: "echo hi; echo oops >&2" }, ctx()),
+    );
+    expect(answer).toMatch(/^Exit code: 0\nstdout:\nhi\n\nstderr:\noops/);
+    expect(fg.list()).toHaveLength(0);
+  });
+
+  it("still stops at a timeout the agent asked for, also after the move", async () => {
+    const fg = new BackgroundCommands({ foregroundMs: 1500 });
+    const tool = bashTool(ws, "full", 30_000, fg);
+    const early = await tool.run({ command: "sleep 30", timeout_ms: 1000 }, ctx());
+    expect(text(early)).toMatch(/^Timed out after 1000 ms\./);
+    expect((early as { isError: boolean }).isError).toBe(true);
+    const longer = text(await tool.run({ command: "sleep 30", timeout_ms: 2500 }, ctx()));
+    const id = longer.match(/as (cmd_[0-9a-f]+)/)?.[1] as string;
+    await fg.settled(id);
+    expect(fg.get(id)?.status).toBe("stopped");
+  });
+
+  it("stays in the foreground, then stops, when the conversation is at its limit", async () => {
+    const fg = new BackgroundCommands({ foregroundMs: 300, maxPerSession: 0 });
+    const answer = await bashTool(ws, "full", 30_000, fg).run(
+      { command: "sleep 30", timeout_ms: 1000 },
+      ctx(),
+    );
+    expect(text(answer)).toMatch(/^Timed out after 1000 ms\./);
+  });
+});

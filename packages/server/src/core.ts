@@ -174,6 +174,7 @@ import {
   agentEnv,
   BackgroundCommands,
   baseTools,
+  FOREGROUND_LIMIT_MS,
   LocalWorkspace,
   type LogLine,
   type LogQuery,
@@ -853,7 +854,7 @@ export function yourFolder(ws: Workspace, findFiles = true): string {
   const native = startFolder(ws);
   const shell = shellPath(native);
   const both = shell === native ? shell : `${shell} (${native} for Windows programs)`;
-  return `## Your folder\nYour project is ${both}. Every bash call is a new shell that starts there: cd and variables, $OLDPWD too, do not carry over, so write this folder in full when you need it again. Stay in it: never search a whole disk (find /, grep -r /); use glob and grep inside it${findFiles ? ", and find_files for files or programs elsewhere on this computer" : ""}.`;
+  return `## Your folder\nYour project is ${both}. Every bash call is a new shell that starts there: cd and variables, $OLDPWD too, do not carry over, so write this folder in full when you need it again. Stay in it: never search a whole disk (find /, grep -r /); use glob and grep inside it${findFiles ? ", and find_files for files or programs elsewhere on this computer" : ""}.\nLong jobs and waits (installs, downloads, builds, polling) run in the background (background: true on bash, ssh_run, node_run; a command still running after ${FOREGROUND_LIMIT_MS / 1000} s moves there by itself). Never loop with sleep in the foreground to wait: it holds the conversation and the person cannot ask you anything. Start the work in the background and check it with bash_output when the person asks or between other work.`;
 }
 
 /**
@@ -2949,7 +2950,7 @@ export class RedGiantCore implements OrchestrationHost {
         // the prompt, so adding a machine moves nothing in a running conversation.
         ...sshTools(ws, this.sshHost(agent, assignedTo)),
         // Nodes (G39.4): always offered, like the machines; the list is asked (node_list).
-        ...nodeTools(this.nodeHost(agent, assignedTo)),
+        ...nodeTools(this.nodeHost(agent, assignedTo), ws),
       );
       this.agentNodeScope.set(agent.id, assignedTo ?? agent.projectId ?? null);
       // What the permission rules read about the nodes (the pinned one's name), loaded now.
@@ -4151,6 +4152,7 @@ export class RedGiantCore implements OrchestrationHost {
       pinned: async () => (await this.nodes.placementFor(ownerId, agent.id, projectId)).commands,
       workspace: (_ctx, node) => this.nodeWorkspace(ownerId, node, projectId ?? agent.id),
       maxMs: (owner) => this.commandSettings.get(owner).bashMaxMs,
+      background: this.commands,
     };
   }
 

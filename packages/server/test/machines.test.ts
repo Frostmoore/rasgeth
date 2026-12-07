@@ -617,6 +617,75 @@ describe.runIf(process.platform !== "win32")(
       expect(records[0]).toMatchObject({ status: "background", machine: "web" });
     });
 
+    it("a foreground command over the threshold moves to the background by itself", async () => {
+      const { server, home, target } = await setup();
+      const { body: m } = await server.api<MachineView>("POST", "/api/settings/machines", {
+        name: "web",
+        host: "web.example.test",
+        user: "deploy",
+        folder: home,
+        access: { everyone: true },
+      });
+      const fake = await fakeSsh({ home, keys: [m.publicKey as string] });
+      fakes.push(fake);
+      target.port = fake.port;
+      const first = await server.api<MachineTest>("POST", `/api/settings/machines/${m.id}/test`);
+      await server.api("POST", `/api/settings/machines/${m.id}/trust`, {
+        fingerprint: first.body.hostKey?.fingerprint,
+      });
+      const wsDir = await mkdtemp(join(tmpdir(), "rg-ssh-ws-"));
+      dirs.push(wsDir);
+      const { BackgroundCommands, LocalWorkspace } = await import("@redgiant/tools");
+      const background = new BackgroundCommands({ foregroundMs: 500 });
+      const records: unknown[] = [];
+      const host: SshToolsHost = {
+        machines: () => server.core.machines.allowed("me", { id: "a" }),
+        connect: (_c, mm, signal) =>
+          server.core.machines.connect("me", mm, { ...(signal && { signal }) }),
+        record: async (_c, e) => {
+          records.push(e);
+        },
+        maxMs: () => 600_000,
+        background,
+      };
+      const run = sshTools(new LocalWorkspace(wsDir), host).find((t) => t.def.name === "ssh_run");
+      const ctx: ToolContext = { ownerId: "me", projectId: null, agentId: "a", sessionId: "s" };
+      // A short one is as before.
+      const short = (await run?.run({ machine: "web", command: "echo quick" }, ctx)) as {
+        content: string;
+      };
+      expect(short.content).toMatch(/Exit code: 0/);
+      expect(short.content).toMatch(/quick/);
+      // A long one answers at once with the id and what it wrote so far.
+      const t0 = Date.now();
+      const out = (await run?.run(
+        { machine: "web", command: "echo started; sleep 2; echo finished" },
+        ctx,
+      )) as string;
+      expect(Date.now() - t0).toBeLessThan(1800);
+      expect(out).toMatch(/moved to the background as (cmd_[0-9a-f]+) /);
+      expect(out).toMatch(/started/);
+      expect(out).not.toMatch(/finished/);
+      expect(out).toMatch(/bash_output/);
+      const id = out.match(/as (cmd_[0-9a-f]+)/)?.[1] as string;
+      expect(background.get(id)?.status).toBe("running");
+      await expect.poll(() => background.get(id)?.status, { timeout: 15_000 }).toBe("done");
+      const log = await readFile(join(wsDir, ".redgiant", "commands", `${id}.log`), "utf8");
+      expect(log).toMatch(/out {2}started\n[^\n]*out {2}finished/);
+      expect(records.at(-1)).toMatchObject({ status: "background", machine: "web" });
+      // An explicit timeout still stops it.
+      const patient = sshTools(new LocalWorkspace(wsDir), {
+        ...host,
+        background: new BackgroundCommands({ foregroundMs: 3000 }),
+      }).find((t) => t.def.name === "ssh_run");
+      const cut = (await patient?.run(
+        { machine: "web", command: "sleep 30", timeout_ms: 1000 },
+        ctx,
+      )) as { content: string; isError: boolean };
+      expect(cut.content).toMatch(/Timed out after 1000 ms/);
+      expect(cut.isError).toBe(true);
+    });
+
     it("the example skill (docs/skills/remote-machine) loads and names only real tools", async () => {
       const { loadSkills } = await import("@redgiant/extensions");
       const docs = join(import.meta.dirname, "..", "..", "..", "docs");

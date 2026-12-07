@@ -1,12 +1,12 @@
 import type { Tool } from "@redgiant/agent";
 import { PRODUCT_NAME } from "@redgiant/protocol";
 import { z } from "zod";
-import type { BackgroundCommands } from "./background.js";
+import { type BackgroundCommands, movedText } from "./background.js";
 import { diskWideSearch } from "./disk-wide.js";
 import { describe, type ModelProfile } from "./profiles.js";
 import { SubprojectWorkspace } from "./scoped.js";
 import { truncateMiddle } from "./text.js";
-import { shellPath, type Workspace } from "./workspace.js";
+import { type ExecResult, shellPath, type Workspace } from "./workspace.js";
 
 const BashInput = z.object({
   command: z.string().min(1),
@@ -36,11 +36,11 @@ export function bashTool(
           "Run a shell command in the workspace root and return exit code, stdout and stderr. " +
           "Every call is a new shell that starts in the workspace root: cd and variables (also $OLDPWD) do not carry over. " +
           "Stay in the project: never search a whole disk (find /, ls -R /, grep -r /, Get-ChildItem C:\\ -Recurse); inside the project use glob and grep, and to find files or programs elsewhere on this computer use find_files. " +
-          "Default timeout 120 s; a longer timeout_ms is cut to the person's maximum (10 min unless they changed it). Long output keeps its beginning and end. " +
-          "background: true for servers, watchers, long builds: returns an id at once; read it with bash_output. Keep commands verbose (no -q/--silent, no >/dev/null): every line is logged with its time. " +
+          "A command still running after 45 s moves to the background by itself and returns its id (read it with bash_output); a timeout_ms you set still stops it (cut to the person's maximum, 10 min unless they changed it). Long output keeps its beginning and end. " +
+          "Long jobs and waits (installs, downloads, builds, polling, servers, watchers) go in the background: background: true returns an id at once. Never loop with sleep in the foreground to wait: start the work in the background and check it with bash_output when the person asks or between other work. Keep commands verbose (no -q/--silent, no >/dev/null): every line is logged with its time. " +
           `Run on this computer (not in a container), ${PRODUCT_NAME}'s own ffmpeg and ffprobe, and Blender, LibreOffice and Scribus once downloaded, are on the PATH (call LibreOffice as plain soffice: it gets a profile of its own and no windows); ffmpeg's drawtext needs fontfile=.`,
         compact:
-          "Run a shell command in the workspace root (a new shell each call). Never search a whole disk (find /): use find_files. background: true returns an id (bash_output); keep it verbose.",
+          "Run a shell command in the workspace root (a new shell each call). Never search a whole disk (find /): use find_files. Over 45 s it moves to the background by itself; long jobs and waits: background: true (bash_output), never a foreground sleep loop; keep it verbose.",
       }),
       inputSchema: {
         type: "object",
@@ -53,7 +53,7 @@ export function bashTool(
       },
     },
     schema: BashInput,
-    async run({ command, timeout_ms = 120_000, background }, ctx) {
+    async run({ command, timeout_ms, background }, ctx) {
       if (background) {
         if (!bg) return { content: "Background commands are not available here.", isError: true };
         try {
@@ -72,10 +72,23 @@ export function bashTool(
       // Always a real limit: a missing or broken setting falls back to the default.
       const chosen = maxMs(ctx.ownerId);
       const ceiling = Number.isFinite(chosen) && chosen > 0 ? chosen : DEFAULT_BASH_MAX_MS;
-      const wait = Math.min(timeout_ms, ceiling);
-      const r = await ws.exec(command, { timeoutMs: wait, signal: ctx.signal });
-      const parts = [r.timedOut ? `Timed out after ${wait} ms.` : `Exit code: ${r.exitCode}`];
-      if (wait < timeout_ms)
+      const asked = timeout_ms ?? 120_000;
+      const wait = Math.min(asked, ceiling);
+      let r: ExecResult;
+      let forced = false;
+      if (bg) {
+        const out = await bg.runUntil(ws, command, ctx, (o) => ws.exec(command, o), {
+          // No timeout asked: it runs on in the background (the person's limit applies there).
+          timeoutMs: timeout_ms === undefined ? undefined : wait,
+          fallbackMs: wait,
+        });
+        if (out.kind === "moved") return movedText(out);
+        r = out.r;
+        forced = out.forced === true;
+      } else r = await ws.exec(command, { timeoutMs: wait, signal: ctx.signal });
+      const timedOut = r.timedOut || forced;
+      const parts = [timedOut ? `Timed out after ${wait} ms.` : `Exit code: ${r.exitCode}`];
+      if (wait < asked)
         parts.push(
           `(timeout_ms was cut to ${Math.round(ceiling / 1000)} s, the person's maximum: use background: true for longer work.)`,
         );
@@ -89,7 +102,7 @@ export function bashTool(
       if (hint) parts.push(hint);
       return {
         content: truncateMiddle(parts.join("\n"), maxOutputChars),
-        isError: r.timedOut || r.exitCode !== 0,
+        isError: timedOut || r.exitCode !== 0,
       };
     },
   };
