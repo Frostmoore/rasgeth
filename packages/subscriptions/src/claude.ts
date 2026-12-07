@@ -48,7 +48,10 @@ export interface ClaudeSdk {
       args: unknown,
       extra: unknown,
     ) => Promise<{
-      content: { type: "text"; text: string }[];
+      content: (
+        | { type: "text"; text: string }
+        | { type: "image"; data: string; mimeType: string }
+      )[];
       isError?: boolean;
     }>,
   ): unknown;
@@ -310,7 +313,14 @@ export class ClaudeEngine implements Engine {
         await flush();
         const r = await t.runTool({ callId, name: d.name, input: args });
         return {
-          content: [{ type: "text", text: r.content }],
+          content: [
+            { type: "text", text: r.content },
+            ...(r.images ?? []).map((im) => ({
+              type: "image" as const,
+              data: im.data,
+              mimeType: im.mediaType,
+            })),
+          ],
           ...(r.isError && { isError: true }),
         };
       }),

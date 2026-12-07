@@ -89,6 +89,21 @@ describe("ChatGPT on a subscription", () => {
     expect(await p.models()).toEqual(["gpt-6"]);
   });
 
+  it("hands a tool's picture to Codex as an inputImage item next to the text", async () => {
+    const p = await provider();
+    const log: string[] = [];
+    const t = turn("Look", log);
+    t.runTool = async () => ({
+      content: "Image a.png",
+      isError: false,
+      images: [{ type: "image", mediaType: "image/png", data: "QUJD" }],
+    });
+    await p.engine.turn(t);
+    expect(log).toContain(
+      "end_turn Tool said Image a.png +inputImage:data:image/png;base64,QUJD (true)",
+    );
+  });
+
   it("gives every message, the first turn's too, its own request's usage and Codex's window", async () => {
     const p = await provider();
     expect(p.modelInfo("gpt-6").contextWindow).toBe(272_000);

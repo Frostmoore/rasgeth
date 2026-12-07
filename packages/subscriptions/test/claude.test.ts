@@ -12,7 +12,10 @@ import {
 
 type Tool = {
   name: string;
-  handler: (args: unknown, extra: unknown) => Promise<{ content: { text: string }[] }>;
+  handler: (
+    args: unknown,
+    extra: unknown,
+  ) => Promise<{ content: { type?: string; text: string }[] }>;
 };
 
 /**
@@ -143,6 +146,38 @@ const turn = (over: Partial<EngineTurn> = {}) => {
 };
 
 describe("Claude on a subscription", () => {
+  it("returns a tool's picture to the engine as an image content block next to the text", async () => {
+    let out: { content: unknown[] } | undefined;
+    const sdk: ClaudeSdk = {
+      tool: (name, _d, _s, handler) => ({ name, handler }),
+      createSdkMcpServer: (o) => o,
+      query({ prompt, options }) {
+        const server = (options.mcpServers as Record<string, { tools: Tool[] }> | undefined)
+          ?.redgiant;
+        async function* run() {
+          for await (const _ of prompt) break;
+          yield { type: "system", subtype: "init", session_id: "s" };
+          out = await server?.tools.find((x) => x.name === "read_file")?.handler({}, {});
+          yield { type: "result", subtype: "success", session_id: "s", result: "done" };
+        }
+        return run() as ReturnType<ClaudeSdk["query"]>;
+      },
+    };
+    const p = new ClaudeSubscriptionProvider({ token: "x", configDir: "/tmp/c", cwd: "/tmp", sdk });
+    const { t } = turn({
+      runTool: async () => ({
+        content: "Image a.png",
+        isError: false,
+        images: [{ type: "image", mediaType: "image/png", data: "QUJD" }],
+      }),
+    });
+    await p.engine.turn(t);
+    expect(out?.content).toEqual([
+      { type: "text", text: "Image a.png" },
+      { type: "image", data: "QUJD", mimeType: "image/png" },
+    ]);
+  });
+
   it("runs the turn in the engine with Rasgeth's tools only, and continues the same session", async () => {
     const { sdk, asked } = fakeSdk("tools");
     const p = new ClaudeSubscriptionProvider({

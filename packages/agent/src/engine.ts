@@ -12,7 +12,7 @@ export type RunTool = (call: {
   callId: string;
   name: string;
   input: unknown;
-}) => Promise<{ content: string; isError: boolean }>;
+}) => Promise<{ content: string; isError: boolean; images?: ImagePart[] }>;
 
 export interface EngineTurn {
   text: string;

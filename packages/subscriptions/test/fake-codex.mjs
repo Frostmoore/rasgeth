@@ -54,7 +54,12 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   }
   if (m.id !== undefined && !m.method) {
     // Our answer to the dynamic tool call.
-    const text = m.result.contentItems[0].text;
+    const items = m.result.contentItems;
+    const more = items
+      .slice(1)
+      .map((i) => `${i.type}:${i.imageUrl}`)
+      .join(" ");
+    const text = items[0].text + (more ? ` +${more}` : "");
     send({
       method: "item/completed",
       params: {

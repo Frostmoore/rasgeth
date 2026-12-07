@@ -278,6 +278,46 @@ describe("AgentSession", () => {
     expect(resumed.messages).toEqual(s.messages);
   });
 
+  describe("pictures from tools reach the model", () => {
+    const picture = { type: "image" as const, mediaType: "image/png" as const, data: "QUJD" };
+    const look: Tool = {
+      def: { name: "look", description: "Look", inputSchema: { type: "object" } },
+      async run() {
+        return { content: "Image a.png", images: [picture] };
+      },
+    };
+
+    it("follow the result in the next provider request", async () => {
+      const { fake, options } = setup(
+        [{ toolCalls: [{ name: "look", input: {} }] }, { text: "ok" }],
+        {
+          tools: [look],
+        },
+      );
+      const s = await AgentSession.start(options);
+      await s.send("go");
+      const parts = fake.requests[1]?.messages.at(-1)?.parts;
+      expect(parts?.map((p) => p.type)).toEqual(["tool_result", "image"]);
+    });
+
+    it("are handed to an external engine with the result, and logged", async () => {
+      let got: unknown;
+      const engine: Engine = {
+        id: "fake-engine",
+        async turn(t) {
+          got = await t.runTool({ callId: "c1", name: "look", input: {} });
+          return { resume: "t1", stopReason: "end_turn" };
+        },
+      };
+      const { options } = setup([], { engine, tools: [look] });
+      const s = await AgentSession.start(options);
+      await s.send("go");
+      expect(got).toMatchObject({ content: "Image a.png", images: [picture] });
+      const ev = (await store.list({ sessionId: "s1" })).find((e) => e.type === "tool.result");
+      expect(ev?.payload).toMatchObject({ images: [picture] });
+    });
+  });
+
   it("lets an external engine run the turn while the tools, permissions and log stay Rasgeth's", async () => {
     const seen: { resume: string | undefined; tools: string[] }[] = [];
     const metrics = {

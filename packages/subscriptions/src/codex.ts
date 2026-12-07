@@ -287,7 +287,16 @@ export class CodexEngine implements Engine {
         stopReason: "tool_use",
       });
       const r = await t.runTool({ callId, name, input: params.arguments });
-      return { success: !r.isError, contentItems: [{ type: "inputText", text: r.content }] };
+      return {
+        success: !r.isError,
+        contentItems: [
+          { type: "inputText", text: r.content },
+          ...(r.images ?? []).map((im) => ({
+            type: "inputImage",
+            imageUrl: `data:${im.mediaType};base64,${im.data}`,
+          })),
+        ],
+      };
     };
   }
 
