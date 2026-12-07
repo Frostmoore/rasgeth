@@ -1574,6 +1574,14 @@
       ],
       "phase": "3.11.0",
       "note": "Native (3.11): tap, hold and swipe with the finger or the mouse, the phone's buttons, turning it, the keyboard; only while the person has control, never logged."
+    },
+    "wakes.cancel": {
+      "app": "native",
+      "files": [
+        "lib/app_state.dart",
+        "lib/ui/chat/wake_strip.dart"
+      ],
+      "note": "«Ferma i risvegli» (p3.15.10): the wake strip's stop sends it on the live connection."
     }
   },
   "server": {
