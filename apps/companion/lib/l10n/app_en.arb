@@ -14910,5 +14910,163 @@
         "type": "String"
       }
     }
+  },
+  "cvWokenExitFailed": "Woken: the command {id} failed (exit code {code}).",
+  "@cvWokenExitFailed": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWokenExitDone": "Woken: the command {id} ended (exit code {code}).",
+  "@cvWokenExitDone": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWokenLines": "Woken: the command {id} wrote what it was watching for.",
+  "@cvWokenLines": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWokenTimer": "Reminder: {why}",
+  "@cvWokenTimer": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWokenRestart": "Woken: the command {id} was cut off by a restart.",
+  "@cvWokenRestart": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWokenMerged": " (and {n} more reasons)",
+  "@cvWokenMerged": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWakeRefusedCapHour": "A wake did not happen: too many wakes in the last hour.",
+  "@cvWakeRefusedCapHour": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
+  },
+  "cvWakeRefusedCapJob": "A wake did not happen: that command woke the agent too many times.",
+  "@cvWakeRefusedCapJob": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
+  },
+  "cvWakeRefusedCapActive": "A reminder was refused: too many are waiting.",
+  "@cvWakeRefusedCapActive": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
+  },
+  "cvWakeRefusedClosed": "A wake did not happen: the conversation or the project is closed.",
+  "@cvWakeRefusedClosed": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
+  },
+  "cvWakeCancelledPerson": "You stopped the agent's wakes ({n}).",
+  "@cvWakeCancelledPerson": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWakeCancelledAgent": "The agent took away {n} of its wakes.",
+  "@cvWakeCancelledAgent": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWakeCancelledTask": "The task closed: its wakes ({n}) are over.",
+  "@cvWakeCancelledTask": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWakeCancelledArchived": "Archived: the wakes ({n}) are over.",
+  "@cvWakeCancelledArchived": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWakesWaiting": "{n} wakes waiting",
+  "@cvWakesWaiting": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWakeTimerAt": "Reminder at {time}: {why}",
+  "@cvWakeTimerAt": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWakeWatchOn": "Watching {id}",
+  "@cvWakeWatchOn": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07).",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cvWakesStop": "Stop the wakes",
+  "@cvWakesStop": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
+  },
+  "cvCmdStopping": "Stopping…",
+  "@cvCmdStopping": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
+  },
+  "cvCmdStopFailed": "Still running: the machine has not confirmed the stop. Try again.",
+  "@cvCmdStopFailed": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
+  },
+  "cvCmdReasonStopped": "stopped by you",
+  "@cvCmdReasonStopped": {
+    "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
   }
 }

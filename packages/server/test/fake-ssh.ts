@@ -152,10 +152,19 @@ export async function fakeSsh(o: {
           });
           child.stdout?.on("data", (d) => stream.write(d));
           child.stderr?.on("data", (d) => stream.stderr.write(d));
-          child.on("close", (code, signal) => {
-            children.delete(child as ChildProcess);
+          // As sshd: the exit status goes when the program exits, the channel closes when its
+          // output is closed (a child that keeps it open holds the channel, not the status).
+          let said = false;
+          const say = (code: number | null, signal: string | null) => {
+            if (said) return;
+            said = true;
             if (signal) stream.exit(signal.replace(/^SIG/, ""), false, "");
             else stream.exit(code ?? 0);
+          };
+          child.on("exit", say);
+          child.on("close", (code, signal) => {
+            children.delete(child as ChildProcess);
+            say(code, signal);
             stream.end();
           });
         });

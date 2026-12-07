@@ -111,6 +111,7 @@ import { ToolRequestCard } from "./ToolRequestCard.js";
 import { QueuedNotice } from "./TurnLine.js";
 import { QuietWork, TurnProgress } from "./TurnProgress.js";
 import { FileIcon } from "./viewers/FileIcon.js";
+import { WakeStrip } from "./WakeStrip.js";
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -1582,6 +1583,7 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
         </div>
       )}
       <CommandStrip sessionId={sessionId} />
+      <WakeStrip sessionId={sessionId} />
       <div class="chat-body" ref={body}>
         <QuotePicker
           scroller={scroller}

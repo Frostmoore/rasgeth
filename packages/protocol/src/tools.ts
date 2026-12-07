@@ -89,6 +89,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("bash", "files", true),
   // Background commands (p3.3.1) are part of bash: reading and stopping them goes with it.
   one("bash_output", "files", true),
+  // The agent wakes itself (2026-12-07): a timer; with bash, ssh_run and node_run it is how long work is reported.
+  one("wake_me", "files", true),
   one("glob", "files", "core"),
   one("grep", "files", "core"),
   // Finding files and programs on the computer (p3.4.0): not essential, like glob and grep.

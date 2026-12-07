@@ -670,6 +670,9 @@ export function attachWebSocket(
           case "command.stop":
             await core.stopCommand(owner, msg.sessionId, msg.id);
             return;
+          case "wakes.cancel":
+            await core.cancelWakes(owner, msg.sessionId);
+            return;
           case "command.close":
             await core.closeCommand(owner, msg.sessionId, msg.id);
             return;

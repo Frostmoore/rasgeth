@@ -18,6 +18,8 @@ export interface ExecResult {
   stderr: string;
   exitCode: number | null;
   timedOut: boolean;
+  /** Why it ended without an exit code of its own (a remote connection dropped…). */
+  note?: string | undefined;
 }
 
 export interface ExecOptions {
@@ -765,11 +767,28 @@ export class LocalWorkspace implements Workspace {
       child.on("exit", (code) => {
         exited = true;
         exitCode = code;
+        // A background command whose child keeps the output open (a daemon it started) has ended:
+        // its end is not held back for as long as that child lives (2026-12-07).
+        if (onOutput && !settled) {
+          const t = setTimeout(() => {
+            if (settled) return;
+            child.stdout.destroy();
+            child.stderr.destroy();
+            finish(
+              code,
+              `[${PRODUCT_NAME}: the command ended; something it started still holds its output open and keeps running.]`,
+            );
+          }, EXIT_GRACE_MS);
+          t.unref();
+        }
       });
       child.on("close", (code) => finish(code));
     });
   }
 }
+
+/** After a background command's exit, how long its output may still arrive. */
+const EXIT_GRACE_MS = 1_500;
 
 /** The longest delay setTimeout keeps (a longer one fires at once). */
 const MAX_TIMER_MS = 2 ** 31 - 1;

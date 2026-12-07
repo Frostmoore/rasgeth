@@ -37097,6 +37097,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'«{from}» does not answer ({reason}). The default model «{to}» took this turn, and the conversation goes on with it.'**
   String cvTurnFallbackDefault(String from, String reason, String to);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Woken: the command {id} failed (exit code {code}).'**
+  String cvWokenExitFailed(String id, String code);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Woken: the command {id} ended (exit code {code}).'**
+  String cvWokenExitDone(String id, String code);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Woken: the command {id} wrote what it was watching for.'**
+  String cvWokenLines(String id);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder: {why}'**
+  String cvWokenTimer(String why);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Woken: the command {id} was cut off by a restart.'**
+  String cvWokenRestart(String id);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **' (and {n} more reasons)'**
+  String cvWokenMerged(String n);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'A wake did not happen: too many wakes in the last hour.'**
+  String get cvWakeRefusedCapHour;
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'A wake did not happen: that command woke the agent too many times.'**
+  String get cvWakeRefusedCapJob;
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'A reminder was refused: too many are waiting.'**
+  String get cvWakeRefusedCapActive;
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'A wake did not happen: the conversation or the project is closed.'**
+  String get cvWakeRefusedClosed;
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped the agent\'s wakes ({n}).'**
+  String cvWakeCancelledPerson(String n);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'The agent took away {n} of its wakes.'**
+  String cvWakeCancelledAgent(String n);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'The task closed: its wakes ({n}) are over.'**
+  String cvWakeCancelledTask(String n);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Archived: the wakes ({n}) are over.'**
+  String cvWakeCancelledArchived(String n);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'{n} wakes waiting'**
+  String cvWakesWaiting(String n);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder at {time}: {why}'**
+  String cvWakeTimerAt(String time, String why);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Watching {id}'**
+  String cvWakeWatchOn(String id);
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the wakes'**
+  String get cvWakesStop;
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get cvCmdStopping;
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'Still running: the machine has not confirmed the stop. Try again.'**
+  String get cvCmdStopFailed;
+
+  /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
+  ///
+  /// In en, this message translates to:
+  /// **'stopped by you'**
+  String get cvCmdReasonStopped;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

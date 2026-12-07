@@ -128,6 +128,9 @@ class CommandRow {
   /// running, done, failed, stopped or interrupted.
   String status = 'running';
   int? exitCode;
+
+  /// Why it ended the way it did, when the code does not say (the person's stop, connection lost).
+  String? reason;
   bool closed = false;
 
   bool get running => status == 'running';
@@ -142,6 +145,7 @@ class CommandRow {
     if (endedAt != null) 'endedAt': endedAt,
     'status': status,
     'exitCode': exitCode,
+    if (reason != null) 'reason': reason,
     'closed': closed,
   };
 }
@@ -169,9 +173,76 @@ List<CommandRow> commandRows(Iterable<RgEvent> events) {
           r.status = _s(p['status']);
           r.exitCode = (p['exitCode'] as num?)?.toInt();
           r.endedAt = e.ts;
+          final why = p['reason'];
+          if (why is String && why.isNotEmpty) r.reason = why;
         }
       case 'command.closed':
         rows[_s(p['id'])]?.closed = true;
+    }
+  }
+  return rows.values.toList();
+}
+
+/// A wake still waiting, as the strip shows it (the page's `WakeRow`).
+class WakeRow {
+  const WakeRow({
+    required this.wakeId,
+    required this.kind,
+    this.dueAt,
+    this.why,
+    this.commandId,
+    this.pattern,
+  });
+
+  final String wakeId;
+
+  /// `timer` or `command`.
+  final String kind;
+  final String? dueAt;
+  final String? why;
+  final String? commandId;
+  final String? pattern;
+
+  Map<String, Object?> toJson() => {
+    'wakeId': wakeId,
+    'kind': kind,
+    if (dueAt != null) 'dueAt': dueAt,
+    if (why != null) 'why': why,
+    if (commandId != null) 'commandId': commandId,
+    if (pattern != null) 'pattern': pattern,
+  };
+}
+
+/// The wakes a conversation still has, from its events: set, minus woken, ended and cancelled.
+List<WakeRow> wakeRows(Iterable<RgEvent> events) {
+  final rows = <String, WakeRow>{};
+  for (final e in events) {
+    final p = e.payload;
+    if (p == null) continue;
+    switch (e.type) {
+      case 'agent.wake_set':
+        final id = _s(p['wakeId']);
+        rows[id] = p['kind'] == 'timer'
+            ? WakeRow(wakeId: id, kind: 'timer', dueAt: _s(p['dueAt']), why: _s(p['why']))
+            : WakeRow(
+                wakeId: id,
+                kind: 'command',
+                commandId: _s(p['commandId']),
+                pattern: p['pattern'] is String ? p['pattern'] as String : null,
+              );
+      case 'agent.woken':
+        for (final id in (p['wakeIds'] as List? ?? const [])) {
+          if (rows[id]?.kind == 'timer') rows.remove(id);
+        }
+      case 'command.ended':
+        rows.removeWhere((_, r) => r.commandId == _s(p['id']));
+      case 'agent.wake_cancelled':
+        final id = p['wakeId'];
+        if (id is String) {
+          rows.remove(id);
+        } else {
+          rows.clear();
+        }
     }
   }
   return rows.values.toList();

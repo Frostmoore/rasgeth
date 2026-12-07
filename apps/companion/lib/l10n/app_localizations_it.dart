@@ -21552,4 +21552,98 @@ class AppLocalizationsIt extends AppLocalizations {
   String cvTurnFallbackDefault(String from, String reason, String to) {
     return '«$from» non risponde ($reason). Il modello predefinito «$to» ha preso questo turno, e la conversazione continua con lui.';
   }
+
+  @override
+  String cvWokenExitFailed(String id, String code) {
+    return 'Svegliato: il comando $id è fallito (codice di uscita $code).';
+  }
+
+  @override
+  String cvWokenExitDone(String id, String code) {
+    return 'Svegliato: il comando $id è finito (codice di uscita $code).';
+  }
+
+  @override
+  String cvWokenLines(String id) {
+    return 'Svegliato: il comando $id ha scritto ciò che si aspettava.';
+  }
+
+  @override
+  String cvWokenTimer(String why) {
+    return 'Promemoria: $why';
+  }
+
+  @override
+  String cvWokenRestart(String id) {
+    return 'Svegliato: il comando $id è stato interrotto da un riavvio.';
+  }
+
+  @override
+  String cvWokenMerged(String n) {
+    return ' (e altri $n motivi)';
+  }
+
+  @override
+  String get cvWakeRefusedCapHour =>
+      'Un risveglio non c\'è stato: troppi risvegli nell\'ultima ora.';
+
+  @override
+  String get cvWakeRefusedCapJob =>
+      'Un risveglio non c\'è stato: quel comando ha svegliato l\'agente troppe volte.';
+
+  @override
+  String get cvWakeRefusedCapActive =>
+      'Un promemoria è stato rifiutato: ce ne sono troppi in attesa.';
+
+  @override
+  String get cvWakeRefusedClosed =>
+      'Un risveglio non c\'è stato: la conversazione o il progetto è chiuso.';
+
+  @override
+  String cvWakeCancelledPerson(String n) {
+    return 'Hai fermato i risvegli dell\'agente ($n).';
+  }
+
+  @override
+  String cvWakeCancelledAgent(String n) {
+    return 'L\'agente ha tolto $n dei suoi risvegli.';
+  }
+
+  @override
+  String cvWakeCancelledTask(String n) {
+    return 'Il compito è chiuso: i suoi risvegli ($n) sono finiti.';
+  }
+
+  @override
+  String cvWakeCancelledArchived(String n) {
+    return 'Archiviato: i risvegli ($n) sono finiti.';
+  }
+
+  @override
+  String cvWakesWaiting(String n) {
+    return '$n risvegli in attesa';
+  }
+
+  @override
+  String cvWakeTimerAt(String time, String why) {
+    return 'Promemoria alle $time: $why';
+  }
+
+  @override
+  String cvWakeWatchOn(String id) {
+    return 'Controlla $id';
+  }
+
+  @override
+  String get cvWakesStop => 'Ferma i risvegli';
+
+  @override
+  String get cvCmdStopping => 'Sto fermando…';
+
+  @override
+  String get cvCmdStopFailed =>
+      'È ancora in corso: la macchina non ha confermato l\'arresto. Riprova.';
+
+  @override
+  String get cvCmdReasonStopped => 'fermato da te';
 }

@@ -377,6 +377,9 @@ export const READ_ONLY_TOOLS = new Set([
   // Reads or stops the conversation's own background command (p3.3.1): starting it was a bash
   // call, checked as such.
   "bash_output",
+  // A timer for the agent itself and the list or cancel of its own wakes (2026-12-07): it only
+  // starts a later turn of the same conversation, under the same rules and approvals.
+  "wake_me",
   // Opens a file in the person's canvas (G34.1); outside the folders the guardian asks.
   "show_file",
   // Magic automations (G33.3): a proposal the person approves (or the list of links).

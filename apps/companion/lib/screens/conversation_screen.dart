@@ -64,6 +64,7 @@ export 'talk_button.dart' show TalkButton;
 import '../canvas/canvas_shell.dart';
 import '../api/parallel.dart';
 import '../ui/chat/command_strip.dart';
+import '../ui/chat/wake_strip.dart';
 import '../ui/chat/subagent_tabs.dart';
 import 'canvas_screen.dart';
 import 'conversation_more.dart';
@@ -1023,6 +1024,7 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
                 main: Column(
                   children: [
                     CommandStrip(sessionId: widget.sessionId, view: view),
+                    WakeStrip(sessionId: widget.sessionId, view: view),
                     Expanded(
                       child: ListenableBuilder(
                         // The requests and the work elsewhere come from the live model.

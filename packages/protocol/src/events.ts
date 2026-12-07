@@ -388,6 +388,8 @@ export const EventBody = z.discriminatedUnion("type", [
       id: z.string(),
       status: z.enum(["done", "failed", "stopped", "interrupted"]),
       exitCode: z.number().int().nullable(),
+      /** Why, when the exit code does not say: stopped by the person, connection lost… */
+      reason: z.string().optional(),
     }),
   }),
   /**
@@ -430,6 +432,67 @@ export const EventBody = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("command.closed"),
     payload: z.object({ id: z.string() }),
+  }),
+  /**
+   * An agent asked to be woken (2026-12-07): by a timer (`wake_me`) or by a background command (on
+   * its exit, and on the lines that match `pattern`). The log is the truth: a restart rebuilds the
+   * active wakes from these events.
+   */
+  z.object({
+    type: z.literal("agent.wake_set"),
+    payload: z.discriminatedUnion("kind", [
+      z.object({
+        wakeId: z.string(),
+        kind: z.literal("timer"),
+        dueAt: z.string(),
+        minutes: z.number().int().positive(),
+        why: z.string(),
+      }),
+      z.object({
+        wakeId: z.string(),
+        kind: z.literal("command"),
+        commandId: z.string(),
+        onExit: z.boolean(),
+        pattern: z.string().optional(),
+      }),
+    ]),
+  }),
+  /**
+   * The agent was woken: a new turn starts in this conversation with `text` (what it is told).
+   * `kind`: the command ended (`exit`: always when it failed), its lines matched (`lines`), a
+   * timer ran out (`timer`), the command was cut by a restart (`restart`).
+   */
+  z.object({
+    type: z.literal("agent.woken"),
+    payload: z.object({
+      kind: z.enum(["exit", "lines", "timer", "restart"]),
+      wakeIds: z.array(z.string()),
+      commandId: z.string().optional(),
+      exitCode: z.number().int().nullable().optional(),
+      failed: z.boolean().optional(),
+      why: z.string().optional(),
+      /** Several reasons merged into this one wake (a wake that waited for a running turn). */
+      merged: z.number().int().optional(),
+      text: z.string(),
+    }),
+  }),
+  /** Wakes taken away: one (`wakeId`) or every one of the conversation. */
+  z.object({
+    type: z.literal("agent.wake_cancelled"),
+    payload: z.object({
+      wakeId: z.string().optional(),
+      by: z.enum(["agent", "person", "task_closed", "archived"]),
+      count: z.number().int().nonnegative(),
+    }),
+  }),
+  /** A wake that did not happen (a cap, a closed conversation): said, never silent. */
+  z.object({
+    type: z.literal("agent.wake_refused"),
+    payload: z.object({
+      reason: z.enum(["cap_hour", "cap_job", "cap_active", "closed"]),
+      wakeId: z.string().optional(),
+      text: z.string(),
+    }),
   }),
   /** The person closed its tab: closed stays closed (reloads, other devices, restarts). */
   z.object({

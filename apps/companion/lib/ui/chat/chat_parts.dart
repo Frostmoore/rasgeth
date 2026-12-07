@@ -415,6 +415,37 @@ String noticeText(AppLocalizations l, NoticeItem n, String lang) {
         : ' (${lang == 'it' ? '${at.day}/${at.month}/${at.year}' : '${at.month}/${at.day}/${at.year}'})';
     return l.cvImpChatNotice(n.params['source'] ?? n.text, date);
   }
+  if (n.code == 'woken') {
+    final id = n.params['id'] ?? '';
+    final base = switch (n.params['kind']) {
+      'timer' => l.cvWokenTimer(n.params['why'] ?? ''),
+      'lines' => l.cvWokenLines(id),
+      'restart' => l.cvWokenRestart(id),
+      _ =>
+        n.params['failed'] == 'true'
+            ? l.cvWokenExitFailed(id, n.params['code'] ?? '-')
+            : l.cvWokenExitDone(id, n.params['code'] ?? '-'),
+    };
+    final merged = int.tryParse(n.params['merged'] ?? '') ?? 0;
+    return merged > 1 ? '$base${l.cvWokenMerged('${merged - 1}')}' : base;
+  }
+  if (n.code == 'wakeRefused') {
+    return switch (n.params['reason']) {
+      'cap_hour' => l.cvWakeRefusedCapHour,
+      'cap_job' => l.cvWakeRefusedCapJob,
+      'cap_active' => l.cvWakeRefusedCapActive,
+      _ => l.cvWakeRefusedClosed,
+    };
+  }
+  if (n.code == 'wakeCancelled') {
+    final c = n.params['n'] ?? '0';
+    return switch (n.params['by']) {
+      'person' => l.cvWakeCancelledPerson(c),
+      'task_closed' => l.cvWakeCancelledTask(c),
+      'archived' => l.cvWakeCancelledArchived(c),
+      _ => l.cvWakeCancelledAgent(c),
+    };
+  }
   if (n.code == 'ruleStopped') {
     return l.cvRuleStoppedNotice(n.params['name'] ?? '', n.params['reason'] ?? n.text);
   }

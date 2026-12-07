@@ -29,13 +29,16 @@ String _short(String c) => c.length > 80 ? '${c.substring(0, 77)}...' : c;
 /// What a finished command says of itself (the page's `cmdStatus_<status>`).
 String commandStatusWords(AppLocalizations l, CommandRow r) {
   final code = r.exitCode?.toString() ?? '-';
-  return switch (r.status) {
+  final words = switch (r.status) {
     'running' => l.cvCmdStatusRunning,
     'done' => l.cvCmdStatusDone(code),
     'failed' => l.cvCmdStatusFailed(code),
     'stopped' => l.cvCmdStatusStopped,
     _ => l.cvCmdStatusInterrupted,
   };
+  final why = r.reason;
+  if (why == null) return words;
+  return '$words · ${why.startsWith('stopped by the person') ? l.cvCmdReasonStopped : why}';
 }
 
 /// How long since [iso] (null when it cannot be read).
@@ -64,10 +67,39 @@ class _CommandStripState extends State<CommandStrip> {
   bool _showDone = false;
   Timer? _tick;
 
+  /// Stop asked, and when: the button says it is working, and says so if the machine never confirms.
+  final Map<String, DateTime> _stopping = {};
+
   @override
   void dispose() {
     _tick?.cancel();
     super.dispose();
+  }
+
+  /// «Ferma» with its progress: «Sto fermando…» until the end is written, and a line when the
+  /// machine did not confirm within 15 s.
+  List<Widget> _stopWidgets(AppController app, String sid, CommandRow r, DateTime now) {
+    final at = _stopping[r.id];
+    final waiting = at != null && now.difference(at).inSeconds < 15;
+    final l = AppLocalizations.of(context);
+    return [
+      if (at != null && !waiting)
+        Text(
+          l.cvCmdStopFailed,
+          key: Key('cmd-stop-failed-${r.id}'),
+          style: const TextStyle(fontSize: 12),
+        ),
+      _StopButton(
+        key: Key('cmd-stop-${r.id}'),
+        waiting: waiting,
+        onTap: waiting
+            ? null
+            : () {
+                setState(() => _stopping[r.id] = DateTime.now());
+                app.stopCommand(sid, r.id);
+              },
+      ),
+    ];
   }
 
   /// Ticks once a second while something runs.
@@ -174,13 +206,7 @@ class _CommandStripState extends State<CommandStrip> {
                       '${hms(r.startedAt)} · ${duration(_since(r.startedAt, now))}',
                       style: small,
                     ),
-                    actions: [
-                      output(r),
-                      _StopButton(
-                        key: Key('cmd-stop-${r.id}'),
-                        onTap: () => app.stopCommand(sid, r.id),
-                      ),
-                    ],
+                    actions: [output(r), ..._stopWidgets(app, sid, r, now)],
                   ),
                 if (done.isNotEmpty)
                   _Dashed(
@@ -426,9 +452,10 @@ class _Link extends StatelessWidget {
 
 /// «Ferma» (the page's `.cmd-stop`): red words and a thin red border.
 class _StopButton extends StatelessWidget {
-  const _StopButton({super.key, required this.onTap});
+  const _StopButton({super.key, required this.onTap, this.waiting = false});
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool waiting;
 
   @override
   Widget build(BuildContext context) {
@@ -448,7 +475,10 @@ class _StopButton extends StatelessWidget {
           children: [
             RgIcon(RgIcons.stop, size: 11, color: c.err),
             const SizedBox(width: 5),
-            Text(l.cvCmdStop, style: TextStyle(color: c.err, fontSize: 12)),
+            Text(
+              waiting ? l.cvCmdStopping : l.cvCmdStop,
+              style: TextStyle(color: c.err, fontSize: 12),
+            ),
           ],
         ),
       ),

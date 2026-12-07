@@ -371,3 +371,42 @@ describe.runIf(posix)("a foreground command that outlasts the threshold", () => 
     expect(text(answer)).toMatch(/^Timed out after 1000 ms\./);
   });
 });
+
+describe.runIf(posix)("a command started with a wake request", () => {
+  it("carries the request, reports matching lines, and rejects a bad pattern", async () => {
+    const seen: string[][] = [];
+    const w = new BackgroundCommands({ onLines: (_c, lines) => void seen.push(lines) });
+    const tool = bashTool(ws, "full", 30_000, w);
+    const bad = await tool.run({ command: "true", background: true, wake_on_lines: "(" }, ctx());
+    expect((bad as { isError: boolean }).isError).toBe(true);
+    const started = text(
+      await tool.run(
+        {
+          command: "echo fine; echo 'ERROR bad'; sleep 0.3",
+          background: true,
+          wake_on_exit: true,
+          wake_on_lines: "error",
+        },
+        ctx(),
+      ),
+    );
+    const id = started.match(/as (cmd_[0-9a-f]+)/)?.[1] as string;
+    expect(w.get(id)?.wake).toEqual({ onExit: true, pattern: "error" });
+    await w.settled(id);
+    expect(seen.flat()).toContain("ERROR bad");
+    await w.stopAll();
+  });
+
+  it("without a pattern nobody is called for lines", async () => {
+    const seen: string[][] = [];
+    const w = new BackgroundCommands({ onLines: (_c, lines) => void seen.push(lines) });
+    const started = text(
+      await bashTool(ws, "full", 30_000, w).run(
+        { command: "echo hi", background: true, wake_on_exit: true },
+        ctx(),
+      ),
+    );
+    await w.settled(started.match(/as (cmd_[0-9a-f]+)/)?.[1] as string);
+    expect(seen).toEqual([]);
+  });
+});

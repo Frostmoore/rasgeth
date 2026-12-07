@@ -116,6 +116,8 @@ export const ClientMessage = z.discriminatedUnion("type", [
   /** Background commands (p3.3.1): stop one (no confirmation), or take a finished one off the strip. */
   z.object({ type: z.literal("command.stop"), sessionId: z.string(), id: z.string() }),
   z.object({ type: z.literal("command.close"), sessionId: z.string(), id: z.string() }),
+  /** Stops every wake of a conversation (2026-12-07): the agent's timers and its command watches. */
+  z.object({ type: z.literal("wakes.cancel"), sessionId: z.string() }),
   /** Closes a finished sub-agent's tab in a conversation (p3.3.1): recorded, for every device. */
   z.object({
     type: z.literal("subagent.close"),

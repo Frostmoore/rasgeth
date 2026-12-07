@@ -640,6 +640,47 @@ export function buildItems(events: Event[]): ChatItem[] {
         if (c?.kind === "compaction") c.undone = true;
         break;
       }
+      case "agent.woken": {
+        const p = e.payload;
+        const text =
+          p.kind === "timer"
+            ? t("wokenTimer", { why: p.why ?? "" })
+            : p.kind === "lines"
+              ? t("wokenLines", { id: p.commandId ?? "" })
+              : p.kind === "restart"
+                ? t("wokenRestart", { id: p.commandId ?? "" })
+                : t(p.failed ? "wokenExitFailed" : "wokenExitDone", {
+                    id: p.commandId ?? "",
+                    code:
+                      p.exitCode === null || p.exitCode === undefined ? "-" : String(p.exitCode),
+                  });
+        items.push({
+          kind: "notice",
+          key,
+          tone: p.failed ? "warn" : "info",
+          text:
+            p.merged && p.merged > 1
+              ? `${text}${t("wokenMerged", { n: String(p.merged - 1) })}`
+              : text,
+        });
+        break;
+      }
+      case "agent.wake_refused":
+        items.push({
+          kind: "notice",
+          key,
+          tone: "warn",
+          text: t(`wakeRefused_${e.payload.reason}`),
+        });
+        break;
+      case "agent.wake_cancelled":
+        items.push({
+          kind: "notice",
+          key,
+          tone: "info",
+          text: t(`wakeCancelled_${e.payload.by}`, { n: String(e.payload.count) }),
+        });
+        break;
       case "task.opened":
         items.push({
           kind: "notice",
@@ -2350,6 +2391,8 @@ export interface CommandRow {
   endedAt?: string | undefined;
   status: "running" | "done" | "failed" | "stopped" | "interrupted";
   exitCode: number | null;
+  /** Why it ended the way it did, when the code does not say (the person's stop, connection lost). */
+  reason?: string | undefined;
   closed: boolean;
 }
 
@@ -2373,10 +2416,53 @@ export function commandRows(events: Event[]): CommandRow[] {
     else if (e.type === "command.ended") {
       const r = rows.get(e.payload.id);
       if (r)
-        Object.assign(r, { status: e.payload.status, exitCode: e.payload.exitCode, endedAt: e.ts });
+        Object.assign(r, {
+          status: e.payload.status,
+          exitCode: e.payload.exitCode,
+          endedAt: e.ts,
+          ...(e.payload.reason && { reason: e.payload.reason }),
+        });
     } else if (e.type === "command.closed") {
       const r = rows.get(e.payload.id);
       if (r) r.closed = true;
+    }
+  }
+  return [...rows.values()];
+}
+
+/** A wake still waiting, as the strip shows it. */
+export interface WakeRow {
+  wakeId: string;
+  kind: "timer" | "command";
+  dueAt?: string | undefined;
+  why?: string | undefined;
+  commandId?: string | undefined;
+  pattern?: string | undefined;
+}
+
+/** The wakes a conversation still has, from its events (pure): set, minus woken, ended, cancelled. */
+export function wakeRows(events: Event[]): WakeRow[] {
+  const rows = new Map<string, WakeRow>();
+  for (const e of events) {
+    if (e.payload === null) continue;
+    if (e.type === "agent.wake_set") {
+      const p = e.payload;
+      rows.set(
+        p.wakeId,
+        p.kind === "timer"
+          ? { wakeId: p.wakeId, kind: "timer", dueAt: p.dueAt, why: p.why }
+          : { wakeId: p.wakeId, kind: "command", commandId: p.commandId, pattern: p.pattern },
+      );
+    } else if (e.type === "agent.woken") {
+      for (const id of e.payload.wakeIds) {
+        const r = rows.get(id);
+        if (r?.kind === "timer") rows.delete(id);
+      }
+    } else if (e.type === "command.ended") {
+      for (const [id, r] of rows) if (r.commandId === e.payload.id) rows.delete(id);
+    } else if (e.type === "agent.wake_cancelled") {
+      if (e.payload.wakeId) rows.delete(e.payload.wakeId);
+      else rows.clear();
     }
   }
   return [...rows.values()];

@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { execFile } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, sep } from "node:path";
@@ -436,6 +436,7 @@ import {
   transcribe,
 } from "./voice.js";
 import { WakeModels } from "./wake-models.js";
+import { WakeService, wakeMeTool } from "./wakes.js";
 
 /** What started an automation's run, in the words the agent reads with its data (G33.3). */
 const STARTED_BY: Partial<Record<RunContext["trigger"], string>> = {
@@ -854,7 +855,7 @@ export function yourFolder(ws: Workspace, findFiles = true): string {
   const native = startFolder(ws);
   const shell = shellPath(native);
   const both = shell === native ? shell : `${shell} (${native} for Windows programs)`;
-  return `## Your folder\nYour project is ${both}. Every bash call is a new shell that starts there: cd and variables, $OLDPWD too, do not carry over, so write this folder in full when you need it again. Stay in it: never search a whole disk (find /, grep -r /); use glob and grep inside it${findFiles ? ", and find_files for files or programs elsewhere on this computer" : ""}.\nLong jobs and waits (installs, downloads, builds, polling) run in the background (background: true on bash, ssh_run, node_run; a command still running after ${FOREGROUND_LIMIT_MS / 1000} s moves there by itself). Never loop with sleep in the foreground to wait: it holds the conversation and the person cannot ask you anything. Start the work in the background and check it with bash_output when the person asks or between other work.`;
+  return `## Your folder\nYour project is ${both}. Every bash call is a new shell that starts there: cd and variables, $OLDPWD too, do not carry over, so write this folder in full when you need it again. Stay in it: never search a whole disk (find /, grep -r /); use glob and grep inside it${findFiles ? ", and find_files for files or programs elsewhere on this computer" : ""}.\nLong jobs and waits (installs, downloads, builds, polling) run in the background (background: true on bash, ssh_run, node_run; a command still running after ${FOREGROUND_LIMIT_MS / 1000} s moves there by itself). Never loop with sleep in the foreground to wait: it holds the conversation and the person cannot ask you anything. For long work: start it in the background with wake_on_exit (and wake_on_lines for the lines that matter), or set wake_me; tell the person you will report back, then report when you are woken (a background command that fails always wakes you). Check it with bash_output when the person asks or between other work. Never wait in the foreground.`;
 }
 
 /**
@@ -1182,6 +1183,8 @@ export class RedGiantCore implements OrchestrationHost {
   /** Conversations resumed after a restart that may still try again: a failure keeps the task. */
   private readonly resuming = new Set<string>();
   private readonly live = new Map<string, Live>();
+  /** Agents that wake themselves (2026-12-07): timers, command exits, matching lines. */
+  readonly wakes: WakeService;
   /**
    * Where each subscription engine keeps its own conversations (3.9.8: «Cancella per sempre»
    * cleans them too): Claude Code's config dir, Codex's home. Set when the engine is registered.
@@ -1279,6 +1282,8 @@ export class RedGiantCore implements OrchestrationHost {
     this.onTurnEnded(
       (t) => void this.topics.turnEnded(t.ownerId, t.sessionId, t.stopReason).catch(() => {}),
     );
+    // What woke the agent while it worked goes now, in one turn (2026-12-07).
+    this.onTurnEnded((t) => this.wakes.turnEnded(t.sessionId));
     // The person's confirmations of dangerous targets (and a God's or the person's grant from a
     // request) last one job (2026-12-03): the end of the task, or of the turn when there is none.
     this.onTurnEnded((t) => {
@@ -1453,7 +1458,43 @@ export class RedGiantCore implements OrchestrationHost {
     });
     // Background commands (p3.3.1): their start and end are events of the conversation that
     // started them; the page draws the strip from those and a restart marks them interrupted.
+    this.wakes = new WakeService({
+      now: () => Date.now(),
+      store: this.store,
+      busy: (sessionId) => {
+        const l = this.live.get(sessionId);
+        return !!l && (!!l.running || (l.queue?.length ?? 0) > 0);
+      },
+      deliver: async (scope, text) => {
+        try {
+          await this.send(scope.ownerId, scope.sessionId, text, { from: "redgiant", watch: true });
+          return "started";
+        } catch (err) {
+          if (err instanceof SessionBusyError) return "busy";
+          throw err;
+        }
+      },
+      closedReason: async (scope) => {
+        if (scope.projectId && this.registry.isProjectArchived(scope.ownerId, scope.projectId))
+          return "the project is archived";
+        const [row] = await this.o.db.query<{ archived: boolean }>(
+          "SELECT archived FROM rg_sessions WHERE id = $1",
+          [scope.sessionId],
+        );
+        return row?.archived ? "the conversation is archived" : undefined;
+      },
+      tail: (c) => {
+        try {
+          return parseLog(readFileSync(c.file, "utf8"))
+            .lines.slice(-10)
+            .map((l) => `${l.stream === "err" ? "[err] " : ""}${l.text}`);
+        } catch {
+          return [];
+        }
+      },
+    });
     this.commands = new BackgroundCommands({
+      onLines: (c, lines) => this.wakes.commandLines(c, lines),
       limits: (ownerId) => {
         const c = this.commandSettings.get(ownerId);
         return { maxPerSession: c.maxPerSession, maxMs: c.maxMs, maxBytes: c.maxLogBytes };
@@ -1484,7 +1525,7 @@ export class RedGiantCore implements OrchestrationHost {
                 },
               },
             })
-            .then(() => {}),
+            .then(() => this.wakes.commandStarted(c, ctx)),
         ended: (c, ctx) =>
           this.store
             .append({
@@ -1498,10 +1539,11 @@ export class RedGiantCore implements OrchestrationHost {
                   id: c.id,
                   status: c.status === "running" ? "stopped" : c.status,
                   exitCode: c.exitCode,
+                  ...(c.reason && { reason: c.reason }),
                 },
               },
             })
-            .then(() => {}),
+            .then(() => this.wakes.commandEnded(c, ctx)),
       },
     });
     this.converter = new FileConverter({
@@ -2346,6 +2388,7 @@ export class RedGiantCore implements OrchestrationHost {
     await core.broker.restoreSpent().catch(() => {});
     // Echo (3.9.6): the conversations' index catches up with the log, then follows it.
     core.echo.start();
+    await core.wakes.start().catch(() => {});
     await core.reapCommands();
     // The links to this machine's parent and the polls of its nodes (G39.4).
     await core.nodes.start();
@@ -2948,6 +2991,8 @@ export class RedGiantCore implements OrchestrationHost {
         ...(ws ? [importPasswordsTool(ws)] : []),
         // The person's machines (G38.2): always offered; the list is asked (ssh_list), never in
         // the prompt, so adding a machine moves nothing in a running conversation.
+        // The agent wakes itself: a timer, and a list or a cancel of its own wakes (2026-12-07).
+        wakeMeTool(this.wakes),
         ...sshTools(ws, this.sshHost(agent, assignedTo)),
         // Nodes (G39.4): always offered, like the machines; the list is asked (node_list).
         ...nodeTools(this.nodeHost(agent, assignedTo), ws),
@@ -8506,6 +8551,7 @@ export class RedGiantCore implements OrchestrationHost {
       else await this.topics.restore(ownerId, sessionId, "person");
     }
     if (change.title) this.topics.renamed(sessionId, change.title);
+    if (change.archived === true) await this.cancelWakesArchived(ownerId, sessionId);
     await this.o.db.query(
       "UPDATE rg_sessions SET title = COALESCE($2, title), pinned = COALESCE($3, pinned), archived = COALESCE($4, archived) WHERE id = $1",
       [sessionId, change.title ?? null, change.pinned ?? null, change.archived ?? null],
@@ -10395,7 +10441,62 @@ export class RedGiantCore implements OrchestrationHost {
           payload: { id: e.payload.id, status: "interrupted", exitCode: null },
         },
       });
+      // A restart cut it: its agent is told (only for recent ones: an old orphan wakes nobody).
+      if (e.sessionId && Date.now() - Date.parse(e.ts) < 6 * 3_600_000)
+        await this.wakes
+          .commandEnded(
+            {
+              id: e.payload.id,
+              sessionId: e.sessionId,
+              command: e.payload.command,
+              file: e.payload.file,
+              path: e.payload.path,
+              cwd: e.payload.cwd,
+              by: e.payload.by,
+              startedAt: e.ts,
+              status: "interrupted",
+              exitCode: null,
+            },
+            {
+              ownerId: e.ownerId,
+              projectId: e.projectId,
+              agentId: e.agentId ?? undefined,
+              sessionId: e.sessionId,
+            } as ToolContext,
+            true,
+          )
+          .catch(() => {});
     }
+  }
+
+  /** An archived conversation takes no wakes. */
+  private async cancelWakesArchived(ownerId: string, sessionId: string): Promise<void> {
+    const [row] = await this.o.db.query<{ agent_id: string; project_id: string | null }>(
+      "SELECT agent_id, project_id FROM rg_sessions WHERE id = $1 AND owner_id = $2",
+      [sessionId, ownerId],
+    );
+    if (row)
+      await this.wakes
+        .cancel(
+          { ownerId, projectId: row.project_id, agentId: row.agent_id, sessionId },
+          undefined,
+          "archived",
+        )
+        .catch(() => {});
+  }
+
+  /** The person's «stop» on a conversation's wakes (page and app): every timer and watch. */
+  async cancelWakes(ownerId: string, sessionId: string): Promise<void> {
+    const [row] = await this.o.db.query<{ agent_id: string; project_id: string | null }>(
+      "SELECT agent_id, project_id FROM rg_sessions WHERE id = $1 AND owner_id = $2",
+      [sessionId, ownerId],
+    );
+    if (!row) throw new NotFoundError(`Session "${sessionId}" not found`);
+    await this.wakes.cancel(
+      { ownerId, projectId: row.project_id, agentId: row.agent_id, sessionId },
+      undefined,
+      "person",
+    );
   }
 
   /** A background command of a conversation, as the log has it. */
@@ -10698,6 +10799,7 @@ export class RedGiantCore implements OrchestrationHost {
     await this.rules.stop();
     // Edits accepted are in the log already; the files are written before closing.
     await this.editor.close().catch(() => {});
+    this.wakes.stop();
     this.email.stop();
     await this.mail.close().catch(() => {});
     this.files.stop();

@@ -26,6 +26,8 @@ const hm = (iso: string) => {
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
 };
+/** After a stop, how long the button waits for the machine before it says it did not confirm. */
+const STOP_WAIT_MS = 15_000;
 const short = (c: string) => (c.length > 80 ? `${c.slice(0, 77)}...` : c);
 
 /** Ticks once a second while something runs. */
@@ -44,12 +46,17 @@ export function CommandStrip({ sessionId }: { sessionId: string }) {
   const rows = useComputed(() => commandRows(view.value.events).filter((r) => !r.closed));
   const [showDone, setShowDone] = useState(false);
   const [output, setOutput] = useState<CommandRow | null>(null);
+  // Stop asked, and when: the button says it is working, and says so if the machine never confirms.
+  const [stopping, setStopping] = useState<Record<string, number>>({});
   const running = rows.value.filter((r) => r.status === "running");
   const done = rows.value.filter((r) => r.status !== "running");
   const now = useNow(running.length > 0);
   if (rows.value.length === 0) return null;
   const min = commandStripMin.value;
-  const stop = (r: CommandRow) => getLive().send({ type: "command.stop", sessionId, id: r.id });
+  const stop = (r: CommandRow) => {
+    setStopping((s) => ({ ...s, [r.id]: Date.now() }));
+    getLive().send({ type: "command.stop", sessionId, id: r.id });
+  };
   const close = (r: CommandRow) => getLive().send({ type: "command.close", sessionId, id: r.id });
   const summary = [
     running.length ? t("cmdRunningN", { n: String(running.length) }) : "",
@@ -86,10 +93,26 @@ export function CommandStrip({ sessionId }: { sessionId: string }) {
               <button type="button" class="link" onClick={() => setOutput(r)}>
                 {t("cmdOutput")}
               </button>
-              <button type="button" class="cmd-stop" onClick={() => stop(r)}>
-                <IconStop size={11} />
-                {t("cmdStop")}
-              </button>
+              {(() => {
+                const at = stopping[r.id];
+                const waiting = at !== undefined && now - at < STOP_WAIT_MS;
+                return (
+                  <>
+                    {at !== undefined && !waiting && (
+                      <span class="cmd-time dim">{t("cmdStopFailed")}</span>
+                    )}
+                    <button
+                      type="button"
+                      class="cmd-stop"
+                      disabled={waiting}
+                      onClick={() => stop(r)}
+                    >
+                      <IconStop size={11} />
+                      {waiting ? t("cmdStopping") : t("cmdStop")}
+                    </button>
+                  </>
+                );
+              })()}
             </div>
           ))}
           {done.length > 0 && (
@@ -120,6 +143,8 @@ export function CommandStrip({ sessionId }: { sessionId: string }) {
                   {hm(r.startedAt)}
                   {r.endedAt && ` · ${duration(Date.parse(r.endedAt) - Date.parse(r.startedAt))}`}
                   {` · ${t(`cmdStatus_${r.status}`, { code: String(r.exitCode ?? "-") })}`}
+                  {r.reason &&
+                    ` · ${r.reason.startsWith("stopped by the person") ? t("cmdReasonStopped") : r.reason}`}
                 </span>
                 <button type="button" class="link" onClick={() => setOutput(r)}>
                   {t("cmdOutput")}

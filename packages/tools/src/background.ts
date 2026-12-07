@@ -37,7 +37,45 @@ export interface BackgroundCommand {
   pid?: number;
   /** The tool call that started it. */
   callId?: string;
+  /** Why it ended the way it did, when the exit code does not say (stopped by the person, connection lost). */
+  reason?: string;
+  /** The agent asked to be woken (2026-12-07): on its exit, and on lines matching `pattern`. */
+  wake?: WakeRequest;
 }
+
+/** What an agent asks when it starts a command it will not wait for. */
+export interface WakeRequest {
+  /** Wake on a clean exit too (a failed one always wakes). */
+  onExit: boolean;
+  /** A regular expression (case-insensitive) on the output's lines. */
+  pattern?: string | undefined;
+}
+
+/** Reads a wake request from a tool's input; an invalid pattern is an error text. */
+export function wakeRequestOf(i: {
+  wake_on_exit?: boolean | undefined;
+  wake_on_lines?: string | undefined;
+}): { wake?: WakeRequest; error?: string } {
+  const pattern = i.wake_on_lines?.trim();
+  if (pattern) {
+    try {
+      new RegExp(pattern, "i");
+    } catch (err) {
+      return {
+        error: `wake_on_lines is not a valid regular expression: ${(err as Error).message}`,
+      };
+    }
+    if (pattern.length > 200) return { error: "wake_on_lines: at most 200 characters." };
+  }
+  if (!pattern && !i.wake_on_exit) return {};
+  return { wake: { onExit: i.wake_on_exit === true, ...(pattern && { pattern }) } };
+}
+
+/** The input fields every command tool offers for waking (same words everywhere). */
+export const WAKE_INPUT = {
+  wake_on_exit: { type: "boolean" },
+  wake_on_lines: { type: "string" },
+} as const;
 
 /** Where a command's start and end are recorded (the server: events in the conversation). */
 export interface BackgroundEvents {
@@ -61,8 +99,12 @@ export interface BackgroundOptions {
    */
   limits?: (ownerId: string) => BackgroundLimits;
   now?: () => Date;
+  /** New complete output lines of a command that has a `wake.pattern` (the host decides what to do). */
+  onLines?: (c: BackgroundCommand, lines: string[], ctx: ToolContext) => void;
   /** How long a foreground command holds the turn before it moves (default `FOREGROUND_LIMIT_MS`). */
   foregroundMs?: number;
+  /** How long `stop` waits for the command to confirm its end (default 8 s). */
+  stopWaitMs?: number;
 }
 
 export interface BackgroundLimits {
@@ -83,6 +125,8 @@ interface Live {
   /** Where the agent's next plain read starts (an output line's number). */
   cursor: number;
   stoppedByHand: boolean;
+  /** Its end was written (once). */
+  finished?: boolean;
   /** The log's ceiling when it started (null: none). */
   maxBytes: number | null;
 }
@@ -344,6 +388,7 @@ export class BackgroundCommands {
     command: string,
     ctx: ToolContext,
     from?: Adopted,
+    wake?: WakeRequest,
   ): Promise<BackgroundCommand> {
     const limits = this.limitsFor(ctx.ownerId);
     const running = this.list(ctx.sessionId).filter((c) => c.status === "running");
@@ -370,6 +415,7 @@ export class BackgroundCommands {
       status: "running",
       exitCode: null,
       ...(ctx.callId && { callId: ctx.callId }),
+      ...(wake && { wake }),
     };
     const header = [
       `# command  ${id}`,
@@ -423,10 +469,15 @@ export class BackgroundCommands {
     )
       .then(
         (r) => {
+          if (l.finished) return;
           // A workspace that collects the output (no streaming) gives it at the end.
           if (r.stdout) this.take(l, r.stdout, "out");
           if (r.stderr) this.take(l, r.stderr, "err");
           c.exitCode = r.exitCode;
+          if (r.note) {
+            this.take(l, `${r.note}\n`, "err");
+            c.reason = l.stoppedByHand ? "stopped by the person" : r.note;
+          } else if (l.stoppedByHand) c.reason = "stopped by the person";
           c.status =
             l.stoppedByHand || stop.signal.aborted || r.timedOut
               ? "stopped"
@@ -435,20 +486,13 @@ export class BackgroundCommands {
                 : "failed";
         },
         (err: Error) => {
+          if (l.finished) return;
           this.take(l, `${err.message}\n`, "err");
-          c.status = "failed";
+          c.reason = l.stoppedByHand ? "stopped by the person" : err.message;
+          c.status = l.stoppedByHand ? "stopped" : "failed";
         },
       )
-      .then(async () => {
-        this.flush(l);
-        const end = this.now();
-        c.endedAt = end.toISOString();
-        this.append(
-          l,
-          `# ended    ${stampOf(end)}  exit ${c.exitCode ?? "none"}  after ${((end.getTime() - l.started) / 1000).toFixed(3)} s  (${c.status})\n`,
-        );
-        await Promise.resolve(this.o.events?.ended(c, ctx)).catch(() => {});
-      });
+      .then(() => this.finish(l));
     await ready;
     await Promise.resolve(this.o.events?.started(c, ctx)).catch(() => {});
     return c;
@@ -471,6 +515,8 @@ export class BackgroundCommands {
     o: {
       /** The agent's own timeout (clamped to the person's maximum); undefined: none asked. */
       timeoutMs: number | undefined;
+      /** Wake the agent when it ends or prints (the agent's own request). */
+      wake?: WakeRequest | undefined;
       /** How long a command without a timeout may hold the turn when it cannot move. */
       fallbackMs: number;
       afterMs?: number;
@@ -524,16 +570,22 @@ export class BackgroundCommands {
         .join("\n");
     try {
       const snapshot = soFar();
-      const c = await this.start(ws, label, ctx, {
-        done: running,
-        stop,
-        replay,
-        redirect: (f) => {
-          sink = f;
+      const c = await this.start(
+        ws,
+        label,
+        ctx,
+        {
+          done: running,
+          stop,
+          replay,
+          redirect: (f) => {
+            sink = f;
+          },
+          pid: () => pid,
+          startedAt,
         },
-        pid: () => pid,
-        startedAt,
-      });
+        o.wake,
+      );
       // The turn's own stop no longer ends it: a background command outlives the turn.
       ctx.signal?.removeEventListener("abort", forward);
       return { kind: "moved", c, soFar: snapshot, afterMs };
@@ -554,6 +606,23 @@ export class BackgroundCommands {
     }
   }
 
+  /**
+   * The end of a command, written once: the log's last line and the host's event. Called when the
+   * run ends, or by `stop` when the machine never confirms (a command is never «running» forever).
+   */
+  private async finish(l: Live): Promise<void> {
+    if (l.finished) return;
+    l.finished = true;
+    this.flush(l);
+    const end = this.now();
+    l.c.endedAt = end.toISOString();
+    this.append(
+      l,
+      `# ended    ${stampOf(end)}  exit ${l.c.exitCode ?? "none"}  after ${((end.getTime() - l.started) / 1000).toFixed(3)} s  (${l.c.status})${l.c.reason ? `  ${l.c.reason}` : ""}\n`,
+    );
+    await Promise.resolve(this.o.events?.ended(l.c, l.ctx)).catch(() => {});
+  }
+
   /** Output in pieces: written line by line, each with its time and stream. */
   private take(l: Live, text: string, stream: "out" | "err"): void {
     const parts = (l.partial[stream] + text).split(/\r\n|\n|\r/);
@@ -562,6 +631,13 @@ export class BackgroundCommands {
     const d = this.now();
     const prefix = `[${clockOf(d)} +${((d.getTime() - l.started) / 1000).toFixed(3)}s] ${stream}  `;
     this.append(l, parts.map((p) => `${prefix}${p}\n`).join(""));
+    if (l.c.wake?.pattern && this.o.onLines) {
+      try {
+        this.o.onLines(l.c, parts, l.ctx);
+      } catch {
+        // A host that fails to look at the lines never stops the command.
+      }
+    }
   }
 
   private flush(l: Live): void {
@@ -666,7 +742,14 @@ export class BackgroundCommands {
     if (l.c.status === "running") {
       l.stoppedByHand = true;
       l.stop.abort();
-      await Promise.race([l.done, new Promise((r) => setTimeout(r, 5000))]);
+      await Promise.race([l.done, new Promise((r) => setTimeout(r, this.o.stopWaitMs ?? 8000))]);
+      // The machine never confirmed (a remote command whose channel stays open): the stop is
+      // still written, with its reason, instead of leaving it «running».
+      if (!l.finished) {
+        l.c.status = "stopped";
+        l.c.reason = "stopped by the person (the machine did not confirm the end)";
+        await this.finish(l);
+      }
     }
     return l.c;
   }

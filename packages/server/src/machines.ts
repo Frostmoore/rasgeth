@@ -652,6 +652,8 @@ export interface RemoteResult {
   exitCode: number | null;
   timedOut: boolean;
   stopped: boolean;
+  /** Why it ended without an exit code of its own (the connection dropped, it did not answer). */
+  note?: string;
 }
 
 /**
@@ -694,10 +696,41 @@ export function shellQuote(p: string): string {
 }
 
 const OUTPUT_CAP = 4 * 1024 * 1024;
+/** The first line of a command run with `group`: its shell's process id there (also its group). */
+const PID_MARK = "@@rg-pid:";
+/** After a stop or a timeout, how long the channel may take to close before it is let go. */
+const LET_GO_MS = 6_000;
+/** After the program's exit, how long its output may still arrive (a child may keep the channel open). */
+const EXIT_GRACE_MS = 600;
+
+/** Kills a command's process group there (and the shell itself): TERM, then KILL after 2 s. */
+function killGroup(client: SshClient, pid: number): Promise<void> {
+  const p = String(pid);
+  const line = `kill -TERM -- -${p} 2>/dev/null; kill -TERM ${p} 2>/dev/null; sleep 2; kill -KILL -- -${p} 2>/dev/null; kill -KILL ${p} 2>/dev/null; true`;
+  return new Promise((ok) => {
+    const giveUp = setTimeout(ok, 5_000);
+    giveUp.unref();
+    try {
+      client.exec(line, { pty: false }, (err, ch) => {
+        if (err) return ok();
+        keepErrors(ch);
+        ch.on("close", () => ok());
+        ch.on("data", () => {});
+        ch.stderr.on("data", () => {});
+      });
+    } catch {
+      ok();
+    }
+  });
+}
 
 /**
  * Runs a command there: no terminal, no environment of ours (nothing of RedGiant's travels), in
- * `cwd`. A timeout or a stop sends TERM, then KILL, and closes the channel.
+ * `cwd`. A timeout or a stop kills its process group there (`group`, a POSIX machine: its pid is
+ * the first line it prints, taken off the output), then sends TERM and KILL on the channel. It
+ * always ends (2026-12-07): at the channel's close, shortly after the program's own exit even if a
+ * child keeps the channel open, when the connection drops (`note` says so), and shortly after a
+ * stop or a timeout whatever the machine does.
  */
 export function execRemote(
   client: SshClient,
@@ -707,18 +740,22 @@ export function execRemote(
     timeoutMs: number;
     signal?: AbortSignal | undefined;
     onOutput?: ((text: string, stream: "out" | "err") => void) | undefined;
+    /** A POSIX machine: learn the shell's pid, to kill the whole group on stop. */
+    group?: boolean | undefined;
+    /** The pid there, once known. */
+    onRemotePid?: ((pid: number) => void) | undefined;
   },
 ): Promise<RemoteResult> {
   let line: string;
   try {
     line = remoteLine(command, o.cwd);
+    if (o.group) line = `echo ${PID_MARK}$$; ${line}`;
   } catch (err) {
     return Promise.reject(err);
   }
   return new Promise((resolve, reject) => {
     client.exec(line, { pty: false }, (err, ch) => {
       if (err) return reject(err);
-      // Its end still comes as "close" (the connection dropped: no exit code).
       keepErrors(ch);
       keepErrors(ch.stderr);
       let stdout = "";
@@ -726,43 +763,97 @@ export function execRemote(
       let timedOut = false;
       let stopped = false;
       let code: number | null = null;
-      const take = (d: Buffer, s: "out" | "err") => {
-        const text = d.toString("utf8");
-        if (o.onOutput) return o.onOutput(text, s);
-        if (s === "out" && stdout.length < OUTPUT_CAP) stdout += text;
-        if (s === "err" && stderr.length < OUTPUT_CAP) stderr += text;
+      let note: string | undefined;
+      let pid: number | undefined;
+      let head = o.group ? "" : undefined;
+      let over = false;
+      const timers: NodeJS.Timeout[] = [];
+      const give = (d: string, s: "out" | "err") => {
+        if (o.onOutput) return o.onOutput(d, s);
+        if (s === "out" && stdout.length < OUTPUT_CAP) stdout += d;
+        if (s === "err" && stderr.length < OUTPUT_CAP) stderr += d;
       };
+      const take = (d: Buffer, s: "out" | "err") => {
+        let text = d.toString("utf8");
+        if (s === "out" && head !== undefined) {
+          // The first line may come in pieces: wait for its end (or for something that is not it).
+          head += text;
+          const nl = head.indexOf("\n");
+          if (nl < 0 && PID_MARK.startsWith(head.slice(0, PID_MARK.length)) && head.length < 40)
+            return;
+          const first = nl < 0 ? head : head.slice(0, nl);
+          const rest = nl < 0 ? "" : head.slice(nl + 1);
+          head = undefined;
+          if (first.startsWith(PID_MARK)) {
+            pid = Number(first.slice(PID_MARK.length));
+            if (Number.isInteger(pid) && pid > 1) o.onRemotePid?.(pid);
+            else pid = undefined;
+            text = rest;
+            if (!text) return;
+          } else text = `${first}${nl < 0 ? "" : "\n"}${rest}`;
+        }
+        give(text, s);
+      };
+      const finish = () => {
+        if (over) return;
+        over = true;
+        for (const t of timers) clearTimeout(t);
+        o.signal?.removeEventListener("abort", onAbort);
+        client.off("close", onLost);
+        client.off("error", onLost);
+        if (head) give(head, "out");
+        resolve({
+          stdout,
+          stderr,
+          exitCode: code,
+          timedOut,
+          stopped,
+          ...(note && { note }),
+        });
+      };
+      const later = (ms: number, f: () => void) => {
+        const t = setTimeout(f, ms);
+        t.unref();
+        timers.push(t);
+      };
+      const onLost = () => {
+        note ??= "connection lost: the machine's answer about how it ended never came";
+        finish();
+      };
+      client.once("close", onLost);
+      client.once("error", onLost);
       ch.on("data", (d: Buffer) => take(d, "out"));
       ch.stderr.on("data", (d: Buffer) => take(d, "err"));
       ch.on("exit", (c: number | null) => {
         code = typeof c === "number" ? c : null;
+        // A child that keeps the channel open must not keep the command «running» forever.
+        later(EXIT_GRACE_MS, finish);
       });
       const end = (why: "timeout" | "stop") => {
         if (why === "timeout") timedOut = true;
         else stopped = true;
+        if (pid !== undefined) void killGroup(client, pid);
         try {
           ch.signal("TERM");
-          setTimeout(() => {
+          later(1500, () => {
             try {
               ch.signal("KILL");
             } catch {}
             ch.close();
-          }, 1500).unref();
+          });
         } catch {
           ch.close();
         }
+        later(LET_GO_MS, () => {
+          note ??= `${why === "stop" ? "stopped" : "timed out"}: the machine did not confirm the end`;
+          finish();
+        });
       };
-      const timer = Number.isFinite(o.timeoutMs)
-        ? setTimeout(() => end("timeout"), o.timeoutMs)
-        : undefined;
+      if (Number.isFinite(o.timeoutMs)) later(o.timeoutMs, () => end("timeout"));
       const onAbort = () => end("stop");
       if (o.signal?.aborted) onAbort();
       o.signal?.addEventListener("abort", onAbort, { once: true });
-      ch.on("close", () => {
-        if (timer) clearTimeout(timer);
-        o.signal?.removeEventListener("abort", onAbort);
-        resolve({ stdout, stderr, exitCode: code, timedOut, stopped });
-      });
+      ch.on("close", finish);
     });
   });
 }

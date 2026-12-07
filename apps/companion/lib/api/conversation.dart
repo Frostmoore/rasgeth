@@ -1029,6 +1029,43 @@ List<ChatItem> buildItems(
             key: key,
           ),
         );
+      case 'agent.woken':
+        out.add(
+          NoticeItem(
+            p['failed'] == true ? NoticeLevel.warn : NoticeLevel.info,
+            _str(p['text']) ?? '',
+            key: key,
+            code: 'woken',
+            params: {
+              'kind': '${p['kind']}',
+              'id': _str(p['commandId']) ?? '',
+              'code': p['exitCode'] == null ? '-' : '${p['exitCode']}',
+              'failed': '${p['failed'] == true}',
+              'why': _str(p['why']) ?? '',
+              'merged': '${p['merged'] ?? 0}',
+            },
+          ),
+        );
+      case 'agent.wake_refused':
+        out.add(
+          NoticeItem(
+            NoticeLevel.warn,
+            _str(p['text']) ?? '',
+            key: key,
+            code: 'wakeRefused',
+            params: {'reason': '${p['reason']}'},
+          ),
+        );
+      case 'agent.wake_cancelled':
+        out.add(
+          NoticeItem(
+            NoticeLevel.info,
+            '',
+            key: key,
+            code: 'wakeCancelled',
+            params: {'by': '${p['by']}', 'n': '${p['count'] ?? 0}'},
+          ),
+        );
       case 'rule.stopped':
         out.add(
           NoticeItem(

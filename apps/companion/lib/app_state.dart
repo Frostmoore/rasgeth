@@ -1789,6 +1789,10 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// «Ferma i risvegli» (`wakes.cancel`): every timer and watch of the conversation.
+  void cancelWakes(String sessionId) =>
+      socket?.send({'type': 'wakes.cancel', 'sessionId': sessionId});
+
   /// «Ferma» a background command (`command.stop`, no confirmation, as the page).
   void stopCommand(String sessionId, String id) =>
       socket?.send({'type': 'command.stop', 'sessionId': sessionId, 'id': id});

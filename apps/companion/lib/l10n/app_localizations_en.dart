@@ -21489,4 +21489,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String cvTurnFallbackDefault(String from, String reason, String to) {
     return '«$from» does not answer ($reason). The default model «$to» took this turn, and the conversation goes on with it.';
   }
+
+  @override
+  String cvWokenExitFailed(String id, String code) {
+    return 'Woken: the command $id failed (exit code $code).';
+  }
+
+  @override
+  String cvWokenExitDone(String id, String code) {
+    return 'Woken: the command $id ended (exit code $code).';
+  }
+
+  @override
+  String cvWokenLines(String id) {
+    return 'Woken: the command $id wrote what it was watching for.';
+  }
+
+  @override
+  String cvWokenTimer(String why) {
+    return 'Reminder: $why';
+  }
+
+  @override
+  String cvWokenRestart(String id) {
+    return 'Woken: the command $id was cut off by a restart.';
+  }
+
+  @override
+  String cvWokenMerged(String n) {
+    return ' (and $n more reasons)';
+  }
+
+  @override
+  String get cvWakeRefusedCapHour => 'A wake did not happen: too many wakes in the last hour.';
+
+  @override
+  String get cvWakeRefusedCapJob =>
+      'A wake did not happen: that command woke the agent too many times.';
+
+  @override
+  String get cvWakeRefusedCapActive => 'A reminder was refused: too many are waiting.';
+
+  @override
+  String get cvWakeRefusedClosed =>
+      'A wake did not happen: the conversation or the project is closed.';
+
+  @override
+  String cvWakeCancelledPerson(String n) {
+    return 'You stopped the agent\'s wakes ($n).';
+  }
+
+  @override
+  String cvWakeCancelledAgent(String n) {
+    return 'The agent took away $n of its wakes.';
+  }
+
+  @override
+  String cvWakeCancelledTask(String n) {
+    return 'The task closed: its wakes ($n) are over.';
+  }
+
+  @override
+  String cvWakeCancelledArchived(String n) {
+    return 'Archived: the wakes ($n) are over.';
+  }
+
+  @override
+  String cvWakesWaiting(String n) {
+    return '$n wakes waiting';
+  }
+
+  @override
+  String cvWakeTimerAt(String time, String why) {
+    return 'Reminder at $time: $why';
+  }
+
+  @override
+  String cvWakeWatchOn(String id) {
+    return 'Watching $id';
+  }
+
+  @override
+  String get cvWakesStop => 'Stop the wakes';
+
+  @override
+  String get cvCmdStopping => 'Stopping…';
+
+  @override
+  String get cvCmdStopFailed => 'Still running: the machine has not confirmed the stop. Try again.';
+
+  @override
+  String get cvCmdReasonStopped => 'stopped by you';
 }
