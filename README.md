@@ -466,6 +466,9 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.15.9**: a turn whose model does not answer is never silent (it says why, or goes on with the backup model),
   deletions the person named exactly are not asked twice, Godot's real logo in Connections, hold-to-talk with a bubble and
   slide up to lock.
+- **3.15.10**: agents that wake themselves (a command ending or failing, lines they wait for, a timer), long commands
+  moving to the background by themselves, tool pictures reaching the model on the subscriptions, remote commands that
+  always end and stop.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
