@@ -1,7 +1,7 @@
 // Demo server for screenshots and UI development: the real server and UI, an in-process
 // Postgres and a scripted model. Usage: node packages/web/scripts/demo-server.mjs [port]
 import { execFileSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, rmSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { hostname, tmpdir } from "node:os";
@@ -33,6 +33,13 @@ const port = Number(process.argv[2] ?? 7650);
 // Set DEMO_TOKEN when the demo is reachable by others: the UI includes a terminal.
 const token = process.env.DEMO_TOKEN ?? "demo-token-0123456789";
 const dir = await mkdtemp(join(tmpdir(), "rg-demo-"));
+// The demo's temporary folders go when it stops (2026-12-07: three left behind took 2.2 GB of /tmp).
+const temporary = [dir];
+const cleanUp = () => {
+  for (const d of temporary) rmSync(d, { recursive: true, force: true });
+};
+process.on("exit", cleanUp);
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => process.exit(0));
 // DEMO_KNOWLEDGE=1 (G36.5): pgvector in the demo's Postgres too, for the knowledge.
 const pg = await PGlite.create(
   process.env.DEMO_KNOWLEDGE
@@ -1337,6 +1344,7 @@ let sshFake;
 let sshHome;
 if (process.env.DEMO_SSH) {
   sshHome = await mkdtemp(join(tmpdir(), "rg-demo-machine-"));
+  temporary.push(sshHome);
   await mkdir(join(sshHome, "releases"), { recursive: true });
   await writeFile(join(sshHome, "app.log"), "12:00:01 started on :8080\n12:00:02 ready\n");
 }
@@ -2408,6 +2416,7 @@ if (process.env.DEMO_ARCHIVE === "1") {
   await core.config.project("local", "human", old.id, true);
   // A folder adopted as it is, without a git repository (3.5.12): «Initialise git» in Settings.
   const notes = await mkdtemp(join(tmpdir(), "rg-demo-notes-"));
+  temporary.push(notes);
   await writeFile(join(notes, "README.md"), "# Notes\n");
   await core.projects.create("local", "Notes", notes);
   const shop = await core.projects.create("local", "Shop");
