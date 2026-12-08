@@ -12297,6 +12297,24 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String moLmQuantAdviceGpu16(String quant) {
+    return 'Per questo computer: $quant, la versione a 4 bit, gira con la tua scheda.';
+  }
+
+  @override
+  String moLmQuantAdviceGpuSmall(String quant) {
+    return 'Per questo computer: $quant, la versione piccola; gli esperti restano nella RAM accanto alla scheda.';
+  }
+
+  @override
+  String moLmQuantAdviceCpu(String quant) {
+    return 'Per questo computer: $quant, la versione piccola, con il solo processore (la grafica integrata non si usa).';
+  }
+
+  @override
+  String get moLmQuantAdviceNone => 'Non adatto a questo computer: servono almeno 22 GB di RAM.';
+
+  @override
   String get moLmTokensUnit => 'token/s';
 
   @override

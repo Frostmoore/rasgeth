@@ -21099,6 +21099,30 @@ abstract class AppLocalizations {
   /// **'{n} tokens/s'**
   String moLmTokensPerSec(String n);
 
+  /// No description provided for @moLmQuantAdviceGpu16.
+  ///
+  /// In en, this message translates to:
+  /// **'For this computer: {quant}, the 4-bit version, runs with your card.'**
+  String moLmQuantAdviceGpu16(String quant);
+
+  /// No description provided for @moLmQuantAdviceGpuSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'For this computer: {quant}, the small version; the experts stay in RAM beside your card.'**
+  String moLmQuantAdviceGpuSmall(String quant);
+
+  /// No description provided for @moLmQuantAdviceCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'For this computer: {quant}, the small version, on the processor alone (the graphics unit built into it is not used).'**
+  String moLmQuantAdviceCpu(String quant);
+
+  /// No description provided for @moLmQuantAdviceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for this computer: it needs at least 22 GB of RAM.'**
+  String get moLmQuantAdviceNone;
+
   /// No description provided for @moLmTokensUnit.
   ///
   /// In en, this message translates to:

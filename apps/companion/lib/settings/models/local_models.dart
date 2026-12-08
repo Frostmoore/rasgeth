@@ -673,6 +673,13 @@ class _ModelPanelState extends State<_ModelPanel> {
             }}',
             dim: true,
           ),
+          if (m.quantAdvice != null)
+            KbLine(key: const Key('lm-quant-advice'), switch (m.quantAdvice!.reason) {
+              'gpu_16' => l.moLmQuantAdviceGpu16(m.quantAdvice!.quant ?? ''),
+              'gpu_small' => l.moLmQuantAdviceGpuSmall(m.quantAdvice!.quant ?? ''),
+              'cpu_ram' => l.moLmQuantAdviceCpu(m.quantAdvice!.quant ?? ''),
+              _ => l.moLmQuantAdviceNone,
+            }, dim: true),
           if (f.sizeGb > s.ramGb + (s.kind == 'gpu' ? s.vramGb : 0)) KbLine(l.moLmBeyondMemory),
           ImprovementsSection(
             m: m,

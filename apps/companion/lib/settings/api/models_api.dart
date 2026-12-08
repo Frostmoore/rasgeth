@@ -307,6 +307,16 @@ class ImprovementTest {
   final SpeedPair write;
 }
 
+/// The version of a model that suits this computer and why (`quantAdvice`): `gpu_16`, `gpu_small`, `cpu_ram`, `too_small`.
+class QuantAdvice {
+  QuantAdvice(Map<String, dynamic> j)
+    : quant = j['quant'] is String ? j['quant'] as String : null,
+      reason = '${j['reason'] ?? ''}';
+
+  final String? quant;
+  final String reason;
+}
+
 /// A suggested local model (`LocalModelChoice`).
 class LocalChoice {
   LocalChoice(Map<String, dynamic> j)
@@ -320,6 +330,7 @@ class LocalChoice {
       smallestGb = j['smallestGb'] is num ? (j['smallestGb'] as num).toDouble() : null,
       unavailable = j['unavailable'] == true,
       beyondMemory = j['beyondMemory'] == true,
+      quantAdvice = j['quantAdvice'] is Map ? QuantAdvice(_m(j['quantAdvice'])) : null,
       draftFile = j['draftFile'] is Map ? GgufChoice(_m(j['draftFile'])) : null,
       draftRepo = _s(_m(j['draft'])['repo']),
       improvements = [
@@ -342,6 +353,9 @@ class LocalChoice {
   final double? smallestGb;
   final bool unavailable;
   final bool beyondMemory;
+
+  /// Which version suits this computer (Qwen 4, p3.15.11); `file` is already that one. Null with other models.
+  final QuantAdvice? quantAdvice;
 
   /// The small model for speculative decoding, when the family has one, and its repository.
   final GgufChoice? draftFile;

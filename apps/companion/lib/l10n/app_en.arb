@@ -9197,6 +9197,31 @@
       }
     }
   },
+  "moLmQuantAdviceGpu16": "For this computer: {quant}, the 4-bit version, runs with your card.",
+  "@moLmQuantAdviceGpu16": {
+    "placeholders": {
+      "quant": {
+        "type": "String"
+      }
+    }
+  },
+  "moLmQuantAdviceGpuSmall": "For this computer: {quant}, the small version; the experts stay in RAM beside your card.",
+  "@moLmQuantAdviceGpuSmall": {
+    "placeholders": {
+      "quant": {
+        "type": "String"
+      }
+    }
+  },
+  "moLmQuantAdviceCpu": "For this computer: {quant}, the small version, on the processor alone (the graphics unit built into it is not used).",
+  "@moLmQuantAdviceCpu": {
+    "placeholders": {
+      "quant": {
+        "type": "String"
+      }
+    }
+  },
+  "moLmQuantAdviceNone": "Not for this computer: it needs at least 22 GB of RAM.",
   "moLmTokensUnit": "tokens/s",
   "moLmTooBig": "It needs at least {need}: this computer has room for {max}.",
   "@moLmTooBig": {
