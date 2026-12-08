@@ -80,6 +80,8 @@ export interface RuntimeOptions {
   diskProbe?: DiskProbe;
   /** The processor's physical cores (default: the system's, `physicalCores`); tests give a number. */
   cores?: () => Promise<number>;
+  /** The operating system the engine runs on (default: `process.platform`); tests pin it (CI runs on a Mac too). */
+  platform?: NodeJS.Platform;
   core: RedGiantCore;
   providers: ProviderRegistry;
   db: SqlClient;
@@ -617,7 +619,7 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
       const plan = cfg.stream ? await planFor(cfg, prefetchOn) : undefined;
       // Settings measured for this model on this computer (Qwen4: model-settings.ts); a Mac keeps the generic path.
       const settings = await (async () => {
-        if (plan || process.platform === "darwin") return undefined;
+        if (plan || (o.platform ?? process.platform) === "darwin") return undefined;
         const hw = await hardware();
         const kind = cfg.variant === "cpu" ? "cpu" : hw.suggestion.kind;
         return modelSettingsFor(header?.architecture, {

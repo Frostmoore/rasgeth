@@ -133,6 +133,8 @@ async function setup(arch: string, rotational: boolean | undefined) {
     telegram: {} as never,
     diskProbe: { rotational: async () => rotational },
     cores: async () => 12,
+    // The suites below are about Linux (Docker) and Windows; a Mac keeps the generic path.
+    platform: "linux",
     engine: {
       docker: docker as never,
       image: { cpu: "patched:cpu", cuda: "patched:cuda", vulkan: "patched:vulkan" },
