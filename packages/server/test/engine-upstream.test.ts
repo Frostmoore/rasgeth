@@ -135,6 +135,8 @@ async function setup(arch: string, rotational: boolean | undefined) {
     cores: async () => 12,
     // The suites below are about Linux (Docker) and Windows; a Mac keeps the generic path.
     platform: "linux",
+    // The free RAM the loading rules see: the fake hardware's, never this computer's.
+    freeRamGb: async () => hw.freeRamGb ?? 0,
     engine: {
       docker: docker as never,
       image: { cpu: "patched:cpu", cuda: "patched:cuda", vulkan: "patched:vulkan" },
@@ -165,7 +167,8 @@ const start = async (s: Awaited<ReturnType<typeof setup>>, cfg: Record<string, u
 
 describe("Docker: the engine image and flags a model gets", () => {
   it("a qwen4exp model on a processor: the pinned upstream image, its own entrypoint, tuned flags, MTP depth 1, lazy table", async () => {
-    hw = hardware({ kind: "cpu", vramGb: 0, ramGb: 23 });
+    // No room in RAM for the whole model (Coder: 23 GB for 29 GB): the table stays read on demand.
+    hw = hardware({ kind: "cpu", vramGb: 0, ramGb: 23, freeRamGb: 1 });
     const s = await setup("qwen4exp", false);
     await start(s, { variant: "cpu" });
     const c = s.created[0];
@@ -253,6 +256,8 @@ describe("Windows: the request the launcher gets", () => {
       kind: "igpu",
       vramGb: 0,
       ramGb: 24,
+      // No room in RAM for the whole model: the table stays read on demand.
+      freeRamGb: 1,
       windowsEngine: true,
       gpus: [{ name: "Intel Iris Xe", vramGb: 0, vendor: "intel", integrated: true }],
     });

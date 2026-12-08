@@ -13,7 +13,7 @@ export interface DiskProbe {
 }
 
 export type LoadChoice =
-  | { mode: "ram"; reason: "mechanical_disk" }
+  | { mode: "ram"; reason: "mechanical_disk" | "room_in_ram" }
   | { mode: "mmap"; reason: "solid_state" | "unknown_disk" | "no_room_in_ram" };
 
 /** RAM left for the system and the engine beyond the model's own weights, GB. */
@@ -28,10 +28,19 @@ export function decideLoad(i: {
   rotational: boolean | undefined;
   modelGb: number;
   freeRamGb: number;
+  /**
+   * The model carries a table read on demand (Qwen4's per-layer embeddings): even from an SSD, one read per token and
+   * layer costs (Rig, 2026-12-08: reading 1.2k -> 1.6-2.0k t/s, writing +7% with it in RAM), so it goes whole into RAM
+   * when the RAM has room for all of it; else it stays read on demand (Coder: 23 GB for a 29 GB model).
+   */
+  lazyTable?: boolean;
 }): LoadChoice {
+  const roomInRam = i.modelGb + RAM_MARGIN_GB <= i.freeRamGb;
+  if (i.rotational !== true && i.lazyTable && roomInRam)
+    return { mode: "ram", reason: "room_in_ram" };
   if (i.rotational === undefined) return { mode: "mmap", reason: "unknown_disk" };
   if (!i.rotational) return { mode: "mmap", reason: "solid_state" };
-  return i.modelGb + RAM_MARGIN_GB <= i.freeRamGb
+  return roomInRam
     ? { mode: "ram", reason: "mechanical_disk" }
     : { mode: "mmap", reason: "no_room_in_ram" };
 }

@@ -24,6 +24,24 @@ describe("loading from a mechanical disk (decideLoad)", () => {
     });
 });
 
+describe("a model with a table read on demand (Qwen4, decideLoad lazyTable)", () => {
+  const table: [string, boolean | undefined, number, number, string, string][] = [
+    ["SSD with room (Rig, 64 GB): whole into RAM", false, 36, 50, "ram", "room_in_ram"],
+    ["SSD without room (Coder, 23 GB): read on demand", false, 29, 20, "mmap", "solid_state"],
+    ["unknown disk with room: whole into RAM", undefined, 36, 50, "ram", "room_in_ram"],
+    ["unknown disk without room: as before", undefined, 36, 20, "mmap", "unknown_disk"],
+    ["HDD with room: still the mechanical-disk rule", true, 36, 50, "ram", "mechanical_disk"],
+    ["HDD without room: mapped", true, 36, 20, "mmap", "no_room_in_ram"],
+  ];
+  for (const [name, rotational, modelGb, freeRamGb, mode, reason] of table)
+    it(name, () => {
+      expect(decideLoad({ rotational, modelGb, freeRamGb, lazyTable: true })).toEqual({
+        mode,
+        reason,
+      });
+    });
+});
+
 describe("reading what the system says", () => {
   it("splits a device number like glibc", () => {
     // /dev/sda1 is 8:1, /dev/nvme0n1p2 is 259:2, /dev/dm-0 is 253:0.

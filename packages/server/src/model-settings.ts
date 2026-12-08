@@ -48,7 +48,9 @@ export function qwen4Settings(hw: ModelSettingsHardware): ModelSettings {
     return {
       device: "gpu",
       ctx: hw.vramGb >= 16 ? QWEN4_GPU_CTX : QWEN4_SMALL_GPU_CTX,
-      args: ["--fit", "on", ...base],
+      // The image encoder on the processor (Rig, 2026-12-08: its 0.8 GB on the card pushed experts out; with it on the
+      // processor and the table in RAM 47 -> 51 t/s, reading 1.2k -> 1.6k): pictures still work, a little slower.
+      args: ["--fit", "on", ...base, "--no-mmproj-offload"],
     };
   }
   const threads = Math.max(1, Math.min(MAX_THREADS, Math.floor(hw.physicalCores) || 1));

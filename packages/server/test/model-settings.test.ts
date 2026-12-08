@@ -7,7 +7,11 @@ const BASE = ["-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-b", "2048", "-ub", 
 describe("Qwen4-35B-A3B's settings by computer (measured 2026-12-08)", () => {
   it("a 16 GB card (Rig): --fit on, flash attention, 8-bit cache, passes of 2048, 128K, no MTP, no -t", () => {
     const s = qwen4Settings({ kind: "gpu", vramGb: 16, ramGb: 64, physicalCores: 12 });
-    expect(s).toEqual({ device: "gpu", ctx: 131072, args: ["--fit", "on", ...BASE] });
+    expect(s).toEqual({
+      device: "gpu",
+      ctx: 131072,
+      args: ["--fit", "on", ...BASE, "--no-mmproj-offload"],
+    });
     expect(s.mtp).toBeUndefined();
     expect(s.threads).toBeUndefined();
   });

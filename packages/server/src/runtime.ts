@@ -80,6 +80,8 @@ export interface RuntimeOptions {
   diskProbe?: DiskProbe;
   /** The processor's physical cores (default: the system's, `physicalCores`); tests give a number. */
   cores?: () => Promise<number>;
+  /** The free RAM in GB the loading rules see (default: measured on this computer); tests give a number. */
+  freeRamGb?: () => Promise<number>;
   /** The operating system the engine runs on (default: `process.platform`); tests pin it (CI runs on a Mac too). */
   platform?: NodeJS.Platform;
   core: RedGiantCore;
@@ -285,7 +287,9 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
   const preloadable = async (cfg: EngineConfig) => {
     const dir = cfg.variant === "windows" ? o.engine?.windows?.modelsDir : o.engine?.modelsDir;
     const gb = await modelGb(dir ?? "/models", cfg.model).catch(() => Number.POSITIVE_INFINITY);
-    const ram = await ramNow(cfg, (await hardware()).ramGb);
+    const ram = o.freeRamGb
+      ? { gb: await o.freeRamGb(), measured: true }
+      : await ramNow(cfg, (await hardware()).ramGb);
     debugLog.write("engine", "preload decision", {
       model: cfg.model,
       modelGb: Math.round(gb * 10) / 10,
@@ -303,18 +307,23 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
   const loadChoice = async (
     cfg: EngineConfig,
     pre: { dir: string; gb: number; freeRamGb: number },
+    lazyTable = false,
   ) => {
     const first = modelParts(pre.dir, cfg.model)[0] ?? join(pre.dir, cfg.model);
     const rotational = await diskProbe.rotational(first).catch(() => undefined);
-    const choice = decideLoad({ rotational, modelGb: pre.gb, freeRamGb: pre.freeRamGb });
-    debugLog.write("engine", choice.mode === "ram" ? MECHANICAL_DISK_LINE : "model disk checked", {
-      model: cfg.model,
-      rotational: rotational ?? null,
-      modelGb: Math.round(pre.gb * 10) / 10,
-      freeRamGb: pre.freeRamGb,
-      mode: choice.mode,
-      reason: choice.reason,
-    });
+    const choice = decideLoad({ rotational, modelGb: pre.gb, freeRamGb: pre.freeRamGb, lazyTable });
+    debugLog.write(
+      "engine",
+      choice.reason === "mechanical_disk" ? MECHANICAL_DISK_LINE : "model disk checked",
+      {
+        model: cfg.model,
+        rotational: rotational ?? null,
+        modelGb: Math.round(pre.gb * 10) / 10,
+        freeRamGb: pre.freeRamGb,
+        mode: choice.mode,
+        reason: choice.reason,
+      },
+    );
     return choice;
   };
   /**
@@ -670,7 +679,7 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
             `The Windows engine exists only in ${PRODUCT_NAME}'s Windows install`,
           );
         const pre = await preloadable(cfg);
-        const disk = await loadChoice(cfg, pre);
+        const disk = await loadChoice(cfg, pre, settings !== undefined);
         const started = async () => {
           // CUDA for an NVIDIA card, natively (2026-11-04: in WSL the card sat behind a layer of
           // virtualisation); Vulkan for the others.
@@ -709,7 +718,7 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
                 ],
                 fit: true,
               };
-          if (disk.mode === "ram") h?.info({ disk: MECHANICAL_DISK_LINE });
+          if (disk.reason === "mechanical_disk") h?.info({ disk: MECHANICAL_DISK_LINE });
           const baseURL = await win.start(
             cfg.model,
             h,
@@ -767,8 +776,8 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
       // The model read once into the system's cache, so the first message does not wait for
       // the disk (2026-11-04). At startup nobody waits: it reads while the engine loads.
       const pre = await preloadable(cfg);
-      const disk = await loadChoice(cfg, pre);
-      if (disk.mode === "ram") h?.info({ disk: MECHANICAL_DISK_LINE });
+      const disk = await loadChoice(cfg, pre, settings !== undefined);
+      if (disk.reason === "mechanical_disk") h?.info({ disk: MECHANICAL_DISK_LINE });
       // On a spinning disk the engine reads the model whole itself: no reading beforehand (p3.15.11).
       if (!pre.fits || disk.mode === "ram") h?.skip("preload");
       else if (h) {
