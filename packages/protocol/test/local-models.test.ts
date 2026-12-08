@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { estimatedSpeed, LOCAL_MODELS } from "../src/index.js";
+import {
+  estimatedSpeed,
+  LOCAL_MODELS,
+  pinnedFile,
+  type QuantHardware,
+  qwen4QuantAdvice,
+  revisionOf,
+} from "../src/index.js";
 
 describe("local models compared (2026-11-03)", () => {
   it("scores every model from 1 to 5", () => {
@@ -55,4 +62,76 @@ describe("speed by where the model sits (2026-11-04)", () => {
     expect(inRam.tokensPerSec).toBeGreaterThan(onSsd.tokensPerSec);
     expect(onSsd.tokensPerSec).toBeGreaterThan(0);
   });
+});
+
+describe("Qwen4-35B-A3B in the catalogue (p3.15.11)", () => {
+  const q4 = LOCAL_MODELS.find((m) => m.id === "qwen4-35b-a3b");
+
+  it("is there, Apache 2.0, a mixture of experts with MTP heads, two quantisations offered", () => {
+    expect(q4?.repo).toBe("unsloth/Qwen4-35B-A3B-GGUF");
+    expect(q4?.license).toBe("Apache-2.0");
+    expect(q4?.mtp).toBe(true);
+    expect(q4?.activeB).toBeLessThan((q4?.totalB ?? 0) / 4);
+    expect(q4?.onlyQuants).toEqual(["UD-Q4_K_XL", "UD-IQ3_XXS"]);
+    expect(q4?.lazyGb).toBe(11.5);
+  });
+
+  it("pins the repository's revision and both parts of both quantisations, as 40 and 64 hex digits", () => {
+    expect(q4?.pinned?.revision).toMatch(/^[0-9a-f]{40}$/);
+    const files = Object.entries(q4?.pinned?.files ?? {});
+    expect(files.length).toBe(4);
+    for (const [path, f] of files) {
+      expect(path).toMatch(/^UD-[A-Z0-9_]+\/Qwen4-35B-A3B-UD-[A-Z0-9_]+-0000[12]-of-00002\.gguf$/);
+      expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(f.bytes).toBeGreaterThan(1e10);
+    }
+  });
+
+  it("shares the second part between the quantisations: same digest, same size, once", () => {
+    const second = Object.entries(q4?.pinned?.files ?? {}).filter(([p]) =>
+      p.endsWith("-00002-of-00002.gguf"),
+    );
+    expect(second.length).toBe(2);
+    expect(second[0]?.[1]).toEqual(second[1]?.[1]);
+    expect(second[0]?.[1].sha256).toBe(
+      "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+    );
+    expect(second[0]?.[1].bytes).toBe(11520258240);
+  });
+
+  it("looks a pin up by repository and path, and the revision by repository", () => {
+    const path = "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf";
+    expect(pinnedFile("unsloth/Qwen4-35B-A3B-GGUF", path)?.sha256).toBe(
+      "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30",
+    );
+    expect(pinnedFile("unsloth/Qwen4-35B-A3B-GGUF", "BF16/x.gguf")).toBeUndefined();
+    expect(pinnedFile("unsloth/Qwen3.6-35B-A3B-GGUF", path)).toBeUndefined();
+    expect(revisionOf("unsloth/Qwen4-35B-A3B-GGUF")).toBe(q4?.pinned?.revision);
+    expect(revisionOf("unsloth/Qwen3.6-35B-A3B-GGUF")).toBe("main");
+  });
+
+  const advice: [string, QuantHardware, string | null, string][] = [
+    ["Rig: 16 GB card", { kind: "gpu", vramGb: 16, ramGb: 64 }, "UD-Q4_K_XL", "gpu_16"],
+    ["a 24 GB card", { kind: "gpu", vramGb: 24, ramGb: 32 }, "UD-Q4_K_XL", "gpu_16"],
+    ["a 12 GB card, 32 GB RAM", { kind: "gpu", vramGb: 12, ramGb: 32 }, "UD-IQ3_XXS", "gpu_small"],
+    ["an 8 GB card, 16 GB RAM", { kind: "gpu", vramGb: 8, ramGb: 16 }, null, "too_small"],
+    ["Coder: processor, 23 GB", { kind: "cpu", vramGb: 0, ramGb: 23 }, "UD-IQ3_XXS", "cpu_ram"],
+    [
+      "a graphics unit in the processor, 24 GB",
+      { kind: "igpu", vramGb: 0, ramGb: 24 },
+      "UD-IQ3_XXS",
+      "cpu_ram",
+    ],
+    ["processor, 16 GB", { kind: "cpu", vramGb: 0, ramGb: 16 }, null, "too_small"],
+    [
+      "a card of unknown memory, 32 GB",
+      { kind: "gpu-unknown", vramGb: 0, ramGb: 32 },
+      "UD-IQ3_XXS",
+      "cpu_ram",
+    ],
+  ];
+  for (const [name, hw, quant, reason] of advice)
+    it(`advises for ${name}: ${quant ?? "none"}`, () => {
+      expect(qwen4QuantAdvice(hw)).toEqual({ quant, reason });
+    });
 });

@@ -15,6 +15,7 @@ import { join } from "node:path";
 import type { UpdateProgress } from "@redgiant/protocol";
 import { PRODUCT_NAME } from "@redgiant/protocol";
 import { debugLog } from "./debug-log.js";
+import { UPSTREAM_ENGINE_BUILD } from "./engine-assets.js";
 import { engineError } from "./engine-errors.js";
 import { JobFailure, type JobHandle } from "./jobs.js";
 import { noRepackArgs, speculativeArgs } from "./stream.js";
@@ -38,7 +39,12 @@ export interface WinEngineRequest {
   /** The small model of speculative decoding: a file name in `models/` (2026-11-04). */
   draft?: string;
   /** Which llama.cpp build: CUDA for NVIDIA cards, Vulkan for the others (2026-11-04). */
-  flavor?: "cuda" | "vulkan";
+  flavor?: "cuda" | "vulkan" | "cpu";
+  /**
+   * The plain upstream build (p3.15.11, `engine-build.ts`) for a model the patched one does not know: `build` is
+   * `UPSTREAM_ENGINE_BUILD`, in a folder of its own. `flavor` "cpu" runs the processor-only package (no card used).
+   */
+  upstream?: "1";
   /** A chat template file in `templates/` (2026-11-05: gpt-oss keeping its reasoning). */
   template?: string;
   /**
@@ -108,17 +114,21 @@ export class WinEngine {
       speculative?: "draft" | "ngram" | "mtp" | undefined;
       draft?: string | undefined;
       noRepack?: boolean | undefined;
+      /** Tokens the MTP heads propose at a time (default 2; Qwen4 on the processor: 1). */
+      mtpDepth?: number | undefined;
     } = {},
-    flavor: "cuda" | "vulkan" = "vulkan",
+    flavor: "cuda" | "vulkan" | "cpu" = "vulkan",
     template?: string,
     prefetchRelease?: string,
     kvHost?: { hot: number; prefetch: boolean; select?: number | undefined },
+    upstream = false,
   ): Promise<string> {
     const r: WinEngineRequest = {
       flavor,
       id: randomUUID(),
       model,
-      build: WIN_ENGINE_BUILD,
+      build: upstream ? UPSTREAM_ENGINE_BUILD : WIN_ENGINE_BUILD,
+      ...(upstream && { upstream: "1" as const }),
       // One pool for every slot (--kv-unified): each conversation can use all of it.
       ctx: plan?.ctx ?? 65536,
       parallel: 4,
@@ -129,7 +139,7 @@ export class WinEngine {
         "--kv-unified-per-slot",
         String(plan?.ctx ?? 65536),
         ...(spec.speculative === "ngram" || spec.speculative === "mtp"
-          ? speculativeArgs(spec.speculative, undefined)
+          ? speculativeArgs(spec.speculative, undefined, spec.mtpDepth)
           : []),
         // The launcher passes plain flags through (SafeArgs), the Mac's too.
         ...noRepackArgs(spec.noRepack),
@@ -280,11 +290,13 @@ export class WinEngine {
       speculative?: "draft" | "ngram" | "mtp" | undefined;
       draft?: string | undefined;
       noRepack?: boolean | undefined;
+      mtpDepth?: number | undefined;
     } = {},
-    flavor: "cuda" | "vulkan" = "vulkan",
+    flavor: "cuda" | "vulkan" | "cpu" = "vulkan",
     template?: string,
     prefetchRelease?: string,
     kvHost?: { hot: number; prefetch: boolean; select?: number | undefined },
+    upstream = false,
   ): Promise<string> {
     if (!this.o.host)
       throw new JobFailure(
@@ -300,6 +312,7 @@ export class WinEngine {
       template,
       prefetchRelease,
       kvHost,
+      upstream,
     );
     const poll = this.o.pollMs ?? 1000;
     const asked = Date.now();
@@ -310,6 +323,7 @@ export class WinEngine {
       plan: plan ?? null,
       preload,
       spec,
+      upstream,
       prefetch: flavor === "cuda" && prefetchRelease ? prefetchRelease : null,
       kvHost: flavor === "cuda" && prefetchRelease ? (kvHost ?? null) : null,
     });

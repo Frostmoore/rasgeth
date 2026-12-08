@@ -158,7 +158,10 @@ describe("what can be turned on (p3.12.6)", () => {
   });
 
   it("marks MTP only on models whose GGUF header says so", () => {
-    expect(LOCAL_MODELS.filter((m) => m.mtp).map((m) => m.id)).toEqual(["qwen3.8-27b"]);
+    expect(LOCAL_MODELS.filter((m) => m.mtp).map((m) => m.id)).toEqual([
+      "qwen4-35b-a3b",
+      "qwen3.8-27b",
+    ]);
   });
 
   it("marks sliding-window models in the catalogue", () => {

@@ -262,6 +262,8 @@ export function noRepackArgs(on: boolean | undefined): string[] {
 export function speculativeArgs(
   speculative: "draft" | "ngram" | "mtp" | undefined,
   draftPath: string | undefined,
+  /** Tokens the MTP heads propose at a time (default 2). */
+  mtpDepth = 2,
 ): string[] {
   if (speculative === "draft" && draftPath)
     return [
@@ -279,6 +281,8 @@ export function speculativeArgs(
   if (speculative === "ngram") return ["--spec-type", "ngram-mod"];
   // The model's own MTP heads propose the next tokens, no second model (llama.cpp b12679).
   // Two drafts was the best on Qwen3.8 27B (1: 4.05, 2: 4.10, 3: 3.7 tokens a second).
-  if (speculative === "mtp") return ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"];
+  // Qwen4 on the processor does best with one (Coder, 2026-12-08: 10.9 -> 11.9 t/s against two), see model-settings.ts.
+  if (speculative === "mtp")
+    return ["--spec-type", "draft-mtp", "--spec-draft-n-max", String(mtpDepth)];
   return [];
 }

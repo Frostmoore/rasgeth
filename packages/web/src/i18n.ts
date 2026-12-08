@@ -2371,6 +2371,14 @@ const en = {
   "lm_inkling-2-mini":
     "Fast on the processor alone, reads pictures too: good with code, reasoning and languages.",
   "lm_qwen3.6-35b-a3b": "The most used medium model: fast, very good with tools and code.",
+  "lm_qwen4-35b-a3b":
+    "Qwen 4, Apache 2.0: 3B at work on each token, a context up to a million tokens, reads pictures. Two versions: UD-Q4_K_XL for a card of 16 GB or more, UD-IQ3_XXS for a smaller card or the processor alone with 24 GB of RAM.",
+  lmQuantAdviceGpu16: "For this computer: {quant}, the 4-bit version, runs with your card.",
+  lmQuantAdviceGpuSmall:
+    "For this computer: {quant}, the small version; the experts stay in RAM beside your card.",
+  lmQuantAdviceCpu:
+    "For this computer: {quant}, the small version, on the processor alone (the graphics unit built into it is not used).",
+  lmQuantAdviceNone: "Not for this computer: it needs at least 22 GB of RAM.",
   "lm_gemma-4-31b": "Google's dense model: writes very well, in Italian too.",
   "lm_nemotron-3.5-bolt-74b": "NVIDIA's, October 2026: fits in 16 GB of card and 64 of RAM.",
   "lm_qwen3-coder-next": "Made for programming: 80B but only 3B at work, so fast.",
@@ -11633,6 +11641,14 @@ const it: Record<Key, string> = {
   "lm_inkling-2-mini":
     "Veloce anche con il solo processore, legge anche le immagini: bravo con codice, ragionamento e lingue.",
   "lm_qwen3.6-35b-a3b": "Il modello medio più usato: veloce, ottimo con strumenti e codice.",
+  "lm_qwen4-35b-a3b":
+    "Qwen 4, Apache 2.0: 3 miliardi al lavoro per ogni token, contesto fino a un milione di token, legge anche le immagini. Due versioni: UD-Q4_K_XL per una scheda da 16 GB o più, UD-IQ3_XXS per una scheda più piccola o per il solo processore con 24 GB di RAM.",
+  lmQuantAdviceGpu16: "Per questo computer: {quant}, la versione a 4 bit, gira con la tua scheda.",
+  lmQuantAdviceGpuSmall:
+    "Per questo computer: {quant}, la versione piccola; gli esperti restano nella RAM accanto alla scheda.",
+  lmQuantAdviceCpu:
+    "Per questo computer: {quant}, la versione piccola, con il solo processore (la grafica integrata non si usa).",
+  lmQuantAdviceNone: "Non adatto a questo computer: servono almeno 22 GB di RAM.",
   "lm_gemma-4-31b": "Il modello denso di Google: scrive benissimo, anche in italiano.",
   "lm_nemotron-3.5-bolt-74b": "Di NVIDIA, ottobre 2026: entra in 16 GB di scheda e 64 di RAM.",
   "lm_qwen3-coder-next": "Fatto per programmare: 80 miliardi ma solo 3 al lavoro, quindi veloce.",

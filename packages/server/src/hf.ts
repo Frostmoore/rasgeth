@@ -1,9 +1,9 @@
 import { createWriteStream } from "node:fs";
-import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
+import { link, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { isProjectorFile, projectorFile } from "@redgiant/protocol";
+import { isProjectorFile, pinnedFile, projectorFile, revisionOf } from "@redgiant/protocol";
 import { JobFailure, type JobHandle } from "./jobs.js";
 import { hfLfsSha256, verifySha256 } from "./verified-download.js";
 
@@ -112,6 +112,13 @@ export function suggest(files: GgufFile[], budgetGb: number): GgufFile | undefin
   return fitting.filter((f) => f.quant === null).sort((a, b) => b.sizeGb - a.sizeGb)[0];
 }
 
+/**
+ * The sha256 of a downloaded file, written beside it once it was checked (p3.15.11). A file with the same digest in
+ * another model's folder is the same bytes (Qwen4's second part is identical in every quantisation, 11.5 GB): it is
+ * linked, not downloaded again.
+ */
+export const SHA_SIDECAR = ".sha256";
+
 const safeName = (s: string) => s.replace(/[^\w.-]+/g, "_");
 
 /**
@@ -185,7 +192,9 @@ export class HuggingFace {
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("A repository is owner/name");
     const hit = this.cache.get(repo);
     if (hit && Date.now() - hit.at < 3_600_000) return hit;
-    const r = await this.fetchImpl(`${HF}/api/models/${repo}/tree/main?recursive=true`);
+    const r = await this.fetchImpl(
+      `${HF}/api/models/${repo}/tree/${revisionOf(repo)}?recursive=true`,
+    );
     if (!r.ok) throw new Error(`Hugging Face answered ${r.status}`);
     const tree = (await r.json()) as { path: string; size?: number; lfs?: { size?: number } }[];
     const gb = (bytes: number) => Math.round((bytes / 1024 ** 3) * 100) / 100;
@@ -295,6 +304,7 @@ export class HuggingFace {
     for (const n of [...names, projectorFile(target)]) {
       await rm(join(this.modelsDir, `${n}.part`), { force: true });
       await rm(join(this.modelsDir, n), { force: true });
+      await rm(join(this.modelsDir, `${n}${SHA_SIDECAR}`), { force: true });
     }
   }
 
@@ -380,16 +390,25 @@ export class HuggingFace {
     await mkdir(this.modelsDir, { recursive: true });
     h.step("download");
     if (await stat(final).catch(() => null)) return { target };
-    // Hugging Face's own sha256 of the file, asked first: without it nothing is downloaded (p3.14.0).
-    const expected = await hfLfsSha256(repo, file, {
-      fetchImpl: this.fetchImpl,
-      signal: h.signal,
-      delayMs: this.lookupDelayMs,
-    });
+    // The catalogue's pin when it has one (p3.15.11), else Hugging Face's own sha256 of the file, asked first: without
+    // one of them nothing is downloaded (p3.14.0).
+    const pin = pinnedFile(repo, file);
+    const expected =
+      pin?.sha256 ??
+      (await hfLfsSha256(repo, file, {
+        fetchImpl: this.fetchImpl,
+        signal: h.signal,
+        delayMs: this.lookupDelayMs,
+      }));
+    // The same bytes already in the folder under another name: a hard link, nothing to download.
+    if (await this.linkSame(expected, final)) {
+      await writeFile(`${final}${SHA_SIDECAR}`, expected).catch(() => {});
+      return { target };
+    }
     const have = (await stat(part).catch(() => null))?.size ?? 0;
     let r: Response;
     try {
-      r = await this.fetchImpl(`${HF}/${repo}/resolve/main/${file}`, {
+      r = await this.fetchImpl(`${HF}/${repo}/resolve/${pin?.revision ?? "main"}/${file}`, {
         redirect: "follow",
         signal: h.signal,
         ...(have > 0 && { headers: { range: `bytes=${have}-` } }),
@@ -421,6 +440,29 @@ export class HuggingFace {
     // The whole file, including what an earlier pause left: a wrong one is deleted, never used.
     await verifySha256(part, expected, `${repo}/${file}`);
     await rename(part, final);
+    await writeFile(`${final}${SHA_SIDECAR}`, expected).catch(() => {});
     return { target };
+  }
+
+  /**
+   * Hard-links `final` to a file of the folder whose checked sha256 (its sidecar) is `sha256`. False when there is none,
+   * or the file system cannot link: the caller downloads.
+   */
+  private async linkSame(sha256: string, final: string): Promise<boolean> {
+    const names = await readdir(this.modelsDir).catch(() => [] as string[]);
+    for (const n of names) {
+      if (!n.endsWith(`.gguf${SHA_SIDECAR}`)) continue;
+      const text = (await readFile(join(this.modelsDir, n), "utf8").catch(() => "")).trim();
+      if (text !== sha256) continue;
+      const source = join(this.modelsDir, n.slice(0, -SHA_SIDECAR.length));
+      if (!(await stat(source).catch(() => null))) continue;
+      try {
+        await link(source, final);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
   }
 }

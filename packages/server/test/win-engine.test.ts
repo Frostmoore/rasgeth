@@ -2,6 +2,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { UPSTREAM_ENGINE_BUILD } from "../src/engine-assets.js";
 import {
   detectHardware,
   Jobs,
@@ -248,5 +249,33 @@ describe("the engine on Windows itself", () => {
       dockerRuntimes: async () => ["nvidia"],
     });
     expect(nvidia.suggestion).toMatchObject({ engine: "windows", kind: "gpu", vramGb: 16 });
+  });
+
+  it("asks for the upstream build, the processor package and its own MTP depth when told to (p3.15.11)", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "rg-win-"));
+    const asked = async (upstream: boolean) => {
+      const l = launcher(dir, [{ state: "ready", port: 8091 }]);
+      await new WinEngine({ dir, host: "h", pollMs: 10 }).start(
+        "m.gguf",
+        undefined,
+        { ctx: 32768, args: ["-fa", "on", "-t", "12", "--load-mode", "none"], fit: true },
+        false,
+        { speculative: "mtp", mtpDepth: 1 },
+        "cpu",
+        undefined,
+        undefined,
+        undefined,
+        upstream,
+      );
+      l.close();
+      return l.seen.at(-1) as WinEngineRequest;
+    };
+    const up = await asked(true);
+    expect(up).toMatchObject({ build: UPSTREAM_ENGINE_BUILD, upstream: "1", flavor: "cpu" });
+    expect(up.args).toContain("--spec-type draft-mtp --spec-draft-n-max 1");
+    expect(up.args).toMatch(/^[A-Za-z0-9 _.=-]*$/);
+    const plain = await asked(false);
+    expect(plain.build).toBe(WIN_ENGINE_BUILD);
+    expect(plain.upstream).toBeUndefined();
   });
 });

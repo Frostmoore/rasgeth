@@ -1549,6 +1549,20 @@ function ModelPanel({
   return (
     <>
       <p class="ui-help">{tOptional(`lm_${m.id}`) ?? ""}</p>
+      {m.quantAdvice && (
+        <p class="ui-help">
+          {t(
+            m.quantAdvice.reason === "gpu_16"
+              ? "lmQuantAdviceGpu16"
+              : m.quantAdvice.reason === "gpu_small"
+                ? "lmQuantAdviceGpuSmall"
+                : m.quantAdvice.reason === "cpu_ram"
+                  ? "lmQuantAdviceCpu"
+                  : "lmQuantAdviceNone",
+            { quant: m.quantAdvice.quant ?? "" },
+          )}
+        </p>
+      )}
       {speed && file && (
         <div class="row wrap">
           <span class="gcard-big">

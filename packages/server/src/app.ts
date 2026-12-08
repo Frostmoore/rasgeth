@@ -4715,6 +4715,7 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
             deepField: stream,
             prefetchEngine: prefetchEngineFor(c.req.query("variant"), hw, state),
           },
+          { kind: hw.suggestion.kind, vramGb: hw.suggestion.vramGb, ramGb: hw.ramGb },
         ),
         files,
         budgetGb: budget,

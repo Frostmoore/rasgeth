@@ -39,12 +39,17 @@ import type { AppOptions } from "./app.js";
 import { installTemplate, templateFor } from "./chat-templates.js";
 import type { ChatHub, Outlets } from "./chats.js";
 import type { RedGiantCore } from "./core.js";
+import { physicalCores } from "./cpu-cores.js";
 import { debugLog } from "./debug-log.js";
+import { createDiskProbe, type DiskProbe, decideLoad, MECHANICAL_DISK_LINE } from "./disk-kind.js";
 import { freePort } from "./embedded-db.js";
+import { UPSTREAM_ENGINE_IMAGES } from "./engine-assets.js";
+import { choosesLoadMode, engineBuildFor, loadArgs } from "./engine-build.js";
 import { engineError } from "./engine-errors.js";
 import { detectHardware, type GpuAccess } from "./hardware.js";
 import { JobFailure, type JobHandle, type Jobs } from "./jobs.js";
 import { readLinuxMemory, readWindowsMemory, usableRamGb } from "./memory.js";
+import { modelSettingsFor } from "./model-settings.js";
 import {
   engineContainerEnv,
   MOE_PREFETCH_IMAGE,
@@ -71,6 +76,10 @@ import {
 import type { WinEngine } from "./win-engine.js";
 
 export interface RuntimeOptions {
+  /** Whether a file sits on a spinning disk (default: the system's, `createDiskProbe`); tests give a fake one. */
+  diskProbe?: DiskProbe;
+  /** The processor's physical cores (default: the system's, `physicalCores`); tests give a number. */
+  cores?: () => Promise<number>;
   core: RedGiantCore;
   providers: ProviderRegistry;
   db: SqlClient;
@@ -93,6 +102,8 @@ export interface RuntimeOptions {
     docker?: Docker | undefined;
     /** `cudaPrefetch`: the CUDA engine with «next layer ahead» (G32.2), default MOE_PREFETCH_IMAGE. */
     image: { cpu: string; cuda: string; vulkan: string; cudaPrefetch?: string };
+    /** The plain upstream images for models the patched engine does not know (default `UPSTREAM_ENGINE_IMAGES`). */
+    upstreamImage?: { cpu: string; cuda: string; vulkan: string };
     /** How the engine reaches a GPU that is not NVIDIA's (Vulkan): Linux's /dev/dri. */
     gpuAccess?: GpuAccess;
     /** The engine on Windows itself, driven through RedGiant.exe (G24.3b). */
@@ -280,7 +291,29 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
       measured: ram.measured,
       fits: gb <= ram.gb,
     });
-    return { dir: dir ?? "/models", fits: gb <= ram.gb };
+    return { dir: dir ?? "/models", fits: gb <= ram.gb, gb, freeRamGb: ram.gb };
+  };
+  const diskProbe = o.diskProbe ?? createDiskProbe();
+  /**
+   * The mechanical-disk rule (p3.15.11): a model on a spinning disk that the free RAM can hold is read whole into
+   * RAM; on a solid-state or unknown disk it stays as it is (mapped).
+   */
+  const loadChoice = async (
+    cfg: EngineConfig,
+    pre: { dir: string; gb: number; freeRamGb: number },
+  ) => {
+    const first = modelParts(pre.dir, cfg.model)[0] ?? join(pre.dir, cfg.model);
+    const rotational = await diskProbe.rotational(first).catch(() => undefined);
+    const choice = decideLoad({ rotational, modelGb: pre.gb, freeRamGb: pre.freeRamGb });
+    debugLog.write("engine", choice.mode === "ram" ? MECHANICAL_DISK_LINE : "model disk checked", {
+      model: cfg.model,
+      rotational: rotational ?? null,
+      modelGb: Math.round(pre.gb * 10) / 10,
+      freeRamGb: pre.freeRamGb,
+      mode: choice.mode,
+      reason: choice.reason,
+    });
+    return choice;
   };
   /**
    * Long context (p3.13.0): the cells of the context booked the card keeps (`hotCells`), from the model's header, its
@@ -560,7 +593,15 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
         cfg.variant === "cuda"
           ? moePrefetchImage(cfg, await moePrefetchImageState(), prefetchImageName)
           : undefined;
-      const patched = prefetchAsked !== undefined || prefetchImgAsked !== undefined;
+      // The engine for this model's architecture (p3.15.11): the patched build, or the plain upstream one for
+      // architectures the patched one does not know. The patches' features (prefetch, Long context) are not in it.
+      const modelDir = cfg.variant === "windows" ? e.windows?.modelsDir : e.modelsDir;
+      const header = await readLocalGgufMeta(join(modelDir ?? "/models", cfg.model)).catch(
+        () => undefined,
+      );
+      const buildKind = engineBuildFor(header?.architecture);
+      const upstream = buildKind === "upstream";
+      const patched = !upstream && (prefetchAsked !== undefined || prefetchImgAsked !== undefined);
       // «Next layer ahead» is the patch's own switch: only with the option, never for Long context alone.
       const prefetchOn = patched && Boolean(cfg.moePrefetch && cfg.stream);
       // Long context: the cells the card keeps; none (and the usual engine path) where it cannot work.
@@ -574,6 +615,36 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
       const prefetchImg = usePatch ? prefetchImgAsked : undefined;
       // SSD stream (2026-11-03): the numbers come from the model's file and this computer.
       const plan = cfg.stream ? await planFor(cfg, prefetchOn) : undefined;
+      // Settings measured for this model on this computer (Qwen4: model-settings.ts); a Mac keeps the generic path.
+      const settings = await (async () => {
+        if (plan || process.platform === "darwin") return undefined;
+        const hw = await hardware();
+        const kind = cfg.variant === "cpu" ? "cpu" : hw.suggestion.kind;
+        return modelSettingsFor(header?.architecture, {
+          kind,
+          vramGb: hw.suggestion.vramGb,
+          ramGb: hw.ramGb,
+          physicalCores: await (o.cores ?? physicalCores)(),
+        });
+      })();
+      // This model's own tuning (the context, the passes, the threads) unless the person chose otherwise.
+      const tunedContext = (gpu: boolean) =>
+        settings
+          ? {
+              ctx: cfg.ctx ?? settings.ctx,
+              args: ["-c", String(cfg.ctx ?? settings.ctx), ...settings.args],
+            }
+          : contextArgs(cfg, plan, gpu);
+      const tunedThreads = () =>
+        cfg.threads || cfg.threadsBatch
+          ? threadArgs(cfg)
+          : settings?.threads
+            ? ["-t", String(settings.threads)]
+            : [];
+      const tunedSpeculative: { type: typeof cfg.speculative; depth?: number | undefined } = {
+        type: cfg.speculative ?? (settings?.mtp && header?.mtpLayers ? "mtp" : undefined),
+        depth: cfg.speculative ? undefined : settings?.mtp?.depth,
+      };
       debugLog.write("engine", "start asked", {
         variant: cfg.variant,
         model: cfg.model,
@@ -597,40 +668,65 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
             `The Windows engine exists only in ${PRODUCT_NAME}'s Windows install`,
           );
         const pre = await preloadable(cfg);
+        const disk = await loadChoice(cfg, pre);
         const started = async () => {
           // CUDA for an NVIDIA card, natively (2026-11-04: in WSL the card sat behind a layer of
           // virtualisation); Vulkan for the others.
           const gpus = (await hardware()).gpus;
-          const flavor = gpus.some((g) => g.vendor === "nvidia" && !g.integrated)
-            ? "cuda"
-            : "vulkan";
+          const flavor = settings
+            ? settings.device === "cpu"
+              ? "cpu"
+              : gpus.some((g) => g.vendor === "nvidia" && !g.integrated)
+                ? "cuda"
+                : "vulkan"
+            : gpus.some((g) => g.vendor === "nvidia" && !g.integrated)
+              ? "cuda"
+              : "vulkan";
           // A template of ours where the model's own changes past turns (gpt-oss, 2026-11-05).
           const template = templateFor(cfg.model);
           if (template) await installTemplate(template, join(win.dir, "templates"));
           // Without SSD stream: the context booked and how, as a plan of its own (3.12.10).
-          const context = contextArgs(cfg, plan, true);
+          const context = tunedContext(true);
+          // How the weights load: whole into RAM on a spinning disk, else as before (p3.15.11).
+          const load = loadArgs(buildKind, disk.mode, settings !== undefined);
           const winPlan = plan
-            ? { ...plan, args: [...plan.args, ...threadArgs(cfg)] }
+            ? {
+                ...plan,
+                args: [
+                  ...plan.args,
+                  ...threadArgs(cfg),
+                  ...(choosesLoadMode(plan.args) ? [] : load),
+                ],
+              }
             : {
                 ctx: context.ctx,
                 args: [
                   ...context.args.filter((_, i, a) => a[i] !== "-c" && a[i - 1] !== "-c"),
-                  ...threadArgs(cfg),
+                  ...tunedThreads(),
+                  ...load,
                 ],
                 fit: true,
               };
+          if (disk.mode === "ram") h?.info({ disk: MECHANICAL_DISK_LINE });
           const baseURL = await win.start(
             cfg.model,
             h,
             winPlan,
-            pre.fits,
-            { speculative: cfg.speculative, draft: cfg.draftModel, noRepack: cfg.noRepack },
+            // Read whole into RAM by the engine itself: no second reading first.
+            pre.fits && disk.mode !== "ram",
+            {
+              speculative: tunedSpeculative.type,
+              draft: cfg.draftModel,
+              noRepack: cfg.noRepack,
+              mtpDepth: tunedSpeculative.depth,
+            },
             flavor,
             template,
             prefetch,
             kvHot !== undefined
               ? { hot: kvHot, prefetch: prefetchOn, select: kvSelect }
               : undefined,
+            upstream,
           );
           const provider = new LocalEngineProvider({
             id: "local",
@@ -651,7 +747,11 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
       // The engine in a container (Linux, Mac): Docker is needed from here on.
       const docker = e.docker;
       if (!docker) throw new JobFailure("start", "The local engine needs Docker on this computer");
-      const image = prefetchImg ?? e.image[cfg.variant];
+      // The processor alone for a model tuned for it, even where a graphics unit exists (never the integrated one).
+      const imageKind = settings?.device === "cpu" ? "cpu" : cfg.variant;
+      const image = upstream
+        ? (e.upstreamImage ?? UPSTREAM_ENGINE_IMAGES)[imageKind]
+        : (prefetchImg ?? e.image[cfg.variant]);
       const present = await docker
         .getImage(image)
         .inspect()
@@ -665,7 +765,10 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
       // The model read once into the system's cache, so the first message does not wait for
       // the disk (2026-11-04). At startup nobody waits: it reads while the engine loads.
       const pre = await preloadable(cfg);
-      if (!pre.fits) h?.skip("preload");
+      const disk = await loadChoice(cfg, pre);
+      if (disk.mode === "ram") h?.info({ disk: MECHANICAL_DISK_LINE });
+      // On a spinning disk the engine reads the model whole itself: no reading beforehand (p3.15.11).
+      if (!pre.fits || disk.mode === "ram") h?.skip("preload");
       else if (h) {
         h.step("preload");
         const t0 = Date.now();
@@ -686,7 +789,7 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
         );
       }
       h?.step("start");
-      const gpu = cfg.variant !== "cpu";
+      const gpu = cfg.variant !== "cpu" && imageKind !== "cpu";
       let container: Docker.Container;
       try {
         // The model's own template changes past turns (gpt-oss): ours, in the models volume.
@@ -694,7 +797,8 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
         if (template && e.modelsDir)
           await installTemplate(template, join(e.modelsDir, ".redgiant"));
         // The context booked, the recommended engine's pass, keys and values at 8 bits on a card (3.12.10).
-        const context = contextArgs(cfg, plan, cfg.variant !== "cpu");
+        const context = tunedContext(gpu);
+        const load = loadArgs(buildKind, disk.mode, settings !== undefined);
         // The image projector downloaded with the model (3.12.10): the model reads pictures.
         const projector =
           e.modelsDir && existsSync(join(e.modelsDir, projectorFile(cfg.model)))
@@ -710,10 +814,16 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
             // forcing them all in (--n-gpu-layers 999) let a 12 GB model on a 16 GB card spill
             // into shared memory at the first long read, minutes instead of seconds (2026-11-04).
             ...(plan ? ["-c", String(plan.ctx), ...plan.args] : context.args),
-            // The processor threads chosen on the model's card (3.12.10).
-            ...threadArgs(cfg),
-            // Speculative decoding, when the person turned it on (2026-11-04).
-            ...speculativeArgs(cfg.speculative, cfg.draftModel && `/models/${cfg.draftModel}`),
+            // The processor threads chosen on the model's card (3.12.10), or this model's own (p3.15.11).
+            ...tunedThreads(),
+            // How the weights load: whole into RAM on a spinning disk, else as before (p3.15.11).
+            ...(plan && choosesLoadMode(plan.args) ? [] : load),
+            // Speculative decoding, when the person turned it on (2026-11-04), or this model's own MTP.
+            ...speculativeArgs(
+              tunedSpeculative.type,
+              cfg.draftModel && `/models/${cfg.draftModel}`,
+              tunedSpeculative.depth,
+            ),
             ...noRepackArgs(cfg.noRepack),
             ...projector,
             ...(template ? ["--chat-template-file", `/models/.redgiant/${template}`] : []),
@@ -724,7 +834,14 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
           ],
           Labels: { "io.redgiant.engine": "1" },
           // CUDA's kernel cache in the KV volume; LLAMA_MOE_PREFETCH=1 and Long context's variables for the patched image.
-          Env: engineContainerEnv({ prefetch: prefetchOn, hotCells: kvHot, select: kvSelect }),
+          // The upstream image has none of our image's defaults: its entrypoint and variables are set here (p3.15.11).
+          ...(upstream && { Entrypoint: ["/app/llama-server", "--slot-save-path", "/kv"] }),
+          Env: [
+            ...engineContainerEnv({ prefetch: prefetchOn, hotCells: kvHot, select: kvSelect }),
+            ...(upstream
+              ? ["LLAMA_ARG_N_PARALLEL=4", "LLAMA_ARG_JINJA=1", "LLAMA_ARG_KV_UNIFIED=1"]
+              : []),
+          ],
           HostConfig: {
             RestartPolicy: { Name: "unless-stopped" },
             NetworkMode: e.network,
@@ -732,14 +849,16 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
               { Type: "volume", Source: e.modelsVolume, Target: "/models", ReadOnly: true },
               { Type: "volume", Source: e.kvVolume, Target: "/kv" },
             ],
-            ...(cfg.variant === "cuda" && {
-              DeviceRequests: [{ Driver: "nvidia", Count: -1, Capabilities: [["gpu"]] }],
-            }),
-            ...(cfg.variant === "vulkan" && {
-              Devices: [
-                { PathOnHost: "/dev/dri", PathInContainer: "/dev/dri", CgroupPermissions: "rwm" },
-              ],
-            }),
+            ...(cfg.variant === "cuda" &&
+              imageKind === "cuda" && {
+                DeviceRequests: [{ Driver: "nvidia", Count: -1, Capabilities: [["gpu"]] }],
+              }),
+            ...(cfg.variant === "vulkan" &&
+              imageKind === "vulkan" && {
+                Devices: [
+                  { PathOnHost: "/dev/dri", PathInContainer: "/dev/dri", CgroupPermissions: "rwm" },
+                ],
+              }),
           },
         });
         await container.start();

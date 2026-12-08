@@ -734,6 +734,11 @@ static class WinEngine
      */
     static string flavor = "vulkan";
     /**
+     * The plain upstream build (p3.15.11, `upstream` in engine.json): a folder of its own, so the patched build and the
+     * upstream one never replace each other. "cpu" is its processor-only package (no graphics card is touched).
+     */
+    static bool upstream = false;
+    /**
      * "cuda-prefetch" (G32.2, «next layer ahead»): llama.cpp with RedGiant's patch, from
      * RedGiant's release of the version asked, in a folder of its own next to the official build.
      */
@@ -741,13 +746,14 @@ static class WinEngine
     {
         get
         {
-            return Path.Combine(Dir, "bin", flavor == "cuda-prefetch" ? "current-cuda-prefetch" : flavor == "cuda" ? "current-cuda" : "current");
+            string name = flavor == "cuda-prefetch" ? "current-cuda-prefetch" : flavor == "cuda" ? "current-cuda" : flavor == "cpu" ? "current-cpu" : "current";
+            return Path.Combine(Dir, "bin", upstream ? name + "-up" : name);
         }
     }
     const string PrefetchZip = "llama-redgiant-win-cuda12.8-x64.zip";
     /**
      * sha256 of every llama.cpp file this downloads (p3.14.0): nothing is unpacked unless its digest is here.
-     * GitHub's `digest` of each asset of release b12679, checked 2026-11-29. The same rows are in
+     * GitHub's `digest` of each asset of releases b12679 (checked 2026-11-29) and b13070 (the plain upstream build, 2026-12-08). The same rows are in
      * packages/server/src/engine-assets.ts (WIN_ENGINE_ASSETS); a test compares them. Move both together.
      */
     static readonly Dictionary<string, string> EngineSha256 = new Dictionary<string, string>
@@ -758,6 +764,10 @@ static class WinEngine
         { "cudart-llama-bin-win-cuda-12.4-x64.zip", "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6" },
         { "llama-b12679-bin-win-cuda-13.5-x64.zip", "862bcba05b6683444c6ba6cce7f4fd689d0275b0fba9e99587431927b5b42ab1" },
         { "cudart-llama-bin-win-cuda-13.5-x64.zip", "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba" },
+        { "llama-b13070-bin-win-vulkan-x64.zip", "7bc6f9d767629cdd1a30917bf3bcb01de9509b59e3d13f714410f1eff87068f7" },
+        { "llama-b13070-bin-win-cpu-x64.zip", "e8d11c4aa52db98957a50bcae9bcfd9599252d333ac5c0e0259b2810927c2bab" },
+        { "llama-b13070-bin-win-cuda-12.4-x64.zip", "420b551e3d8a68235ff8d4101aa6e5b6f3dc42afeec9ad1b893fd5bbac870eef" },
+        { "llama-b13070-bin-win-cuda-13.5-x64.zip", "6fc92b7ddaaaa391b8db24b631a6c9772516ea6086ba732440f488e9f20c6deb" },
         // engine-sha256:end
     };
     static string Exe { get { return Path.Combine(Bin, "llama-server.exe"); } }
@@ -817,11 +827,12 @@ static class WinEngine
         lastId = id;
         int gen;
         lock (gate) gen = ++generation;
-        string wanted = Field(json, "flavor") == "cuda" ? "cuda" : "vulkan";
+        string wanted = Field(json, "flavor") == "cuda" ? "cuda" : Field(json, "flavor") == "cpu" ? "cpu" : "vulkan";
+        bool up = Field(json, "upstream") == "1";
         // The patched build only for CUDA, and only of a version written as one ("3.2.0").
         string release = Field(json, "release");
         if (release != null && !Regex.IsMatch(release, @"^\d+\.\d+\.\d+$")) release = null;
-        if (wanted == "cuda" && (Field(json, "prefetch") == "1" || Field(json, "kvhost") == "1") && release != null) wanted = "cuda-prefetch";
+        if (!up && wanted == "cuda" && (Field(json, "prefetch") == "1" || Field(json, "kvhost") == "1") && release != null) wanted = "cuda-prefetch";
         // Long context: the full-context layers' cache in RAM, and how many cells stay in the card (digits only).
         string hot = Field(json, "hot");
         if (hot != null && !Regex.IsMatch(hot, @"^\d{1,9}$")) hot = null;
@@ -831,7 +842,7 @@ static class WinEngine
         var t = new Thread(() => Handle(gen, id, Field(json, "model"), Field(json, "build"),
             Field(json, "ctx") ?? "65536", Field(json, "parallel") ?? "4", Field(json, "args"),
             Field(json, "fit"), Field(json, "preload"), Field(json, "draft"), wanted,
-            Field(json, "template"), release, Field(json, "prefetch") == "1", Field(json, "kvhost") == "1", hot, select)) { IsBackground = true };
+            Field(json, "template"), release, Field(json, "prefetch") == "1", Field(json, "kvhost") == "1", hot, select, up)) { IsBackground = true };
         t.Start();
     }
 
@@ -953,12 +964,12 @@ static class WinEngine
         return File.Exists(path) ? " --mmproj \"" + path + "\"" : "";
     }
 
-    static void Handle(int gen, string id, string model, string build, string ctx, string parallel, string args, string fit, string preload, string draft, string wanted, string template, string release, bool prefetch, bool kvhost, string hot, string select)
+    static void Handle(int gen, string id, string model, string build, string ctx, string parallel, string args, string fit, string preload, string draft, string wanted, string template, string release, bool prefetch, bool kvhost, string hot, string select, bool up)
     {
-        lock (gate) { if (gen != generation) return; Kill(); flavor = wanted; }
+        lock (gate) { if (gen != generation) return; Kill(); flavor = wanted; upstream = up; }
         if (model == null) { Status(gen, id, "stopped", null); Diag.Log("engine", "stop asked"); return; }
         var t0 = DateTime.Now;
-        Diag.Log("engine", "asked: model=" + model + " flavor=" + wanted + " build=" + build + " ctx=" + ctx + " args=" + (args ?? "") + " preload=" + (preload ?? "") + " draft=" + (draft ?? ""));
+        Diag.Log("engine", "asked: model=" + model + " flavor=" + wanted + (up ? " upstream" : "") + " build=" + build + " ctx=" + ctx + " args=" + (args ?? "") + " preload=" + (preload ?? "") + " draft=" + (draft ?? ""));
         string phase = "download";
         try
         {
@@ -1018,7 +1029,7 @@ static class WinEngine
                 lock (gate) if (gen != generation) return;
                 string tail = Tail();
                 // llama.cpp goes on with the CPU when it finds no GPU, saying so only here.
-                if (tail.Contains("no usable GPU found"))
+                if (wanted != "cpu" && tail.Contains("no usable GPU found"))
                 {
                     lock (gate) Kill();
                     Status(gen, id, "failed", ",\"error\":\"no_gpu\",\"log\":\"" + Esc(tail) + "\"");
@@ -1189,7 +1200,7 @@ static class WinEngine
         string cuda = flavor == "cuda" ? DetectCudaFlavour() : null;
         if (cuda != null) Diag.Log("engine", "official CUDA package: " + cuda);
         string cudartFile = "cudart-llama-bin-win-cuda-" + cuda + "-x64.zip";
-        string file = "llama-" + build + (flavor == "cuda" ? "-bin-win-cuda-" + cuda + "-x64.zip" : "-bin-win-vulkan-x64.zip");
+        string file = "llama-" + build + (flavor == "cuda" ? "-bin-win-cuda-" + cuda + "-x64.zip" : flavor == "cpu" ? "-bin-win-cpu-x64.zip" : "-bin-win-vulkan-x64.zip");
         string url = flavor == "cuda-prefetch"
             ? "https://github.com/Frostmoore/rasgeth/releases/download/v" + release + "/" + PrefetchZip
             : base_ + file;

@@ -9,6 +9,9 @@ import {
   improvementsFor,
   LOCAL_MODELS,
   type LocalModel,
+  type QuantHardware,
+  type QuantReason,
+  qwen4QuantAdvice,
 } from "@redgiant/protocol";
 import { betterNearby, type GgufFile, HuggingFace, offered, qualityOf, suggest } from "./hf.js";
 import { NORMAL_CTX } from "./stream.js";
@@ -46,6 +49,19 @@ export interface LocalModelChoice extends LocalModel {
    * `improvementsFor`. What we measured ourselves is `tested` (from the catalogue).
    */
   improvements?: Improvement[];
+  /**
+   * Which quantisation of this model suits this computer, and why (p3.15.11, Qwen4): `file` is already that one. Null
+   * `quant` means no quantisation of it fits (too little RAM).
+   */
+  quantAdvice?: { quant: string | null; reason: QuantReason };
+}
+
+/** The advice of a model that has one (a pure rule of the catalogue), for this computer. */
+export function quantAdviceFor(
+  m: Pick<LocalModel, "id">,
+  hw: QuantHardware | undefined,
+): { quant: string | null; reason: QuantReason } | undefined {
+  return hw && m.id === "qwen4-35b-a3b" ? qwen4QuantAdvice(hw) : undefined;
 }
 
 /** What the page knows about the computer and the engine, for each model's improvements. */
@@ -78,16 +94,22 @@ export async function localModelChoices(
   have: ReadonlySet<string> = new Set(),
   /** The computer, for each model's improvements (p3.12.6). */
   improve?: ImprovementContext,
+  /** The computer as the quantisation advice needs it (p3.15.11). */
+  advice?: QuantHardware,
 ): Promise<LocalModelChoice[]> {
   const improvements = (m: LocalModel) =>
     improve ? { improvements: improvementsFor({ ...improve, model: m }) } : {};
   return Promise.all(
     LOCAL_MODELS.map(async (m) => {
       try {
-        const [files, draftFiles] = await Promise.all([
+        const [all, draftFiles] = await Promise.all([
           hf.files(m.repo),
           m.draft ? hf.files(m.draft.repo).catch(() => []) : Promise.resolve([]),
         ]);
+        // A model measured on some quantisations only offers those (the ones pinned).
+        const files = m.onlyQuants
+          ? all.filter((f) => f.quant !== null && m.onlyQuants?.includes(f.quant))
+          : all;
         const draftFile = draftFiles.find((f) => f.quant === m.draft?.quant);
         const mine = files
           .filter((f) => have.has(HuggingFace.target(f.file)))
@@ -102,15 +124,22 @@ export async function localModelChoices(
             : undefined;
         // A file the person has is shown as it is; otherwise the best one for about the same room.
         const found = best ?? beyond;
-        const file = found && !mine ? betterNearby(files, found) : found;
+        const better = found && !mine ? betterNearby(files, found) : found;
+        // The advised quantisation of this computer, when the model has one and none is downloaded yet.
+        const tip = quantAdviceFor(m, advice);
+        const advised = !mine && tip?.quant ? files.find((f) => f.quant === tip.quant) : undefined;
+        const file = advised ?? better;
+        // Part of the file is read on demand and needs no room of its own (the per-layer table).
+        const needGb = file ? file.sizeGb - (m.lazyGb ?? 0) : 0;
         return {
           ...m,
           file: file ? { ...file, quality: qualityAmong(file, files) } : null,
+          ...(tip && { quantAdvice: tip }),
           smallestGb: smallest?.sizeGb ?? null,
           versions: files.filter(offered).map((f) => ({ ...f, quality: qualityAmong(f, files) })),
           ...(draftFile && { draftFile }),
           ...improvements(m),
-          ...((beyond || (file && file.sizeGb > budgetGb)) && { beyondMemory: true }),
+          ...((beyond || (file && needGb > budgetGb)) && { beyondMemory: true }),
         };
       } catch {
         return { ...m, file: null, smallestGb: null, unavailable: true, ...improvements(m) };

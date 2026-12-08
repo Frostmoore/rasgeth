@@ -377,6 +377,8 @@ export interface LocalModelChoice extends LocalModel {
   draftFile?: GgufFile;
   /** What can be turned on for this model here, with the reason when not (p3.12.6). */
   improvements?: Improvement[];
+  /** Which version suits this computer (p3.15.11, Qwen 4): `file` is already that one; null `quant`: none fits. */
+  quantAdvice?: { quant: string | null; reason: "gpu_16" | "gpu_small" | "cpu_ram" | "too_small" };
 }
 
 /** One improvement measured on this computer (p3.12.6): tokens a second before and after. */

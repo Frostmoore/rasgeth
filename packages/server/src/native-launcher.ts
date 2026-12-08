@@ -19,7 +19,7 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { projectorFile } from "@redgiant/protocol";
-import { WIN_ENGINE_ASSETS } from "./engine-assets.js";
+import { UPSTREAM_ENGINE_BUILD, WIN_ENGINE_ASSETS } from "./engine-assets.js";
 import { sha256File } from "./verified-download.js";
 import type { WinEngineRequest, WinEngineStatus } from "./win-engine.js";
 
@@ -178,8 +178,11 @@ export class NativeLauncher {
     return this.o.port ?? 8091;
   }
 
+  /** The request in hand asks for the plain upstream build (p3.15.11): a folder of its own. */
+  private upstream = false;
+
   private get bin(): string {
-    return join(this.o.dir, "bin", "current");
+    return join(this.o.dir, "bin", this.upstream ? "current-up" : "current");
   }
 
   start(): void {
@@ -253,7 +256,8 @@ export class NativeLauncher {
     }
     let phase = "download";
     try {
-      const build = this.o.build ?? r.build;
+      this.upstream = r.upstream === "1";
+      const build = this.upstream ? UPSTREAM_ENGINE_BUILD : (this.o.build ?? r.build);
       const marker = join(this.bin, "build.txt");
       const ready =
         existsSync(join(this.bin, "llama-server")) &&
@@ -289,7 +293,7 @@ export class NativeLauncher {
         await new Promise((ok) => setTimeout(ok, this.o.pollMs ?? 1000));
         if (gen !== this.generation) return;
         const log = this.tail.join("\n");
-        if (log.includes("no usable GPU found")) {
+        if (r.flavor !== "cpu" && log.includes("no usable GPU found")) {
           this.kill();
           await this.status(gen, { id: r.id, state: "failed", error: "no_gpu", log });
           return;

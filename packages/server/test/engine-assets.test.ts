@@ -6,6 +6,8 @@ import {
   cudaAssets,
   cudaFlavourFor,
   parseNvidiaSmiCuda,
+  UPSTREAM_ENGINE_BUILD,
+  UPSTREAM_ENGINE_IMAGES,
   WIN_ENGINE_ASSETS,
 } from "../src/engine-assets.js";
 import { WIN_ENGINE_BUILD } from "../src/win-engine.js";
@@ -20,7 +22,8 @@ describe("the Windows launcher's engine checksums", () => {
   );
 
   it("has the rows", () => {
-    expect(rows.length).toBe(5);
+    // b12679: Vulkan, CUDA 12.4 and 13.5 with their two runtimes; b13070 (upstream): Vulkan, CPU, CUDA 12.4 and 13.5.
+    expect(rows.length).toBe(9);
   });
 
   it("agree with the server's table, file by file", () => {
@@ -32,9 +35,42 @@ describe("the Windows launcher's engine checksums", () => {
     expect(rows.map(([f]) => f).sort()).toEqual(windows.sort());
   });
 
-  it("are for the build the server asks for", () => {
+  it("are for the builds the server asks for: the patched one's and the upstream one's", () => {
     for (const [file] of rows)
-      if (!file.startsWith("cudart-")) expect(file).toContain(WIN_ENGINE_BUILD);
+      if (!file.startsWith("cudart-"))
+        expect([WIN_ENGINE_BUILD, UPSTREAM_ENGINE_BUILD].some((b) => file.includes(b))).toBe(true);
+    // Both builds are there, each with every package the launcher can ask for.
+    for (const build of [WIN_ENGINE_BUILD, UPSTREAM_ENGINE_BUILD])
+      for (const f of ["vulkan", "cuda-12.4", "cuda-13.5"])
+        expect(WIN_ENGINE_ASSETS[`llama-${build}-bin-win-${f}-x64.zip`]).toMatch(/^[0-9a-f]{64}$/);
+    expect(WIN_ENGINE_ASSETS[`llama-${UPSTREAM_ENGINE_BUILD}-bin-win-cpu-x64.zip`]).toMatch(
+      /^[0-9a-f]{64}$/,
+    );
+  });
+
+  it("pins the Mac's archives of both builds, and the upstream build is the newer one", () => {
+    for (const build of [WIN_ENGINE_BUILD, UPSTREAM_ENGINE_BUILD])
+      for (const a of ["arm64", "x64"])
+        expect(WIN_ENGINE_ASSETS[`llama-${build}-bin-macos-${a}.tar.gz`]).toMatch(/^[0-9a-f]{64}$/);
+    expect(Number(UPSTREAM_ENGINE_BUILD.slice(1))).toBeGreaterThan(
+      Number(WIN_ENGINE_BUILD.slice(1)),
+    );
+    // Qwen4 needs b13043 or newer (support #33626, MTP #33778).
+    expect(Number(UPSTREAM_ENGINE_BUILD.slice(1))).toBeGreaterThanOrEqual(13043);
+  });
+
+  it("pins the upstream images by digest (Docker), one per kind", () => {
+    for (const image of Object.values(UPSTREAM_ENGINE_IMAGES))
+      expect(image).toMatch(/^ghcr\.io\/ggml-org\/llama\.cpp@sha256:[0-9a-f]{64}$/);
+    expect(new Set(Object.values(UPSTREAM_ENGINE_IMAGES)).size).toBe(3);
+  });
+
+  it("knows the processor-only package and the upstream folder, as the server's request asks", () => {
+    expect(cs).toMatch(/"-bin-win-cpu-x64\.zip"/);
+    expect(cs).toMatch(/Field\(json, "upstream"\) == "1"/);
+    expect(cs).toMatch(/upstream \? name \+ "-up" : name/);
+    // The processor package never trips «no usable GPU found».
+    expect(cs).toMatch(/wanted != "cpu" && tail\.Contains\("no usable GPU found"\)/);
   });
 
   it("refuses a download whose sha256 differs, and one that has none", () => {

@@ -128,6 +128,90 @@ describe("HuggingFace.download verifies the file", () => {
   });
 });
 
+describe("HuggingFace.download: a pinned catalogue file and an identical one already there (p3.15.11)", () => {
+  const PINNED = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+  it("downloads a pinned file from its pinned revision and checks it against the pin, not the server's answer", async () => {
+    const dir = await tmp();
+    const seen: string[] = [];
+    const payload = new Uint8Array(64).fill(7);
+    const fake = (async (url: string) => {
+      seen.push(url);
+      if (url.includes("/tree/")) return Response.json([]);
+      return new Response(payload, { headers: { "content-length": "64" } });
+    }) as typeof fetch;
+    const jobs = new Jobs();
+    const job = jobs.start("me", "model_download", ["download"], (h) =>
+      new HuggingFace(dir, fake, 0).download("unsloth/Qwen4-35B-A3B-GGUF", PINNED, h),
+    );
+    const end = await jobs.settled(job.id);
+    // The payload is not the 24 GB file: the pin refuses it, and the API's lookup was never asked.
+    expect(end?.error?.code).toBe("checksum");
+    expect(seen.some((u) => u.includes("/paths-info/"))).toBe(false);
+    expect(seen.some((u) => u.includes("/resolve/252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c/"))).toBe(
+      true,
+    );
+    expect(seen.some((u) => u.includes("/resolve/main/"))).toBe(false);
+    expect(existsSync(join(dir, "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"))).toBe(false);
+  });
+
+  it("links a file whose checked sha256 is already in the folder instead of downloading it again", async () => {
+    const dir = await tmp();
+    const payload = new Uint8Array(300).map((_, i) => i % 200);
+    const digest = sha(payload);
+    let downloads = 0;
+    let current = "";
+    const fake = (async (url: string) => {
+      if (url.includes("/tree/")) return Response.json([]);
+      if (url.includes("/paths-info/"))
+        return Response.json([{ path: current, lfs: { oid: digest } }]);
+      if (url.includes("/resolve/")) {
+        downloads++;
+        return new Response(payload, { headers: { "content-length": "300" } });
+      }
+      return new Response("no", { status: 404 });
+    }) as typeof fetch;
+    const hf = new HuggingFace(dir, fake, 0);
+    const get = async (file: string) => {
+      current = file;
+      const jobs = new Jobs();
+      const job = jobs.start("me", "model_download", ["download"], (h) =>
+        hf.download("a/m-GGUF", file, h),
+      );
+      return jobs.settled(job.id);
+    };
+    const first = await get("A/m-A-00002-of-00002.gguf");
+    expect(first?.error).toBeUndefined();
+    expect(first?.state).toBe("done");
+    expect(downloads).toBe(1);
+    expect((await get("B/m-B-00002-of-00002.gguf"))?.state).toBe("done");
+    expect(downloads).toBe(1);
+    expect(new Uint8Array(await readFile(join(dir, "m-B-00002-of-00002.gguf")))).toEqual(payload);
+    // Removing one keeps the other (a hard link), and takes its own digest note away.
+    await hf.remove("m-A-00001-of-00002.gguf");
+    expect(existsSync(join(dir, "m-A-00002-of-00002.gguf"))).toBe(false);
+    expect(existsSync(join(dir, "m-A-00002-of-00002.gguf.sha256"))).toBe(false);
+    expect(new Uint8Array(await readFile(join(dir, "m-B-00002-of-00002.gguf")))).toEqual(payload);
+    // A file with another digest is downloaded.
+    const other = new Uint8Array(300).fill(9);
+    const fake2 = (async (url: string) => {
+      if (url.includes("/tree/")) return Response.json([]);
+      if (url.includes("/paths-info/"))
+        return Response.json([{ path: "C/m-C.gguf", lfs: { oid: sha(other) } }]);
+      if (url.includes("/resolve/")) {
+        downloads++;
+        return new Response(other, { headers: { "content-length": "300" } });
+      }
+      return new Response("no", { status: 404 });
+    }) as typeof fetch;
+    const jobs = new Jobs();
+    const job = jobs.start("me", "model_download", ["download"], (h) =>
+      new HuggingFace(dir, fake2, 0).download("a/m-GGUF", "C/m-C.gguf", h),
+    );
+    expect((await jobs.settled(job.id))?.state).toBe("done");
+    expect(downloads).toBe(2);
+  });
+});
+
 describe("verifyIntegrity (npm)", () => {
   const sri = (b: string) => `sha512-${createHash("sha512").update(b).digest("base64")}`;
   it("accepts the registry's integrity and refuses another, deleting the file", async () => {

@@ -46,6 +46,25 @@ export interface LocalModel {
    * supported.
    */
   wideHeads?: true;
+  /** The licence the weights come under (shown on the card). */
+  license?: string;
+  /**
+   * Only these quantisations are offered (the ones we measured and pinned), instead of every good one in the
+   * repository. Names as `quantOf` gives them ("UD-Q4_K_XL").
+   */
+  onlyQuants?: readonly string[];
+  /**
+   * Pinned downloads (p3.15.11, MAINTENANCE.md §1): the repository's revision and, for every file of the quantisations
+   * offered, its size and sha256, taken from Hugging Face's own listing. A pinned file comes down from that revision
+   * and is checked against this digest, not against what the server answers at download time.
+   */
+  pinned?: PinnedRepo;
+  /**
+   * A table the engine reads on demand and that does not count as the model's weights when it sits on a solid-state
+   * disk (Qwen4's per-layer token embeddings, GB): the model runs with less RAM than its file size; on a mechanical
+   * disk it is loaded whole (`decideLoad`).
+   */
+  lazyGb?: number;
   /** What we measured ourselves with an improvement on this model (p3.12.6). */
   tested?: TestedResult[];
   /** An engine set up for this model that we measured faster (3.12.10, tested-improvements.ts). */
@@ -65,6 +84,57 @@ export function projectorFile(model: string): string {
 /** A file of the models folder that is a projector, not a model to start. */
 export function isProjectorFile(name: string): boolean {
   return /\.mmproj\.gguf(\.part)?$/i.test(name);
+}
+
+/** A repository pinned to one revision, with the size and sha256 of each file we download from it. */
+export interface PinnedRepo {
+  /** The commit of the repository the digests were read at (40 hex digits). */
+  revision: string;
+  files: Readonly<Record<string, { bytes: number; sha256: string }>>;
+}
+
+/** The pin of a catalogue file (`repo` and the path inside it), when the catalogue has one. */
+export function pinnedFile(
+  repo: string,
+  file: string,
+): { revision: string; bytes: number; sha256: string } | undefined {
+  const m = LOCAL_MODELS.find((x) => x.repo === repo && x.pinned);
+  const f = m?.pinned?.files[file];
+  return m?.pinned && f ? { revision: m.pinned.revision, ...f } : undefined;
+}
+
+/** The revision a catalogue repository is read at: its pin, else `main`. */
+export function revisionOf(repo: string): string {
+  return LOCAL_MODELS.find((x) => x.repo === repo && x.pinned)?.pinned?.revision ?? "main";
+}
+
+/** What a computer needs to know to advise a quantisation. */
+export interface QuantHardware {
+  kind: "gpu" | "gpu-unknown" | "igpu" | "cpu";
+  vramGb: number;
+  /** The computer's RAM in all, GB. */
+  ramGb: number;
+}
+
+/** Why a quantisation of Qwen4 is advised, for the card's words. */
+export type QuantReason = "gpu_16" | "gpu_small" | "cpu_ram" | "too_small";
+
+/** The RAM, in GB, a processor-only computer needs for the small quantisation (Coder's 23 GB reads as 22.x). */
+export const QWEN4_MIN_RAM_GB = 22;
+/** The card's memory from which the 4-bit quantisation is the one to take. */
+export const QWEN4_BIG_QUANT_VRAM_GB = 16;
+
+/**
+ * Which quantisation of Qwen4-35B-A3B suits this computer (p3.15.11): a card of 16 GB or more takes UD-Q4_K_XL; a
+ * smaller card, or the processor alone (a graphics unit built into it counts as the processor), takes UD-IQ3_XXS when
+ * the RAM is 22 GB or more (the experts live in RAM). Less than that: none, the model does not fit. A pure rule,
+ * tested as a table.
+ */
+export function qwen4QuantAdvice(hw: QuantHardware): { quant: string | null; reason: QuantReason } {
+  if (hw.kind === "gpu" && hw.vramGb >= QWEN4_BIG_QUANT_VRAM_GB)
+    return { quant: "UD-Q4_K_XL", reason: "gpu_16" };
+  if (hw.ramGb < QWEN4_MIN_RAM_GB) return { quant: null, reason: "too_small" };
+  return { quant: "UD-IQ3_XXS", reason: hw.kind === "gpu" ? "gpu_small" : "cpu_ram" };
 }
 
 export const LOCAL_MODELS: readonly LocalModel[] = [
@@ -190,6 +260,42 @@ export const LOCAL_MODELS: readonly LocalModel[] = [
     totalB: 35,
     activeB: 3,
     scores: { smart: 4, code: 4, tools: 5, languages: 3 },
+  },
+  {
+    id: "qwen4-35b-a3b",
+    name: "Qwen4 35B A3B",
+    repo: "unsloth/Qwen4-35B-A3B-GGUF",
+    totalB: 35,
+    activeB: 3,
+    scores: { smart: 4, code: 4, tools: 5, languages: 4 },
+    license: "Apache-2.0",
+    // Measured on Rig and Coder (2026-12-08, memory/study_qwen4.md). Header checked: `qwen4exp` (10 full-attention layers
+    // of 40, the others recurrent), `nextn_predict_layers` 1 (read from the pinned file 2026-12-08). Needs llama.cpp b13043 or newer: the engine's upstream build.
+    mtp: true,
+    onlyQuants: ["UD-Q4_K_XL", "UD-IQ3_XXS"],
+    // Every quantisation ships the same second part: the 11.5 GB per-layer token table (`per_layer_token_embd`).
+    lazyGb: 11.5,
+    pinned: {
+      revision: "252c8a4e6592fd0e6e9a603f0230eb55eddcbe5c",
+      files: {
+        "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf": {
+          bytes: 24719106144,
+          sha256: "df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6",
+        },
+        "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf": {
+          bytes: 11520258240,
+          sha256: "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+        },
+        "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf": {
+          bytes: 17214963808,
+          sha256: "baf836c679dd4613b4a91948a70e9aa7ca7ce4f5195083f9e46b60b6c0cd9f30",
+        },
+        "UD-IQ3_XXS/Qwen4-35B-A3B-UD-IQ3_XXS-00002-of-00002.gguf": {
+          bytes: 11520258240,
+          sha256: "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+        },
+      },
+    },
   },
   // Dense, for safety: every token reads all their weights.
   {

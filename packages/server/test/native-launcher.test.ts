@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
-import { WIN_ENGINE_ASSETS } from "../src/engine-assets.js";
+import { UPSTREAM_ENGINE_BUILD, WIN_ENGINE_ASSETS } from "../src/engine-assets.js";
 import { appleGpu, detectHardware } from "../src/hardware.js";
 import {
   engineArgs,
@@ -254,6 +254,60 @@ require("node:http").createServer((q, r) => r.end("ok")).listen(port, "127.0.0.1
     30_000,
   );
 
+  it("downloads the plain upstream build into a folder of its own when the request asks for it (p3.15.11)", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "rg-native-up-"));
+    const archive = tgz([["llama-up/llama-server", "#!/bin/sh\nexit 1\n", 0o755]]);
+    const asked: string[] = [];
+    const server = createServer((req, res) => {
+      asked.push(req.url ?? "");
+      res.writeHead(200, { "content-length": archive.length });
+      res.end(archive);
+    });
+    await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+    try {
+      launcher = new NativeLauncher({
+        dir,
+        // The patched build's pin: an upstream request must not use it.
+        build: WIN_ENGINE_BUILD,
+        pollMs: 50,
+        platform: "darwin",
+        arch: "arm64",
+        releases: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
+        checksums: {
+          [`llama-${UPSTREAM_ENGINE_BUILD}-bin-macos-arm64.tar.gz`]: createHash("sha256")
+            .update(archive)
+            .digest("hex"),
+        },
+      });
+      launcher.start();
+      await mkdir(join(dir, "models"), { recursive: true });
+      await writeFile(join(dir, "models", "tiny.gguf"), "GGUF");
+      await writeFile(
+        join(dir, "engine.json"),
+        JSON.stringify({
+          id: "1",
+          model: "tiny.gguf",
+          build: UPSTREAM_ENGINE_BUILD,
+          upstream: "1",
+          ctx: 512,
+          parallel: 1,
+        }),
+      );
+      const marker = join(dir, "bin", "current-up", "build.txt");
+      for (let i = 0; i < 100 && !existsSync(marker); i++)
+        await new Promise((r) => setTimeout(r, 50));
+      expect(await readFile(marker, "utf8")).toBe(UPSTREAM_ENGINE_BUILD);
+      expect(asked).toEqual([
+        `/${UPSTREAM_ENGINE_BUILD}/llama-${UPSTREAM_ENGINE_BUILD}-bin-macos-arm64.tar.gz`,
+      ]);
+      expect(existsSync(join(dir, "bin", "current"))).toBe(false);
+    } finally {
+      server.close();
+      await launcher?.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   describe("checks the engine's archive (p3.14.0)", () => {
     const run = async (checksums: Record<string, string>) => {
       const dir = await mkdtemp(join(tmpdir(), "rg-native-sha-"));
@@ -324,8 +378,15 @@ require("node:http").createServer((q, r) => r.end("ok")).listen(port, "127.0.0.1
   it("pins every asset of the chat engine's build, as 64 hex digits", () => {
     for (const [file, sha] of Object.entries(WIN_ENGINE_ASSETS)) {
       expect(sha).toMatch(/^[0-9a-f]{64}$/);
-      if (!file.startsWith("cudart-")) expect(file).toContain(WIN_ENGINE_BUILD);
+      if (!file.startsWith("cudart-"))
+        expect([WIN_ENGINE_BUILD, UPSTREAM_ENGINE_BUILD].some((b) => file.includes(b))).toBe(true);
     }
+    expect(
+      WIN_ENGINE_ASSETS[engineAsset(UPSTREAM_ENGINE_BUILD, "darwin", "arm64") as string],
+    ).toBeDefined();
+    expect(
+      WIN_ENGINE_ASSETS[engineAsset(UPSTREAM_ENGINE_BUILD, "darwin", "x64") as string],
+    ).toBeDefined();
     expect(engineAsset(WIN_ENGINE_BUILD, "darwin", "arm64")).toBeDefined();
     expect(
       WIN_ENGINE_ASSETS[engineAsset(WIN_ENGINE_BUILD, "darwin", "arm64") as string],
