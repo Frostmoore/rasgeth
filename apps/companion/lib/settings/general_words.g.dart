@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.15.10';
+const newsVersion = '3.15.11';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.15.11', 'news31511Qwen4', 'news31511Qwen4Text'),
   NewsRow('3.15.10', 'news31510Wake', 'news31510WakeText'),
   NewsRow('3.15.9', 'news3159Turns', 'news3159TurnsText'),
   NewsRow('3.15.8', 'news3158Local3d', 'news3158Local3dText'),
@@ -543,6 +544,8 @@ const generalWords = <String, Map<String, String>>{
     'news31510Wake':
         'Agenti che si svegliano da soli, vedono le loro schermate e non ti fanno mai aspettare',
     'news31510WakeText': 'Un agente ora può essere svegliato dal suo stesso lavoro: quando un comando lasciato in corso finisce (sempre se fallisce), quando scrive le righe che aspetta, o all\'ora che si è dato («ricordamelo tra 10 minuti»), riparte da solo e te lo dice; la conversazione mostra i risvegli attivi con un pulsante per fermarli. Un comando ancora in corso dopo 45 secondi passa da solo in sottofondo invece di bloccare la conversazione. Le immagini che tornano dagli strumenti (schermate, view_image) arrivano al modello anche con gli abbonamenti Claude e ChatGPT. Un comando lanciato su un\'altra macchina finisce sempre con il suo codice o il motivo, e «Ferma» lo ferma davvero là.',
+    'news31511Qwen4': 'Qwen 4 sul tuo computer, e mai più dischi lenti',
+    'news31511Qwen4Text': 'In Impostazioni > Modelli locali c\'è Qwen4-35B-A3B, il modello aperto più recente di Alibaba, con le impostazioni che abbiamo misurato: con una scheda NVIDIA da 16 GB circa 60 t/s fino a 128K di conversazione, senza scheda su un computer da 24 GB circa 11 t/s. Gira sul motore ufficiale di llama.cpp, scaricato solo per i modelli che ne hanno bisogno. E per ogni modello locale: se il suo file sta su un disco meccanico e la memoria basta, Rasgeth lo carica in RAM invece di leggere il disco a ogni parola (sul nostro PC di prova è diventato dieci volte più veloce).',
     'news3151Fix': 'I modelli 3D con fal funzionano, e Pixelorama esporta i file veri',
     'news3151FixText': 'Con fal la generazione dei modelli 3D si fermava: la dimensione della texture partiva nel formato sbagliato e fal rifiutava la richiesta. Ora il modello arriva. Pixelorama esporta i fotogrammi anche dei file .pxo veri: il programma va in crash mentre si chiude, ma le immagini sono già pronte e Rasgeth le tiene. Godot trova i suoi modelli di esportazione anche su Windows e sul Mac con una copia portatile.',
     'news3152Room': 'La Conoscenza nella barra della sala, e God che sa quando aprire un progetto',
@@ -984,6 +987,8 @@ const generalWords = <String, Map<String, String>>{
     'news31510Wake':
         'Agents that wake themselves, see their screenshots and never keep you waiting',
     'news31510WakeText': 'An agent can now be woken by its own work: when a command it left running ends (always when it fails), when it writes the lines it is waiting for, or at a time it set («remind me in 10 minutes»), it starts again by itself and tells you; the conversation shows the active wakes with a button to stop them. A command still running after 45 seconds moves to the background by itself instead of blocking the conversation. Pictures returned by tools (screenshots, view_image) now reach the model with the Claude and ChatGPT subscriptions too. A command started on another machine always ends with its code or the reason, and «Stop» really stops it there.',
+    'news31511Qwen4': 'Qwen 4 on your computer, and no more slow disks',
+    'news31511Qwen4Text': 'Settings > Local models offers Qwen4-35B-A3B, Alibaba\'s newest open model, with the settings we measured: on a 16 GB NVIDIA card about 60 t/s up to 128K of conversation, without a card on a 24 GB computer about 11 t/s. It runs on the official llama.cpp engine, downloaded only for the models that need it. And for every local model: when its file sits on a spinning disk and there is enough memory, Rasgeth loads it into RAM instead of reading the disk at every word (on our test PC that made it ten times faster).',
     'news3151Fix': '3D models with fal work, and Pixelorama exports real files',
     'news3151FixText': 'With fal, 3D model generation stopped: the texture size went out in the wrong format and fal refused the request. Now the model arrives. Pixelorama exports the frames of real .pxo files too: the program crashes while quitting, but the pictures are already made and Rasgeth keeps them. Godot finds its export templates on Windows too, and on a Mac with a portable copy.',
     'news3152Room': 'The Knowledge in the room\'s bar, and God knows when to open a project',
