@@ -471,6 +471,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   always end and stop.
 - **3.15.11**: Qwen4-35B-A3B among the local models on the official llama.cpp engine (b13070, only for the models
   that need it), local models loaded into RAM when their file sits on a spinning disk.
+- **3.15.12**: changing model mid-conversation (each engine keeps its own conversation, the one that joins gets the
+  history), subscription bars that match the plan and update every minute, Qwen 4 faster on NVIDIA cards.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

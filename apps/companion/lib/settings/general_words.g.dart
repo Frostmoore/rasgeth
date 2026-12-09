@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.15.11';
+const newsVersion = '3.15.12';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.15.12', 'news31512Switch', 'news31512SwitchText'),
   NewsRow('3.15.11', 'news31511Qwen4', 'news31511Qwen4Text'),
   NewsRow('3.15.10', 'news31510Wake', 'news31510WakeText'),
   NewsRow('3.15.9', 'news3159Turns', 'news3159TurnsText'),
@@ -221,38 +222,14 @@ const agentLanguages = <AgentLanguageRow>[
   AgentLanguageRow('es', 'Español', 'Spanish', 'Spagnolo', common: true),
   AgentLanguageRow('fr', 'Français', 'French', 'Francese', common: true),
   AgentLanguageRow('de', 'Deutsch', 'German', 'Tedesco', common: true),
-  AgentLanguageRow(
-    'pt-BR',
-    'Português (Brasil)',
-    'Portuguese (Brazil)',
-    'Portoghese (Brasile)',
-    common: true,
-  ),
-  AgentLanguageRow(
-    'zh-Hans',
-    '中文（简体）',
-    'Chinese (Simplified)',
-    'Cinese (semplificato)',
-    common: true,
-  ),
+  AgentLanguageRow('pt-BR', 'Português (Brasil)', 'Portuguese (Brazil)', 'Portoghese (Brasile)', common: true),
+  AgentLanguageRow('zh-Hans', '中文（简体）', 'Chinese (Simplified)', 'Cinese (semplificato)', common: true),
   AgentLanguageRow('hi', 'हिन्दी', 'Hindi', 'Hindi', common: true),
   AgentLanguageRow('ar', 'العربية', 'Arabic', 'Arabo', common: true),
   AgentLanguageRow('ru', 'Русский', 'Russian', 'Russo', common: true),
   AgentLanguageRow('ja', '日本語', 'Japanese', 'Giapponese', common: true),
-  AgentLanguageRow(
-    'pt-PT',
-    'Português (Portugal)',
-    'Portuguese (Portugal)',
-    'Portoghese (Portogallo)',
-    common: false,
-  ),
-  AgentLanguageRow(
-    'zh-Hant',
-    '中文（繁體）',
-    'Chinese (Traditional)',
-    'Cinese (tradizionale)',
-    common: false,
-  ),
+  AgentLanguageRow('pt-PT', 'Português (Portugal)', 'Portuguese (Portugal)', 'Portoghese (Portogallo)', common: false),
+  AgentLanguageRow('zh-Hant', '中文（繁體）', 'Chinese (Traditional)', 'Cinese (tradizionale)', common: false),
   AgentLanguageRow('ko', '한국어', 'Korean', 'Coreano', common: false),
   AgentLanguageRow('bn', 'বাংলা', 'Bengali', 'Bengalese', common: false),
   AgentLanguageRow('ur', 'اردو', 'Urdu', 'Urdu', common: false),
@@ -262,13 +239,7 @@ const agentLanguages = <AgentLanguageRow>[
   AgentLanguageRow('pl', 'Polski', 'Polish', 'Polacco', common: false),
   AgentLanguageRow('uk', 'Українська', 'Ukrainian', 'Ucraino', common: false),
   AgentLanguageRow('sv', 'Svenska', 'Swedish', 'Svedese', common: false),
-  AgentLanguageRow(
-    'nb',
-    'Norsk (bokmål)',
-    'Norwegian (Bokmål)',
-    'Norvegese (bokmål)',
-    common: false,
-  ),
+  AgentLanguageRow('nb', 'Norsk (bokmål)', 'Norwegian (Bokmål)', 'Norvegese (bokmål)', common: false),
   AgentLanguageRow('da', 'Dansk', 'Danish', 'Danese', common: false),
   AgentLanguageRow('fi', 'Suomi', 'Finnish', 'Finlandese', common: false),
   AgentLanguageRow('is', 'Íslenska', 'Icelandic', 'Islandese', common: false),
@@ -325,112 +296,28 @@ const agentLanguages = <AgentLanguageRow>[
 ];
 
 const searchProviders = <SearchProviderRow>[
-  SearchProviderRow(
-    'searxng',
-    'SearXNG',
-    needsUrl: true,
-    keyUrl: 'https://docs.searxng.org/admin/installation.html',
-    keyExample: null,
-  ),
-  SearchProviderRow(
-    'brave',
-    'Brave Search',
-    needsUrl: false,
-    keyUrl: 'https://api-dashboard.search.brave.com/app/keys',
-    keyExample: 'BSA…',
-  ),
-  SearchProviderRow(
-    'tavily',
-    'Tavily',
-    needsUrl: false,
-    keyUrl: 'https://app.tavily.com/home',
-    keyExample: 'tvly-…',
-  ),
-  SearchProviderRow(
-    'exa',
-    'Exa',
-    needsUrl: false,
-    keyUrl: 'https://dashboard.exa.ai/api-keys',
-    keyExample: null,
-  ),
-  SearchProviderRow(
-    'serper',
-    'Serper (Google)',
-    needsUrl: false,
-    keyUrl: 'https://serper.dev/api-keys',
-    keyExample: null,
-  ),
+  SearchProviderRow('searxng', 'SearXNG', needsUrl: true, keyUrl: 'https://docs.searxng.org/admin/installation.html', keyExample: null),
+  SearchProviderRow('brave', 'Brave Search', needsUrl: false, keyUrl: 'https://api-dashboard.search.brave.com/app/keys', keyExample: 'BSA…'),
+  SearchProviderRow('tavily', 'Tavily', needsUrl: false, keyUrl: 'https://app.tavily.com/home', keyExample: 'tvly-…'),
+  SearchProviderRow('exa', 'Exa', needsUrl: false, keyUrl: 'https://dashboard.exa.ai/api-keys', keyExample: null),
+  SearchProviderRow('serper', 'Serper (Google)', needsUrl: false, keyUrl: 'https://serper.dev/api-keys', keyExample: null),
 ];
 
 const sttProviders = <SttProviderRow>[
-  SttProviderRow(
-    'openai',
-    'OpenAI',
-    keyUrl: 'https://platform.openai.com/api-keys',
-    keyExample: 'sk-proj-…',
-    models: [
+  SttProviderRow('openai', 'OpenAI', keyUrl: 'https://platform.openai.com/api-keys', keyExample: 'sk-proj-…', models: [
       SttModelRow('gpt-transcribe', 'GPT Transcribe', usd: 0.0045, per: 'minute', closes: null),
-      SttModelRow(
-        'gpt-4o-mini-transcribe',
-        'GPT-4o mini Transcribe',
-        usd: 0.003,
-        per: 'minute',
-        closes: '2027-02-26',
-      ),
-      SttModelRow(
-        'gpt-4o-transcribe',
-        'GPT-4o Transcribe',
-        usd: 0.006,
-        per: 'minute',
-        closes: '2027-02-26',
-      ),
+      SttModelRow('gpt-4o-mini-transcribe', 'GPT-4o mini Transcribe', usd: 0.003, per: 'minute', closes: '2027-02-26'),
+      SttModelRow('gpt-4o-transcribe', 'GPT-4o Transcribe', usd: 0.006, per: 'minute', closes: '2027-02-26'),
       SttModelRow('whisper-1', 'Whisper', usd: 0.006, per: 'minute', closes: '2027-02-26'),
-    ],
-  ),
-  SttProviderRow(
-    'groq',
-    'Groq',
-    keyUrl: 'https://console.groq.com/keys',
-    keyExample: 'gsk_…',
-    models: [
-      SttModelRow(
-        'whisper-large-v3-turbo',
-        'Whisper Large v3 Turbo',
-        usd: 0.0006666666666666666,
-        per: 'minute',
-        closes: null,
-      ),
-      SttModelRow(
-        'whisper-large-v3',
-        'Whisper Large v3',
-        usd: 0.00185,
-        per: 'minute',
-        closes: null,
-      ),
-    ],
-  ),
-  SttProviderRow(
-    'elevenlabs',
-    'ElevenLabs',
-    keyUrl: 'https://elevenlabs.io/app/settings/api-keys',
-    keyExample: 'sk_…',
-    models: [
-      SttModelRow(
-        'scribe_v3',
-        'Scribe v3',
-        usd: 0.0033333333333333335,
-        per: 'minute',
-        closes: null,
-      ),
-      SttModelRow(
-        'scribe_v2',
-        'Scribe v2',
-        usd: 0.0033333333333333335,
-        per: 'minute',
-        closes: null,
-      ),
-    ],
-  ),
+  ]),
+  SttProviderRow('groq', 'Groq', keyUrl: 'https://console.groq.com/keys', keyExample: 'gsk_…', models: [
+      SttModelRow('whisper-large-v3-turbo', 'Whisper Large v3 Turbo', usd: 0.0006666666666666666, per: 'minute', closes: null),
+      SttModelRow('whisper-large-v3', 'Whisper Large v3', usd: 0.00185, per: 'minute', closes: null),
+  ]),
+  SttProviderRow('elevenlabs', 'ElevenLabs', keyUrl: 'https://elevenlabs.io/app/settings/api-keys', keyExample: 'sk_…', models: [
+      SttModelRow('scribe_v3', 'Scribe v3', usd: 0.0033333333333333335, per: 'minute', closes: null),
+      SttModelRow('scribe_v2', 'Scribe v2', usd: 0.0033333333333333335, per: 'minute', closes: null),
+  ]),
 ];
 
 /// The page's words for the news, the search services and the named systems.
@@ -514,8 +401,7 @@ const generalWords = <String, Map<String, String>>{
     'news3130LongContextText': 'Nella scheda di un modello locale c\'è un nuovo miglioramento, Contesto lungo: la memoria della conversazione degli strati che guardano tutto sta nella RAM, e il modello resta intero nella scheda video. I modelli con strati a finestra (Inkling 2 Mini, Gemma 4) possono prenotare un contesto fino a un milione di token senza rallentare: su una RTX 4080 SUPER Inkling scrive a circa 50 token al secondo con 1M prenotato, contro circa 8 di prima, e continua a lavorare su conversazioni da 100k token e oltre. Solo schede NVIDIA; usa il motore di Rasgeth, scaricato la prima volta.',
     'news3130OpenAI': 'I modelli nuovi di OpenAI funzionano con gli strumenti',
     'news3130OpenAIText': 'Rasgeth ora parla con OpenAI attraverso la sua interfaccia più nuova: modelli come gpt-6.2-astra non rifiutano più gli strumenti insieme al ragionamento, e il loro ragionamento passa da un turno all\'altro.',
-    'news3140Long':
-        'Contesto lungo: più conversazione nella scheda, e una lettura più veloce da provare',
+    'news3140Long': 'Contesto lungo: più conversazione nella scheda, e una lettura più veloce da provare',
     'news3140LongText': 'Con il Contesto lungo acceso, Rasgeth ora tiene nella scheda video una parte più grande della conversazione (circa 47.000 token invece di 38.000 su una scheda da 16 GB), calcolata su quanto costa davvero ogni pezzo. Sotto il Contesto lungo c\'è un nuovo interruttore sperimentale, «Lettura selettiva»: mentre scrive, il modello legge solo le parti di una conversazione lunga che contano, circa il doppio più veloce a 100.000 token; può perdere un dettaglio, per questo resta spento finché non lo scegli tu.',
     'news3140Reader': 'Scansioni e foto lette con un modello',
     'news3140ReaderText': 'Quando aggiungi scansioni o foto di documenti, Rasgeth ti dice che serve un lettore e ti propone di scaricarlo: il lettore di documenti con un modello (LightOnOCR-2, 1,1 GB) legge tabelle, moduli compilati e foto storte e li scrive come testo con le tabelle; il lettore semplice (circa 15 MB) va bene per pagine stampate pulite. Nella nostra prova su documenti italiani il modello ha letto giusti 44 dati su 44, il lettore semplice 29 e nessun importo della fattura.',
@@ -541,11 +427,12 @@ const generalWords = <String, Map<String, String>>{
     'news3145NodeText': 'Importa › «Claude Code, scegli tu» › «Da un\'altra macchina»: se un altro computer è collegato come nodo (per esempio il tuo PC fisso), Rasgeth porta le sue conversazioni e note di Claude Code senza copiare niente a mano; viaggiano solo conversazioni e note, mai chiavi o altri file, e serve il permesso «gestire» su quella macchina. Su Windows, quando il motore si installa o si aggiorna, Rasgeth sceglie il pacchetto CUDA adatto alla scheda: 13.5 con un driver recente e una RTX 20 o più nuova (le RTX 50 partono subito), 12.4 per le altre.',
     'news3150Make': 'Modelli 3D dal cloud, giochi con Godot, sprite in pixel e il pacchetto Design',
     'news3150MakeText': 'Modelli 3D: in Impostazioni › Estensioni › «Modelli 3D» scegli fal, Meshy o Tripo, metti la chiave, e gli agenti fanno un modello 3D da un\'immagine o da una descrizione; si apre nell\'editor 3D del Canvas, con il costo stimato e la licenza. Godot: un progetto aperto nel Canvas ha «Prova il gioco», che lo esporta per il web e lo fa giocare lì; gli agenti controllano, avviano ed esportano i giochi con lo strumento godot (Godot si scarica la prima volta, i modelli di esportazione solo se dici di sì). Pixelorama: i file .pxo e .aseprite si aprono nel Canvas, con «Esporta i fotogrammi» e «Atlante per Godot» per farne un\'animazione pronta. Pacchetto Design: otto abilità da installare con un clic (DESIGN.md del progetto, presentazioni, landing, dashboard, post, email, critica e animazioni leggere).',
-    'news31510Wake':
-        'Agenti che si svegliano da soli, vedono le loro schermate e non ti fanno mai aspettare',
+    'news31510Wake': 'Agenti che si svegliano da soli, vedono le loro schermate e non ti fanno mai aspettare',
     'news31510WakeText': 'Un agente ora può essere svegliato dal suo stesso lavoro: quando un comando lasciato in corso finisce (sempre se fallisce), quando scrive le righe che aspetta, o all\'ora che si è dato («ricordamelo tra 10 minuti»), riparte da solo e te lo dice; la conversazione mostra i risvegli attivi con un pulsante per fermarli. Un comando ancora in corso dopo 45 secondi passa da solo in sottofondo invece di bloccare la conversazione. Le immagini che tornano dagli strumenti (schermate, view_image) arrivano al modello anche con gli abbonamenti Claude e ChatGPT. Un comando lanciato su un\'altra macchina finisce sempre con il suo codice o il motivo, e «Ferma» lo ferma davvero là.',
     'news31511Qwen4': 'Qwen 4 sul tuo computer, e mai più dischi lenti',
     'news31511Qwen4Text': 'In Impostazioni > Modelli locali c\'è Qwen4-35B-A3B, il modello aperto più recente di Alibaba, con le impostazioni che abbiamo misurato: con una scheda NVIDIA da 16 GB circa 60 t/s fino a 128K di conversazione, senza scheda su un computer da 24 GB circa 11 t/s. Gira sul motore ufficiale di llama.cpp, scaricato solo per i modelli che ne hanno bisogno. E per ogni modello locale: se il suo file sta su un disco meccanico e la memoria basta, Rasgeth lo carica in RAM invece di leggere il disco a ogni parola (sul nostro PC di prova è diventato dieci volte più veloce).',
+    'news31512Switch': 'Cambi modello a metà conversazione, e limiti come quelli del piano',
+    'news31512SwitchText': 'Puoi cambiare modello a metà conversazione, da un abbonamento all\'altro o a un modello locale: quello che entra riceve la conversazione fin lì, e quello a cui torni riprende la sua. Se un modello ha perso la sua conversazione, Rasgeth la fa ripartire una volta con tutto quello che vi siete detti e te lo scrive in chat. Le barre dell\'abbonamento Claude ora mostrano gli stessi numeri del piano e si aggiornano ogni minuto. Qwen 4 su una scheda NVIDIA è più veloce (circa 51 t/s invece di 47 sulla nostra da 16 GB).',
     'news3151Fix': 'I modelli 3D con fal funzionano, e Pixelorama esporta i file veri',
     'news3151FixText': 'Con fal la generazione dei modelli 3D si fermava: la dimensione della texture partiva nel formato sbagliato e fal rifiutava la richiesta. Ora il modello arriva. Pixelorama esporta i fotogrammi anche dei file .pxo veri: il programma va in crash mentre si chiude, ma le immagini sono già pronte e Rasgeth le tiene. Godot trova i suoi modelli di esportazione anche su Windows e sul Mac con una copia portatile.',
     'news3152Room': 'La Conoscenza nella barra della sala, e God che sa quando aprire un progetto',
@@ -560,8 +447,7 @@ const generalWords = <String, Map<String, String>>{
     'news3157SimpleText': 'Nell\'interfaccia semplice la casella ha il microfono per dettare (le parole finiscono nella casella e le mandi tu), e il testo è allineato con la graffetta e il pulsante di invio. In fondo alle ultime chiacchiere «Archiviate» apre quelle più vecchie, con la ricerca per titolo e per quello che vi è stato detto. L\'app e la pagina ricordano se l\'ultima volta avevi scelto God o Satellite.',
     'news3158Local3d': 'Modelli 3D fatti sulla tua scheda, e un ingranaggio nella barra',
     'news3158Local3dText': 'Con una scheda NVIDIA da 6 GB in su, in Impostazioni > Generazione c\'è «TripoSR (locale)» accanto ai servizi nel cloud: lo scarichi una volta con la barra (circa 5 GB) e trasforma un\'immagine in un modello 3D sul tuo computer, gratis e senza mandare niente fuori, in circa 10 secondi per una bozza e in meno di un minuto e mezzo alla qualità più alta, con una texture vera da «normale» in su. Il modello esce dritto e si apre nel Canvas. Nell\'app sul computer un ingranaggio accanto ad «avanzata» nella barra in basso apre le Impostazioni.',
-    'news3159Turns':
-        'Niente più fermi silenziosi, il logo vero di Godot, e le cancellazioni che chiedi tu',
+    'news3159Turns': 'Niente più fermi silenziosi, il logo vero di Godot, e le cancellazioni che chiedi tu',
     'news3159TurnsText': 'Quando il modello di un agente non risponde (una chiave scaduta, un modello che non c\'è più), la conversazione lo dice in chiaro, e se hai impostato un modello di riserva o predefinito che funziona il turno continua con quello e te lo dice. Se sei stato tu a chiedere appena prima, con il suo nome esatto, di cancellare un progetto, un database vero o una cartella, l\'agente non te lo richiede una seconda volta; quello che non hai nominato, e quello che non si recupera mai, chiede sempre. In Collegamenti Godot ha il suo logo vero (CC BY 4.0, con il credito); gli altri tengono le nostre icone finché la loro licenza non lo permette. Lo strumento 3D degli agenti ora sa che TripoSR lavora in locale ed è gratis. Nell\'app, tenendo premuto il microfono compare una bolla grande con il tempo; scorrendo in su fino al lucchetto continua a registrare senza mani fino a Stop, scorrendo a sinistra annulli.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
@@ -852,10 +738,8 @@ const generalWords = <String, Map<String, String>>{
     'searchCard_brave': 'Ha un indice suo, indipendente da Google e Bing; rispetta la privacy. Credito gratuito ogni mese, poi a consumo.',
     'searchCard_exa': 'Cerca per significato: forte su documentazione, articoli scientifici e tecnici. Credito gratuito all\'inizio.',
     'searchCard_searxng': 'Gratis, senza chiave né account: un motore di ricerca che gira a casa tua (lo avvia Rasgeth, dove può, oppure usi il tuo).',
-    'searchCard_serper':
-        'I risultati di Google, veloce ed economico. 2.500 ricerche gratis all\'iscrizione.',
-    'searchCard_tavily':
-        'Fatto per gli agenti: estratti già puliti di ogni pagina. 1.000 ricerche gratis al mese.',
+    'searchCard_serper': 'I risultati di Google, veloce ed economico. 2.500 ricerche gratis all\'iscrizione.',
+    'searchCard_tavily': 'Fatto per gli agenti: estratti già puliti di ogni pagina. 1.000 ricerche gratis al mese.',
     'searchHow_brave': 'Apri la pagina della Brave Search API (link qui sotto) e crea un account.\nIn Subscriptions scegli il piano gratuito (o uno a pagamento).\nIn API Keys premi «Add API key», copiala e incollala qui.',
     'searchHow_exa': 'Apri la dashboard di Exa (link qui sotto) e crea un account.\nIn API Keys crea una chiave e copiala.\nIncollala qui: i nuovi account hanno un credito gratuito.',
     'searchHow_searxng': 'La via più semplice: premi «Avvia il motore di ricerca di Rasgeth», in cima a questa finestra, e Rasgeth fa tutto da solo.\nSe invece hai già un tuo SearXNG, scrivi il suo indirizzo nella casella qui sotto (per esempio http://192.168.1.20:8080) e premi «Usa questo».\nNel suo settings.yml, tra i search.formats ci deve essere «json», altrimenti Rasgeth non legge le risposte.',
@@ -874,8 +758,7 @@ const generalWords = <String, Map<String, String>>{
     'sysPersistar': 'Persistar',
     'sysPersistarLine': 'Il contesto di ogni conversazione con un modello locale è salvato su disco: tornandoci, anche dopo un riavvio, non si rilegge tutto da capo.',
     'sysPersistarWhat': 'il contesto di ogni conversazione salvato su disco',
-    'wzStreamInfo1':
-        'Per modelli più grandi della scheda video, e per un contesto molto più lungo.',
+    'wzStreamInfo1': 'Per modelli più grandi della scheda video, e per un contesto molto più lungo.',
   },
   'en': {
     'news3100App': 'Everything in the app',
@@ -956,8 +839,7 @@ const generalWords = <String, Map<String, String>>{
     'news3130LongContextText': 'A new improvement on a local model\'s card, Long context: the conversation\'s memory of the layers that see everything stays in RAM, and the model stays whole in the graphics card. Models with sliding-window layers (Inkling 2 Mini, Gemma 4) can book a context of up to a million tokens without slowing down: on an RTX 4080 SUPER Inkling writes at about 50 tokens a second with 1M booked, against about 8 before, and keeps working on conversations of 100k tokens and more. NVIDIA cards only; it uses Rasgeth\'s own engine, downloaded the first time.',
     'news3130OpenAI': 'OpenAI\'s newest models work with tools',
     'news3130OpenAIText': 'Rasgeth now talks to OpenAI through its newer interface: models like gpt-6.2-astra no longer refuse tools together with reasoning, and their reasoning is carried from one turn to the next.',
-    'news3140Long':
-        'Long context: more of the conversation in the card, and a faster reading to try',
+    'news3140Long': 'Long context: more of the conversation in the card, and a faster reading to try',
     'news3140LongText': 'With Long context on, Rasgeth now keeps more of the conversation in the graphics card (about 47,000 tokens instead of 38,000 on a 16 GB card), measured on what each piece really costs. Under Long context there is a new experimental switch, «Selective reading»: while writing, the model reads only the parts of a long conversation that matter, about twice as fast at 100,000 tokens; it can miss a detail, so it stays off unless you choose it.',
     'news3140Reader': 'Scans and photos read with a model',
     'news3140ReaderText': 'When you add scans or photos of documents, Rasgeth tells you they need a reader and offers to download one: the document reader with a model (LightOnOCR-2, 1.1 GB) reads tables, filled-in forms and crooked photos and writes them out as text with the tables, or the simple reader (about 15 MB) for clean printed pages. In our test on Italian documents the model read 44 facts out of 44, the simple reader 29 and none of the invoice\'s amounts.',
@@ -979,16 +861,16 @@ const generalWords = <String, Map<String, String>>{
     'news3143ImportText': 'A project imported, undone and imported again comes in as «name 2» instead of failing; Claude Code\'s memory of a project now reaches the project\'s Knowledge also on Docker installs; the import explains why links inside an archive are not opened (and what to do on Windows); the app\'s bar no longer lists an archived project\'s agents «without a project».',
     'news3144Small': 'The wiki starts by itself, Claude subscription tokens are right, the Knowledge is one step away in the app',
     'news3144SmallText': 'Turning on the wiki of an existing collection writes it at once, without waiting for a new note; with the Claude subscription every answer counts all its tokens (before, only the start was counted); in the app the Knowledge opens from the Projects tab, from «You» and, on a computer, from the menu, the bar and the palette; the embedded Postgres moves to 18.7.',
-    'news3145Node':
-        'Claude Code conversations from another machine, and the right engine for your NVIDIA card',
+    'news3145Node': 'Claude Code conversations from another machine, and the right engine for your NVIDIA card',
     'news3145NodeText': 'Import › «Claude Code, you choose» › «From another machine»: when another computer is paired as a node (your desktop PC, for example), Rasgeth brings its Claude Code conversations and notes without copying anything by hand; only conversations and notes travel, never keys or other files, and it needs the «manage» right on that machine. On Windows, when the engine is installed or updated, Rasgeth picks the CUDA package that suits the card: 13.5 with a recent driver and an RTX 20 or newer (RTX 50 cards start at once), 12.4 for the others.',
     'news3150Make': '3D models from the cloud, games with Godot, pixel sprites and the Design pack',
     'news3150MakeText': '3D models: in Settings › Extensions › «3D models» choose fal, Meshy or Tripo, add the key, and agents make a 3D model from a picture or a description; it opens in the Canvas\'s 3D editor, with the estimated cost and the licence. Godot: a project opened in the Canvas has «Try the game», which exports it for the web and plays it there; agents check, run and export games with the godot tool (Godot downloads the first time, the export templates only if you say yes). Pixelorama: .pxo and .aseprite files open in the Canvas, with «Export the frames» and «Atlas for Godot» to make a ready animation. Design pack: eight skills to install with one click (the project\'s DESIGN.md, decks, landing pages, dashboards, posts, emails, a critique and light animations).',
-    'news31510Wake':
-        'Agents that wake themselves, see their screenshots and never keep you waiting',
+    'news31510Wake': 'Agents that wake themselves, see their screenshots and never keep you waiting',
     'news31510WakeText': 'An agent can now be woken by its own work: when a command it left running ends (always when it fails), when it writes the lines it is waiting for, or at a time it set («remind me in 10 minutes»), it starts again by itself and tells you; the conversation shows the active wakes with a button to stop them. A command still running after 45 seconds moves to the background by itself instead of blocking the conversation. Pictures returned by tools (screenshots, view_image) now reach the model with the Claude and ChatGPT subscriptions too. A command started on another machine always ends with its code or the reason, and «Stop» really stops it there.',
     'news31511Qwen4': 'Qwen 4 on your computer, and no more slow disks',
     'news31511Qwen4Text': 'Settings > Local models offers Qwen4-35B-A3B, Alibaba\'s newest open model, with the settings we measured: on a 16 GB NVIDIA card about 60 t/s up to 128K of conversation, without a card on a 24 GB computer about 11 t/s. It runs on the official llama.cpp engine, downloaded only for the models that need it. And for every local model: when its file sits on a spinning disk and there is enough memory, Rasgeth loads it into RAM instead of reading the disk at every word (on our test PC that made it ten times faster).',
+    'news31512Switch': 'Change model mid-conversation, and limits like the plan\'s',
+    'news31512SwitchText': 'You can change model in the middle of a conversation, from a subscription to another or to a local model: the one that comes in gets the conversation so far, and the one you go back to picks up its own. If a model has lost its conversation, Rasgeth starts it again once with everything said so far and tells you in the chat. The Claude subscription bars now show the same figures as the plan and update every minute. Qwen 4 on an NVIDIA card is faster (about 51 t/s instead of 47 on our 16 GB card).',
     'news3151Fix': '3D models with fal work, and Pixelorama exports real files',
     'news3151FixText': 'With fal, 3D model generation stopped: the texture size went out in the wrong format and fal refused the request. Now the model arrives. Pixelorama exports the frames of real .pxo files too: the program crashes while quitting, but the pictures are already made and Rasgeth keeps them. Godot finds its export templates on Windows too, and on a Mac with a portable copy.',
     'news3152Room': 'The Knowledge in the room\'s bar, and God knows when to open a project',
@@ -1295,8 +1177,7 @@ const generalWords = <String, Map<String, String>>{
     'searchCard_exa': 'Searches by meaning: strong on documentation, papers and technical articles. Free credit to start.',
     'searchCard_searxng': 'Free, no key, no account: a search engine that runs at your place (Rasgeth starts it, where it can, or you use yours).',
     'searchCard_serper': 'Google\'s results, fast and cheap. 2,500 free searches when you sign up.',
-    'searchCard_tavily':
-        'Made for AI agents: clean extracts of each page. 1,000 free searches a month.',
+    'searchCard_tavily': 'Made for AI agents: clean extracts of each page. 1,000 free searches a month.',
     'searchHow_brave': 'Open the Brave Search API page (link below) and create an account.\nChoose the free plan (or a paid one) under Subscriptions.\nUnder API Keys press «Add API key», copy it and paste it here.',
     'searchHow_exa': 'Open Exa\'s dashboard (link below) and create an account.\nUnder API Keys create a key and copy it.\nPaste it here: new accounts get free credit.',
     'searchHow_searxng': 'Easiest: press «Start Rasgeth\'s search engine» at the top of this window, and Rasgeth does everything by itself.\nIf you already have your own SearXNG instead, write its address in the box below (for example http://192.168.1.20:8080) and press «Use this».\nIn its settings.yml, «json» must be among search.formats, or Rasgeth cannot read its answers.',
