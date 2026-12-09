@@ -957,6 +957,23 @@ List<ChatItem> buildItems(
             reason: _str(p['reason']) ?? 'auto',
           ),
         );
+      case 'engine.catch_up':
+        final engine = switch (_str(p['engine'])) {
+          'claude-subscription' => 'Claude',
+          'chatgpt-subscription' => 'ChatGPT',
+          final s => s ?? '',
+        };
+        out.add(
+          NoticeItem(
+            NoticeLevel.info,
+            engine,
+            key: key,
+            code: 'engineCatchUp',
+            params: {'engine': engine, 'turns': '${p['turns'] ?? 0}'},
+          ),
+        );
+      case 'engine.lost':
+        out.add(NoticeItem(NoticeLevel.warn, '', key: key, code: 'engineLost'));
       case 'engine.compacted':
         out.add(CompactionItem(key: key, seq: e.seq, summary: '', reason: 'engine'));
       case 'variants.proposed':

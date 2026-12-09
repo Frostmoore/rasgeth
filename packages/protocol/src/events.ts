@@ -115,6 +115,26 @@ export const EventBody = z.discriminatedUnion("type", [
     type: z.literal("engine.session"),
     payload: z.object({ engine: z.string(), id: z.string() }),
   }),
+  /**
+   * An engine joined the conversation, or came back after turns it did not run (p3.15.12): the
+   * turns it had missed were sent to it as text in that turn's message. `fresh`: it had no
+   * conversation of its own yet. `cut`: older turns did not fit and were left out.
+   */
+  z.object({
+    type: z.literal("engine.catch_up"),
+    payload: z.object({
+      engine: z.string(),
+      turns: z.number().int().nonnegative(),
+      chars: z.number().int().nonnegative(),
+      fresh: z.boolean(),
+      cut: z.number().int().nonnegative().optional(),
+    }),
+  }),
+  /** An engine no longer had its own conversation (p3.15.12): its id is dropped, a new one starts. */
+  z.object({
+    type: z.literal("engine.lost"),
+    payload: z.object({ engine: z.string(), id: z.string() }),
+  }),
   z.object({
     type: z.literal("session.ended"),
     payload: z.object({ reason: z.string() }),
@@ -181,6 +201,8 @@ export const EventBody = z.discriminatedUnion("type", [
       costUnknown: z.boolean().optional(),
       /** The closing summary at the step limit (3.5.6): the page offers to go on. */
       stepLimit: z.boolean().optional(),
+      /** The subscription engine that ran the turn (p3.15.12): what each engine has already read. */
+      engine: z.string().optional(),
     }),
   }),
   z.object({

@@ -268,6 +268,11 @@ export function streamingWithoutWidgets(text: string): string {
 }
 
 /** The conversation open in front of the person, if the active tab is one. */
+/** The name the person knows an engine by (p3.15.12). */
+function engineName(id: string): string {
+  return id === "claude-subscription" ? "Claude" : id === "chatgpt-subscription" ? "ChatGPT" : id;
+}
+
 export function frontSession(): string | undefined {
   const tab = tabs.value.find((x) => x.id === activeTab.value);
   // Inside RGCompanion the conversation is the one the app opened the Canvas from (G42.0).
@@ -580,6 +585,20 @@ export function buildItems(events: Event[]): ChatItem[] {
           undone: false,
           undoable: false,
         });
+        break;
+      case "engine.catch_up":
+        items.push({
+          kind: "notice",
+          key,
+          tone: "info",
+          text: t("engineCatchUpNotice", {
+            engine: engineName(e.payload.engine),
+            turns: String(e.payload.turns),
+          }),
+        });
+        break;
+      case "engine.lost":
+        items.push({ kind: "notice", key, tone: "warn", text: t("engineLostNotice") });
         break;
       case "engine.compacted":
         items.push({

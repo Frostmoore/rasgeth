@@ -33,6 +33,7 @@ import {
   type ToolDef,
 } from "@redgiant/providers";
 import { z } from "zod";
+import { catchUpBlock } from "./catch-up.js";
 import {
   COMPACTION_PROMPT,
   keepFrom,
@@ -123,6 +124,8 @@ export interface AgentSessionOptions {
   keepRatio?: number;
   /** Tool results longer than this are cut as they enter the history (default 100,000). */
   maxResultChars?: number;
+  /** The most an engine joining the conversation is told of it, in characters (p3.15.12; default 40 000). */
+  catchUpChars?: number | undefined;
   /** Reading back one's own conversation (default on; Demi-God only relays, RD8). */
   historyTool?: boolean;
   /**
@@ -332,6 +335,25 @@ export function asideMessages(history: readonly ChatMessage[], question: string)
   ];
 }
 
+/** The hooks a turn on an engine hands the engine (the rest of `EngineTurn` is the session's own). */
+type EngineHooks = Pick<
+  EngineTurn,
+  | "onMessage"
+  | "runTool"
+  | "toolsAdded"
+  | "onCompaction"
+  | "onExternalTool"
+  | "onExternalResult"
+  | "onNativeStart"
+  | "onNativeMade"
+>;
+
+/** An engine saying its own conversation is not there any more (Codex, the Claude Agent SDK). */
+export function engineLost(err: unknown): boolean {
+  const m = err instanceof Error ? err.message : String(err);
+  return /no rollout found for thread id|no conversation found with session id/i.test(m);
+}
+
 /** After this many identical calls with identical results in a row, the result says so. */
 const REPEAT_NOTE_AFTER = 3;
 
@@ -345,8 +367,10 @@ export class AgentSession {
   /** Tools switched on while the conversation runs, in the order they came (after `tools`). */
   private added: Tool[] = [];
   private readonly ctx: ToolContext;
-  /** The engine's conversation id (G21), from the log. */
-  private engineSession: string | undefined;
+  /** Each engine's own conversation id (G21; per engine since p3.15.12), from the log. */
+  private engineIds = new Map<string, string>();
+  /** The last message of the history each engine has read in its own turns (p3.15.12). */
+  private engineCovered = new Map<string, number>();
   /** A summary being made ahead of time, after a turn (G24.14). */
   private background: Promise<void> | undefined;
   /** The previous call's prompt, for noticing a cache that was lost (G24.14c). */
@@ -416,8 +440,15 @@ export class AgentSession {
       if (e.type === "session.tools_added" && e.payload)
         s.switchedOn(e.payload.tools, !e.payload.by);
       // An engine's own conversation belongs to the session that had it, not to its forks.
-      if (e.type === "engine.session" && e.payload && e.sessionId === options.sessionId)
-        s.engineSession = e.payload.id;
+      if (e.payload && e.sessionId === options.sessionId) {
+        if (e.type === "engine.session") s.engineIds.set(e.payload.engine, e.payload.id);
+        if (e.type === "engine.lost") {
+          s.engineIds.delete(e.payload.engine);
+          s.engineCovered.delete(e.payload.engine);
+        }
+        if (e.type === "message.assistant")
+          s.engineCovered.set(e.payload.engine ?? e.payload.provider, e.seq);
+      }
     }
     return s;
   }
@@ -656,7 +687,7 @@ export class AgentSession {
     });
 
     const limit = this.turnLimit(extra.person === true);
-    if (engine) return this.sendToEngine(engine, said, images, ctx, limit);
+    if (engine) return this.sendToEngine(engine, said, images, ctx, limit, first.seq);
 
     let last: Completion | undefined;
     // Calls cut by the output limit, answered with an error and retried (at most twice).
@@ -839,9 +870,13 @@ export class AgentSession {
     images: ImagePart[],
     ctx: ToolContext,
     limit: number,
+    before: number,
   ): Promise<SendResult> {
     let message = text;
     let pictures = images;
+    // What this engine has not read yet goes before the person's message, once (p3.15.12).
+    const intro = await this.engineCatchUp(engine, before);
+    if (intro) message = intro + message;
     for (let turn = 1; turn <= limit; turn++) {
       const gate = await this.o.beforeModelCall?.();
       if (gate && !gate.allow) {
@@ -855,7 +890,7 @@ export class AgentSession {
       }
       // Tools switched on by a call of this engine turn (3.9.8): the engine's list is its own.
       let joined: string[] = [];
-      const r = await this.engineTurnWatched(engine, message, pictures, ctx, (watch, said) => ({
+      const hooks = (watch: StallWatch, said: () => void): EngineHooks => ({
         toolsAdded: () => joined.length > 0,
         onCompaction: (info) =>
           void this.record({
@@ -876,6 +911,7 @@ export class AgentSession {
               parts: m.parts,
               stopReason: m.stopReason,
               provider: this.o.model.provider,
+              engine: engine.id,
               model: m.model,
               metrics: m.metrics,
               // A flat subscription: nothing is paid per token.
@@ -883,6 +919,7 @@ export class AgentSession {
             },
           });
           this.history.push({ message: { role: "assistant", parts: m.parts }, firstSeq: e.seq });
+          this.engineCovered.set(engine.id, e.seq);
         },
         onExternalTool: async (call) => {
           watch.touch();
@@ -939,7 +976,10 @@ export class AgentSession {
             );
             const fresh = this.callable.map((t) => t.def.name).filter((n) => !before.has(n));
             // Never «it is on» for a tool this engine conversation cannot call (3.9.8).
-            if (fresh.length > 0 && engine.addable?.(this.engineSession, fresh) === false)
+            if (
+              fresh.length > 0 &&
+              engine.addable?.(this.engineIds.get(engine.id), fresh) === false
+            )
               r.content = `${r.content}\n\nBut this conversation runs on an engine that took its tools when it started, and these were not among them: you cannot call ${fresh.join(", ")} here. Hand the work that needs them to an agent (delegate), or tell the person a new conversation has them.`;
             else joined = [...joined, ...fresh];
             const reminder = this.todoReminder(call.name, call.input, r);
@@ -975,9 +1015,23 @@ export class AgentSession {
             watch.resume();
           }
         },
-      }));
-      if (r.resume && r.resume !== this.engineSession) {
-        this.engineSession = r.resume;
+      });
+      let r: Awaited<ReturnType<typeof this.engineTurnWatched>>;
+      try {
+        r = await this.engineTurnWatched(engine, message, pictures, ctx, hooks);
+      } catch (err) {
+        // The engine's own conversation is gone (its files wiped, a new login): once, it starts
+        // again with the whole history as text, never in a loop (p3.15.12).
+        const id = this.engineIds.get(engine.id);
+        if (!id || !engineLost(err) || ctx.signal?.aborted) throw err;
+        this.engineIds.delete(engine.id);
+        this.engineCovered.delete(engine.id);
+        await this.record({ type: "engine.lost", payload: { engine: engine.id, id } });
+        const again = (await this.engineCatchUp(engine, before)) ?? "";
+        r = await this.engineTurnWatched(engine, again + message, pictures, ctx, hooks);
+      }
+      if (r.resume && r.resume !== this.engineIds.get(engine.id)) {
+        this.engineIds.set(engine.id, r.resume);
         await this.record({ type: "engine.session", payload: { engine: engine.id, id: r.resume } });
       }
       // The engine stopped where tools joined (3.9.8): the next engine turn has them all, at once.
@@ -1007,6 +1061,30 @@ export class AgentSession {
   }
 
   /**
+   * What the engine has not read of this conversation (p3.15.12), as the text that goes before the
+   * person's message: all of it for an engine with no conversation of its own, otherwise what
+   * happened since its last turn (other engines, API models). Logged as `engine.catch_up`.
+   */
+  private async engineCatchUp(engine: Engine, before: number): Promise<string> {
+    const covered = this.engineCovered.get(engine.id) ?? -1;
+    const missed = this.history.filter((h) => h.firstSeq > covered && h.firstSeq < before);
+    const fresh = !this.engineIds.has(engine.id);
+    const block = catchUpBlock(missed, { fresh, cap: this.o.catchUpChars });
+    if (!block) return "";
+    await this.record({
+      type: "engine.catch_up",
+      payload: {
+        engine: engine.id,
+        turns: block.turns,
+        chars: block.chars,
+        fresh,
+        ...(block.cut > 0 && { cut: block.cut }),
+      },
+    });
+    return block.text;
+  }
+
+  /**
    * One engine turn under a stall watch (3.5.4). When the engine sends nothing for too long (its
    * tools' time excluded) the turn is cancelled for real (the engine's process with it) and made
    * again, at most twice, with a growing pause: the same message when nothing came of it yet,
@@ -1019,20 +1097,7 @@ export class AgentSession {
     text: string,
     images: ImagePart[],
     ctx: ToolContext,
-    hooks: (
-      watch: StallWatch,
-      said: () => void,
-    ) => Pick<
-      EngineTurn,
-      | "onMessage"
-      | "runTool"
-      | "toolsAdded"
-      | "onCompaction"
-      | "onExternalTool"
-      | "onExternalResult"
-      | "onNativeStart"
-      | "onNativeMade"
-    >,
+    hooks: (watch: StallWatch, said: () => void) => EngineHooks,
   ): Promise<{ resume: string; stopReason: StopReason | "tools_added" }> {
     const limits = engine.stall ?? ENGINE_STALL;
     const delays = this.o.stallDelaysMs ?? STALL_RETRY_DELAYS_MS;
@@ -1068,7 +1133,7 @@ export class AgentSession {
           tools: this.callable.map((t) => t.def),
           aside: this.shelved.filter((t) => !this.callable.includes(t)).map((t) => t.def),
           model,
-          resume: this.engineSession,
+          resume: this.engineIds.get(engine.id),
           ...(this.o.native && { native: this.o.native }),
           signal: inner.signal,
           alive: () => watch.touch(),
@@ -1101,8 +1166,9 @@ export class AgentSession {
         return out.r;
       }
       // What the engine said before it went silent: the next try goes on from there.
-      if (out && "r" in out && out.r.resume) this.engineSession = out.r.resume;
-      if (ctx.signal?.aborted) return { resume: this.engineSession ?? "", stopReason: "aborted" };
+      if (out && "r" in out && out.r.resume) this.engineIds.set(engine.id, out.r.resume);
+      if (ctx.signal?.aborted)
+        return { resume: this.engineIds.get(engine.id) ?? "", stopReason: "aborted" };
       const waited = Math.round((Date.now() - started) / 1000);
       const what = stalled === "first" ? "no first token" : "the answer stopped";
       const where = `${engine.id}/${model.model}`;
@@ -1123,7 +1189,8 @@ export class AgentSession {
             { once: true },
           );
         });
-        if (ctx.signal?.aborted) return { resume: this.engineSession ?? "", stopReason: "aborted" };
+        if (ctx.signal?.aborted)
+          return { resume: this.engineIds.get(engine.id) ?? "", stopReason: "aborted" };
       } else if (spec?.fallback && spec.fallback.provider === engine.id) {
         stallLog(
           `provider ${where}: ${what} after ${waited}s, cancelled; ${tries} new tries done, moving to ${spec.fallback.model}`,

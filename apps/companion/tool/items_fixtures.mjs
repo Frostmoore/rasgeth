@@ -241,6 +241,14 @@ const cases = [
       },
     },
   ]),
+  caseOf("engineSwitch", [
+    user("Ciao"),
+    {
+      type: "engine.catch_up",
+      payload: { engine: "chatgpt-subscription", turns: 4, chars: 300, fresh: true },
+    },
+    { type: "engine.lost", payload: { engine: "chatgpt-subscription", id: "t1" } },
+  ]),
   caseOf("permissions", [
     user("Installa le dipendenze."),
     said("Installo.", "tool_use", [toolCall("p1", "bash", { command: "npm install" })]),

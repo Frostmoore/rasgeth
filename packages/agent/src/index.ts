@@ -1,3 +1,4 @@
+export * from "./catch-up.js";
 export * from "./compaction.js";
 export * from "./engine.js";
 export * from "./forks.js";

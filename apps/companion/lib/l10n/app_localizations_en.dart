@@ -21598,4 +21598,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cvCmdReasonStopped => 'stopped by you';
+
+  @override
+  String cvEngineCatchUpNotice(String engine, String turns) {
+    return '$engine was brought up to date with the conversation ($turns messages).';
+  }
+
+  @override
+  String get cvEngineLostNotice =>
+      'The engine\'s own conversation was gone: started again from the start with the history.';
 }

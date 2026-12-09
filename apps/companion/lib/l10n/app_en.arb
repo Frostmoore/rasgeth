@@ -15093,5 +15093,21 @@
   "cvCmdReasonStopped": "stopped by you",
   "@cvCmdReasonStopped": {
     "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
+  },
+  "cvEngineCatchUpNotice": "{engine} was brought up to date with the conversation ({turns} messages).",
+  "@cvEngineCatchUpNotice": {
+    "description": "The page's `engineCatchUpNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      },
+      "turns": {
+        "type": "String"
+      }
+    }
+  },
+  "cvEngineLostNotice": "The engine's own conversation was gone: started again from the start with the history.",
+  "@cvEngineLostNotice": {
+    "description": "The page's `engineLostNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
   }
 }

@@ -275,6 +275,9 @@ const en = {
   turnFallbackDefault:
     "«{from}» does not answer ({reason}). The default model «{to}» took this turn, and the conversation goes on with it.",
   impChatNotice: "Conversation brought in from {source}{date}. You can go on with it here.",
+  engineCatchUpNotice: "{engine} was brought up to date with the conversation ({turns} messages).",
+  engineLostNotice:
+    "The engine's own conversation was gone: started again from the start with the history.",
   xwSummary: "Why it came",
   xwUpdates: "Update of an installed skill",
   xwPrevious: "Now installed",
@@ -9523,6 +9526,9 @@ const it: Record<Key, string> = {
   turnFallbackDefault:
     "«{from}» non risponde ({reason}). Il modello predefinito «{to}» ha preso questo turno, e la conversazione continua con lui.",
   impChatNotice: "Conversazione portata da {source}{date}. Puoi continuarla qui.",
+  engineCatchUpNotice: "{engine} è stato messo al corrente della conversazione ({turns} messaggi).",
+  engineLostNotice:
+    "La conversazione del motore non c'era più: ripresa da capo con la cronologia.",
   xwSummary: "Perché è nata",
   xwUpdates: "Aggiornamento di una skill installata",
   xwPrevious: "Installata ora",

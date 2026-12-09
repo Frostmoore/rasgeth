@@ -415,6 +415,10 @@ String noticeText(AppLocalizations l, NoticeItem n, String lang) {
         : ' (${lang == 'it' ? '${at.day}/${at.month}/${at.year}' : '${at.month}/${at.day}/${at.year}'})';
     return l.cvImpChatNotice(n.params['source'] ?? n.text, date);
   }
+  if (n.code == 'engineCatchUp') {
+    return l.cvEngineCatchUpNotice(n.params['engine'] ?? n.text, n.params['turns'] ?? '0');
+  }
+  if (n.code == 'engineLost') return l.cvEngineLostNotice;
   if (n.code == 'woken') {
     final id = n.params['id'] ?? '';
     final base = switch (n.params['kind']) {

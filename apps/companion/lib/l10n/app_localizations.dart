@@ -37247,6 +37247,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'stopped by you'**
   String get cvCmdReasonStopped;
+
+  /// The page's `engineCatchUpNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'{engine} was brought up to date with the conversation ({turns} messages).'**
+  String cvEngineCatchUpNotice(String engine, String turns);
+
+  /// The page's `engineLostNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'The engine\'s own conversation was gone: started again from the start with the history.'**
+  String get cvEngineLostNotice;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

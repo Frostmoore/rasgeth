@@ -320,6 +320,17 @@ describe("«Continua» at the step limit (3.5.6)", () => {
     ).toBe(false);
   });
 
+  it("shows an engine catching up and a lost engine conversation as small lines", () => {
+    const items = buildItems([
+      ev("engine.catch_up", { engine: "chatgpt-subscription", turns: 4, chars: 300, fresh: true }),
+      ev("engine.lost", { engine: "chatgpt-subscription", id: "x" }),
+    ]);
+    const notes = items.flatMap((i) => (i.kind === "notice" ? [i.text] : []));
+    expect(notes).toHaveLength(2);
+    expect(notes[0]).toContain("ChatGPT");
+    expect(notes[0]).toContain("4");
+  });
+
   it("sends «Vai avanti» from the person in their language, once", async () => {
     set("s1", [user("do A and B"), summary("Done: A. Left: B.")]);
     const { container } = render(<Chat sessionId="s1" agentId="god" />);

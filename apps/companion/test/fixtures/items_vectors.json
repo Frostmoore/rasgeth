@@ -7868,6 +7868,79 @@
       ]
     },
     {
+      "name": "engineSwitch",
+      "events": [
+        {
+          "id": "evt_0001",
+          "seq": 1,
+          "ts": "2026-11-17T09:00:01.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_engineSwitch",
+          "type": "message.user",
+          "payload": {
+            "text": "Ciao"
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0002",
+          "seq": 2,
+          "ts": "2026-11-17T09:00:02.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_engineSwitch",
+          "type": "engine.catch_up",
+          "payload": {
+            "engine": "chatgpt-subscription",
+            "turns": 4,
+            "chars": 300,
+            "fresh": true
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0003",
+          "seq": 3,
+          "ts": "2026-11-17T09:00:03.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_engineSwitch",
+          "type": "engine.lost",
+          "payload": {
+            "engine": "chatgpt-subscription",
+            "id": "t1"
+          },
+          "erased": false
+        }
+      ],
+      "items": [
+        {
+          "kind": "user",
+          "key": "e1",
+          "seq": 1,
+          "text": "Ciao",
+          "ts": "2026-11-17T09:00:01.000Z",
+          "images": []
+        },
+        {
+          "kind": "notice",
+          "key": "e2",
+          "tone": "info",
+          "text": "ChatGPT è stato messo al corrente della conversazione (4 messaggi)."
+        },
+        {
+          "kind": "notice",
+          "key": "e3",
+          "tone": "warn",
+          "text": "La conversazione del motore non c'era più: ripresa da capo con la cronologia."
+        }
+      ]
+    },
+    {
       "name": "permissions",
       "events": [
         {
