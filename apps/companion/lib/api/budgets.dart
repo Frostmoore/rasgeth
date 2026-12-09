@@ -296,9 +296,9 @@ class SpendModel extends ChangeNotifier {
   RedGiantClient? _client;
   bool _reading = false;
 
-  /// How often the open app asks for the plan's windows again (3.12.3); the server shares one
-  /// reading among all the pages and apps.
-  static const pollEvery = Duration(minutes: 2);
+  /// How often the open app asks for the plan's windows again (every minute since 3.15.12); the
+  /// server shares one reading among all the pages and apps.
+  static const pollEvery = Duration(minutes: 1);
 
   Future<void> refresh(RedGiantClient? c) async {
     if (c == null || _reading) return;

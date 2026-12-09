@@ -1364,9 +1364,9 @@ export function planBars(
 }
 
 /** How often the open page asks for the plan's windows again (the server shares one reading). */
-export const LIMITS_POLL_MS = 2 * 60_000;
+export const LIMITS_POLL_MS = 60_000;
 let limitsTimer: ReturnType<typeof setInterval> | undefined;
-/** While the page is open and the conversation uses a plan, read the windows every two minutes. */
+/** While the page is open and the conversation uses a plan, read the windows every minute (3.15.12). */
 export function startLimitsPolling(): void {
   if (limitsTimer) return;
   limitsTimer = setInterval(() => {

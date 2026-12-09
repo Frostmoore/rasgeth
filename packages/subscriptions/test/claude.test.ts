@@ -450,11 +450,12 @@ describe("Claude on a subscription", () => {
     expect(runs[0]?.messages).toBe(0);
     expect(runs[0]?.aborted()).toBe(true);
     expect(runs[0]?.options).not.toHaveProperty("model");
-    // Looked at again soon: no new run.
-    clock += 60_000;
+    // Looked at again soon (3.15.12: read again after a minute): no new run.
+    clock += 30_000;
     expect(await p.limits()).toEqual(read);
     expect(runs).toHaveLength(1);
     expect(p.readAt()).toBe("2026-11-20T17:00:00.000Z");
+    clock += 30_000;
     // Three minutes after the first look (3.12.3: every 2 minutes), looked at by two pages at once: one new
     // reading shared by both, with the new figure and the new reading time.
     clock += 2 * 60_000;
@@ -515,6 +516,31 @@ describe("Claude on a subscription", () => {
     expect(await bare.limits()).toEqual([]);
     expect(await bare.limits()).toEqual([]);
     expect(runs.length).toBe(before + 1);
+  });
+
+  it("a turn's truncated window never pulls the full reading back (3.15.12)", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "rg-coarse-"));
+    const p = new ClaudeSubscriptionProvider({ token: "t", configDir: dir, cwd: dir });
+    const reset = "2026-12-15T17:59:59.770136+00:00";
+    // The turn's full reading (the plan's 4 for 3.5%), then its rate-limit event (0.03).
+    p.engine.onLimits?.([{ id: "7d", label: "7g", usedPct: 4, resetsAt: reset }]);
+    p.engine.onLimits?.(
+      eventWindows({ unifiedWindows: { seven_day: { utilization: 0.03, resetsAt: 1797357600 } } }),
+      true,
+    );
+    expect((await p.limits())[0]?.usedPct).toBe(4);
+    // An event that says more wins, and so does one for a window that restarted.
+    p.engine.onLimits?.([{ id: "7d", label: "7g", usedPct: 6, resetsAt: reset }], true);
+    expect((await p.limits())[0]?.usedPct).toBe(6);
+    p.engine.onLimits?.(
+      [{ id: "7d", label: "7g", usedPct: 1, resetsAt: "2026-12-22T17:59:59Z" }],
+      true,
+    );
+    expect((await p.limits())[0]?.usedPct).toBe(1);
+    // Inside one window the use only grows: a lower truncated figure is kept out.
+    p.engine.onLimits?.([{ id: "5h", label: "5h", usedPct: 10 }], true);
+    p.engine.onLimits?.([{ id: "5h", label: "5h", usedPct: 9 }], true);
+    expect((await p.limits()).find((w) => w.id === "5h")?.usedPct).toBe(10);
   });
 
   it("offers the catalog's models and those the engine says the plan has (3.5.4)", async () => {

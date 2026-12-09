@@ -136,8 +136,11 @@ export class ClaudeEngine implements Engine {
   offered: string[] = [];
   readonly offeredInfo = new Map<string, { displayName?: string; supportsEffort?: boolean }>();
   private askedModels = false;
-  /** The plan's windows, as the turns report them (the provider shows them). */
-  onLimits: ((w: SubscriptionWindow[]) => void) | undefined;
+  /**
+   * The plan's windows, as the turns report them (the provider shows them). `coarse`: a turn's
+   * rate-limit event, whose utilisation comes truncated to whole percents (0.03 for 3.5%).
+   */
+  onLimits: ((w: SubscriptionWindow[], coarse?: boolean) => void) | undefined;
   constructor(private readonly o: ClaudeSubscriptionOptions) {}
 
   private env(): Record<string, string> {
@@ -488,7 +491,7 @@ export class ClaudeEngine implements Engine {
         if (m.type === "user" || m.type === "result") await flush();
         if (m.type === "rate_limit_event") {
           const w = eventWindows(m.rate_limit_info);
-          if (w.length) this.onLimits?.(w);
+          if (w.length) this.onLimits?.(w, true);
           continue;
         }
         if (m.type === "result") {
@@ -611,7 +614,7 @@ export class ClaudeEngine implements Engine {
       }
       if (m.type === "rate_limit_event") {
         const w = eventWindows(m.rate_limit_info);
-        if (w.length) this.onLimits?.(w);
+        if (w.length) this.onLimits?.(w, true);
       }
       // The whole call's usage is on the result (3.14.4): an assistant message carries the usage of its start, with
       // an output of a token or two (the wiki on Coder counted 45 tokens for ten pages).
@@ -772,12 +775,12 @@ export function claudeWindows(r: unknown): SubscriptionWindow[] {
 
 /**
  * A reading older than this is read again when someone looks (3.9.8; every 2 minutes since
- * 3.12.3, so the header follows the plan: the usage request makes no model call). The pages and
- * the app look this often while open; one reading is shared by all of them.
+ * 3.12.3, every minute since 3.15.12, so the header follows the plan: the usage request makes no
+ * model call). The pages and the app look this often while open; one reading is shared by all.
  */
-export const STALE_MS = 2 * 60_000;
+export const STALE_MS = 60_000;
 /** After a reading that gave nothing, the next try waits this long (also between failures). */
-const RETRY_MS = 2 * 60_000;
+const RETRY_MS = 60_000;
 /** How long the first look waits for a reading on its own. */
 const FIRST_WAIT_MS = 2500;
 
@@ -799,7 +802,7 @@ export class ClaudeSubscriptionProvider implements Provider {
   constructor(private readonly o: ClaudeSubscriptionOptions) {
     this.now = o.now ?? Date.now;
     this.engine = new ClaudeEngine(o);
-    this.engine.onLimits = (w) => this.merge(w);
+    this.engine.onLimits = (w, coarse) => this.merge(w, coarse);
     this.loaded = this.load();
   }
 
@@ -929,12 +932,29 @@ export class ClaudeSubscriptionProvider implements Provider {
     });
   }
 
-  private merge(fresh: SubscriptionWindow[]): void {
+  /**
+   * A turn's rate-limit event (`coarse`) is truncated (0.03 for 3.5%) and came after the turn's own
+   * full reading, so it used to pull the header back a point on every turn (3.15.12: 3% beside the
+   * plan's 4%). It replaces a window only when it says more, or the window restarted.
+   */
+  private merge(fresh: SubscriptionWindow[], coarse = false): void {
     const byId = new Map(this.windows.map((w) => [w.id, w]));
-    for (const w of fresh) byId.set(w.id, w);
+    for (const w of fresh) {
+      const old = byId.get(w.id);
+      if (coarse && old && !coarseWins(old, w)) continue;
+      byId.set(w.id, w);
+    }
     const order = (id: string) => (id === "5h" ? 0 : id === "7d" ? 1 : 2);
     this.windows = [...byId.values()].sort((a, b) => order(a.id) - order(b.id));
     this.at = this.now();
     void this.save();
   }
+}
+
+/** A turn's truncated window replaces a known one only when it says more or the window restarted. */
+export function coarseWins(known: SubscriptionWindow, coarse: SubscriptionWindow): boolean {
+  if ((coarse.usedPct ?? 0) > (known.usedPct ?? 0)) return true;
+  const was = known.resetsAt ? Date.parse(known.resetsAt) : Number.NaN;
+  const is = coarse.resetsAt ? Date.parse(coarse.resetsAt) : Number.NaN;
+  return Number.isFinite(is) && (!Number.isFinite(was) || is - was > 60 * 60_000);
 }
