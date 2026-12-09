@@ -250,7 +250,15 @@ export class CodexEngine implements Engine {
    */
   private declared: Map<string, string[]> | undefined;
   /** The turn waiting for each thread's dynamic tool calls, and how it records a message. */
-  private readonly turns = new Map<string, { t: EngineTurn; say: (m: Said) => Promise<void> }>();
+  private readonly turns = new Map<
+    string,
+    {
+      t: EngineTurn;
+      say: (m: Said) => Promise<void>;
+      /** A step boundary: what the person wrote meanwhile joins the running turn (p3.15.13). */
+      steer?: () => Promise<void>;
+    }
+  >();
   /** Each model's context window as Codex last said it (the catalogue knows none of them). */
   private readonly windows = new Map<string, number>();
   /** Turns that are one answer outside any session (`once`): their thread is never kept. */
@@ -287,6 +295,8 @@ export class CodexEngine implements Engine {
         stopReason: "tool_use",
       });
       const r = await t.runTool({ callId, name, input: params.arguments });
+      // The step boundary: the person's words join the turn before Codex reads this result.
+      await running.steer?.();
       return {
         success: !r.isError,
         contentItems: [
@@ -467,8 +477,43 @@ export class CodexEngine implements Engine {
             if (held.includes(h)) record();
           }, wait).unref?.();
       });
-    this.turns.set(id, { t, say: (m) => say(m, USAGE_WAIT_MS) });
     let turnId: string | undefined;
+    // What the person wrote while Codex works (p3.15.13): at each step boundary it goes into the
+    // running turn with `turn/steer`. The session claims the messages and records them only when
+    // `taken()` is called, after Codex accepted them; if Codex refuses (the turn is over, another
+    // turn is active) `refused()` hands them back and they go as the next turn, as before.
+    let steering: Promise<void> = Promise.resolve();
+    const steer = (): Promise<void> => {
+      const ask = t.interject;
+      if (!ask || this.oneShots.has(t)) return steering;
+      steering = steering
+        .then(async () => {
+          const at = turnId;
+          if (!at || t.signal?.aborted) return;
+          const m = await ask();
+          if (!m) return;
+          try {
+            await this.conn.request("turn/steer", {
+              threadId: id,
+              expectedTurnId: at,
+              input: [
+                { type: "text", text: m.text, text_elements: [] },
+                ...m.images.map((im) => ({
+                  type: "image",
+                  url: `data:${im.mediaType};base64,${im.data}`,
+                })),
+              ],
+            });
+          } catch {
+            m.refused();
+            return;
+          }
+          await m.taken();
+        })
+        .catch(() => {});
+      return steering;
+    };
+    this.turns.set(id, { t, say: (m) => say(m, USAGE_WAIT_MS), steer });
     let gaveUp: () => void = () => {};
     /** One Codex turn; "asked": we stopped it at a question that does not wait (see below). */
     const run = () => {
@@ -514,6 +559,8 @@ export class CodexEngine implements Engine {
           } else if (method === "item/completed") {
             const item = p.item as Json;
             const parts: AssistantPart[] = [];
+            // A command, a file change or a tool of Codex's own just finished: a step boundary.
+            if (!NOT_A_STEP.has(String(item.type))) void steer();
             if (item.type === "contextCompaction") t.onCompaction?.({ trigger: "auto" });
             const questions = Array.isArray(item.questions) ? (item.questions as Json[]) : [];
             if (item.type === "agentMessage" && questions.length && !asked) {
@@ -544,6 +591,8 @@ export class CodexEngine implements Engine {
             if (w.length) this.onLimits?.(w);
           } else if (method === "turn/completed") {
             this.conn.listeners.delete(listen);
+            // No turn to steer any more: what is still to be claimed waits for the next one.
+            turnId = undefined;
             // A request that ended without its usage (failed, interrupted): what is held goes now.
             record();
             const turn = p.turn as { status?: string; error?: { message?: string } | null };
@@ -608,6 +657,7 @@ export class CodexEngine implements Engine {
         turn.started();
         if (t.signal?.aborted) interrupt();
         const stopReason = await turn.done;
+        await steering;
         await recording;
         const asked = turn.asked();
         if (stopReason !== "asked" || !asked)
@@ -721,6 +771,15 @@ export class CodexEngine implements Engine {
     return t.runTool({ callId, name: ASK_TOOL, input });
   }
 }
+
+/** Items that are not the end of a step: the model's own words, not a tool or command finishing. */
+const NOT_A_STEP = new Set([
+  "agentMessage",
+  "reasoning",
+  "userMessage",
+  "contextCompaction",
+  "plan",
+]);
 
 /** Rasgeth's question tool: the one way an agent asks the person (its card, every channel). */
 const ASK_TOOL = "ask_user";

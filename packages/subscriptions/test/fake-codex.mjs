@@ -29,6 +29,8 @@ const usage = (input, cached, output) => ({
 });
 let toolCall;
 let goOn;
+// What `turn/steer` took (p3.15.13): the answer says so, so a test sees what reached the turn.
+const steered = [];
 let threads = 0;
 createInterface({ input: process.stdin }).on("line", (line) => {
   const m = JSON.parse(line);
@@ -66,7 +68,11 @@ createInterface({ input: process.stdin }).on("line", (line) => {
         threadId: "th-1",
         turnId: "tu-1",
         completedAtMs: 0,
-        item: { type: "agentMessage", id: "i2", text: `Tool said ${text} (${m.result.success})` },
+        item: {
+          type: "agentMessage",
+          id: "i2",
+          text: `Tool said ${text} (${m.result.success})${steered.length ? ` steered:${steered.join("|")}` : ""}`,
+        },
       },
     });
     send(usage(1400, 1000, 100));
@@ -298,6 +304,13 @@ createInterface({ input: process.stdin }).on("line", (line) => {
       // The first request's usage, once its stream has ended (the tool is still running).
       send(usage(1200, 0, 40));
       return;
+    case "turn/steer": {
+      const said = m.params.input.map((i) => i.text ?? i.url).join(" ");
+      if (m.params.expectedTurnId !== "tu-1" || said.includes("reject"))
+        return send({ id: m.id, error: { code: -32600, message: "expected turn is not active" } });
+      steered.push(`${m.params.threadId}/${m.params.expectedTurnId}/${said}`);
+      return send({ id: m.id, result: { turnId: m.params.expectedTurnId } });
+    }
     case "turn/interrupt":
       clearTimeout(goOn);
       send({ id: m.id, result: {} });

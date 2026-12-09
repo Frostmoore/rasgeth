@@ -1,5 +1,5 @@
 import { rebuildHistory } from "@redgiant/agent";
-import type { CompletionRequest } from "@redgiant/providers";
+import { type CompletionRequest, FakeProvider, ProviderRegistry } from "@redgiant/providers";
 import { afterEach, describe, expect, it } from "vitest";
 import { startServer } from "./helpers.js";
 
@@ -108,5 +108,110 @@ describe("a message written while the agent works (2026-11-05, as in Officina)",
     await (await s.core.send("me", copy, "second, put better")).done;
     expect(await texts(copy)).toEqual(["first", "second, put better"]);
     expect(await texts(sid)).toEqual(["first", "second, badly put"]);
+  });
+});
+
+describe("a message written while an engine runs its own loop (p3.15.13)", () => {
+  const metrics = {
+    startedAt: "2026-12-09T10:00:00.000Z",
+    endedAt: "2026-12-09T10:00:01.000Z",
+    inputTokens: 1,
+    cachedReadTokens: 0,
+    cacheWriteTokens: 0,
+    outputTokens: 1,
+    contextUsed: 2,
+    contextWindow: 200_000,
+    prefillMs: 0,
+    decodeMs: 0,
+    tokPerSec: 0,
+    source: "server" as const,
+  };
+
+  /** An engine that pauses at a step boundary, asks for the person's words, then answers. */
+  async function engineServer(outcome: "taken" | "refused") {
+    const turns: string[] = [];
+    let atBoundary!: () => void;
+    const reached = new Promise<void>((ok) => {
+      atBoundary = ok;
+    });
+    let go!: () => void;
+    const proceed = new Promise<void>((ok) => {
+      go = ok;
+    });
+    const provider = new FakeProvider({ text: "unused" });
+    Object.assign(provider, {
+      engine: {
+        id: "fake",
+        async turn(t: import("@redgiant/agent").EngineTurn) {
+          turns.push(t.text);
+          if (turns.length === 1) {
+            atBoundary();
+            await proceed;
+            const m = await t.interject?.();
+            if (m) {
+              if (outcome === "taken") await m.taken();
+              else m.refused();
+            }
+          }
+          await t.onMessage({
+            parts: [{ type: "text", text: `answer ${turns.length}` }],
+            metrics,
+            stopReason: "end_turn",
+            model: "m",
+          });
+          return { resume: "conv", stopReason: "end_turn" as const };
+        },
+      },
+    });
+    s = await startServer(
+      { text: "unused" },
+      {},
+      { providers: new ProviderRegistry().register(provider) },
+    );
+    const god = await s.api<{ id: string }>("POST", "/api/agents", {
+      kind: "god",
+      parentId: null,
+      name: "God",
+    });
+    const sid = (
+      await s.api<{ sessionId: string }>("POST", "/api/sessions", { agentId: god.body.id })
+    ).body.sessionId;
+    return { sid, turns, reached, go };
+  }
+
+  it("folds it into the running turn once the engine took it", async () => {
+    const { sid, turns, reached, go } = await engineServer("taken");
+    const first = await s?.core.send("me", sid, "run the thing");
+    await reached;
+    const second = await s?.core.send("me", sid, "also check the logs", {
+      queue: true,
+      steer: true,
+    });
+    go();
+    await first?.done;
+    expect((await second?.done)?.stopReason).toBe("end_turn");
+    expect(turns).toEqual(["run the thing"]);
+    const users = (await s?.core.history("me", sid))?.filter((e) => e.type === "message.user");
+    expect(users?.map((e) => (e.payload as { text: string; steer?: boolean }).steer)).toEqual([
+      undefined,
+      true,
+    ]);
+  });
+
+  it("keeps it in line when the engine refuses, and sends it as the next turn", async () => {
+    const { sid, turns, reached, go } = await engineServer("refused");
+    const first = await s?.core.send("me", sid, "run the thing");
+    await reached;
+    const second = await s?.core.send("me", sid, "also check the logs", {
+      queue: true,
+      steer: true,
+    });
+    go();
+    await first?.done;
+    expect((await second?.done)?.stopReason).toBe("end_turn");
+    expect(turns).toHaveLength(2);
+    expect(turns[1]).toContain("also check the logs");
+    const users = (await s?.core.history("me", sid))?.filter((e) => e.type === "message.user");
+    expect(users).toHaveLength(2);
   });
 });

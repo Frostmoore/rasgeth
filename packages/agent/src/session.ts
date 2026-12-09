@@ -67,24 +67,43 @@ export const toolsReadyText = (names: readonly string[]) =>
   `[${PRODUCT_NAME}: the tools you switched on are ready now (${names.join(", ")}). Go on with the work where you were.]`;
 const STALL_GO_ON = `[${PRODUCT_NAME}: the provider stopped answering and your request was cancelled. Go on from where you were; the tool results you already have are real.]`;
 
+/** A message the person sent while the agent worked (see `AgentSessionOptions.interject`). */
+export interface Interjected {
+  text: string;
+  images?: ImagePart[];
+  quotes?: MessageQuote[];
+  /** Who sent it, when not the person (an agent's task report, 3.5.7). */
+  from?: string;
+  /** A task's report (3.5.7): an open list of steps rides with it, as in `send`. */
+  taskReport?: boolean;
+  /** Sent through an artifact's or a widget's button (3.5.9). */
+  via?: "artifact" | "voice";
+  /** «Send anyway» on the secret warning (2026-11-19). */
+  secretOk?: boolean;
+}
+
+/** Messages claimed for an engine (p3.15.13): settled once, one way or the other. */
+export interface InterjectClaim {
+  items: Interjected[];
+  delivered(): void;
+  refused(): void;
+}
+
 export interface AgentSessionOptions {
   /**
    * Messages the person sent while the agent worked (2026-11-05): taken after each round of
    * tools and given to the model with the results, as Claude Code does.
    */
-  interject?: () => {
-    text: string;
-    images?: ImagePart[];
-    quotes?: MessageQuote[];
-    /** Who sent it, when not the person (an agent's task report, 3.5.7). */
-    from?: string;
-    /** A task's report (3.5.7): an open list of steps rides with it, as in `send`. */
-    taskReport?: boolean;
-    /** Sent through an artifact's or a widget's button (3.5.9). */
-    via?: "artifact" | "voice";
-    /** «Send anyway» on the secret warning (2026-11-19). */
-    secretOk?: boolean;
-  }[];
+  interject?: () => Interjected[];
+  /**
+   * The same messages for an engine that runs its own loop (p3.15.13), taken in two steps: the
+   * messages leave the line when claimed, and stay the engine's until it says whether it took
+   * them. `delivered` makes them part of the turn (the person's words are heard, the waiting
+   * sends are answered with the turn); `refused` puts them back at the head of the line, as if
+   * never claimed, so the end-of-turn path sends them as a turn of their own. Never recorded
+   * before the engine has them.
+   */
+  interjectClaim?: () => InterjectClaim | undefined;
   /**
    * Tools that only read (2026-11-05, as the Claude Agent SDK does): consecutive calls of these
    * run together; every other call runs alone, in the order the model gave.
@@ -341,6 +360,7 @@ type EngineHooks = Pick<
   | "onMessage"
   | "runTool"
   | "toolsAdded"
+  | "interject"
   | "onCompaction"
   | "onExternalTool"
   | "onExternalResult"
@@ -892,6 +912,7 @@ export class AgentSession {
       let joined: string[] = [];
       const hooks = (watch: StallWatch, said: () => void): EngineHooks => ({
         toolsAdded: () => joined.length > 0,
+        interject: this.engineInterject(engine),
         onCompaction: (info) =>
           void this.record({
             type: "engine.compacted",
@@ -1398,27 +1419,81 @@ export class AgentSession {
   private async interjections(): Promise<UserPart[]> {
     const parts: UserPart[] = [];
     for (const m of this.o.interject?.() ?? []) {
-      const notes: string[] = [];
-      if (m.taskReport && this.todos.open) {
-        notes.push(this.todos.text("report"));
-        this.todos.reminded();
-      }
-      await this.record({
-        type: "message.user",
-        payload: {
-          text: m.text,
-          ...(m.images?.length && { images: m.images }),
-          ...(m.from && { from: m.from }),
-          ...(m.quotes?.length && { quotes: m.quotes }),
-          ...(notes.length > 0 && { notes }),
-          ...(m.via && { via: m.via }),
-          ...(m.secretOk && { secretOk: true }),
-          steer: true,
-        },
-      });
+      const notes = this.interjectionNotes(m);
+      await this.recordInterjection(m, notes);
       parts.push({ type: "text", text: quotedText(m.text, m.quotes, notes) }, ...(m.images ?? []));
     }
     return parts;
+  }
+
+  /** The notes that ride with a message written meanwhile (a task's report brings the open steps). */
+  private interjectionNotes(m: Interjected): string[] {
+    const notes: string[] = [];
+    if (m.taskReport && this.todos.open) {
+      notes.push(this.todos.text("report"));
+      this.todos.reminded();
+    }
+    return notes;
+  }
+
+  private recordInterjection(m: Interjected, notes: string[]) {
+    return this.record({
+      type: "message.user",
+      payload: {
+        text: m.text,
+        ...(m.images?.length && { images: m.images }),
+        ...(m.from && { from: m.from }),
+        ...(m.quotes?.length && { quotes: m.quotes }),
+        ...(notes.length > 0 && { notes }),
+        ...(m.via && { via: m.via }),
+        ...(m.secretOk && { secretOk: true }),
+        steer: true,
+      },
+    });
+  }
+
+  /**
+   * The engine asks for what the person wrote meanwhile (p3.15.13), at a step boundary. The
+   * messages are claimed, not recorded: only `taken()` (the engine really has them) records each
+   * as `message.user` with `steer: true`, in the history where it happened, and marks the engine
+   * as having read it (`engineCovered`), so the catch-up never sends it again. `refused()` (the
+   * engine could not take them: its turn is over) gives them back to the line untouched.
+   */
+  private engineInterject(engine: Engine): EngineTurn["interject"] {
+    if (!this.o.interjectClaim) return undefined;
+    return async () => {
+      const claim = this.o.interjectClaim?.();
+      if (!claim) return undefined;
+      const notes = claim.items.map((m) => this.interjectionNotes(m));
+      let settled = false;
+      return {
+        text: claim.items.map((m, i) => quotedText(m.text, m.quotes, notes[i])).join("\n\n"),
+        images: claim.items.flatMap((m) => m.images ?? []),
+        taken: async () => {
+          if (settled) return;
+          settled = true;
+          claim.delivered();
+          for (const [i, m] of claim.items.entries()) {
+            const e = await this.recordInterjection(m, notes[i] ?? []);
+            const parts: UserPart[] = [
+              { type: "text", text: quotedText(m.text, m.quotes, notes[i]) },
+              ...(m.images ?? []),
+            ];
+            // As `rebuildHistory` reads it: with the tool results it followed, else on its own.
+            const last = this.history.at(-1)?.message;
+            if (last?.role === "user" && last.parts.some((p) => p.type === "tool_result"))
+              last.parts.push(...parts);
+            else this.history.push({ message: { role: "user", parts }, firstSeq: e.seq });
+            this.engineCovered.set(engine.id, e.seq);
+          }
+        },
+        refused: () => {
+          if (settled) return;
+          settled = true;
+          claim.refused();
+        },
+      };
+    };
   }
 
   /** A tool's run, cut short `stopGraceMs` after the turn is stopped (p3.4.0). */

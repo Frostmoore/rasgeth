@@ -89,6 +89,58 @@ describe("ChatGPT on a subscription", () => {
     expect(await p.models()).toEqual(["gpt-6"]);
   });
 
+  it("steers a message written meanwhile into the running turn after the tool, and records it only once Codex took it (p3.15.13)", async () => {
+    const p = await provider();
+    const log: string[] = [];
+    const t = turn("What is in a.txt?", log);
+    const waiting = ["use b.txt"];
+    t.interject = async () => {
+      const text = waiting.shift();
+      if (text === undefined) return undefined;
+      return {
+        text,
+        images: [{ type: "image", mediaType: "image/png", data: "QUJD" }],
+        taken: async () => {
+          log.push(`taken ${text}`);
+        },
+        refused: () => {
+          log.push(`refused ${text}`);
+        },
+      };
+    };
+    await p.engine.turn(t);
+    expect(log).toContain("taken use b.txt");
+    expect(
+      log.some((l) => l.includes("steered:th-1/tu-1/use b.txt data:image/png;base64,QUJD")),
+    ).toBe(true);
+    expect(log.filter((l) => l.startsWith("refused"))).toEqual([]);
+  });
+
+  it("gives the message back when Codex refuses the steer, so it goes as the next turn", async () => {
+    const p = await provider();
+    const log: string[] = [];
+    const t = turn("What is in a.txt?", log);
+    const waiting = ["reject this"];
+    t.interject = async () => {
+      const text = waiting.shift();
+      if (text === undefined) return undefined;
+      return {
+        text,
+        images: [],
+        taken: async () => {
+          log.push(`taken ${text}`);
+        },
+        refused: () => {
+          log.push(`refused ${text}`);
+        },
+      };
+    };
+    expect(await p.engine.turn(t)).toEqual({ resume: "th-1", stopReason: "end_turn" });
+    expect(log).toContain("refused reject this");
+    expect(log.filter((l) => l.startsWith("taken"))).toEqual([]);
+    expect(log.some((l) => l.includes("steered:"))).toBe(false);
+  });
+
   it("hands a tool's picture to Codex as an inputImage item next to the text", async () => {
     const p = await provider();
     const log: string[] = [];

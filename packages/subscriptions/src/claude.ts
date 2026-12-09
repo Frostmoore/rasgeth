@@ -129,6 +129,38 @@ function metricsOf(
   };
 }
 
+/**
+ * What the person writes while a turn runs, waiting to be read by the engine's input stream.
+ * `push` says whether it was taken (false once closed: the caller keeps the message).
+ */
+class Inbox<T> {
+  private items: T[] = [];
+  private waiting: ((v: T | undefined) => void) | undefined;
+  private done = false;
+  push(v: T): boolean {
+    if (this.done) return false;
+    if (this.waiting) {
+      const w = this.waiting;
+      this.waiting = undefined;
+      w(v);
+    } else this.items.push(v);
+    return true;
+  }
+  close() {
+    this.done = true;
+    this.waiting?.(undefined);
+    this.waiting = undefined;
+  }
+  next(): Promise<T | undefined> {
+    const v = this.items.shift();
+    if (v !== undefined) return Promise.resolve(v);
+    if (this.done) return Promise.resolve(undefined);
+    return new Promise((ok) => {
+      this.waiting = ok;
+    });
+  }
+}
+
 /** One SDK turn: prompt in, assistant messages out, RedGiant's tools in between. */
 export class ClaudeEngine implements Engine {
   readonly id = CLAUDE_SUBSCRIPTION;
@@ -315,6 +347,9 @@ export class ClaudeEngine implements Engine {
         used.add(callId);
         await flush();
         const r = await t.runTool({ callId, name: d.name, input: args });
+        // The step boundary (p3.15.13): what the person wrote meanwhile goes into the input before
+        // this result goes back, so the model's next request reads it.
+        await pull();
         return {
           content: [
             { type: "text", text: r.content },
@@ -342,11 +377,51 @@ export class ClaudeEngine implements Engine {
         ],
       },
     };
-    // The prompt ends at once: kept open, the engine switches to its interactive mode and loads
-    // ~44k more tokens of context on every call.
+    // The prompt stays open for the turn only when the person's messages can join it (p3.15.13): it
+    // yields the first message, then whatever `pull` pushes, and ends when the turn is over.
+    // Without that channel it ends at once, as before (kept open the engine switches to its
+    // interactive mode and loads ~44k more tokens of context on every call).
+    const inbox = new Inbox<unknown>();
     async function* prompt() {
       yield user;
+      if (!t.interject) return;
+      for (;;) {
+        const next = await inbox.next();
+        if (next === undefined) return;
+        yield next;
+      }
     }
+    // Messages pushed that no model request has read yet: a request that began before the push
+    // cannot have seen them, so a `result` while any is unread is not the end of the turn.
+    let unread = 0;
+    let boundary: Promise<void> = Promise.resolve();
+    const pull = (): Promise<void> => {
+      if (!t.interject || stoppedForTools || t.toolsAdded?.() || t.signal?.aborted) return boundary;
+      const ask = t.interject;
+      boundary = boundary.then(async () => {
+        const m = await ask();
+        if (!m) return;
+        const sent = inbox.push({
+          type: "user",
+          parent_tool_use_id: null,
+          message: {
+            role: "user",
+            content: [
+              { type: "text", text: m.text },
+              ...m.images.map((im) => ({
+                type: "image",
+                source: { type: "base64", media_type: im.mediaType, data: im.data },
+              })),
+            ],
+          },
+        });
+        if (!sent) return m.refused();
+        unread++;
+        await m.taken();
+      });
+      boundary = boundary.catch(() => {});
+      return boundary;
+    };
     const abort = new AbortController();
     const stop = () => abort.abort();
     t.signal?.addEventListener("abort", stop, { once: true });
@@ -433,6 +508,7 @@ export class ClaudeEngine implements Engine {
             message?: { id?: string };
             usage?: Record<string, number>;
           };
+          if (e.type === "message_start") unread = 0;
           if (e.type === "message_start" && e.message?.id) streaming = e.message.id;
           if (e.type === "message_delta" && e.usage && streaming)
             final.set(streaming, { ...(final.get(streaming) ?? {}), ...e.usage });
@@ -489,12 +565,20 @@ export class ClaudeEngine implements Engine {
         }
         // Anything else of the engine after an answer (its tools' results, the end): the answer is whole.
         if (m.type === "user" || m.type === "result") await flush();
+        // A tool result of the engine's own tools: also a step boundary.
+        if (m.type === "user") await pull();
         if (m.type === "rate_limit_event") {
           const w = eventWindows(m.rate_limit_info);
           if (w.length) this.onLimits?.(w, true);
           continue;
         }
         if (m.type === "result") {
+          // A message may have been pushed while the model wrote its last answer: the engine reads
+          // it next and ends with another result. Never end the turn with one unread.
+          await boundary;
+          if (unread > 0 && !stoppedForTools && !abort.signal.aborted && m.is_error !== true)
+            continue;
+          inbox.close();
           if (m.subtype !== "success" && !stoppedForTools) {
             const why = Array.isArray(m.errors)
               ? (m.errors as string[]).join("; ")
@@ -523,6 +607,7 @@ export class ClaudeEngine implements Engine {
       } else throw err;
     } finally {
       t.signal?.removeEventListener("abort", stop);
+      inbox.close();
     }
     if (stoppedForTools && stopReason === "end_turn") stopReason = "tools_added";
     return { resume: session, stopReason };

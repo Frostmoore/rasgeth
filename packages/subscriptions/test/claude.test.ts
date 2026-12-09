@@ -600,6 +600,151 @@ describe("Claude on a subscription", () => {
   });
 });
 
+describe("messages in the middle of a turn (p3.15.13)", () => {
+  const input = (it: { content?: unknown }) =>
+    ((it.content as { type: string; text?: string }[]) ?? [])
+      .filter((b) => b.type === "text")
+      .map((b) => b.text)
+      .join("");
+  const assistant = (content: unknown[]) => ({
+    type: "assistant",
+    parent_tool_use_id: null,
+    session_id: "s",
+    message: { id: `m${Math.random()}`, usage: {}, model: "claude-opus-5-5", content },
+  });
+  const start = { type: "stream_event", event: { type: "message_start", message: { id: "x" } } };
+
+  /** What the person wrote meanwhile, given once, as the session would claim it. */
+  const waiting = (texts: string[], log: string[]) => {
+    const queue = [...texts];
+    return async () => {
+      const text = queue.shift();
+      if (text === undefined) return undefined;
+      return {
+        text,
+        images: [{ type: "image" as const, mediaType: "image/png", data: "QUJD" }],
+        taken: async () => {
+          log.push(`taken ${text}`);
+        },
+        refused: () => {
+          log.push(`refused ${text}`);
+        },
+      };
+    };
+  };
+
+  it("pushes a message into the input after the tool, before its result goes back, and ends after the answer", async () => {
+    const log: string[] = [];
+    const seen: string[] = [];
+    const sdk: ClaudeSdk = {
+      tool: (name, _d, _s, handler) => ({ name, handler }),
+      createSdkMcpServer: (o) => o,
+      query({ prompt, options }) {
+        const server = (options.mcpServers as Record<string, { tools: Tool[] }> | undefined)
+          ?.redgiant;
+        async function* run() {
+          const it = prompt[Symbol.asyncIterator]();
+          seen.push(input(((await it.next()).value as { message: object }).message));
+          yield { type: "system", subtype: "init", session_id: "s" };
+          yield assistant([
+            { type: "tool_use", id: "t1", name: "mcp__redgiant__read_file", input: {} },
+          ]);
+          await server?.tools.find((x) => x.name === "read_file")?.handler({}, {});
+          log.push("tool result back");
+          const next = await it.next();
+          seen.push(
+            next.done
+              ? "closed"
+              : `${input((next.value as { message: object }).message)}|${JSON.stringify(
+                  ((next.value as { message: { content: object[] } }).message
+                    .content[1] as object) ?? null,
+                )}`,
+          );
+          yield start;
+          yield assistant([{ type: "text", text: "obeyed" }]);
+          yield { type: "result", subtype: "success", session_id: "s", result: "done" };
+          // The turn is over: the input must end.
+          seen.push((await it.next()).done ? "input ended" : "input still open");
+        }
+        return run() as ReturnType<ClaudeSdk["query"]>;
+      },
+    };
+    const p = new ClaudeSubscriptionProvider({ token: "x", configDir: "/tmp/c", cwd: "/tmp", sdk });
+    const { t } = turn({
+      runTool: async () => {
+        log.push("tool ran");
+        return { content: "hello", isError: false };
+      },
+      interject: waiting(["use b.txt instead"], log),
+    });
+    const r = await p.engine.turn(t);
+    expect(r.stopReason).toBe("end_turn");
+    expect(log).toEqual(["tool ran", "taken use b.txt instead", "tool result back"]);
+    expect(seen[0]).toBe("What is in a.txt?");
+    expect(seen[1]).toContain("use b.txt instead|");
+    expect(seen[1]).toContain('"media_type":"image/png"');
+    expect(seen[2]).toBe("input ended");
+  });
+
+  it("keeps reading after a result when a message was pushed after the last request began", async () => {
+    const log: string[] = [];
+    const seen: string[] = [];
+    let results = 0;
+    const sdk: ClaudeSdk = {
+      tool: (name, _d, _s, handler) => ({ name, handler }),
+      createSdkMcpServer: (o) => o,
+      query({ prompt }) {
+        async function* run() {
+          const it = prompt[Symbol.asyncIterator]();
+          await it.next();
+          yield { type: "system", subtype: "init", session_id: "s" };
+          // The model starts its last answer, then the engine's own tool ends: a step boundary
+          // after the request began.
+          yield start;
+          yield assistant([{ type: "text", text: "first answer" }]);
+          yield { type: "user", parent_tool_use_id: null, message: { role: "user", content: [] } };
+          yield { type: "result", subtype: "success", session_id: "s", result: "first" };
+          results++;
+          const next = await it.next();
+          seen.push(next.done ? "closed" : input((next.value as { message: object }).message));
+          yield start;
+          yield assistant([{ type: "text", text: "second answer" }]);
+          yield { type: "result", subtype: "success", session_id: "s", result: "second" };
+          results++;
+        }
+        return run() as ReturnType<ClaudeSdk["query"]>;
+      },
+    };
+    const p = new ClaudeSubscriptionProvider({ token: "x", configDir: "/tmp/c", cwd: "/tmp", sdk });
+    const { t, log: said } = turn({ interject: waiting(["and also c.txt"], log) });
+    await p.engine.turn(t);
+    expect(seen).toEqual(["and also c.txt"]);
+    expect(results).toBe(2);
+    expect(log).toEqual(["taken and also c.txt"]);
+    expect(said.filter((l) => l.startsWith("message"))).toHaveLength(2);
+  });
+
+  it("gives the message back when the input is already closed", async () => {
+    const log: string[] = [];
+    const sdk: ClaudeSdk = {
+      tool: (name, _d, _s, handler) => ({ name, handler }),
+      createSdkMcpServer: (o) => o,
+      query({ prompt }) {
+        async function* run() {
+          for await (const _ of prompt) break;
+          yield { type: "result", subtype: "success", session_id: "s", result: "done" };
+          yield { type: "user", parent_tool_use_id: null, message: { role: "user", content: [] } };
+        }
+        return run() as ReturnType<ClaudeSdk["query"]>;
+      },
+    };
+    const p = new ClaudeSubscriptionProvider({ token: "x", configDir: "/tmp/c", cwd: "/tmp", sdk });
+    const { t } = turn({ interject: waiting(["too late"], log) });
+    await p.engine.turn(t);
+    expect(log).toEqual(["refused too late"]);
+  });
+});
+
 describe("one answer without tools (3.9.8: the person's classifier)", () => {
   function onceSdk(result: {
     subtype: string;

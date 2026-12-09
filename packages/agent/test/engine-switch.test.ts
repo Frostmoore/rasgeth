@@ -81,6 +81,100 @@ function setup(extra: Partial<AgentSessionOptions> = {}, script: { text: string 
 
 const typesOf = async () => (await store.list({ sessionId: "s1" })).map((e) => e.type);
 
+/** An engine that asks for the person's messages once, in the middle of its turn (p3.15.13). */
+function steeredEngine(id: string, outcome: "taken" | "refused", seen: Seen[]): Engine {
+  return {
+    id,
+    async turn(t) {
+      seen.push({ resume: t.resume, text: t.text });
+      await t.onMessage({
+        parts: [{ type: "text", text: `${id} step one` }],
+        metrics,
+        stopReason: "end_turn",
+        model: "m",
+      });
+      const m = await t.interject?.();
+      if (m) {
+        if (outcome === "taken") await m.taken();
+        else m.refused();
+      }
+      await t.onMessage({
+        parts: [{ type: "text", text: `${id} step two (${m ? "read" : "nothing"})` }],
+        metrics,
+        stopReason: "end_turn",
+        model: "m",
+      });
+      return { resume: `${id}-conv`, stopReason: "end_turn" };
+    },
+  };
+}
+
+describe("messages in the middle of an engine's turn (p3.15.13)", () => {
+  const claimOf = (log: string[]): AgentSessionOptions["interjectClaim"] => {
+    let given = false;
+    return () => {
+      if (given) return undefined;
+      given = true;
+      return {
+        items: [{ text: "use b.txt", images: [] }],
+        delivered: () => log.push("delivered"),
+        refused: () => log.push("refused"),
+      };
+    };
+  };
+
+  it("records the message once with steer, in place, and never resends it to the engine that read it", async () => {
+    const log: string[] = [];
+    const seen: Seen[] = [];
+    const engine = steeredEngine("claude-sub", "taken", seen);
+    const other: Seen[] = [];
+    let current: Engine = engine;
+    const options = setup({ engine: () => current, interjectClaim: claimOf(log) });
+    const s = await AgentSession.start(options);
+    await s.send("first question");
+    const events = await store.list({ sessionId: "s1" });
+    const users = events.filter((e) => e.type === "message.user");
+    expect(users.map((e) => (e.payload as { text: string; steer?: boolean }).text)).toEqual([
+      "first question",
+      "use b.txt",
+    ]);
+    expect((users[1]?.payload as { steer?: boolean } | undefined)?.steer).toBe(true);
+    // It sits between the engine's two steps.
+    expect(events.map((e) => e.type).filter((t) => t.startsWith("message"))).toEqual([
+      "message.user",
+      "message.assistant",
+      "message.user",
+      "message.assistant",
+    ]);
+    expect(log).toEqual(["delivered"]);
+    // The same engine's next turn: nothing to catch up on.
+    await s.send("second question");
+    expect(seen[1]?.text).toBe("second question");
+    // Another engine joining reads it once, in the catch-up.
+    current = steeredEngine("codex-sub", "refused", other);
+    await s.send("third question");
+    const text = other[0]?.text ?? "";
+    expect(text.split("Person: use b.txt")).toHaveLength(2);
+    // A resumed session rebuilds the same history.
+    const again = await AgentSession.resume(options);
+    expect(again).toBeDefined();
+  });
+
+  it("records nothing when the engine refuses, and gives the message back", async () => {
+    const log: string[] = [];
+    const seen: Seen[] = [];
+    const options = setup({
+      engine: steeredEngine("claude-sub", "refused", seen),
+      interjectClaim: claimOf(log),
+    });
+    const s = await AgentSession.start(options);
+    await s.send("first question");
+    const users = (await store.list({ sessionId: "s1" })).filter((e) => e.type === "message.user");
+    expect(users).toHaveLength(1);
+    expect(log).toEqual(["refused"]);
+  });
+});
+
 describe("an engine joining a conversation (p3.15.12)", () => {
   it("keeps one conversation id per engine and tells the engine that joins what it missed", async () => {
     const claudeSeen: Seen[] = [];

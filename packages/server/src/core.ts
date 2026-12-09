@@ -3125,6 +3125,36 @@ export class RedGiantCore implements OrchestrationHost {
     };
     const subscription = model.provider.endsWith("-subscription");
     const engine = engineOf() !== undefined || subscription;
+    // What the person wrote while the turn runs (steer): taken out of the line, into the turn.
+    const takeSteered = () => {
+      const l = this.live.get(sessionId);
+      if (!l?.queue?.length) return { mine: [], items: [] };
+      const mine = l.queue.filter((q) => q.extra.steer === true);
+      l.queue = l.queue.filter((q) => q.extra.steer !== true);
+      l.folded = [...(l.folded ?? []), ...mine];
+      return {
+        mine,
+        items: mine.map((q) => ({
+          text: q.text,
+          ...(q.extra.images?.length && { images: q.extra.images }),
+          ...(q.extra.quotes?.length && { quotes: q.extra.quotes }),
+          ...(q.extra.from && { from: q.extra.from }),
+          ...(q.extra.taskReport && { taskReport: true }),
+          ...(q.extra.via && { via: q.extra.via }),
+          ...(q.extra.secretOk && { secretOk: true }),
+        })),
+      };
+    };
+    const heard = (
+      mine: {
+        text: string;
+        extra: { watch?: boolean; human?: boolean; quotes?: MessageQuote[] };
+      }[],
+    ) => {
+      for (const q of mine)
+        if (q.extra.watch === true || q.extra.human === true)
+          this.heardPerson(ownerId, sessionId, agentId, ownWords(q.text, q.extra.quotes));
+    };
     const options = {
       store: this.store,
       providers: this.o.providers,
@@ -3245,23 +3275,31 @@ export class RedGiantCore implements OrchestrationHost {
       // agents send waits for a turn of its own.
       readOnlyTools: CONCURRENT_TOOLS,
       interject: () => {
-        const l = this.live.get(sessionId);
-        if (!l?.queue?.length) return [];
-        const mine = l.queue.filter((q) => q.extra.steer === true);
-        l.queue = l.queue.filter((q) => q.extra.steer !== true);
-        l.folded = [...(l.folded ?? []), ...mine];
-        for (const q of mine)
-          if (q.extra.watch === true || q.extra.human === true)
-            this.heardPerson(ownerId, sessionId, agentId, ownWords(q.text, q.extra.quotes));
-        return mine.map((q) => ({
-          text: q.text,
-          ...(q.extra.images?.length && { images: q.extra.images }),
-          ...(q.extra.quotes?.length && { quotes: q.extra.quotes }),
-          ...(q.extra.from && { from: q.extra.from }),
-          ...(q.extra.taskReport && { taskReport: true }),
-          ...(q.extra.via && { via: q.extra.via }),
-          ...(q.extra.secretOk && { secretOk: true }),
-        }));
+        const taken = takeSteered();
+        heard(taken.mine);
+        return taken.items;
+      },
+      // For an engine's own loop (p3.15.13): the same messages, but the engine says whether it took
+      // them. Claimed they leave `l.queue` and wait in `l.folded` (answered when the turn ends);
+      // refused they go back to the head of `l.queue`, in their order, as if never claimed: the
+      // turn's end then sends them as a turn of their own (`drain`), exactly as before. Heard by
+      // the shared memory only once delivered, so a refusal does not count them twice.
+      interjectClaim: () => {
+        const taken = takeSteered();
+        if (taken.items.length === 0) return undefined;
+        return {
+          items: taken.items,
+          delivered: () => heard(taken.mine),
+          refused: () => {
+            const l = this.live.get(sessionId);
+            if (!l) {
+              for (const q of taken.mine) q.reject(new Error("The conversation is closed."));
+              return;
+            }
+            l.folded = (l.folded ?? []).filter((f) => !taken.mine.includes(f as never));
+            l.queue = [...taken.mine, ...(l.queue ?? [])];
+          },
+        };
       },
       priority: PRIORITY[agent.kind],
       onModelFailure: (err: unknown, failed: ModelSpec) =>

@@ -7,6 +7,14 @@ import type {
 } from "@redgiant/protocol";
 import type { StallLimits, StreamEvent, ToolDef } from "@redgiant/providers";
 
+/** Messages claimed for an engine's running turn, as one text with the pictures that go with it. */
+export interface EngineInterjection {
+  text: string;
+  images: ImagePart[];
+  taken(): Promise<void>;
+  refused(): void;
+}
+
 /** One of RedGiant's tools run for the engine: validated, permitted, hooked and logged as usual. */
 export type RunTool = (call: {
   callId: string;
@@ -38,6 +46,15 @@ export interface EngineTurn {
    * the model cannot call.
    */
   toolsAdded?: (() => boolean) | undefined;
+  /**
+   * What the person wrote while the engine worked (p3.15.13), asked at a step boundary (a tool
+   * result going back): the engine puts it into its own conversation, inside this turn. The
+   * messages are claimed: the engine must settle each answer, `taken()` once it really has them
+   * (the session records them then, never before) or `refused()` when it cannot (its turn is
+   * over, the vendor's channel refused), which gives them back so they go as the next turn.
+   * `undefined`: nothing waits. An engine with no such channel never calls it.
+   */
+  interject?: (() => Promise<EngineInterjection | undefined>) | undefined;
   /** An assistant message as the engine produced it: recorded at once, before its tools run. */
   onMessage(m: {
     parts: AssistantPart[];
