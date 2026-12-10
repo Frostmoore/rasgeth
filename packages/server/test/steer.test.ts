@@ -48,6 +48,35 @@ describe("a message written while the agent works (2026-11-05, as in Officina)",
     expect(withResults?.message.parts.map((p) => p.type)).toEqual(["tool_result", "text"]);
   });
 
+  it("joins the turn the same way when sent through the REST route (p3.15.14)", async () => {
+    const seen: CompletionRequest[] = [];
+    s = await startServer((req) => {
+      seen.push(req);
+      const last = req.messages.at(-1);
+      if (last?.parts.some((p) => p.type === "tool_result")) return { text: "Done, and noted." };
+      return { toolCalls: [{ name: "bash", input: { command: "sleep 1; echo slow" } }] };
+    });
+    const god = await s.api<{ id: string }>("POST", "/api/agents", {
+      kind: "god",
+      parentId: null,
+      name: "God",
+    });
+    const sid = (
+      await s.api<{ sessionId: string }>("POST", "/api/sessions", { agentId: god.body.id })
+    ).body.sessionId;
+    const first = await s.core.send("me", sid, "run the slow thing");
+    await new Promise((r) => setTimeout(r, 300));
+    expect(
+      (await s.api("POST", `/api/sessions/${sid}/messages`, { text: "also check the logs" }))
+        .status,
+    ).toBe(202);
+    await first.done;
+    expect(seen).toHaveLength(2);
+    const parts = seen[1]?.messages.at(-1)?.parts ?? [];
+    expect(parts.map((p) => p.type)).toEqual(["tool_result", "text"]);
+    expect(parts[1]).toMatchObject({ text: "also check the logs" });
+  });
+
   it("takes back a message still waiting: the model never sees it", async () => {
     const seen: CompletionRequest[] = [];
     s = await startServer((req) => {

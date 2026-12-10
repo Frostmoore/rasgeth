@@ -1714,6 +1714,8 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
       ...(secretOk === true && { secretOk: true }),
       watch: true,
       queue: true,
+      // Written while it works: it joins the turn at the next step, as from the page (p3.15.14).
+      steer: true,
     });
     done.catch((err) => console.error("session failed:", err));
     return c.json({ accepted: true as const }, 202);
