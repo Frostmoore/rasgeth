@@ -1502,6 +1502,7 @@ export class RedGiantCore implements OrchestrationHost {
     });
     this.commands = new BackgroundCommands({
       onLines: (c, lines) => this.wakes.commandLines(c, lines),
+      onEndSeen: (c, ctx) => void this.wakes.endSeen(c, ctx).catch(() => {}),
       limits: (ownerId) => {
         const c = this.commandSettings.get(ownerId);
         return { maxPerSession: c.maxPerSession, maxMs: c.maxMs, maxBytes: c.maxLogBytes };

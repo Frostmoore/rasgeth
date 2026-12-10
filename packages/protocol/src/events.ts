@@ -532,6 +532,19 @@ export const EventBody = z.discriminatedUnion("type", [
       count: z.number().int().nonnegative(),
     }),
   }),
+  /**
+   * A wake dropped because the agent had already read the command's end in its own turn
+   * (2026-12-11, `bash_output` answered after `command.ended`): a new turn would only make it say
+   * the same again. Kept in the log, not shown in the conversation.
+   */
+  z.object({
+    type: z.literal("agent.wake_skipped"),
+    payload: z.object({
+      why: z.literal("seen"),
+      commandId: z.string(),
+      wakeIds: z.array(z.string()),
+    }),
+  }),
   /** A wake that did not happen (a cap, a closed conversation): said, never silent. */
   z.object({
     type: z.literal("agent.wake_refused"),

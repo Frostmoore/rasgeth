@@ -105,6 +105,11 @@ export interface BackgroundOptions {
   now?: () => Date;
   /** New complete output lines of a command that has a `wake.pattern` (the host decides what to do). */
   onLines?: (c: BackgroundCommand, lines: string[], ctx: ToolContext) => void;
+  /**
+   * The agent read a command that had already ended (its status says how it ended): the host
+   * need not wake it for that end (2026-12-11).
+   */
+  onEndSeen?: (c: BackgroundCommand, ctx: ToolContext) => void;
   /** How long a foreground command holds the turn before it moves (default `FOREGROUND_LIMIT_MS`). */
   foregroundMs?: number;
   /** How long `stop` waits for the command to confirm its end (default 8 s). */
@@ -677,6 +682,16 @@ export class BackgroundCommands {
     }
   }
 
+  /** The agent has just read how this command ended (a tool result said it). */
+  endSeen(c: BackgroundCommand, ctx: ToolContext): void {
+    if (c.status === "running" || !this.o.onEndSeen) return;
+    try {
+      this.o.onEndSeen(c, ctx);
+    } catch {
+      // A host that fails to note it never breaks the read.
+    }
+  }
+
   private flush(l: Live): void {
     for (const stream of ["out", "err"] as const) if (l.partial[stream]) this.take(l, "\n", stream);
   }
@@ -920,6 +935,7 @@ export function bashOutputTool(
       if (!bg) return { content: "Background commands are not available here.", isError: true };
       if (!i.id) {
         const mine = bg.list(ctx.sessionId);
+        for (const c of mine) bg.endSeen(c, ctx);
         return mine.length
           ? mine.map(commandLine).join("\n")
           : "No background commands in this conversation.";
@@ -952,6 +968,8 @@ export function bashOutputTool(
       };
       const plain = Object.keys(q).length === 0;
       const r = bg.read(i.id, i.stop ? { tail: true, lines: 40 } : q);
+      // The answer says how it ended: the end is seen (no wake for it).
+      bg.endSeen(c, ctx);
       return describeCommand(c, r.log, r.lines, r.more, {
         ...(i.summary && { summary: true }),
         ...(waited && { waited }),

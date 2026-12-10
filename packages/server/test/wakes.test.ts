@@ -121,6 +121,80 @@ describe("a command's exit wakes its agent", () => {
   });
 });
 
+describe("an end the agent already read does not wake it (2026-12-11)", () => {
+  it("drops the wake queued while the turn ran, and says why in the log", async () => {
+    const w = world();
+    const c = command({ wake: { onExit: true } });
+    await w.wakes.commandStarted(c, ctx);
+    w.state.busy = true;
+    await w.wakes.commandEnded(c, ctx);
+    expect(w.delivered).toEqual([]);
+    // The turn polls the command and reads its end, then finishes.
+    await w.wakes.endSeen(c, ctx);
+    w.state.busy = false;
+    w.wakes.turnEnded("s1");
+    await w.wakes.tick();
+    expect(w.delivered).toEqual([]);
+    expect(w.of("agent.woken")).toHaveLength(0);
+    expect(w.of("agent.wake_skipped")[0]?.payload).toMatchObject({
+      why: "seen",
+      commandId: "cmd_1",
+    });
+  });
+
+  it("drops it when the read came before the end was noted", async () => {
+    const w = world();
+    const c = command({ wake: { onExit: true } });
+    await w.wakes.commandStarted(c, ctx);
+    await w.wakes.endSeen(c, ctx);
+    await w.wakes.commandEnded(c, ctx);
+    expect(w.delivered).toEqual([]);
+    expect(w.of("agent.wake_skipped")).toHaveLength(1);
+  });
+
+  it("a failure the agent already read does not wake it either", async () => {
+    const w = world();
+    const c = command({ status: "failed", exitCode: 1 });
+    await w.wakes.endSeen(c, ctx);
+    await w.wakes.commandEnded(c, ctx);
+    expect(w.delivered).toEqual([]);
+  });
+
+  it("an end the agent did not read wakes it as before, even after it read another command", async () => {
+    const w = world();
+    const c = command({ wake: { onExit: true } });
+    await w.wakes.commandStarted(c, ctx);
+    w.state.busy = true;
+    await w.wakes.commandEnded(c, ctx);
+    await w.wakes.endSeen(command({ id: "cmd_2" }), ctx);
+    w.state.busy = false;
+    w.wakes.turnEnded("s1");
+    await w.wakes.tick();
+    expect(w.delivered).toHaveLength(1);
+    expect(w.delivered[0]).toMatch(/cmd_1 .* ended well/);
+    expect(w.of("agent.wake_skipped")).toHaveLength(0);
+  });
+
+  it("only the exit is dropped: a timer and the lines still wake, together", async () => {
+    const w = world();
+    const c = command({ wake: { onExit: true, pattern: "ready" } });
+    await w.wakes.commandStarted(c, ctx);
+    await w.wakes.setTimer(ctx, 1, "check the build");
+    w.state.busy = true;
+    w.wakes.commandLines(c, ["ready"]);
+    await w.wakes.commandEnded(c, ctx);
+    await w.wakes.endSeen(c, ctx);
+    w.advance(MIN + LINE_BATCH_MS);
+    await w.wakes.tick();
+    w.state.busy = false;
+    w.wakes.turnEnded("s1");
+    await w.wakes.tick();
+    expect(w.delivered).toHaveLength(1);
+    expect(w.delivered[0]).toContain("check the build");
+    expect(w.delivered[0]).not.toMatch(/ended well/);
+  });
+});
+
 describe("lines that match", () => {
   it("come as one wake per batch, the others ignored, with a gap between wakes", async () => {
     const w = world();

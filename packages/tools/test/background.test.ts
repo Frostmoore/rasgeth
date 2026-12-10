@@ -144,6 +144,22 @@ describe.runIf(posix)("background commands", () => {
     expect(text(await out.run({ id }, ctx("s2")))).toMatch(/no background command/);
   });
 
+  it("tells the host when the agent has read how a command ended, not before", async () => {
+    const seen: string[] = [];
+    bg = new BackgroundCommands({ onEndSeen: (c) => void seen.push(`${c.id}:${c.status}`) });
+    const out = bashOutputTool(bg, "full");
+    const run = await bg.start(ws, "sleep 30", ctx());
+    const done = await bg.start(ws, "echo hi", ctx());
+    await bg.settled(done.id);
+    // Reading one that still runs sees no end.
+    await out.run({ id: run.id }, ctx());
+    expect(seen).toEqual([]);
+    // The list shows how the ended one ended; the finished one read by id too.
+    await out.run({}, ctx());
+    await out.run({ id: done.id }, ctx());
+    expect(seen).toEqual([`${done.id}:done`, `${done.id}:done`]);
+  });
+
   it("keeps to the limit per conversation, and stops a conversation's commands", async () => {
     bg = new BackgroundCommands({ maxPerSession: 2 });
     const a = await bg.start(ws, "sleep 30", ctx());
