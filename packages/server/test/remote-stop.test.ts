@@ -87,7 +87,7 @@ describe("the pid of a command on a Windows machine", () => {
     expect(script).toContain("ParentProcessId");
     expect(script).toContain("rgtoken1");
     // Nothing of ours travels: no environment, no secret in the line.
-    expect(lines[0]).not.toMatch(/REDGIANT|TOKEN=|PASSWORD/i);
+    expect(lines[0]).not.toMatch(/\b[A-Z][A-Z0-9_]{2,}=|PASSWORD/);
     await expect.poll(() => lines.includes("taskkill /PID 4321 /T /F")).toBe(true);
   });
 
