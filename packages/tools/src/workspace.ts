@@ -22,6 +22,16 @@ export interface ExecResult {
   note?: string | undefined;
 }
 
+/** The process that runs a command on another machine, enough to stop it after a restart. */
+export interface RemoteProc {
+  /** The machine's id (Settings > Machines). */
+  machine: string;
+  pid: number;
+  os: "posix" | "windows";
+  /** A random text that is part of the command line there: a reused pid is told apart by it. */
+  token: string;
+}
+
 export interface ExecOptions {
   /** Infinity: no time limit (a background command the person lets run, G36.16). */
   timeoutMs: number;
@@ -37,6 +47,11 @@ export interface ExecOptions {
    */
   onOutput?: ((text: string, stream: "out" | "err") => void) | undefined;
   onSpawn?: ((pid: number) => void) | undefined;
+  /**
+   * A command on another machine (SSH): which process runs it there, once it is known. Never the
+   * local `onSpawn` pid: a remote pid means nothing here.
+   */
+  onRemote?: ((proc: RemoteProc) => void) | undefined;
   /**
    * Where it runs, relative to the root (G38.6: an external agent's terminal in a subfolder);
    * the root when absent. A folder outside the workspace is refused.

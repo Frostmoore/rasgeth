@@ -21663,6 +21663,9 @@ class AppLocalizationsIt extends AppLocalizations {
       'È ancora in corso: la macchina non ha confermato l\'arresto. Riprova.';
 
   @override
+  String get cvCmdLeftThere => 'interrotto dal riavvio, può essere ancora in corso sulla macchina';
+
+  @override
   String get cvCmdReasonStopped => 'fermato da te';
 
   @override

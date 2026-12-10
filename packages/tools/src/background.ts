@@ -14,7 +14,7 @@ import type { Tool, ToolContext } from "@redgiant/agent";
 import { z } from "zod";
 import { describe, type ModelProfile } from "./profiles.js";
 import { truncateMiddle } from "./text.js";
-import type { ExecOptions, ExecResult, Workspace } from "./workspace.js";
+import type { ExecOptions, ExecResult, RemoteProc, Workspace } from "./workspace.js";
 
 export type CommandStatus = "running" | "done" | "failed" | "stopped" | "interrupted";
 
@@ -35,6 +35,8 @@ export interface BackgroundCommand {
   status: CommandStatus;
   exitCode: number | null;
   pid?: number;
+  /** A command on another machine: the process there (never `pid`, which is a local one). */
+  remote?: RemoteProc;
   /** The tool call that started it. */
   callId?: string;
   /** Why it ended the way it did, when the exit code does not say (stopped by the person, connection lost). */
@@ -81,6 +83,8 @@ export const WAKE_INPUT = {
 export interface BackgroundEvents {
   started(c: BackgroundCommand, ctx: ToolContext): Promise<void> | void;
   ended(c: BackgroundCommand, ctx: ToolContext): Promise<void> | void;
+  /** The process on the other machine is known (once per command): recorded, to stop it after a restart. */
+  remote?(c: BackgroundCommand, proc: RemoteProc, ctx: ToolContext): Promise<void> | void;
 }
 
 export interface BackgroundOptions {
@@ -127,6 +131,8 @@ interface Live {
   stoppedByHand: boolean;
   /** Its end was written (once). */
   finished?: boolean;
+  /** The start event is written: from here a remote process is recorded as soon as it is known. */
+  announced?: boolean;
   /** The log's ceiling when it started (null: none). */
   maxBytes: number | null;
 }
@@ -149,6 +155,10 @@ interface Adopted {
   /** From now on its output goes here. */
   redirect(f: (text: string, stream: "out" | "err") => void): void;
   pid(): number | undefined;
+  /** The process on another machine, when it is known already. */
+  remote?(): RemoteProc | undefined;
+  /** From now on a remote process is told here. */
+  onRemote?(f: (proc: RemoteProc) => void): void;
   startedAt: Date;
 }
 
@@ -452,6 +462,9 @@ export class BackgroundCommands {
       this.take(l, from.replay.out, "out");
       this.take(l, from.replay.err, "err");
       from.redirect((text, stream) => this.take(l, text, stream));
+      const proc = from.remote?.();
+      if (proc) c.remote = proc;
+      from.onRemote?.((p) => this.noteRemote(l, p));
     }
     l.done = (
       from?.done ??
@@ -465,6 +478,7 @@ export class BackgroundCommands {
           c.pid = pid;
           spawned();
         },
+        onRemote: (p) => this.noteRemote(l, p),
       })
     )
       .then(
@@ -495,7 +509,20 @@ export class BackgroundCommands {
       .then(() => this.finish(l));
     await ready;
     await Promise.resolve(this.o.events?.started(c, ctx)).catch(() => {});
+    l.announced = true;
+    if (c.remote) await this.recordRemote(l, c.remote);
     return c;
+  }
+
+  /** The process on the other machine is known: kept, and recorded once the start is. */
+  private noteRemote(l: Live, proc: RemoteProc): void {
+    if (l.c.remote) return;
+    l.c.remote = proc;
+    if (l.announced) void this.recordRemote(l, proc);
+  }
+
+  private async recordRemote(l: Live, proc: RemoteProc): Promise<void> {
+    await Promise.resolve(this.o.events?.remote?.(l.c, proc, l.ctx)).catch(() => {});
   }
 
   /**
@@ -532,6 +559,8 @@ export class BackgroundCommands {
     const replay = { out: "", err: "" };
     let sink: ((text: string, stream: "out" | "err") => void) | undefined;
     let pid: number | undefined;
+    let remote: RemoteProc | undefined;
+    let remoteSink: ((proc: RemoteProc) => void) | undefined;
     const keep = (text: string, stream: "out" | "err") => {
       if (sink) return sink(text, stream);
       const k = stream === "out" ? "out" : "err";
@@ -545,6 +574,10 @@ export class BackgroundCommands {
       onOutput: keep,
       onSpawn: (p) => {
         pid = p;
+      },
+      onRemote: (p) => {
+        remote = p;
+        remoteSink?.(p);
       },
     });
     const finish = (r: R, forced = false): ForegroundOutcome<R> => {
@@ -582,6 +615,10 @@ export class BackgroundCommands {
             sink = f;
           },
           pid: () => pid,
+          remote: () => remote,
+          onRemote: (f) => {
+            remoteSink = f;
+          },
           startedAt,
         },
         o.wake,

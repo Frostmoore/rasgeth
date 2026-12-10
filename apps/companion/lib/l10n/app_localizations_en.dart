@@ -21597,6 +21597,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvCmdStopFailed => 'Still running: the machine has not confirmed the stop. Try again.';
 
   @override
+  String get cvCmdLeftThere => 'interrupted by the restart, it may still run on the machine';
+
+  @override
   String get cvCmdReasonStopped => 'stopped by you';
 
   @override

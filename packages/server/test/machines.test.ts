@@ -449,8 +449,10 @@ describe.runIf(process.platform !== "win32")(
       ]);
       for (const e of log)
         expect((e.payload as { durationMs: number }).durationMs).toBeGreaterThanOrEqual(0);
-      expect(fake.commands.find((c) => c.includes("echo hello"))).toBe(
-        `echo @@rg-pid:$$; cd '${home}' && echo hello from $(basename $PWD); echo oops >&2; exit 3`,
+      expect(fake.commands.find((c) => c.includes("echo hello"))).toMatch(
+        new RegExp(
+          `^: rg[0-9a-f]{16}; echo @@rg-pid:\\$\\$; cd '${home}' && echo hello from \\$\\(basename \\$PWD\\); echo oops >&2; exit 3$`,
+        ),
       );
       const privateKey = server.core.vault.systemValue("me", `ssh:${m.id}:key`) as string;
       expect(await everythingKept(server)).not.toContain(privateKey.split("\n")[2]);

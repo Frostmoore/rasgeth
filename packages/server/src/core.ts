@@ -182,6 +182,7 @@ import {
   type ParsedLog,
   parseLog,
   queryLog,
+  type RemoteProc,
   type ShowFileRequest,
   SubprojectWorkspace,
   shellPath,
@@ -295,7 +296,7 @@ import { knowledgeSection, searchKnowledgeTool } from "./knowledge/tool.js";
 import { WikiCurator } from "./knowledge/wiki.js";
 import { LocalWhisper } from "./local-voice.js";
 import { LoginStore, migrateLogin } from "./login.js";
-import { type MachineOptions, Machines } from "./machines.js";
+import { killRemote, type MachineOptions, Machines, remoteStillOurs } from "./machines.js";
 import {
   MAGIC_PROMPT,
   MagicAutomations,
@@ -1544,6 +1545,25 @@ export class RedGiantCore implements OrchestrationHost {
               },
             })
             .then(() => this.wakes.commandEnded(c, ctx)),
+        remote: (c, proc, ctx) =>
+          this.store
+            .append({
+              ownerId: ctx.ownerId,
+              projectId: ctx.projectId,
+              agentId: ctx.agentId,
+              sessionId: ctx.sessionId,
+              body: {
+                type: "command.remote",
+                payload: {
+                  id: c.id,
+                  machine: proc.machine,
+                  pid: proc.pid,
+                  os: proc.os,
+                  token: proc.token,
+                },
+              },
+            })
+            .then(() => {}),
       },
     });
     this.converter = new FileConverter({
@@ -10459,25 +10479,40 @@ export class RedGiantCore implements OrchestrationHost {
    * marked interrupted.
    */
   async reapCommands(deps?: ReapDeps): Promise<void> {
-    const events = await this.store.list({ types: ["command.started", "command.ended"] });
+    const events = await this.store.list({
+      types: ["command.started", "command.ended", "command.remote", "command.interrupted"],
+    });
     const ended = new Set(
       events.flatMap((e) => (e.type === "command.ended" && e.payload ? [e.payload.id] : [])),
+    );
+    const remote = new Set(
+      events.flatMap((e) => (e.type === "command.remote" && e.payload ? [e.payload.id] : [])),
+    );
+    const cut = new Set(
+      events.flatMap((e) => (e.type === "command.interrupted" && e.payload ? [e.payload.id] : [])),
     );
     for (const e of events) {
       if (e.type !== "command.started" || !e.payload || ended.has(e.payload.id)) continue;
       if (this.commands.get(e.payload.id)) continue;
-      await reapOrphan({ id: e.payload.id, pid: e.payload.pid, startedAt: e.ts }, deps).catch(
-        () => false,
-      );
+      // On another machine, with its process recorded: it may well still run there. Not ended:
+      // the page shows it as interrupted and «Stop» goes to the machine (`stopCommand`).
+      const there = remote.has(e.payload.id);
+      if (there && cut.has(e.payload.id)) continue;
+      if (!there)
+        await reapOrphan({ id: e.payload.id, pid: e.payload.pid, startedAt: e.ts }, deps).catch(
+          () => false,
+        );
       await this.store.append({
         ownerId: e.ownerId,
         projectId: e.projectId,
         agentId: e.agentId,
         sessionId: e.sessionId,
-        body: {
-          type: "command.ended",
-          payload: { id: e.payload.id, status: "interrupted", exitCode: null },
-        },
+        body: there
+          ? { type: "command.interrupted", payload: { id: e.payload.id } }
+          : {
+              type: "command.ended",
+              payload: { id: e.payload.id, status: "interrupted", exitCode: null },
+            },
       });
       // A restart cut it: its agent is told (only for recent ones: an old orphan wakes nobody).
       if (e.sessionId && Date.now() - Date.parse(e.ts) < 6 * 3_600_000)
@@ -10494,6 +10529,10 @@ export class RedGiantCore implements OrchestrationHost {
               startedAt: e.ts,
               status: "interrupted",
               exitCode: null,
+              ...(there && {
+                reason:
+                  "it may still be running on the machine; the person can stop it from the page (Stop)",
+              }),
             },
             {
               ownerId: e.ownerId,
@@ -10544,7 +10583,13 @@ export class RedGiantCore implements OrchestrationHost {
     });
     const events = await this.store.list({
       sessionId,
-      types: ["command.started", "command.ended", "command.closed"],
+      types: [
+        "command.started",
+        "command.ended",
+        "command.closed",
+        "command.remote",
+        "command.interrupted",
+      ],
     });
     const mine = events.filter((e) => (e.payload as { id?: string } | null)?.id === id);
     const started = mine.find((e) => e.type === "command.started");
@@ -10555,14 +10600,74 @@ export class RedGiantCore implements OrchestrationHost {
       started,
       file: started.payload.file,
       ended: end?.type === "command.ended" ? end.payload : undefined,
+      remote: mine.find((e) => e.type === "command.remote")?.payload as
+        | RemoteProc
+        | null
+        | undefined,
       closed: mine.some((e) => e.type === "command.closed"),
     };
   }
 
   /** Stops a conversation's background command (the person's «Stop», no confirmation). */
   async stopCommand(ownerId: string, sessionId: string, id: string): Promise<void> {
-    await this.commandOf(ownerId, sessionId, id);
+    const c = await this.commandOf(ownerId, sessionId, id);
     if (this.commands.get(id)?.sessionId === sessionId) await this.commands.stop(id);
+    else if (!c.ended && c.remote) await this.stopLeftRemote(ownerId, sessionId, id, c);
+  }
+
+  private readonly stoppingLeft = new Set<string>();
+
+  /**
+   * A command on another machine that outlived the server (a restart cut it): connect there, check
+   * that the recorded process still carries the command's token (a reused pid is never killed),
+   * kill its group (POSIX) or tree (Windows), and write the end once. A process that is gone is
+   * just marked ended.
+   */
+  private async stopLeftRemote(
+    ownerId: string,
+    sessionId: string,
+    id: string,
+    c: Awaited<ReturnType<RedGiantCore["commandOf"]>>,
+  ): Promise<void> {
+    const proc = c.remote;
+    if (!proc || this.stoppingLeft.has(id)) return;
+    this.stoppingLeft.add(id);
+    try {
+      let reason: string;
+      const m = await this.machines.get(ownerId, proc.machine).catch(() => undefined);
+      if (!m) reason = "the machine is no longer known: nothing was stopped";
+      else {
+        const client = await this.machines.connect(ownerId, m).catch((err: Error) => {
+          throw new BadRequestError(`Cannot reach "${m.name}" to stop it: ${err.message}`);
+        });
+        try {
+          const ours = await remoteStillOurs(client, proc);
+          if (ours === undefined)
+            throw new BadRequestError(`"${m.name}" did not say what runs there: try again`);
+          if (ours) {
+            await killRemote(client, proc);
+            reason = "stopped by the person after a restart";
+          } else reason = "no longer running there after the restart: nothing was stopped";
+        } finally {
+          client.end();
+        }
+      }
+      // Written once, even if two stops came at the same time or another device already did it.
+      const again = await this.commandOf(ownerId, sessionId, id);
+      if (again.ended) return;
+      await this.store.append({
+        ownerId,
+        projectId: c.started.projectId,
+        agentId: c.started.agentId,
+        sessionId,
+        body: {
+          type: "command.ended",
+          payload: { id, status: "stopped", exitCode: null, reason },
+        },
+      });
+    } finally {
+      this.stoppingLeft.delete(id);
+    }
   }
 
   /** Takes a finished command off the strip: recorded once, for every device. */

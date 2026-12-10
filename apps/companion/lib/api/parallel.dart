@@ -133,7 +133,14 @@ class CommandRow {
   String? reason;
   bool closed = false;
 
+  /// A restart cut it but it may still run on its machine (its process is recorded): it stays
+  /// among the running ones, with «Ferma», which goes to the machine.
+  bool canStop = false;
+
   bool get running => status == 'running';
+
+  /// Running, or cut by a restart with its process still reachable.
+  bool get active => running || canStop;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -147,16 +154,26 @@ class CommandRow {
     'exitCode': exitCode,
     if (reason != null) 'reason': reason,
     'closed': closed,
+    if (canStop) 'canStop': true,
   };
 }
 
 /// The background commands of a conversation, from its events.
 List<CommandRow> commandRows(Iterable<RgEvent> events) {
   final rows = <String, CommandRow>{};
+  final remote = <String>{};
   for (final e in events) {
     final p = e.payload;
     if (p == null) continue;
     switch (e.type) {
+      case 'command.remote':
+        remote.add(_s(p['id']));
+      case 'command.interrupted':
+        final r = rows[_s(p['id'])];
+        if (r != null && r.running) {
+          r.status = 'interrupted';
+          if (remote.contains(r.id)) r.canStop = true;
+        }
       case 'command.started':
         final id = _s(p['id']);
         rows[id] = CommandRow(
@@ -170,6 +187,7 @@ List<CommandRow> commandRows(Iterable<RgEvent> events) {
       case 'command.ended':
         final r = rows[_s(p['id'])];
         if (r != null) {
+          r.canStop = false;
           r.status = _s(p['status']);
           r.exitCode = (p['exitCode'] as num?)?.toInt();
           r.endedAt = e.ts;

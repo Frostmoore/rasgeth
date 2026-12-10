@@ -415,6 +415,31 @@ export const EventBody = z.discriminatedUnion("type", [
     }),
   }),
   /**
+   * A command on another machine: the process that runs it there, recorded when it is known
+   * (p3.15.14). The log is the truth after a restart: with it «Stop» can still reach the process
+   * the server no longer holds. `token` is part of the command line there: a reused pid is told
+   * apart by it.
+   */
+  z.object({
+    type: z.literal("command.remote"),
+    payload: z.object({
+      id: z.string(),
+      machine: z.string(),
+      pid: z.number().int(),
+      os: z.enum(["posix", "windows"]),
+      token: z.string(),
+    }),
+  }),
+  /**
+   * A restart cut a command that runs on another machine: it may still be running there. Not an
+   * end: the page shows it as interrupted with a «Stop» that works, and only `command.ended`
+   * closes it.
+   */
+  z.object({
+    type: z.literal("command.interrupted"),
+    payload: z.object({ id: z.string() }),
+  }),
+  /**
    * What an agent did on one of the person's machines (G38.2): a command (with its exit code and
    * how long it took), a copy, a look at a folder or a file. Never a secret: the command as the
    * agent wrote it, which machine, how it went.

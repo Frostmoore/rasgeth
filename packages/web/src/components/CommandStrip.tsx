@@ -48,8 +48,10 @@ export function CommandStrip({ sessionId }: { sessionId: string }) {
   const [output, setOutput] = useState<CommandRow | null>(null);
   // Stop asked, and when: the button says it is working, and says so if the machine never confirms.
   const [stopping, setStopping] = useState<Record<string, number>>({});
-  const running = rows.value.filter((r) => r.status === "running");
-  const done = rows.value.filter((r) => r.status !== "running");
+  // A command a restart cut that may still run on its machine stays here, with its Stop.
+  const isActive = (r: CommandRow) => r.status === "running" || r.canStop === true;
+  const running = rows.value.filter(isActive);
+  const done = rows.value.filter((r) => !isActive(r));
   const now = useNow(running.length > 0);
   if (rows.value.length === 0) return null;
   const min = commandStripMin.value;
@@ -83,12 +85,13 @@ export function CommandStrip({ sessionId }: { sessionId: string }) {
         <>
           {running.map((r) => (
             <div class="cmd-row" key={r.id}>
-              <span class="cmd-dot running" />
+              <span class={`cmd-dot ${r.status === "running" ? "running" : "interrupted"}`} />
               <code class="cmd-text" title={r.command}>
                 {short(r.command)}
               </code>
               <span class="cmd-time dim" title={`${t("cmdStartedAt", { at: hm(r.startedAt) })}`}>
                 {hm(r.startedAt)} · {duration(now - Date.parse(r.startedAt))}
+                {r.status !== "running" && ` · ${t("cmdLeftThere")}`}
               </span>
               <button type="button" class="link" onClick={() => setOutput(r)}>
                 {t("cmdOutput")}
@@ -255,7 +258,7 @@ function CommandOutput({
           </button>
           <span class="dim">{t("cmdLines", { n: String(lines.length) })}</span>
           <span class="spacer" />
-          {row.status === "running" && (
+          {(row.status === "running" || row.canStop) && (
             <button type="button" class="cmd-stop" onClick={onStop}>
               <IconStop size={11} />
               {t("cmdStop")}

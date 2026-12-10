@@ -15090,6 +15090,10 @@
   "@cvCmdStopFailed": {
     "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."
   },
+  "cvCmdLeftThere": "interrupted by the restart, it may still run on the machine",
+  "@cvCmdLeftThere": {
+    "description": "The page's `cmdLeftThere` (packages/web/src/i18n.ts, 3.15.14): a command on another machine that a restart cut."
+  },
   "cvCmdReasonStopped": "stopped by you",
   "@cvCmdReasonStopped": {
     "description": "The page's wake words (packages/web/src/i18n.ts, 2026-12-07)."

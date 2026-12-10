@@ -6322,6 +6322,7 @@
   "cvWakesStop": "Ferma i risvegli",
   "cvCmdStopping": "Sto fermando…",
   "cvCmdStopFailed": "È ancora in corso: la macchina non ha confermato l'arresto. Riprova.",
+  "cvCmdLeftThere": "interrotto dal riavvio, può essere ancora in corso sulla macchina",
   "cvCmdReasonStopped": "fermato da te",
   "cvEngineCatchUpNotice": "{engine} è stato messo al corrente della conversazione ({turns} messaggi).",
   "cvEngineLostNotice": "La conversazione del motore non c'era più: ripresa da capo con la cronologia."

@@ -83,6 +83,39 @@ describe("background commands' strip", () => {
     ]);
   });
 
+  it("keeps a command a restart cut, with its process recorded, among the running ones with Stop", () => {
+    const remote = { id: "c1", machine: "m1", pid: 9, os: "windows", token: "rgt" };
+    set([
+      started("c1", "[win] npm run dev"),
+      ev("command.remote", remote),
+      ev("command.interrupted", { id: "c1" }),
+      started("c2", "[web] make"),
+      ev("command.interrupted", { id: "c2" }),
+    ]);
+    const rows = commandRows([
+      started("c1", "x"),
+      ev("command.remote", remote),
+      ev("command.interrupted", { id: "c1" }),
+    ]);
+    expect(rows[0]).toMatchObject({ status: "interrupted", canStop: true });
+    const r = render(<CommandStrip sessionId="s" />);
+    // Only the one with a recorded process: the other has nothing to stop there.
+    expect(r.container.querySelectorAll(".cmd-row")).toHaveLength(1);
+    expect(r.container.querySelector(".cmd-row")?.textContent).toContain("interrotto dal riavvio");
+    fireEvent.click(r.getByText("Ferma"));
+    expect(sent).toContainEqual({ type: "command.stop", sessionId: "s", id: "c1" });
+    // Its end closes it: no more Stop.
+    cleanup();
+    expect(
+      commandRows([
+        started("c1", "x"),
+        ev("command.remote", remote),
+        ev("command.interrupted", { id: "c1" }),
+        ended("c1", "stopped", null),
+      ])[0],
+    ).toMatchObject({ status: "stopped", canStop: false });
+  });
+
   it("shows running ones with Stop, finished ones in one line, and removes them", () => {
     set([
       started("c1", "npm run dev"),

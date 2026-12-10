@@ -31,6 +31,7 @@ import {
   isWindowsPath,
   keepErrors,
   MachineError,
+  newToken,
   type SshClient,
 } from "./machines.js";
 
@@ -176,7 +177,7 @@ export function sshRunTool(
                   const r = await execRemote(client, command, {
                     ...o,
                     cwd: where,
-                    group: !isWindowsPath(where),
+                    ...learnPid(m, where, o),
                   });
                   return {
                     stdout: "",
@@ -226,7 +227,7 @@ export function sshRunTool(
       };
       try {
         const runIt = (o: ExecOptions) =>
-          execRemote(client, command, { ...o, cwd: where, group: !isWindowsPath(where) }).finally(
+          execRemote(client, command, { ...o, cwd: where, ...learnPid(m, where, o) }).finally(
             close,
           );
         let r: Awaited<ReturnType<typeof execRemote>>;
@@ -288,6 +289,22 @@ export function sshRunTool(
         if (!moved) close();
       }
     },
+  };
+}
+
+/**
+ * How a command learns its pid there (a POSIX machine: the group; a Windows one, told by its
+ * working folder: the shell's tree) and tells it to whoever recorded the command.
+ */
+function learnPid(m: Pick<MachineView, "id">, where: string | undefined, o: ExecOptions) {
+  const windows = isWindowsPath(where);
+  const token = newToken();
+  return {
+    group: !windows,
+    windows,
+    token,
+    onRemotePid: (pid: number) =>
+      o.onRemote?.({ machine: m.id, pid, os: windows ? "windows" : "posix", token }),
   };
 }
 

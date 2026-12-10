@@ -121,8 +121,8 @@ class _CommandStripState extends State<CommandStrip> {
       listenable: widget.view,
       builder: (context, _) {
         final rows = commandRows(widget.view.events).where((r) => !r.closed).toList();
-        final running = rows.where((r) => r.running).toList();
-        final done = rows.where((r) => !r.running).toList();
+        final running = rows.where((r) => r.active).toList();
+        final done = rows.where((r) => !r.active).toList();
         _ticking(running.isNotEmpty);
         if (rows.isEmpty) return const SizedBox.shrink();
         return _strip(context, app, running, done);
@@ -200,10 +200,11 @@ class _CommandStripState extends State<CommandStrip> {
                   _Row(
                     key: Key('cmd-row-${r.id}'),
                     dashed: i > 0,
-                    dot: 'running',
+                    dot: r.running ? 'running' : 'interrupted',
                     command: r.command,
                     time: Text(
-                      '${hms(r.startedAt)} · ${duration(_since(r.startedAt, now))}',
+                      '${hms(r.startedAt)} · ${duration(_since(r.startedAt, now))}'
+                      '${r.running ? '' : ' · ${l.cvCmdLeftThere}'}',
                       style: small,
                     ),
                     actions: [output(r), ..._stopWidgets(app, sid, r, now)],
@@ -692,7 +693,7 @@ class _CommandOutputWindowState extends State<CommandOutputWindow> {
                           l.cvCmdLines('${_lines.length}'),
                           style: TextStyle(color: c.dim, fontSize: 13),
                         ),
-                        if (row?.running ?? false)
+                        if (row?.active ?? false)
                           _StopButton(
                             key: const Key('cmd-output-stop'),
                             onTap: () => _app.stopCommand(widget.sessionId, widget.id),

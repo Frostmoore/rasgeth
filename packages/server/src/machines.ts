@@ -12,7 +12,7 @@
 // after seeing its fingerprint (trust on first use). Before that no agent may connect, and no
 // password is ever sent to a machine whose key is not the fixed one: a different key ends the
 // connection before logging in, with a message that says so. Agent forwarding is never asked.
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { SqlClient } from "@redgiant/events";
 import {
   type MachineAccess,
@@ -24,6 +24,7 @@ import {
   PRODUCT_NAME,
   WINDOWS_FOLDER,
 } from "@redgiant/protocol";
+import type { RemoteProc } from "@redgiant/tools";
 import ssh2 from "ssh2";
 import type { SystemKeyMeta, Vault } from "./vault.js";
 
@@ -703,25 +704,95 @@ const LET_GO_MS = 6_000;
 /** After the program's exit, how long its output may still arrive (a child may keep the channel open). */
 const EXIT_GRACE_MS = 600;
 
+/** A short line there, its output collected (never more than a few KB); "" when it cannot run. */
+function runShort(client: SshClient, line: string, waitMs = 5_000): Promise<string> {
+  return new Promise((ok) => {
+    let out = "";
+    const giveUp = setTimeout(() => ok(out), waitMs);
+    giveUp.unref();
+    try {
+      client.exec(line, { pty: false }, (err, ch) => {
+        if (err) return ok("");
+        keepErrors(ch);
+        keepErrors(ch.stderr);
+        ch.on("close", () => ok(out));
+        ch.on("data", (d: Buffer) => {
+          if (out.length < 32_768) out += d.toString("utf8");
+        });
+        ch.stderr.on("data", () => {});
+      });
+    } catch {
+      ok("");
+    }
+  });
+}
+
 /** Kills a command's process group there (and the shell itself): TERM, then KILL after 2 s. */
 function killGroup(client: SshClient, pid: number): Promise<void> {
   const p = String(pid);
   const line = `kill -TERM -- -${p} 2>/dev/null; kill -TERM ${p} 2>/dev/null; sleep 2; kill -KILL -- -${p} 2>/dev/null; kill -KILL ${p} 2>/dev/null; true`;
-  return new Promise((ok) => {
-    const giveUp = setTimeout(ok, 5_000);
-    giveUp.unref();
-    try {
-      client.exec(line, { pty: false }, (err, ch) => {
-        if (err) return ok();
-        keepErrors(ch);
-        ch.on("close", () => ok());
-        ch.on("data", () => {});
-        ch.stderr.on("data", () => {});
-      });
-    } catch {
-      ok();
-    }
-  });
+  return runShort(client, line).then(() => {});
+}
+
+/** Kills a Windows command's whole tree (the shell and what it started): `taskkill` takes both shells. */
+function killTree(client: SshClient, pid: number): Promise<void> {
+  return runShort(client, `taskkill /PID ${pid} /T /F`).then(() => {});
+}
+
+/** A script for `powershell -EncodedCommand`: base64 of its UTF-16 text, so no shell touches a character. */
+const encoded = (script: string) => Buffer.from(script, "utf16le").toString("base64");
+const powershellLine = (script: string) =>
+  `powershell -NoProfile -NonInteractive -EncodedCommand ${encoded(script)}`;
+
+const probeScript = (token: string) =>
+  `$t='${token}';$ErrorActionPreference='SilentlyContinue';` +
+  `$p=(Get-CimInstance Win32_Process -Filter ('ProcessId='+$PID)).ParentProcessId;` +
+  `[Console]::Out.WriteLine('${PID_MARK}'+$p);exit 0`;
+
+/**
+ * The first part of a command line on a Windows machine: PowerShell asks its own parent, which is
+ * the shell OpenSSH started for the line (PowerShell 7 or cmd: neither tells its own pid the same
+ * way, so an explicit `powershell` child asks, and the answer is the same for both). It prints
+ * the pid line and always exits 0 so the command goes on. The token makes the line (and so the
+ * shell's command line there) tell this command from any other.
+ */
+export function windowsProbe(token: string): string {
+  return powershellLine(probeScript(token));
+}
+
+/** A random text for one command's line there. */
+export const newToken = (): string => `rg${randomBytes(8).toString("hex")}`;
+
+/**
+ * Whether the process there is still the one a command ran in: its command line has the command's
+ * token. true / false, or undefined when the machine could not say (then nothing is killed).
+ */
+export async function remoteStillOurs(
+  client: SshClient,
+  proc: RemoteProc,
+): Promise<boolean | undefined> {
+  if (!Number.isInteger(proc.pid) || proc.pid <= 1) return false;
+  if (proc.os === "windows") {
+    const out = await runShort(
+      client,
+      powershellLine(
+        `$ErrorActionPreference='SilentlyContinue';` +
+          `$c=(Get-CimInstance Win32_Process -Filter 'ProcessId=${proc.pid}').CommandLine;` +
+          `if($c){[Console]::Out.WriteLine('rg-line:'+$c)}else{[Console]::Out.WriteLine('rg-none')}`,
+      ),
+    );
+    if (out.includes("rg-none")) return false;
+    if (!out.includes("rg-line:")) return undefined;
+    return out.includes(encoded(probeScript(proc.token)));
+  }
+  const out = await runShort(client, `ps -ww -o args= -p ${proc.pid} 2>/dev/null; echo rg-end`);
+  if (!out.includes("rg-end")) return undefined;
+  return out.includes(proc.token);
+}
+
+/** Stops what a command left there: its group on a POSIX machine, its tree on a Windows one. */
+export function killRemote(client: SshClient, proc: RemoteProc): Promise<void> {
+  return proc.os === "windows" ? killTree(client, proc.pid) : killGroup(client, proc.pid);
 }
 
 /**
@@ -742,6 +813,10 @@ export function execRemote(
     onOutput?: ((text: string, stream: "out" | "err") => void) | undefined;
     /** A POSIX machine: learn the shell's pid, to kill the whole group on stop. */
     group?: boolean | undefined;
+    /** A Windows machine: learn the shell's pid, to kill its whole tree on stop (`taskkill /T`). */
+    windows?: boolean | undefined;
+    /** Part of the command line there (for `group` and `windows`): `remoteStillOurs` looks for it. */
+    token?: string | undefined;
     /** The pid there, once known. */
     onRemotePid?: ((pid: number) => void) | undefined;
   },
@@ -749,7 +824,8 @@ export function execRemote(
   let line: string;
   try {
     line = remoteLine(command, o.cwd);
-    if (o.group) line = `echo ${PID_MARK}$$; ${line}`;
+    if (o.windows) line = `${windowsProbe(o.token ?? newToken())} && ${line}`;
+    else if (o.group) line = `${o.token ? `: ${o.token}; ` : ""}echo ${PID_MARK}$$; ${line}`;
   } catch (err) {
     return Promise.reject(err);
   }
@@ -765,7 +841,7 @@ export function execRemote(
       let code: number | null = null;
       let note: string | undefined;
       let pid: number | undefined;
-      let head = o.group ? "" : undefined;
+      let head = o.group || o.windows ? "" : undefined;
       let over = false;
       const timers: NodeJS.Timeout[] = [];
       const give = (d: string, s: "out" | "err") => {
@@ -832,7 +908,7 @@ export function execRemote(
       const end = (why: "timeout" | "stop") => {
         if (why === "timeout") timedOut = true;
         else stopped = true;
-        if (pid !== undefined) void killGroup(client, pid);
+        if (pid !== undefined) void (o.windows ? killTree(client, pid) : killGroup(client, pid));
         try {
           ch.signal("TERM");
           later(1500, () => {

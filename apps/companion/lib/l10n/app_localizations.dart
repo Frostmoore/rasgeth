@@ -37242,6 +37242,12 @@ abstract class AppLocalizations {
   /// **'Still running: the machine has not confirmed the stop. Try again.'**
   String get cvCmdStopFailed;
 
+  /// The page's `cmdLeftThere` (packages/web/src/i18n.ts, 3.15.14): a command on another machine that a restart cut.
+  ///
+  /// In en, this message translates to:
+  /// **'interrupted by the restart, it may still run on the machine'**
+  String get cvCmdLeftThere;
+
   /// The page's wake words (packages/web/src/i18n.ts, 2026-12-07).
   ///
   /// In en, this message translates to:

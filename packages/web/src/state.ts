@@ -2413,11 +2413,17 @@ export interface CommandRow {
   /** Why it ended the way it did, when the code does not say (the person's stop, connection lost). */
   reason?: string | undefined;
   closed: boolean;
+  /**
+   * A restart cut it but it may still run on its machine (its process is recorded): shown with
+   * «Stop», which goes to the machine. False once it ended.
+   */
+  canStop?: boolean | undefined;
 }
 
 /** The background commands of a conversation, from its events (pure). */
 export function commandRows(events: Event[]): CommandRow[] {
   const rows = new Map<string, CommandRow>();
+  const remoteIds = new Set<string>();
   for (const e of events) {
     if (e.payload === null) continue;
     if (e.type === "command.started")
@@ -2432,10 +2438,18 @@ export function commandRows(events: Event[]): CommandRow[] {
         exitCode: null,
         closed: false,
       });
-    else if (e.type === "command.ended") {
+    else if (e.type === "command.remote") remoteIds.add(e.payload.id);
+    else if (e.type === "command.interrupted") {
+      const r = rows.get(e.payload.id);
+      if (r && r.status === "running") {
+        r.status = "interrupted";
+        if (remoteIds.has(r.id)) r.canStop = true;
+      }
+    } else if (e.type === "command.ended") {
       const r = rows.get(e.payload.id);
       if (r)
         Object.assign(r, {
+          canStop: false,
           status: e.payload.status,
           exitCode: e.payload.exitCode,
           endedAt: e.ts,
