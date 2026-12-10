@@ -32,7 +32,7 @@ describe("turn.failed", () => {
   });
   it.each([
     ["provider_missing", "is not set up"],
-    ["key_rejected", "was refused"],
+    ["key_rejected", "no longer valid"],
     ["model_missing", "has no model"],
     ["error", "boom"],
   ])("%s", (why, words) => {
@@ -72,5 +72,40 @@ describe("permission.resolved with a reason", () => {
     });
     expect(text(e)).toContain("person-named");
     expect(text(e)).toContain("nominato dalla persona");
+  });
+});
+
+describe("a key that is no longer valid", () => {
+  const failed = ev(3, "turn.failed", {
+    provider: "anthropic",
+    model: "claude-opus-5-5",
+    why: "key_rejected",
+    detail: "HTTP 401",
+  });
+  it("says it in product words, with the provider, in both languages, and offers the key", () => {
+    setLang("en");
+    expect(buildItems([failed])[0]).toMatchObject({
+      kind: "notice",
+      tone: "error",
+      keyOf: "anthropic",
+    });
+    expect(text(failed)).toBe("The Anthropic (Claude) key is no longer valid.");
+    setLang("it");
+    expect(text(failed)).toBe("La chiave di Anthropic (Claude) non è più valida.");
+    setLang("en");
+  });
+  it("a backup model's line carries the same button", () => {
+    const fb = ev(4, "turn.fallback", {
+      from: { provider: "openai", model: "gpt" },
+      to: { provider: "deepseek", model: "d" },
+      why: "key_rejected",
+      via: "backup",
+    });
+    expect(buildItems([fb])[0]).toMatchObject({ keyOf: "openai" });
+  });
+  it("other failures have no button", () => {
+    expect(
+      buildItems([ev(5, "turn.failed", { provider: "a", model: "m", why: "error" })])[0],
+    ).not.toHaveProperty("keyOf");
   });
 });

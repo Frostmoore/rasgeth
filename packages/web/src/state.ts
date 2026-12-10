@@ -50,6 +50,7 @@ import { bridgeResult } from "./artifact-bridge.js";
 import { appCanvasNow, embedded, embedParams, toApp } from "./embed.js";
 import { t, tOptional } from "./i18n.js";
 import { coversNow } from "./phone.js";
+import { providerName } from "./provider-name.js";
 import {
   forgetPlace,
   forgetTab,
@@ -152,7 +153,14 @@ export type ChatItem =
       /** undefined: still open; null: nobody answered. */
       answers?: Answers | null;
     }
-  | { kind: "notice"; key: string; tone: "info" | "warn" | "ok" | "error"; text: string }
+  | {
+      kind: "notice";
+      key: string;
+      tone: "info" | "warn" | "ok" | "error";
+      text: string;
+      /** A provider whose key was refused: the notice has a button to its key in Settings. */
+      keyOf?: string;
+    }
   /** God allowed (or took back) a key, a machine or a tool for an agent (2026-12-03): read only. */
   | {
       kind: "grant";
@@ -733,15 +741,25 @@ export function buildItems(events: Event[]): ChatItem[] {
         });
         break;
       case "turn.failed":
-        items.push({
-          kind: "notice",
-          key,
-          tone: "error",
-          text: t("turnFailedNotice", {
-            model: `${e.payload.provider}/${e.payload.model}`,
-            reason: turnWhy(e.payload),
-          }),
-        });
+        items.push(
+          e.payload.why === "key_rejected"
+            ? {
+                kind: "notice",
+                key,
+                tone: "error",
+                text: t("keyInvalidNotice", { provider: providerName(e.payload.provider) }),
+                keyOf: e.payload.provider,
+              }
+            : {
+                kind: "notice",
+                key,
+                tone: "error",
+                text: t("turnFailedNotice", {
+                  model: `${e.payload.provider}/${e.payload.model}`,
+                  reason: turnWhy(e.payload),
+                }),
+              },
+        );
         break;
       case "turn.fallback":
         items.push({
@@ -753,6 +771,7 @@ export function buildItems(events: Event[]): ChatItem[] {
             to: `${e.payload.to.provider}/${e.payload.to.model}`,
             reason: turnWhy({ ...e.payload.from, why: e.payload.why }),
           }),
+          ...(e.payload.why === "key_rejected" && { keyOf: e.payload.from.provider }),
         });
         break;
       case "budget.exceeded":
@@ -1836,6 +1855,15 @@ export const vaultDraft = signal<{
   hosts?: string[];
   value?: string;
 } | null>(null);
+
+/** The provider whose key Settings > Models opens at (set by «Renew or remove the key»). */
+export const keyFocus = signal<string | undefined>(undefined);
+
+/** Opens Settings at one provider's key, to renew or remove it. */
+export function openProviderKey(provider: string): void {
+  keyFocus.value = provider;
+  openTab({ id: "settings", type: "settings", title: "", section: "subscriptions" });
+}
 
 /** Opens the keychain with a credential to add, already filled in. */
 export function openVaultDraft(d: NonNullable<typeof vaultDraft.value>): void {

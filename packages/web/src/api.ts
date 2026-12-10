@@ -294,6 +294,8 @@ export interface SetupState {
     >
   >;
   providers: string[];
+  /** Providers whose key was refused and not yet changed, with when (ms). */
+  keysRefused?: { provider: string; at: number }[];
   /** The machine as a whole (G39.3), each part said missing where the system does not tell. */
   system: SystemInfo;
   /** Cloud models always; local ones only when one fits (never forced). */
@@ -424,7 +426,7 @@ export interface PlatformInfo {
   /** A transcription service is set: the microphone records and the server transcribes. */
   voice?: boolean;
   /** Providers whose key was refused (a banner until a new key works). */
-  keyProblems?: { provider: string; message: string }[];
+  keyProblems?: { provider: string; message: string; at?: number }[];
   /** Parts of the start waiting for the internet (3.9.1): they connect once it is back. */
   waitingNetwork?: { id: string; label: string }[];
   lastGood: string | null;

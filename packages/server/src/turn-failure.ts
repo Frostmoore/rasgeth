@@ -29,12 +29,17 @@ export function classifyModelFailure(
   const found = [err, (err as { cause?: unknown } | undefined)?.cause].find(
     (e): e is ProviderError => e instanceof ProviderError,
   );
-  if (found && (found.rejectedKey || found.status === 404))
-    return {
-      why: o.listsModels ? (found.rejectedKey ? "key_rejected" : "model_missing") : "no_models",
-      detail,
-    };
+  // A refused key is always the key, whatever the provider lists: the provider's words may echo
+  // part of it (OpenAI: «Incorrect API key provided: sk-...abcd»), so only the status stays.
+  if (found?.rejectedKey) return { why: "key_rejected", detail: keyRefusedDetail(found) };
+  if (found && found.status === 404)
+    return { why: o.listsModels ? "model_missing" : "no_models", detail };
   return { why: "error", detail };
+}
+
+/** What is kept of a refused key's error: never the provider's text (G36.20), only the status. */
+export function keyRefusedDetail(err: { status?: number | undefined }): string {
+  return `HTTP ${err.status ?? 401}`;
 }
 
 /** Failures that another model can answer for: the model itself is unusable, not the moment. */

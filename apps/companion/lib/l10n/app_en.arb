@@ -15113,5 +15113,27 @@
   "cvEngineLostNotice": "The engine's own conversation was gone: started again from the start with the history.",
   "@cvEngineLostNotice": {
     "description": "The page's `engineLostNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
+  },
+  "cvKeyInvalidNotice": "The {provider} key is no longer valid.",
+  "@cvKeyInvalidNotice": {
+    "description": "The page's `keyInvalidNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "cvKeyRenew": "Renew or remove the key",
+  "@cvKeyRenew": {
+    "description": "The page's `keyRenew` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
+  },
+  "cvKeyRefusedCard": "Key refused on {when}",
+  "@cvKeyRefusedCard": {
+    "description": "The page's `keyRefusedCard` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
   }
 }

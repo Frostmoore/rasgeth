@@ -1085,14 +1085,17 @@
       "app": "native",
       "files": [
         "lib/api/conversation.dart",
-        "lib/screens/conversation_screen.dart"
+        "lib/screens/conversation_screen.dart",
+        "lib/ui/chat/chat_parts.dart",
+        "lib/settings/models/models_screen.dart"
       ],
       "phase": "G42.1",
       "rows": [
         50,
         53,
         54
-      ]
+      ],
+      "note": "A refused key (turn.failed key_rejected) is the notice «the <provider> key is no longer valid» with a button that opens Models at that provider's key (page: openProviderKey; app: openModelsSettings focus); the provider's card says when it was refused (setup state keysRefused)."
     },
     "cache": {
       "app": "native",

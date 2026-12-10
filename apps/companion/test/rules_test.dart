@@ -62,6 +62,24 @@ void main() {
     expect(fb.params, containsPair('via', 'backup'));
   });
 
+  test('a refused key is a notice with the provider whose key to renew', () {
+    final items = buildItems([
+      RgEvent.fromJson(
+        ev(3, 'turn.failed', {
+          'provider': 'openai',
+          'model': 'gpt',
+          'why': 'key_rejected',
+          'detail': 'HTTP 401',
+        }),
+      ),
+    ]);
+    final n = items.single as NoticeItem;
+    expect(n.level, NoticeLevel.error);
+    expect(n.code, 'keyInvalid');
+    expect(n.params, containsPair('keyOf', 'openai'));
+    expect(n.text, isNot(contains('401')));
+  });
+
   test('a deletion the person named shows its reason', () {
     final n =
         buildItems([

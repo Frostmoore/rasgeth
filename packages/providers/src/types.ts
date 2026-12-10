@@ -6,6 +6,7 @@ import type {
   NativeContent,
   StopReason,
 } from "@redgiant/protocol";
+import { isKeyRefused } from "./key-refused.js";
 import type { StallLimits } from "./stall.js";
 
 export type {
@@ -176,6 +177,6 @@ export class ProviderError extends Error {
 
   /** The server refused the credentials: a new key is needed, retrying will not help. */
   get rejectedKey(): boolean {
-    return this.status === 401 || this.status === 403;
+    return isKeyRefused(this.status, this.message);
   }
 }

@@ -2,7 +2,7 @@
 // the person's backup (or default) model takes the turn when it works, saying so.
 import type { ModelSpec } from "@redgiant/protocol";
 import { ProviderError } from "@redgiant/providers";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { classifyModelFailure, pickBackup, swappable } from "../src/turn-failure.js";
 import { startServer } from "./helpers.js";
 
@@ -26,10 +26,10 @@ describe("classifyModelFailure", () => {
       "key_rejected",
     ],
     [
-      "a refused key, provider lists none",
+      "a refused key, provider lists none: still the key",
       refused,
       { providerKnown: true, listsModels: false },
-      "no_models",
+      "key_rejected",
     ],
     [
       "a 404, provider lists models",
@@ -128,7 +128,7 @@ describe("the turn that never started", () => {
     const events = await s.core.store.list({ sessionId: sid });
     const failed = events.filter((e) => e.type === "turn.failed");
     expect(failed).toHaveLength(1);
-    expect(failed[0]?.payload).toMatchObject({ provider: "fake", model: "m", why: "no_models" });
+    expect(failed[0]?.payload).toMatchObject({ provider: "fake", model: "m", why: "key_rejected" });
     expect(events.some((e) => e.type === "turn.fallback")).toBe(false);
   }, 60_000);
 
@@ -153,7 +153,7 @@ describe("the turn that never started", () => {
     expect(fb[0]?.payload).toMatchObject({
       from: m("m"),
       to: m("m2"),
-      why: "no_models",
+      why: "key_rejected",
       via: "backup",
     });
     expect(events.some((e) => e.type === "turn.failed")).toBe(false);
@@ -187,5 +187,52 @@ describe("the turn that never started", () => {
     expect(r.stopReason).toBe("end_turn");
     const fb = await s.core.store.list({ sessionId: sid, types: ["turn.fallback"] });
     expect(fb[0]?.payload).toMatchObject({ via: "default", to: m("m2") });
+  }, 60_000);
+});
+
+describe("a refused key says so without showing the key", () => {
+  const leaky = new ProviderError(
+    "Anthropic API error 401: invalid x-api-key sk-ant-SECRETKEY123",
+    false,
+    { status: 401 },
+  );
+  it("keeps only the status in the notice and in what is marked for the provider", () => {
+    const f = classifyModelFailure(leaky, { providerKnown: true, listsModels: true });
+    expect(f).toEqual({ why: "key_rejected", detail: "HTTP 401" });
+  });
+  it("the failed turn's event, the log and the provider mark never carry the key", async () => {
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...a) => {
+      logged.push(a.map(String).join(" "));
+    });
+    try {
+      s = await startServer(() => ({ error: leaky }));
+      const god = await s.api<{ id: string }>("POST", "/api/agents", {
+        kind: "god",
+        parentId: null,
+        name: "God",
+      });
+      const sid = (
+        await s.api<{ sessionId: string }>("POST", "/api/sessions", { agentId: god.body.id })
+      ).body.sessionId;
+      const { done } = await s.core.send("me", sid, "hello", { watch: true });
+      await expect(done).rejects.toBe(leaky);
+      const events = await s.core.store.list({ sessionId: sid });
+      expect(events.find((e) => e.type === "turn.failed")?.payload).toMatchObject({
+        why: "key_rejected",
+        detail: "HTTP 401",
+      });
+      expect(JSON.stringify(events)).not.toContain("SECRETKEY123");
+      expect(logged.join("\n")).not.toContain("SECRETKEY123");
+      const refusedNow = s.core.keysRefused();
+      expect(refusedNow).toHaveLength(1);
+      expect(refusedNow[0]?.provider).toBe("fake");
+      expect(JSON.stringify(await s.core.platformInfo())).not.toContain("SECRETKEY123");
+      // The mark goes when the key is changed.
+      s.core.clearKeyProblem("fake");
+      expect(s.core.keysRefused()).toHaveLength(0);
+    } finally {
+      spy.mockRestore();
+    }
   }, 60_000);
 });

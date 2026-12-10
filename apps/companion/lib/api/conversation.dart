@@ -1093,6 +1093,17 @@ List<ChatItem> buildItems(
             params: {'name': '${p['ruleName']}', 'reason': '${p['reason']}'},
           ),
         );
+      case 'turn.failed' when p['why'] == 'key_rejected':
+        // The key was refused: a product message with a button to that provider's key.
+        out.add(
+          NoticeItem(
+            NoticeLevel.error,
+            '${p['provider']}',
+            key: key,
+            code: 'keyInvalid',
+            params: {'provider': '${p['provider']}', 'keyOf': '${p['provider']}'},
+          ),
+        );
       case 'turn.failed':
         out.add(
           NoticeItem(
@@ -1123,6 +1134,7 @@ List<ChatItem> buildItems(
               'to': '${to['provider']}/${to['model']}',
               'why': '${p['why']}',
               'via': '${p['via']}',
+              if (p['why'] == 'key_rejected') 'keyOf': '${from['provider']}',
             },
           ),
         );

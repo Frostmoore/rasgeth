@@ -51,6 +51,7 @@ import {
   markSubSeen,
   openBoard,
   openCanvas,
+  openProviderKey,
   openSession,
   openSessionById,
   openSubPath,
@@ -1035,17 +1036,27 @@ function Item({
     case "grant":
       return <PermissionGrantedCard {...item} />;
     case "notice":
-      return (
-        <div class={`notice ${item.tone}`}>
-          {item.tone === "error" || item.tone === "warn" ? (
-            <IconAlert size={13} />
-          ) : (
-            <IconInfo size={13} />
-          )}
-          {item.text}
-        </div>
-      );
+      return <NoticeLine item={item} />;
   }
+}
+
+/** A line of the conversation about the conversation itself; a refused key has its button. */
+export function NoticeLine({ item }: { item: Extract<ChatItem, { kind: "notice" }> }) {
+  return (
+    <div class={`notice ${item.tone}`}>
+      {item.tone === "error" || item.tone === "warn" ? (
+        <IconAlert size={13} />
+      ) : (
+        <IconInfo size={13} />
+      )}
+      {item.text}
+      {item.keyOf && (
+        <button type="button" class="link" onClick={() => openProviderKey(item.keyOf ?? "")}>
+          {t("keyRenew")}
+        </button>
+      )}
+    </div>
+  );
 }
 
 const MODES = ["manual", "auto", "plan", "readonly"] as const;

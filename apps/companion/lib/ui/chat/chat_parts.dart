@@ -15,6 +15,7 @@ import '../../api/conversation.dart';
 import '../../api/types.dart';
 import '../../app_state.dart';
 import '../../l10n/app_localizations.dart';
+import '../../settings/models/models_screen.dart' show providerWords;
 import '../../theme/colors.dart';
 import '../icons.dart';
 import '../markdown.dart';
@@ -452,6 +453,9 @@ String noticeText(AppLocalizations l, NoticeItem n, String lang) {
   }
   if (n.code == 'ruleStopped') {
     return l.cvRuleStoppedNotice(n.params['name'] ?? '', n.params['reason'] ?? n.text);
+  }
+  if (n.code == 'keyInvalid') {
+    return l.cvKeyInvalidNotice(providerWords(l, n.params['provider'] ?? ''));
   }
   if (n.code == 'turnFailed') {
     return l.cvTurnFailedNotice(n.params['model'] ?? '', _turnWhy(l, n.params));

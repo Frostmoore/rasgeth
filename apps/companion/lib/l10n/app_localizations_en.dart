@@ -21610,4 +21610,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cvEngineLostNotice =>
       'The engine\'s own conversation was gone: started again from the start with the history.';
+
+  @override
+  String cvKeyInvalidNotice(String provider) {
+    return 'The $provider key is no longer valid.';
+  }
+
+  @override
+  String get cvKeyRenew => 'Renew or remove the key';
+
+  @override
+  String cvKeyRefusedCard(String when) {
+    return 'Key refused on $when';
+  }
 }

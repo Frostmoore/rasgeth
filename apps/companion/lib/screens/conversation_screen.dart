@@ -55,6 +55,7 @@ import '../ui/turn_queue_view.dart';
 import '../api/image_shrink.dart';
 import '../api/pasted.dart';
 import '../api/secrets.dart';
+import '../settings/models/models_screen.dart' show openModelsSettings;
 import '../settings/vault/keychain_screen.dart' show VaultDraft, openCredentialWindow;
 import '../api/password_export.dart';
 import 'board_screen.dart';
@@ -1846,7 +1847,17 @@ class ChatItemView extends StatelessWidget {
             !a.readOnly &&
             (app?.live.questions.any((q) => q.requestId == it.requestId) ?? false),
       ),
-      NoticeItem(:final level) => NoticeLine(level: level, text: noticeText(l, it, lang)),
+      NoticeItem(:final level) => NoticeLine(
+        level: level,
+        text: noticeText(l, it, lang),
+        trailing: it.params['keyOf'] == null
+            ? null
+            : TextButton(
+                key: Key('key-renew-${it.key}'),
+                onPressed: () => openModelsSettings(context, focus: it.params['keyOf']),
+                child: Text(l.cvKeyRenew),
+              ),
+      ),
       CacheItem(:final cached, :final expected) => NoticeLine(
         key: Key('cache-${it.key}'),
         level: NoticeLevel.warn,

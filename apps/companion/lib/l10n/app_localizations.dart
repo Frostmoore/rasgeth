@@ -37265,6 +37265,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The engine\'s own conversation was gone: started again from the start with the history.'**
   String get cvEngineLostNotice;
+
+  /// The page's `keyInvalidNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'The {provider} key is no longer valid.'**
+  String cvKeyInvalidNotice(String provider);
+
+  /// The page's `keyRenew` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'Renew or remove the key'**
+  String get cvKeyRenew;
+
+  /// The page's `keyRefusedCard` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'Key refused on {when}'**
+  String cvKeyRefusedCard(String when);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

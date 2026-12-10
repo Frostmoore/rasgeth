@@ -27,8 +27,12 @@ import '../rules_kit.dart';
 import 'key_providers.dart';
 import 'local_models.dart';
 
-Future<void> openModelsSettings(BuildContext context, {OpenLink? openUrl}) =>
-    openRulesPage(context, (panel) => ModelsScreen(panel: panel, openUrl: openUrl ?? openExternal));
+/// `focus`: a provider whose key was refused; its own window opens (renew or remove the key).
+Future<void> openModelsSettings(BuildContext context, {OpenLink? openUrl, String? focus}) =>
+    openRulesPage(
+      context,
+      (panel) => ModelsScreen(panel: panel, openUrl: openUrl ?? openExternal, focus: focus),
+    );
 
 const _terms = [
   ('Anthropic', 'https://www.anthropic.com/legal/consumer-terms'),
@@ -44,6 +48,13 @@ String providerWords(AppLocalizations l, String id) => switch (id) {
   _ => keyProviderName(id),
 };
 
+/// When a key was refused, as the person reads a date and time (the page's `toLocaleString`).
+String _whenWords(BuildContext context, int ms) {
+  final m = MaterialLocalizations.of(context);
+  final d = DateTime.fromMillisecondsSinceEpoch(ms);
+  return '${m.formatMediumDate(d)} ${m.formatTimeOfDay(TimeOfDay.fromDateTime(d))}';
+}
+
 String effortWords(AppLocalizations l, String e) => switch (e) {
   'low' => l.moEffort_low,
   'high' => l.moEffort_high,
@@ -57,7 +68,11 @@ class ModelsScreen extends StatefulWidget {
     this.panel = false,
     this.openUrl = openExternal,
     this.poll = true,
+    this.focus,
   });
+
+  /// A provider whose key was refused: its window opens once the page has loaded.
+  final String? focus;
 
   final bool panel;
   final OpenLink openUrl;
@@ -76,6 +91,8 @@ class _ModelsScreenState extends State<ModelsScreen> {
   String? _error;
   String? _said;
   final _local = GlobalKey();
+  bool _focused = false;
+  String? _keyOn;
 
   @override
   void initState() {
@@ -104,6 +121,19 @@ class _ModelsScreenState extends State<ModelsScreen> {
         _chatModel = chat;
         _error = null;
       });
+      final focus = widget.focus;
+      if (focus != null && !_focused) {
+        _focused = true;
+        final l = AppLocalizations.of(context);
+        final way = switch (focus) {
+          'claude-subscription' => 'claude',
+          'chatgpt-subscription' => 'chatgpt',
+          'server' => 'server',
+          _ => 'keys',
+        };
+        _keyOn = way == 'keys' ? focus : null;
+        unawaited(_openWay(way, providerWords(l, focus)));
+      }
     } on Object catch (e) {
       if (mounted) setState(() => _error = rulesWhy(e));
     }
@@ -123,6 +153,13 @@ class _ModelsScreenState extends State<ModelsScreen> {
             : l.moWzStateLocalNext,
       _ => l.moWzStateLinked,
     };
+  }
+
+  /// The way's state, with «key refused on ...» after it when its provider's key was refused.
+  String _wayStateMarked(AppLocalizations l, String w) {
+    final base = _wayState(l, w);
+    final at = _s!.refusedWayAt(w);
+    return at == null ? base : '$base · ${l.cvKeyRefusedCard(_whenWords(context, at))}';
   }
 
   Future<void> _openWay(String w, String title) async {
@@ -147,7 +184,12 @@ class _ModelsScreenState extends State<ModelsScreen> {
           onChange: _load,
           onDone: close,
         ),
-        'keys' => _KeysPanel(openUrl: widget.openUrl, onChange: _load, onDone: close),
+        'keys' => _KeysPanel(
+          openUrl: widget.openUrl,
+          onChange: _load,
+          onDone: close,
+          initial: _keyOn,
+        ),
         _ => _ServerPanel(s: _s!, onChange: _load, onDone: close),
       },
     );
@@ -276,7 +318,7 @@ class _ModelsScreenState extends State<ModelsScreen> {
                 title: title,
                 text: text,
                 on: ways.contains(w),
-                state: ways.contains(w) ? _wayState(l, w) : null,
+                state: ways.contains(w) ? _wayStateMarked(l, w) : null,
                 onTap: () => _openWay(w, title),
               ),
           ],
@@ -900,7 +942,15 @@ class _ChatgptPanelState extends State<_ChatgptPanel> {
 
 /// The API keys: the providers as chips, one key at a time, tried by the server.
 class _KeysPanel extends StatefulWidget {
-  const _KeysPanel({required this.openUrl, required this.onChange, required this.onDone});
+  const _KeysPanel({
+    required this.openUrl,
+    required this.onChange,
+    required this.onDone,
+    this.initial,
+  });
+
+  /// The provider the panel opens on (the one whose key was refused).
+  final String? initial;
 
   final OpenLink openUrl;
   final Future<void> Function() onChange;
@@ -912,7 +962,9 @@ class _KeysPanel extends StatefulWidget {
 
 class _KeysPanelState extends State<_KeysPanel> {
   ModelsSetup? _s;
-  String _prov = keyProviders.first.id;
+  late String _prov = keyProviders.any((x) => x.id == widget.initial)
+      ? widget.initial!
+      : keyProviders.first.id;
   final _key = TextEditingController();
   bool _busy = false;
   (bool, String)? _result;
@@ -996,6 +1048,12 @@ class _KeysPanelState extends State<_KeysPanel> {
                         style: TextStyle(fontWeight: FontWeight.w700, color: c.text),
                       ),
                     ),
+                    if (s?.refusedAt(k) case final at?)
+                      Text(
+                        l.cvKeyRefusedCard(_whenWords(context, at)),
+                        key: Key('key-refused-$k'),
+                        style: TextStyle(color: c.warnText, fontSize: 12),
+                      ),
                     TextButton(
                       key: Key('key-remove-$k'),
                       onPressed: () async {

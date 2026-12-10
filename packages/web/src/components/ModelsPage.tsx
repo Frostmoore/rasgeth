@@ -4,14 +4,14 @@
 // opening a window (a sheet from below on phones) with the real panels; the model agents use and
 // web search as squares too; then the local model as in the wizard's step, with what only
 // Settings had (the bar of where the model sits, the last start's plan, the engine).
-import { SEARCH_PROVIDERS } from "@redgiant/protocol";
-import { useRef, useState } from "preact/hooks";
+import { OWN_SERVER_ID, SEARCH_PROVIDERS } from "@redgiant/protocol";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { SetupState } from "../api.js";
 import { brandOr } from "../brands.js";
 import { localModelName } from "../format.js";
 import { t, tOptional } from "../i18n.js";
 import { IconCrown, IconSearch, IconServer } from "../icons.js";
-import { getApi } from "../state.js";
+import { getApi, keyFocus } from "../state.js";
 import { type Way, waysInUse } from "../wizard.js";
 import {
   ChatgptCard,
@@ -36,6 +36,20 @@ type Open = Exclude<Way, "local"> | "why" | "default" | `search:${string}`;
 
 export function ModelsPage({ s, reload }: { s: SetupState; reload: () => void }) {
   const [open, setOpen] = useState<Open | null>(null);
+  const [keyOn, setKeyOn] = useState<string>();
+  const focus = keyFocus.value;
+  // «Renew or remove the key» in a conversation: open that provider's own window.
+  useEffect(() => {
+    if (!focus) return;
+    keyFocus.value = undefined;
+    if (focus === "claude-subscription") setOpen("claude");
+    else if (focus === "chatgpt-subscription") setOpen("chatgpt");
+    else if (focus === OWN_SERVER_ID) setOpen("server");
+    else {
+      setKeyOn(focus);
+      setOpen("keys");
+    }
+  }, [focus]);
   const [ack, setAckState] = useState(s.config.subscriptionAck === true);
   const local = useRef<HTMLElement>(null);
   const setAck = (v: boolean) => {
@@ -46,6 +60,7 @@ export function ModelsPage({ s, reload }: { s: SetupState; reload: () => void })
   };
   const close = () => {
     setOpen(null);
+    setKeyOn(undefined);
     reload();
   };
   const ways = waysInUse(s);
@@ -165,7 +180,7 @@ export function ModelsPage({ s, reload }: { s: SetupState; reload: () => void })
       {open === "keys" && (
         <Modal title={titleOf("keys")} onClose={close}>
           <div class="wz-panel-in">
-            <KeysForm s={s} onChange={reload} onClose={close} />
+            <KeysForm s={s} onChange={reload} onClose={close} {...(keyOn && { initial: keyOn })} />
           </div>
         </Modal>
       )}

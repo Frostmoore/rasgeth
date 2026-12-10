@@ -780,6 +780,8 @@ export interface SetupState {
   };
   locked: Locked;
   providers: string[];
+  /** Providers whose key was refused and not yet changed, with when (ms): their card says so. */
+  keysRefused: { provider: string; at: number }[];
   hardware: Hardware;
   /** The machine as a whole (G39.3), each part said missing where the system does not tell. */
   system: SystemInfo;
@@ -1333,6 +1335,7 @@ export class SetupService {
       },
       locked: this.locked,
       providers: this.o.core.providerIds(),
+      keysRefused: this.o.core.keysRefused(),
       hardware,
       system: await discoverSystem({
         hardware,

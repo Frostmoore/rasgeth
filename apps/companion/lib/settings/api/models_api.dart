@@ -31,6 +31,24 @@ class ModelsSetup {
   List<String> get keys => [
     for (final k in secrets['keys'] is List ? secrets['keys'] as List : const []) '$k',
   ];
+
+  /// When (ms since the epoch) a provider's key was refused and not yet changed; null if it was not.
+  int? refusedAt(String provider) {
+    for (final r in raw['keysRefused'] is List ? raw['keysRefused'] as List : const []) {
+      if (r is Map && r['provider'] == provider && r['at'] is num) return (r['at'] as num).toInt();
+    }
+    return null;
+  }
+
+  /// The same for a way of thinking (`claude`, `chatgpt`, `keys`, `server`).
+  int? refusedWayAt(String way) => switch (way) {
+    'claude' => refusedAt('claude-subscription'),
+    'chatgpt' => refusedAt('chatgpt-subscription'),
+    'server' => refusedAt('server'),
+    'keys' => [for (final k in keys) refusedAt(k)].whereType<int>().firstOrNull,
+    _ => null,
+  };
+
   bool get serverKeySet => secrets['server'] == true;
   String? get serverUrl => _s(_m(config['server'])['baseUrl']);
   bool get ack => config['subscriptionAck'] == true;

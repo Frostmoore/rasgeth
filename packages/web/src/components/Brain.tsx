@@ -10,6 +10,7 @@ import { BrandIcon, brandOr, hasBrand } from "../brands.js";
 import { explain } from "../explain.js";
 import { t } from "../i18n.js";
 import { IconChat, IconKey, IconMonitor, IconServer, IconSpark } from "../icons.js";
+import { providerName } from "../provider-name.js";
 import { getApi, refreshLimits } from "../state.js";
 import type { Way } from "../wizard.js";
 import { modelName } from "./ModelMenu.js";
@@ -322,12 +323,17 @@ export function KeysForm({
   s,
   onChange,
   onClose,
+  initial,
 }: {
   s: SetupState;
   onChange: () => void;
   onClose: () => void;
+  /** The provider the form opens on (the one whose key was refused). */
+  initial?: string;
 }) {
-  const [prov, setProv] = useState(KEY_PROVIDERS[0]?.id ?? "anthropic");
+  const [prov, setProv] = useState(
+    KEY_PROVIDERS.find((x) => x.id === initial)?.id ?? KEY_PROVIDERS[0]?.id ?? "anthropic",
+  );
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
@@ -362,6 +368,7 @@ export function KeysForm({
           {connected.map((k) => (
             <li key={k}>
               <b>{providerName(k)}</b>
+              <RefusedNote s={s} provider={k} />
               <button
                 type="button"
                 class="wz-link inl"
@@ -557,14 +564,7 @@ export function DefaultModel({ s, onSaved }: { s: SetupState; onSaved: () => voi
   );
 }
 
-/** A provider id in words. */
-export function providerName(id: string): string {
-  if (id === "claude-subscription") return t("brainClaude");
-  if (id === "chatgpt-subscription") return t("brainChatgpt");
-  if (id === "local") return t("brainLocal");
-  if (id === OWN_SERVER_ID) return t("brainServer");
-  return KEY_PROVIDERS.find((p) => p.id === id)?.name ?? id;
-}
+export { providerName };
 
 /** The ways of thinking as the wizard's squares (2026-11-06): the wizard and Settings show them. */
 export function wayTiles(): [Way, JSX.Element, string, string][] {
@@ -577,8 +577,39 @@ export function wayTiles(): [Way, JSX.Element, string, string][] {
   ];
 }
 
+/** The ways of thinking that run on a provider's key, for «refused» marks. */
+const WAY_PROVIDERS: Record<Way, string[]> = {
+  claude: ["claude-subscription"],
+  chatgpt: ["chatgpt-subscription"],
+  server: [OWN_SERVER_ID],
+  local: [],
+  keys: KEY_PROVIDERS.map((p) => p.id),
+};
+
+/** When a provider's key was refused, as words ("Key refused on ..."); undefined when it was not. */
+export function refusedText(s: SetupState, providers: readonly string[]): string | undefined {
+  const r = s.keysRefused?.find((k) => providers.includes(k.provider));
+  return r
+    ? t("keyRefusedCard", {
+        when: new Date(r.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }),
+      })
+    : undefined;
+}
+
+/** The provider card's mark: its key was refused (cleared when the key changes or a call works). */
+function RefusedNote({ s, provider }: { s: SetupState; provider: string }) {
+  const text = refusedText(s, [provider]);
+  return text ? <span class="chip warn">{text}</span> : null;
+}
+
 /** What a lit square says under its text: which key, which server, which local model. */
 export function wayState(s: SetupState, w: Way): string {
+  const refused = refusedText(s, WAY_PROVIDERS[w]);
+  const base = wayStateBase(s, w);
+  return refused ? `${base} · ${refused}` : base;
+}
+
+function wayStateBase(s: SetupState, w: Way): string {
   const keys = s.secretsSet.keys;
   if (w === "keys")
     return keys.length === 1

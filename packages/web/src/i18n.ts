@@ -4480,6 +4480,9 @@ const en = {
   copied: "Copied",
   exportMd: "Export as Markdown",
   keyRefused: "{provider} refused the key ({message}). Update it in the configuration.",
+  keyInvalidNotice: "The {provider} key is no longer valid.",
+  keyRenew: "Renew or remove the key",
+  keyRefusedCard: "Key refused on {when}",
   noInternet:
     "No internet. Waiting for the network: {parts} (the connection starts again by itself once it is back). Everything else works, local models included.",
   openSetup: "Open the configuration",
@@ -13774,6 +13777,9 @@ const it: Record<Key, string> = {
   copied: "Copiato",
   exportMd: "Esporta in Markdown",
   keyRefused: "{provider} ha rifiutato la chiave ({message}). Aggiornala nella configurazione.",
+  keyInvalidNotice: "La chiave di {provider} non è più valida.",
+  keyRenew: "Rinnova o rimuovi la chiave",
+  keyRefusedCard: "Chiave rifiutata il {when}",
   noInternet:
     "Senza internet. In attesa della rete: {parts} (il collegamento riparte da solo appena torna). Tutto il resto funziona, modelli locali compresi.",
   openSetup: "Apri la configurazione",

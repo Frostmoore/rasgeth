@@ -21676,4 +21676,17 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get cvEngineLostNotice =>
       'La conversazione del motore non c\'era più: ripresa da capo con la cronologia.';
+
+  @override
+  String cvKeyInvalidNotice(String provider) {
+    return 'La chiave di $provider non è più valida.';
+  }
+
+  @override
+  String get cvKeyRenew => 'Rinnova o rimuovi la chiave';
+
+  @override
+  String cvKeyRefusedCard(String when) {
+    return 'Chiave rifiutata il $when';
+  }
 }

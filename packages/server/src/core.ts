@@ -417,7 +417,13 @@ import {
 } from "./tool-choice.js";
 import { type RouterFn, Topics, type WarmEngine, WarmRouter } from "./topics.js";
 import { runTriposr, triposrReady } from "./triposr.js";
-import { classifyModelFailure, type ModelFailure, pickBackup, swappable } from "./turn-failure.js";
+import {
+  classifyModelFailure,
+  keyRefusedDetail,
+  type ModelFailure,
+  pickBackup,
+  swappable,
+} from "./turn-failure.js";
 import { type Seat, TurnSeats } from "./turn-seats.js";
 import { UpdateRequiredError, type UpdateWatcher } from "./updates.js";
 import {
@@ -7009,8 +7015,16 @@ export class RedGiantCore implements OrchestrationHost {
   /** The reminder about pictures by a path the person cannot open (2026-11-19), per conversation. */
   private readonly imageText = imageTextHook();
 
-  /** Providers whose key was refused, with the provider's words (shown in the web UI). */
-  private readonly keyProblems = new Map<string, string>();
+  /**
+   * Providers whose key was refused, with when (shown in the page, the app and the provider's card).
+   * `message` is never the provider's text: only the status (G36.20).
+   */
+  private readonly keyProblems = new Map<string, { message: string; at: number }>();
+
+  /** Providers whose key was refused and not yet changed or proven again. */
+  keysRefused(): { provider: string; at: number }[] {
+    return [...this.keyProblems].map(([provider, p]) => ({ provider, at: p.at }));
+  }
 
   private readonly sweeper: NodeJS.Timeout;
 
@@ -7436,7 +7450,7 @@ export class RedGiantCore implements OrchestrationHost {
       supervised: this.code?.supervised ?? false,
       voice: this.o.transcription !== undefined,
       images: this.o.images !== undefined || this.media.choices.image !== undefined,
-      keyProblems: [...this.keyProblems].map(([provider, message]) => ({ provider, message })),
+      keyProblems: [...this.keyProblems].map(([provider, p]) => ({ provider, ...p })),
       waitingNetwork: this.waitingNetwork,
       lastGood: release?.lastGood ?? null,
       releases: release?.history.slice(-20).reverse() ?? [],
@@ -10257,7 +10271,7 @@ export class RedGiantCore implements OrchestrationHost {
     if (!pick) return undefined;
     // The wrong key shows as a banner until a turn with that provider works again.
     if (f.why === "key_rejected" || f.why === "no_models")
-      this.keyProblems.set(failed.provider, f.detail);
+      this.keyProblems.set(failed.provider, { message: f.detail, at: Date.now() });
     await this.store.append({
       ownerId,
       projectId: l.projectId,
@@ -10286,10 +10300,16 @@ export class RedGiantCore implements OrchestrationHost {
 
   /** A turn that threw: the reason in the conversation (`turn.failed`) and a line in the server's log. */
   private async turnFailed(l: Live, sessionId: string, err: unknown): Promise<void> {
-    console.error(`turn failed (${sessionId}):`, err instanceof Error ? err.message : err);
     const f = await this.diagnose(l.model, err).catch(
       (): ModelFailure => ({ why: "error", detail: String(err).slice(0, 400) }),
     );
+    // A refused key's error may echo part of the key: the log keeps only the status.
+    console.error(
+      `turn failed (${sessionId}):`,
+      f.why === "key_rejected" ? `${l.model.provider} key refused (${f.detail})` : f.detail,
+    );
+    if (f.why === "key_rejected")
+      this.keyProblems.set(l.model.provider, { message: f.detail, at: Date.now() });
     await this.store
       .append({
         ownerId: l.ownerId,
@@ -10322,20 +10342,26 @@ export class RedGiantCore implements OrchestrationHost {
       const refused = [error, (error as { cause?: unknown } | undefined)?.cause].find(
         (e): e is ProviderError => e instanceof ProviderError && e.rejectedKey,
       );
-      if (refused) this.keyProblems.set(provider, refused.message);
+      if (refused)
+        this.keyProblems.set(provider, { message: keyRefusedDetail(refused), at: Date.now() });
       else if (result) this.keyProblems.delete(provider);
     }
     await this.checkBudgets(ownerId, agent).catch(() => {});
     if (!watch || !this.notify) return;
     const minutes = (Date.now() - started) / 60_000;
+    const refusedKey = [error, (error as { cause?: unknown } | undefined)?.cause].find(
+      (e): e is ProviderError => e instanceof ProviderError && e.rejectedKey,
+    );
     const failed =
       error !== undefined ||
       (result !== undefined && !["end_turn", "aborted"].includes(result.stopReason));
     if (!failed && minutes < 2) return;
     const reply = failed
-      ? String(
-          error instanceof Error ? error.message : (result?.reason ?? result?.stopReason ?? ""),
-        )
+      ? refusedKey
+        ? `${provider ?? ""} key refused (${keyRefusedDetail(refusedKey)})`
+        : String(
+            error instanceof Error ? error.message : (result?.reason ?? result?.stopReason ?? ""),
+          )
       : ((await this.lastReply(sessionId).catch(() => undefined)) ?? "");
     const rule = result?.rule;
     this.alert(ownerId, {

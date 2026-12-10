@@ -5,6 +5,7 @@ export * from "./deferred.js";
 export * from "./effort.js";
 export * from "./fake.js";
 export * from "./fallback.js";
+export * from "./key-refused.js";
 export * from "./metrics.js";
 export * from "./openai-compat.js";
 export * from "./openai-responses.js";
