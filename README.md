@@ -473,6 +473,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   that need it), local models loaded into RAM when their file sits on a spinning disk.
 - **3.15.12**: changing model mid-conversation (each engine keeps its own conversation, the one that joins gets the
   history), subscription bars that match the plan and update every minute, Qwen 4 faster on NVIDIA cards.
+- **3.15.13**: messages written while an agent works reach the subscription engines (Claude, ChatGPT) at the next
+  step, inside the same turn.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
