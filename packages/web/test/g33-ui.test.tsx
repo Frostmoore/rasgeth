@@ -213,9 +213,9 @@ describe("the services' logos", () => {
     const r = render(<BrandIcon id="github" size={20} />);
     const svg = r.container.querySelector("svg.brand-ico") as SVGElement;
     expect(svg.querySelector("path")?.getAttribute("d")?.length).toBeGreaterThan(50);
-    // GitHub's near-black is lightened for the dark theme.
-    expect(svg.style.getPropertyValue("--b-l")).toBe("#181717");
-    expect(svg.style.getPropertyValue("--b-d")).not.toBe("#181717");
+    // GitHub is monochrome only: black on light, white on dark.
+    expect(svg.style.getPropertyValue("--b-l")).toBe("#000000");
+    expect(svg.style.getPropertyValue("--b-d")).toBe("#ffffff");
     expect(render(<BrandIcon id="nothing" />).container.innerHTML).toBe("");
   });
 });

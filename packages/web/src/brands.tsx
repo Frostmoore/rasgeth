@@ -1,15 +1,16 @@
 // The services' own logos (2026-11-07, the person: «i vari servizi devono avere le loro vere
-// icone»), from simple-icons (CC0): SVG paths drawn inline in the brand's colour, nothing loaded
-// from outside. Only the icons named here are bundled. A colour too close to the page's background
-// is mixed towards white (dark theme) or black (light theme) until it reads. Services without a
-// logo in simple-icons (removed there at their owners' request: OpenAI, Slack, Microsoft,
-// Salesforce, Canva…) keep the generic drawn icon.
+// icone»), from simple-icons (CC0 for the SVG data; each logo is still its owner's trademark).
+// Checked one by one against the owners' brand guidelines on 2026-12-11: see
+// src/assets/logos/NOTICE.md, which has a row for every brand (test/brands.test.ts). Three kinds:
+// official colour (the guidelines allow it), monochrome only (allowed in black or white, or the
+// guidelines could not be read: the safe option), and removed (permission needed or logo not for
+// third parties: the generic drawn icon stays, as for OpenAI, Slack, Microsoft). Nothing is
+// loaded from outside; only the icons named here are bundled.
 import type { JSX } from "preact";
 import {
   type SimpleIcon,
   siAirtable,
   siAnthropic,
-  siApple,
   siAsana,
   siAtlassian,
   siBinance,
@@ -17,26 +18,14 @@ import {
   siBrave,
   siClaude,
   siClickup,
-  siCloudflare,
   siCoinbase,
   siDeepseek,
   siDiscord,
   siDropbox,
-  siFacebook,
   siGithub,
   siGitlab,
-  siGmail,
-  siGoogle,
-  siGooglecalendar,
-  siGoogledrive,
-  siGooglegemini,
-  siGooglemaps,
   siHomeassistant,
-  siHubspot,
   siHuggingface,
-  siIcloud,
-  siImessage,
-  siInstagram,
   siIntercom,
   siLinear,
   siMatrix,
@@ -54,7 +43,6 @@ import {
   siRevolut,
   siSearxng,
   siSentry,
-  siShopify,
   siSignal,
   siSpotify,
   siSquare,
@@ -63,12 +51,33 @@ import {
   siTelegram,
   siTodoist,
   siTrello,
-  siWhatsapp,
   siWise,
-  siWordpress,
   siX,
   siZapier,
 } from "simple-icons";
+
+/** Brands whose guidelines allow the official colour; every other logo is monochrome only. */
+const COLOUR_OK = new Set(["asana", "discord", "huggingface", "neon", "postgresql"]);
+
+/** Brands taken out because their owners require permission (see NOTICE.md); kept for the notice test. */
+export const REMOVED_BRANDS: readonly string[] = [
+  "apple",
+  "icloud",
+  "imessage",
+  "google",
+  "gmail",
+  "googlecalendar",
+  "googledrive",
+  "googlemaps",
+  "googlegemini",
+  "facebook",
+  "instagram",
+  "whatsapp",
+  "cloudflare",
+  "hubspot",
+  "shopify",
+  "wordpress",
+];
 
 /** Our ids (catalog entries, chat platforms, model and search providers) to their logos. */
 const BRANDS: Record<string, SimpleIcon> = {
@@ -77,16 +86,10 @@ const BRANDS: Record<string, SimpleIcon> = {
   asana: siAsana,
   atlassian: siAtlassian,
   clickup: siClickup,
-  cloudflare: siCloudflare,
   dropbox: siDropbox,
   github: siGithub,
   gitlab: siGitlab,
-  gmail: siGmail,
-  "google-calendar": siGooglecalendar,
-  "google-drive": siGoogledrive,
-  "google-maps": siGooglemaps,
   "home-assistant": siHomeassistant,
-  hubspot: siHubspot,
   "hugging-face": siHuggingface,
   intercom: siIntercom,
   linear: siLinear,
@@ -96,25 +99,20 @@ const BRANDS: Record<string, SimpleIcon> = {
   perplexity: siPerplexity,
   postgres: siPostgresql,
   sentry: siSentry,
-  "shopify-dev": siShopify,
   square: siSquare,
   stripe: siStripe,
   supabase: siSupabase,
   todoist: siTodoist,
   trello: siTrello,
-  wordpress: siWordpress,
   zapier: siZapier,
   // chats on other apps
   telegram: siTelegram,
-  whatsapp: siWhatsapp,
   discord: siDiscord,
   signal: siSignal,
   matrix: siMatrix,
-  imessage: siImessage,
   // model providers and ways to connect a model
   anthropic: siAnthropic,
   claude: siClaude,
-  gemini: siGooglegemini,
   mistral: siMistralai,
   deepseek: siDeepseek,
   openrouter: siOpenrouter,
@@ -124,14 +122,9 @@ const BRANDS: Record<string, SimpleIcon> = {
   searxng: siSearxng,
   brave: siBrave,
   // the keychain's services (G33.4)
-  apple: siApple,
   binance: siBinance,
   bitwarden: siBitwarden,
   coinbase: siCoinbase,
-  facebook: siFacebook,
-  google: siGoogle,
-  icloud: siIcloud,
-  instagram: siInstagram,
   n26: siN26,
   netflix: siNetflix,
   proton: siProtonmail,
@@ -151,7 +144,7 @@ export function brandFor(service: string, url = ""): string | undefined {
   );
 }
 
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
 const rgb = (hex: string): Rgb =>
   [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as Rgb;
 const lum = ([r, g, b]: Rgb) => {
@@ -166,30 +159,37 @@ const contrast = (a: Rgb, b: Rgb) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 const hex = (c: Rgb) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
-/** The brand's colour, mixed towards `to` until it stands 3:1 against `bg` (WCAG, graphics). */
-function readable(brand: string, bg: Rgb, to: Rgb): string {
+/**
+ * The fill of a logo on a panel: the official colour when the guidelines allow it and it stands
+ * 3:1 against the panel (WCAG, graphics), otherwise plain monochrome, `mono` (white on dark, black
+ * on light). Never a tint in between: owners allow only their colour or black/white.
+ */
+export function brandFill(brand: string, bg: Rgb, mono: Rgb, colourOk: boolean): string {
   const c = rgb(brand);
-  for (let k = 0; k <= 1.0001; k += 0.05) {
-    const m = c.map((v, i) => v + ((to[i] ?? 0) - v) * k) as Rgb;
-    if (contrast(m, bg) >= 3) return hex(m);
-  }
-  return hex(to);
+  return colourOk && contrast(c, bg) >= 3 ? hex(c) : hex(mono);
 }
 // The panels' colours of the two themes (styles.css: --panel-2, where icons sit on tiles).
-const LIGHT_BG: Rgb = [238, 240, 244];
-const DARK_BG: Rgb = [37, 41, 50];
+export const LIGHT_BG: Rgb = [238, 240, 244];
+export const DARK_BG: Rgb = [37, 41, 50];
 const fills = new Map<string, { light: string; dark: string }>();
 const fillOf = (i: SimpleIcon) => {
   let f = fills.get(i.slug);
   if (!f) {
     f = {
-      light: readable(i.hex, LIGHT_BG, [0, 0, 0]),
-      dark: readable(i.hex, DARK_BG, [255, 255, 255]),
+      light: brandFill(i.hex, LIGHT_BG, [0, 0, 0], COLOUR_OK.has(i.slug)),
+      dark: brandFill(i.hex, DARK_BG, [255, 255, 255], COLOUR_OK.has(i.slug)),
     };
     fills.set(i.slug, f);
   }
   return f;
 };
+
+/** The simple-icons slugs of the logos shown (one per brand). */
+export const brandSlugs = (): string[] =>
+  [...new Set(Object.values(BRANDS).map((i) => i.slug))].sort();
+
+/** Whether a logo may show in its official colour (otherwise monochrome). */
+export const brandInColour = (slug: string): boolean => COLOUR_OK.has(slug);
 
 export const hasBrand = (id: string): boolean => id in BRANDS;
 
