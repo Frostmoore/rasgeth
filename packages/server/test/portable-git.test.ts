@@ -15,8 +15,11 @@ import {
 } from "../src/portable-git.js";
 
 const saved = { ...process.env };
+// Restored key by key: a new object in place of process.env leaves the real environment (what the
+// programs started later inherit) as the test changed it, and on macOS `mkdir` is not in /usr/bin.
 afterEach(() => {
-  process.env = { ...saved };
+  for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+  for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v;
 });
 
 describe("Git on Windows (Rasgeth 3.0)", () => {
