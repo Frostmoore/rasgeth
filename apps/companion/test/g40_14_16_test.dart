@@ -101,7 +101,9 @@ List<Map<String, dynamic>> _history() => [
 /// A span lit up somewhere in the tree (the light theme's `accentDim`; code has a background too).
 bool _lit(InlineSpan s) {
   if (s is TextSpan) {
-    if (s.style?.backgroundColor == const Color(0xFFF2B8B0) && (s.text ?? '').trim().isNotEmpty) {
+    // Translucent (p3.15.15), so a selection shows through: the colour's own channels count.
+    if (((s.style?.backgroundColor?.toARGB32() ?? 0) & 0xFFFFFF) == 0xF2B8B0 &&
+        (s.text ?? '').trim().isNotEmpty) {
       return true;
     }
     return s.children?.any(_lit) ?? false;
