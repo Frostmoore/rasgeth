@@ -403,7 +403,7 @@ class _PlatformScreenState extends State<PlatformScreen> {
     decoration: BoxDecoration(color: c.code, borderRadius: BorderRadius.circular(8)),
     child: SelectableText(
       text,
-      style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: c.text),
+      style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: c.codeText),
     ),
   );
 

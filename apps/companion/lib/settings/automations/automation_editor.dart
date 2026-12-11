@@ -1391,8 +1391,11 @@ class YamlField extends StatelessWidget {
         autocorrect: false,
         enableSuggestions: false,
         keyboardType: TextInputType.multiline,
-        style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: c.text, height: 1.45),
-        decoration: autoInput(context).copyWith(fillColor: c.code),
+        style: TextStyle(fontFamily: 'monospace', fontSize: 13, color: c.codeText, height: 1.45),
+        decoration: autoInput(context).copyWith(
+          fillColor: c.code,
+          hintStyle: TextStyle(color: c.codeDim),
+        ),
         onChanged: onChanged,
       ),
     );

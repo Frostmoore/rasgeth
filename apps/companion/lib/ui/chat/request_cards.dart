@@ -366,7 +366,7 @@ class _ToolPermissionCardState extends State<ToolPermissionCard> with _Armed {
                     child: SingleChildScrollView(
                       child: SelectableText(
                         input,
-                        style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: c.text),
+                        style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: c.codeText),
                       ),
                     ),
                   ),

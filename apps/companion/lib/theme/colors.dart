@@ -27,6 +27,10 @@ class RgColors extends ThemeExtension<RgColors> {
     required this.criticalText,
     required this.user,
     required this.code,
+    this.codeText = const Color(0xFFE6E6E6),
+    this.codeDim = const Color(0xFF8A93A3),
+    this.codeOk = const Color(0xFF5BD28C),
+    this.codeErr = const Color(0xFFFF8A8F),
   });
 
   /// `:root`.
@@ -106,6 +110,14 @@ class RgColors extends ThemeExtension<RgColors> {
   final Color user;
   final Color code;
 
+  /// Text drawn on [code] (dark in both themes): light, readable also in the light theme.
+  final Color codeText;
+  final Color codeDim;
+
+  /// Added and removed lines on [code].
+  final Color codeOk;
+  final Color codeErr;
+
   /// This palette with [accent]'s shades for its brightness (3.10.4, styles.css
   /// `html[data-accent=…]`): red is the palette's own.
   RgColors withAccent(RgAccent accent, Brightness brightness) {
@@ -134,6 +146,10 @@ class RgColors extends ThemeExtension<RgColors> {
       criticalText: criticalText,
       user: s.user,
       code: code,
+      codeText: codeText,
+      codeDim: codeDim,
+      codeOk: codeOk,
+      codeErr: codeErr,
     );
   }
 
@@ -171,6 +187,10 @@ class RgColors extends ThemeExtension<RgColors> {
       criticalText: l(criticalText, other.criticalText),
       user: l(user, other.user),
       code: l(code, other.code),
+      codeText: l(codeText, other.codeText),
+      codeDim: l(codeDim, other.codeDim),
+      codeOk: l(codeOk, other.codeOk),
+      codeErr: l(codeErr, other.codeErr),
     );
   }
 }

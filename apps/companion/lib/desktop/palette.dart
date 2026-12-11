@@ -831,11 +831,11 @@ class _Detail extends StatelessWidget {
                 item.detail!,
                 maxLines: 8,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: monoFamily,
                   fontFamilyFallback: monoFallback,
                   fontSize: 12.5,
-                  color: Color(0xFFE8E6E3),
+                  color: c.codeText,
                 ),
               ),
             ),

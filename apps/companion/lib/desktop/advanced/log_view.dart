@@ -583,11 +583,11 @@ class _LogViewState extends State<LogView> {
                 child: SelectableText(
                   sel.json,
                   key: const Key('log-json'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: monoFamily,
                     fontFamilyFallback: monoFallback,
                     fontSize: 12,
-                    color: Color(0xFFE8E6E3),
+                    color: c.codeText,
                   ),
                 ),
               ),

@@ -121,7 +121,8 @@ class SafeMarkdown extends StatelessWidget {
     final code = base.copyWith(
       fontFamily: 'monospace',
       fontSize: reading ? look.body * 0.86 : 13.5,
-      backgroundColor: c.panel2,
+      // Translucent: an opaque background paints over the selection highlight (desktop).
+      backgroundColor: c.panel2.withValues(alpha: .55),
     );
     TextStyle heading(double size) => base.copyWith(
       fontSize: size,
@@ -146,7 +147,7 @@ class SafeMarkdown extends StatelessWidget {
       ],
       builders: {
         if (math.pieces.isNotEmpty) 'rgmath': MathBuilder(),
-        if (marked) 'rgmark': _MarkBuilder(c.accentDim),
+        if (marked) 'rgmark': _MarkBuilder(c.accentDim.withValues(alpha: .6)),
         if (reading)
           for (final (tag, bar) in const [('h1', 4.0), ('h2', 4.0), ('h3', 3.0)])
             tag: HeadingBarBuilder(
@@ -154,7 +155,7 @@ class SafeMarkdown extends StatelessWidget {
               color: c.accent,
               selectable: selectable && !cursor,
               code: code,
-              mark: c.accentDim,
+              mark: c.accentDim.withValues(alpha: .6),
               still: cursorStill,
             ),
         if (cursor) 'rgcursor': StreamCursorBuilder(still: cursorStill),

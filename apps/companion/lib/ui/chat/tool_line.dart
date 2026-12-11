@@ -290,7 +290,7 @@ class _ToolLineState extends State<ToolLine> {
             child: SingleChildScrollView(
               child: SelectableText(
                 '${const JsonEncoder.withIndent('  ').convert(it.input)}${it.ok == null ? '' : '\n\n$output'}',
-                style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: c.text),
+                style: TextStyle(fontFamily: 'monospace', fontSize: 12, color: c.codeText),
               ),
             ),
           ),
@@ -396,12 +396,12 @@ class DiffBlock extends StatelessWidget {
                         fontSize: 12,
                         height: 1.45,
                         color: line.startsWith('@@')
-                            ? c.dim
+                            ? c.codeDim
                             : line.startsWith('+')
-                            ? c.ok
+                            ? c.codeOk
                             : line.startsWith('-')
-                            ? c.err
-                            : c.text,
+                            ? c.codeErr
+                            : c.codeText,
                       ),
                     ),
                   ),

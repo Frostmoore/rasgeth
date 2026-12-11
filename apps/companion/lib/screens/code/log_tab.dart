@@ -228,11 +228,11 @@ class _LogTabState extends State<LogTab> with AutomaticKeepAliveClientMixin {
                     ),
                     child: SelectableText(
                       e.json,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: monoFamily,
                         fontFamilyFallback: monoFallback,
                         fontSize: 12,
-                        color: Color(0xFFE8E6E3),
+                        color: c.codeText,
                       ),
                     ),
                   ),
