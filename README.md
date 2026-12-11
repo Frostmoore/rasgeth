@@ -477,6 +477,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   step, inside the same turn.
 - **3.15.14**: Stop on remote commands on Windows and after a restart, a clear notice when a provider refuses its key,
   no extra turn for a command already seen ending, service logos checked against their owners' rules.
+- **3.15.15**: long conversations open from their latest messages (older ones on scroll, pictures and long outputs
+  apart), readable code and command outputs in the app's light theme.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

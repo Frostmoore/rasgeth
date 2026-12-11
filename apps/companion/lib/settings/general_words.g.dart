@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.15.14';
+const newsVersion = '3.15.15';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.15.15', 'news31515Pages', 'news31515PagesText'),
   NewsRow('3.15.14', 'news31514Fixes', 'news31514FixesText'),
   NewsRow('3.15.13', 'news31513Steer', 'news31513SteerText'),
   NewsRow('3.15.12', 'news31512Switch', 'news31512SwitchText'),
@@ -555,6 +556,8 @@ const generalWords = <String, Map<String, String>>{
     'news31513SteerText': 'Anche con gli abbonamenti Claude e ChatGPT, un messaggio che mandi mentre l\'agente lavora gli arriva appena finisce il comando in corso, nello stesso turno, invece di aspettare la fine di tutto il turno. Se l\'agente ha appena finito, il messaggio parte come il successivo, come prima: non si perde mai.',
     'news31514Fixes': 'Ferma che funziona ovunque, avvisi chiari sulle chiavi',
     'news31514FixesText': 'Ferma ora chiude anche i comandi che girano sui computer Windows, e funziona anche dopo un riavvio di Rasgeth: un comando rimasto acceso lì si vede come interrotto e Ferma lo raggiunge. Quando un fornitore rifiuta la sua chiave, la conversazione lo dice chiaramente con un pulsante per rinnovarla o toglierla, e la scheda del fornitore dice da quando. Un agente non apre più un turno in più per raccontare un comando che aveva già visto finire. I loghi dei servizi seguono le regole dei proprietari: colore ufficiale o bianco e nero, e quelli che non si possono usare tornano alle nostre icone.',
+    'news31515Pages': 'Le conversazioni lunghe si aprono subito, ovunque',
+    'news31515PagesText': 'Una conversazione ora si apre con i messaggi più recenti, e quelli vecchi si caricano risalendo: anche una lunghissima si apre subito dal telefono. Le immagini si caricano quando compaiono sullo schermo, e gli output molto lunghi mostrano l\'inizio con «Mostra tutto». Nell\'app l\'output dei comandi e il codice si leggono anche nel tema chiaro, e il testo selezionato dentro il codice si vede selezionato.',
     'news3151Fix': 'I modelli 3D con fal funzionano, e Pixelorama esporta i file veri',
     'news3151FixText': 'Con fal la generazione dei modelli 3D si fermava: la dimensione della texture partiva nel formato sbagliato e fal rifiutava la richiesta. Ora il modello arriva. Pixelorama esporta i fotogrammi anche dei file .pxo veri: il programma va in crash mentre si chiude, ma le immagini sono già pronte e Rasgeth le tiene. Godot trova i suoi modelli di esportazione anche su Windows e sul Mac con una copia portatile.',
     'news3152Room': 'La Conoscenza nella barra della sala, e God che sa quando aprire un progetto',
@@ -1004,6 +1007,8 @@ const generalWords = <String, Map<String, String>>{
     'news31513SteerText': 'With the Claude and ChatGPT subscriptions too, a message you send while the agent is working reaches it as soon as the command it is running ends, inside the same turn, instead of waiting for the whole turn to finish. If the agent has just finished, the message goes as the next one, as before: it is never lost.',
     'news31514Fixes': 'Stop that works everywhere, clear notices about keys',
     'news31514FixesText': 'Stop now ends commands running on Windows computers too, and still works after Rasgeth restarts: a command left running there shows as interrupted and Stop reaches it. When a provider refuses its key, the conversation says so plainly with a button to renew or remove it, and the provider\'s card shows since when. An agent no longer starts an extra turn to report a command it already saw finish. Service logos follow their owners\' rules: official colour or plain black and white, and the ones that may not be used are back to our own icons.',
+    'news31515Pages': 'Long conversations open at once, everywhere',
+    'news31515PagesText': 'A conversation now opens with its latest messages only, and the older ones load as you scroll up: even a very long one opens at once on the phone. Pictures load when they appear on screen, and very long command outputs show the beginning with «Show all». In the app, command outputs and code are readable in the light theme too, and selected text inside code shows as selected.',
     'news3151Fix': '3D models with fal work, and Pixelorama exports real files',
     'news3151FixText': 'With fal, 3D model generation stopped: the texture size went out in the wrong format and fal refused the request. Now the model arrives. Pixelorama exports the frames of real .pxo files too: the program crashes while quitting, but the pictures are already made and Rasgeth keeps them. Godot finds its export templates on Windows too, and on a Mac with a portable copy.',
     'news3152Room': 'The Knowledge in the room\'s bar, and God knows when to open a project',
