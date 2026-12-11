@@ -92,6 +92,8 @@ export type ChatItem =
       via?: "artifact" | "voice";
       /** Moved here from another of God's topics by the person (3.12). */
       movedFrom?: { sessionId: string; seq: number };
+      /** Events cut for this follower (p3.15.15): «Show all» reads them whole. */
+      cut?: number[];
     }
   /**
    * Why the person's next message came to this topic of God (3.12, `topic.routed`): «in: Title ·
@@ -133,6 +135,8 @@ export type ChatItem =
        * offers «Continue» under it.
        */
       stepLimit?: boolean;
+      /** Events cut for this follower (p3.15.15): «Show all» reads them whole. */
+      cut?: number[];
     }
   | {
       kind: "tool";
@@ -143,6 +147,8 @@ export type ChatItem =
       result?: { ok: boolean; output: string; images?: ImagePart[] };
       /** Called by the agent's program (run_script), not by the model directly. */
       viaScript?: boolean;
+      /** Events (call, result) cut for this follower (p3.15.15): «Show all» reads them whole. */
+      cut?: number[];
     }
   | {
       kind: "question";
@@ -392,6 +398,7 @@ export function buildItems(events: Event[]): ChatItem[] {
           ...(e.payload.quotes?.length && { quotes: e.payload.quotes }),
           ...(e.payload.via && { via: e.payload.via }),
           ...(e.payload.movedFrom && { movedFrom: e.payload.movedFrom }),
+          ...(e.payload.truncated && { cut: [e.seq] }),
         });
         break;
       // God's topics (3.12): how a message got here, and an exchange moved elsewhere.
@@ -444,6 +451,7 @@ export function buildItems(events: Event[]): ChatItem[] {
           metrics: e.payload.metrics,
           costUsd: e.payload.costUsd,
           ...(e.payload.costUnknown && { costUnknown: true }),
+          ...(e.payload.truncated && { cut: [e.seq] }),
           model: e.payload.model,
           stopReason: e.payload.stopReason,
           // Older or hand-made events may lack the provider. An external ACP agent's (G38.6) have
@@ -498,6 +506,7 @@ export function buildItems(events: Event[]): ChatItem[] {
           callId: e.payload.callId,
           tool: e.payload.tool,
           input: e.payload.input,
+          ...(e.payload.truncated && { cut: [e.seq] }),
         };
         tools.set(e.payload.callId, [...(tools.get(e.payload.callId) ?? []), item]);
         open.add(item);
@@ -508,6 +517,7 @@ export function buildItems(events: Event[]): ChatItem[] {
         const same = tools.get(e.payload.callId) ?? [];
         const call = same.find((c) => !c.result) ?? same.at(-1);
         if (call) open.delete(call);
+        if (call && e.payload.truncated) call.cut = [...(call.cut ?? []), e.seq];
         if (call)
           call.result = {
             ok: e.payload.ok,
@@ -830,6 +840,10 @@ export interface SessionView {
   drawing?: { percent: number; preview?: string } | undefined;
   /** The model request now running (2026-11-03): its phases for the progress line. */
   call?: ModelCall | undefined;
+  /** Older events than the first one are on the server (p3.15.15, history in pages). */
+  more?: boolean;
+  /** The page of older events is being asked for. */
+  loadingOlder?: boolean;
 }
 
 /**
@@ -895,6 +909,96 @@ export function withEvent(events: Event[], e: Event): Event[] {
   if (!last || last.seq < e.seq) return [...events, e];
   const at = events.findIndex((x) => x.seq > e.seq);
   return [...events.slice(0, at), e, ...events.slice(at)];
+}
+
+const olderWaiting = new Map<string, { done: () => void; timer: ReturnType<typeof setTimeout> }>();
+
+/** The answer (or the loss) of a page of older events came: whoever waits for it goes on. */
+function settleOlder(sessionId: string): void {
+  const w = olderWaiting.get(sessionId);
+  if (!w) return;
+  clearTimeout(w.timer);
+  olderWaiting.delete(sessionId);
+  w.done();
+}
+
+/** How long a page of older events is waited for before the view may ask again. */
+export const OLDER_WAIT = 30_000;
+
+/**
+ * Asks for the page before the oldest event of a conversation (p3.15.15) and resolves once it
+ * came (or after `OLDER_WAIT`, when the connection dropped). One request at a time per
+ * conversation; nothing happens when there is no older event or the view is not following.
+ */
+export function loadOlder(
+  sessionId: string,
+  /** Where the request goes: the live connection (tests give their own). */
+  send: ((m: ClientMessage) => void) | undefined = live ? (m) => live?.send(m) : undefined,
+): Promise<void> {
+  const view = sessionView(sessionId);
+  const first = view.value.events[0]?.seq;
+  const waiting = olderWaiting.get(sessionId);
+  if (waiting) return new Promise<void>((ok) => chain(sessionId, ok));
+  if (!view.value.more || first === undefined || !send) return Promise.resolve();
+  view.value = { ...view.value, loadingOlder: true };
+  return new Promise<void>((ok) => {
+    const timer = setTimeout(() => {
+      olderWaiting.delete(sessionId);
+      view.value = { ...view.value, loadingOlder: false };
+      ok();
+    }, OLDER_WAIT);
+    olderWaiting.set(sessionId, { done: ok, timer });
+    send({ type: "session.page", sessionId, beforeSeq: first });
+  });
+}
+
+function chain(sessionId: string, ok: () => void): void {
+  const w = olderWaiting.get(sessionId);
+  if (!w) {
+    ok();
+    return;
+  }
+  const done = w.done;
+  w.done = () => {
+    done();
+    ok();
+  };
+}
+
+/**
+ * Loads older pages until the event with `seq` is in the view (p3.15.15: a saved passage, a
+ * quote, a jump); false when it never comes (the log has no such event, or the link is down).
+ */
+export async function ensureLoaded(
+  sessionId: string,
+  seq: number,
+  send?: (m: ClientMessage) => void,
+): Promise<boolean> {
+  const view = sessionView(sessionId);
+  for (let guard = 0; guard < 500; guard++) {
+    const events = view.value.events;
+    if (events.some((e) => e.seq <= seq)) return true;
+    if (!view.value.more) return false;
+    const before = events[0]?.seq;
+    await loadOlder(sessionId, send);
+    if (view.value.events[0]?.seq === before) return false;
+  }
+  return false;
+}
+
+/**
+ * Reads whole the events a follower was sent cut (p3.15.15, «Show all»): they take the place of
+ * the cut ones in the conversation's view.
+ */
+export async function expandCut(
+  sessionId: string,
+  seqs: readonly number[],
+  read: (seq: number) => Promise<Event> = (seq) => getApi().sessionEvent(sessionId, seq),
+): Promise<void> {
+  const whole = await Promise.all(seqs.map(read));
+  const by = new Map(whole.map((e) => [e.seq, e]));
+  const view = sessionView(sessionId);
+  view.value = { ...view.value, events: view.value.events.map((e) => by.get(e.seq) ?? e) };
 }
 
 /** The events with these erased for good (3.9.8): their words gone, as the log has them now. */
@@ -1149,6 +1253,23 @@ export function applyMessage(m: ServerMessage): void {
     // first); a replay opens no canvas and rings nothing.
     case "session.history": {
       const v = sessionView(m.sessionId);
+      // An older page (p3.15.15), asked for with `session.page`: before what the view has, and
+      // nothing else changes (it is not the state of the conversation).
+      if (m.beforeSeq !== undefined) {
+        v.value = {
+          ...v.value,
+          events: withEvents(v.value.events, m.events),
+          more: m.hasMore === true,
+          loadingOlder: false,
+        };
+        settleOlder(m.sessionId);
+        return;
+      }
+      // A tail page (p3.15.15) says whether older events remain; a follow again that only adds
+      // what came since (incremental) or finds older events already here changes nothing.
+      const first = m.events[0]?.seq;
+      const haveOlder = first !== undefined && v.value.events.some((e) => e.seq < first);
+      const more = m.incremental || haveOlder ? v.value.more : m.hasMore === true;
       v.value = {
         ...v.value,
         events: withEvents(v.value.events, m.events),
@@ -1156,7 +1277,10 @@ export function applyMessage(m: ServerMessage): void {
         text: "",
         thinking: "",
         drawing: undefined,
+        ...(more !== undefined && { more }),
+        loadingOlder: false,
       };
+      settleOlder(m.sessionId);
       return;
     }
     // Followed (again, after a reconnection): what was streaming before is stale (p3.5.4); what

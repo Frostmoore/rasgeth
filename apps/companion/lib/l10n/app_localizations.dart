@@ -37283,6 +37283,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Key refused on {when}'**
   String cvKeyRefusedCard(String when);
+
+  /// The page's `olderLoading` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading earlier messages…'**
+  String get cvOlderLoading;
+
+  /// The page's `showWhole` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get cvShowWhole;
+
+  /// The page's `showAllCut` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'Cut here to keep the page light'**
+  String get cvShowAllCut;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

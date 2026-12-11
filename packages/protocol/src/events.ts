@@ -147,6 +147,8 @@ export const EventBody = z.discriminatedUnion("type", [
     type: z.literal("message.user"),
     payload: z.object({
       text: z.string(),
+      /** Cut for a follower (p3.15.15): the full event is `GET /api/sessions/:id/events/:seq`. */
+      truncated: z.boolean().optional(),
       images: z.array(ImagePart).optional(),
       /** Who wrote it when not the user: an agent's id, "automation:<name>", "telegram"… */
       from: z.string().optional(),
@@ -187,6 +189,8 @@ export const EventBody = z.discriminatedUnion("type", [
     type: z.literal("message.assistant"),
     payload: z.object({
       parts: z.array(AssistantPart),
+      /** Cut for a follower (p3.15.15): the full event is `GET /api/sessions/:id/events/:seq`. */
+      truncated: z.boolean().optional(),
       native: NativeContent.optional(),
       stopReason: StopReason,
       /** Why the provider refused (safety classifiers), when it says. */
@@ -207,7 +211,13 @@ export const EventBody = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("tool.call"),
-    payload: z.object({ callId: z.string(), tool: z.string(), input: z.unknown() }),
+    payload: z.object({
+      callId: z.string(),
+      tool: z.string(),
+      input: z.unknown(),
+      /** Cut for a follower (p3.15.15): the full event is `GET /api/sessions/:id/events/:seq`. */
+      truncated: z.boolean().optional(),
+    }),
   }),
   z.object({
     type: z.literal("tool.result"),
@@ -215,6 +225,8 @@ export const EventBody = z.discriminatedUnion("type", [
       callId: z.string(),
       ok: z.boolean(),
       output: z.string(),
+      /** Cut for a follower (p3.15.15): the full event is `GET /api/sessions/:id/events/:seq`. */
+      truncated: z.boolean().optional(),
       /** Pictures the tool returned (a screenshot), for models that see (G24.14c). */
       images: z.array(ImagePart).optional(),
       /**

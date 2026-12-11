@@ -22,6 +22,9 @@ import '../icons.dart';
 
 const double kFollowNear = 4;
 
+/// How near (px) the view must be to the top of the history for the older page to be asked for.
+const double kLoadOlderNear = 400;
+
 /// The state of following, for a screen's own actions (a message sent: [resume]).
 class FollowController extends ChangeNotifier {
   bool _follow = true;
@@ -95,6 +98,9 @@ class FollowingList extends StatefulWidget {
     required this.settled,
     required this.itemBuilder,
     this.padding = EdgeInsets.zero,
+    this.keyOf,
+    this.onNearTop,
+    this.topNote,
   });
 
   /// The scrollable's key (tests drag it).
@@ -117,12 +123,25 @@ class FollowingList extends StatefulWidget {
   final Widget Function(BuildContext context, int at) itemBuilder;
   final EdgeInsets padding;
 
+  /// The key of the item at [at] (of the stored history): when the first one changes, older items
+  /// came above it (p3.15.15, a page of older events) and the block's start moves with them.
+  final String Function(int at)? keyOf;
+
+  /// The top is near (or the items do not fill the view): the older page may be asked for.
+  final VoidCallback? onNearTop;
+
+  /// Over the first items, taking no room of the offset (the older page is loading).
+  final Widget? topNote;
+
   @override
   State<FollowingList> createState() => _FollowingListState();
 }
 
 class _FollowingListState extends State<FollowingList> {
   int? _split;
+
+  /// The key of the first stored item at the last build.
+  String? _firstKey;
 
   FollowController get f => widget.follow;
 
@@ -168,6 +187,8 @@ class _FollowingListState extends State<FollowingList> {
       } else if (!f._follow && !f._holding && _atEnd(m)) {
         f._set(follow: true, unseen: false);
       }
+      // Near the top of the history (the list is reversed): the older page.
+      if (m.extentAfter < kLoadOlderNear) widget.onNearTop?.call();
     } else if (n is ScrollEndNotification) {
       if (!f._follow && !f._holding && _atEnd(m)) f._set(follow: true, unseen: false);
     }
@@ -190,8 +211,30 @@ class _FollowingListState extends State<FollowingList> {
     // message erased) moves it back.
     final history = math.min(widget.history, count);
     if (widget.settled && history > 0) _split ??= history;
+    // Older items came above the first one: the block still starts at the same item.
+    final keyOf = widget.keyOf;
+    if (keyOf != null && history > 0) {
+      final first = keyOf(0);
+      final was = _firstKey;
+      if (was != null && was != first && _split != null) {
+        for (var i = 1; i < history; i++) {
+          if (keyOf(i) == was) {
+            _split = _split! + i;
+            break;
+          }
+        }
+      }
+      _firstKey = first;
+    }
     if (_split != null && _split! > history) _split = history;
     final split = _split ?? history;
+    if (widget.onNearTop != null) {
+      // Nothing to scroll (a short page): the older one is asked for now.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final s = widget.controller;
+        if (mounted && s.hasClients && s.position.maxScrollExtent <= 0) widget.onNearTop?.call();
+      });
+    }
     final p = widget.padding;
     final list = CustomScrollView(
       key: widget.listKey,
@@ -223,6 +266,7 @@ class _FollowingListState extends State<FollowingList> {
             ),
           ),
         ),
+        if (widget.topNote != null) SliverToBoxAdapter(child: widget.topNote),
       ],
     );
     return Stack(

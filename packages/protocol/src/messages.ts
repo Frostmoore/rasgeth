@@ -6,6 +6,14 @@ export const ImagePart = z.object({
   mediaType: z.enum(["image/jpeg", "image/png", "image/gif", "image/webp"]),
   data: z.string(),
   name: z.string().optional(),
+  /**
+   * A picture left out of what a follower is sent (p3.15.15): `data` is empty and `ref`
+   * (`<seq>/<index>`) names it for `GET /api/sessions/:id/images/:seq/:index`. The log itself
+   * always keeps the real bytes.
+   */
+  ref: z.string().optional(),
+  /** The size of the picture's base64 text, set together with `ref`. */
+  bytes: z.number().int().optional(),
 });
 export type ImagePart = z.infer<typeof ImagePart>;
 

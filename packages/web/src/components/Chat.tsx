@@ -42,6 +42,7 @@ import {
   attempt,
   buildItems,
   type ChatItem,
+  ensureLoaded,
   generatingNow,
   getApi,
   getLive,
@@ -97,17 +98,19 @@ import { Composer, packMessage } from "./Composer.js";
 import { askText } from "./dialogs.js";
 import { FoundCard } from "./FoundWidgets.js";
 import { useFollow } from "./follow-hook.js";
-import { Images } from "./Images.js";
+import { ImageSession, Images } from "./Images.js";
 import { MailRequestPreview, MailToolCard, mailSummary } from "./MailCards.js";
 import { Mascot } from "./Mascot.js";
 import { MetricsBar } from "./MetricsBar.js";
 import { ModelMenu, modelName } from "./ModelMenu.js";
+import { useOlder } from "./older-hook.js";
 import { PermissionGrantCard, PermissionGrantedCard } from "./PermissionGrantCard.js";
 import { ProductCards } from "./ProductCards.js";
 import { ArchivedNotice } from "./ProjectArchive.js";
 import { QuestionCard } from "./QuestionCard.js";
 import { RemovedNotice, StoppedNotice } from "./RemovedAgents.js";
 import { SaveMessage, saveDraft } from "./Saved.js";
+import { ShowAll } from "./ShowAll.js";
 import { ToolRequestCard } from "./ToolRequestCard.js";
 import { QueuedNotice } from "./TurnLine.js";
 import { QuietWork, TurnProgress } from "./TurnProgress.js";
@@ -289,6 +292,7 @@ function UserItem({
         {item.quotes && <QuoteRefs quotes={item.quotes} />}
         <Images images={item.images} />
         {splitAttachments(item.text).text}
+        {item.cut && <ShowAll seqs={item.cut} />}
         {splitAttachments(item.text).files.length > 0 && (
           <div class="attachments">
             {splitAttachments(item.text).files.map((f) =>
@@ -456,6 +460,7 @@ export function ToolLine({
           </span>
         )}
       </button>
+      {item.cut && <ShowAll seqs={item.cut} />}
       {item.result?.images && (
         <div class="tool-seen">
           <span class="dim">{t("toolSeen")}</span>
@@ -878,18 +883,24 @@ function GoOn({ sessionId }: { sessionId: string }) {
   );
 }
 
-function Item({
-  item,
-  agentId,
-  sessionId,
-  actions,
-}: {
+type ItemProps = {
   item: ChatItem;
   agentId: string;
   sessionId: string;
   /** The conversation's own view: quotes, «Continua da qui», «Modifica» (not a sub-agent's tab). */
   actions?: boolean;
-}) {
+};
+
+/** One line of the conversation; its pictures that the server left out are fetched from `sessionId`. */
+function Item(p: ItemProps) {
+  return (
+    <ImageSession.Provider value={p.sessionId}>
+      <ItemBody {...p} />
+    </ImageSession.Provider>
+  );
+}
+
+function ItemBody({ item, agentId, sessionId, actions }: ItemProps) {
   switch (item.kind) {
     case "user":
       return <UserItem item={item} agentId={agentId} sessionId={sessionId} actions={actions} />;
@@ -898,6 +909,7 @@ function Item({
         <>
           <div class="bubble assistant" data-seq={item.seq} data-at={item.ts}>
             <Parts parts={item.parts} />
+            {item.cut && <ShowAll seqs={item.cut} />}
             {!item.imported && (
               <MetricsBar
                 m={item.metrics}
@@ -1541,6 +1553,8 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
   const body = useRef<HTMLDivElement>(null);
   // Follows the newest text only while the person lets it (3.10.4, follow.ts).
   const follow = useFollow(scroller, sessionId);
+  // Older events come when the top is reached (p3.15.15, history in pages).
+  useOlder(scroller, sessionId, view);
   const agent = agents.value.find((a) => a.id === agentId);
   const waiting = approvals.value.filter((r) => r.agentId === agentId);
   // Passages being answered (G36.22) and the «Intanto» panel (G36.24), per conversation.
@@ -1561,7 +1575,11 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
   useEffect(() => {
     const j = pendingJump.value;
     if (!j || !("sessionId" in j) || j.sessionId !== sessionId) return;
-    if (!items.value.some((i) => i.kind === "assistant" && i.seq === j.seq)) return;
+    if (!items.value.some((i) => i.kind === "assistant" && i.seq === j.seq)) {
+      // An older page than the one on screen (p3.15.15): load back until it is there.
+      if (view.value.more) void ensureLoaded(sessionId, j.seq);
+      return;
+    }
     pendingJump.value = null;
     follow.stop();
     const { sessionId: _s, ...quote } = j;
@@ -1603,6 +1621,11 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
           onSave={(p) => (saveDraft.value = sessionSave(sessionId, p))}
         />
         <div class="chat-scroll" ref={scroller}>
+          {v.loadingOlder && (
+            <div class="older-loading" role="status">
+              <span>{t("olderLoading")}</span>
+            </div>
+          )}
           {items.value.length === 0 && !v.text && (
             <div class="empty">{t("startConversation", { name: agent?.name ?? "" })}</div>
           )}

@@ -1547,6 +1547,7 @@ class AppController extends ChangeNotifier {
     final t = c?.token;
     if (!liveEnabled || c == null || t == null || !c.transport.live) return;
     final s = socket = LiveSocket.over(c.transport, t);
+    live.requestPage = s.requestPage;
     _liveSub = s.messages.listen((m) {
       live.apply(m);
       // The shared browser watched again after a drop (the server forgets the watchers).

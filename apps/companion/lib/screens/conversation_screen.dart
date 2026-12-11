@@ -46,6 +46,7 @@ import '../ui/paste_files.dart';
 import '../ui/words.dart';
 import '../ui/chat/chat_image.dart';
 import '../ui/chat/following_list.dart';
+import '../ui/chat/show_whole.dart';
 import '../ui/chat/chat_parts.dart';
 import '../ui/chat/question_card.dart';
 import '../ui/chat/request_cards.dart';
@@ -379,11 +380,23 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
 
   // ---- passages: reply, save, go to (G36.22, G40.14) ----
 
+  /// The older page of the conversation (p3.15.15), when the top is near.
+  void _loadOlder() {
+    if (view.more && !view.loadingOlder) unawaited(app.live.loadOlder(widget.sessionId));
+  }
+
   void _tryJump() {
     final j = _pending;
     if (j == null || !mounted) return;
     final there = view.items.any((i) => i is AssistantItem && i.seq == j.seq);
     if (!there) {
+      // An older page than the one on screen: loaded back until the message is there.
+      if (view.synced && view.more) {
+        _pending = null;
+        view.removeListener(_tryJump);
+        unawaited(_loadThenJump(j));
+        return;
+      }
       if (view.synced && view.events.isNotEmpty) {
         _pending = null;
         view.removeListener(_tryJump);
@@ -395,6 +408,17 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
     _pending = null;
     view.removeListener(_tryJump);
     _goTo(j);
+  }
+
+  Future<void> _loadThenJump(PassageJump j) async {
+    final ok = await app.live.ensureLoaded(widget.sessionId, j.seq);
+    if (!mounted) return;
+    if (ok && view.items.any((i) => i is AssistantItem && i.seq == j.seq)) {
+      _goTo(j);
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).savedNotThere)));
+    }
   }
 
   /// Scrolls to the message and lights the passage up (the whole message when it is not found).
@@ -482,7 +506,13 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
   void _jumpQuote(Quote q) {
     final seq = q.seq;
     if (seq == null) return;
-    _goTo(PassageJump(seq: seq, text: q.text, start: q.start, end: q.end));
+    final j = PassageJump(seq: seq, text: q.text, start: q.start, end: q.end);
+    // Not drawn: an older page of the conversation is loaded until it is (p3.15.15).
+    if (view.more && !view.items.any((i) => i is AssistantItem && i.seq == seq)) {
+      unawaited(_loadThenJump(j));
+      return;
+    }
+    _goTo(j);
   }
 
   Future<void> _send({String? text}) async {
@@ -1137,6 +1167,20 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
                             history: stored.length,
                             settled: view.synced || !app.isLive,
                             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                            keyOf: (at) => stored[at].key,
+                            onNearTop: _loadOlder,
+                            topNote: view.loadingOlder
+                                ? Padding(
+                                    key: const Key('older-loading'),
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                    child: Center(
+                                      child: Text(
+                                        l.cvOlderLoading,
+                                        style: TextStyle(color: c.dim, fontSize: 12.5),
+                                      ),
+                                    ),
+                                  )
+                                : null,
                             itemBuilder: (context, at) {
                               final afterAt = liveAt + (live == null ? 0 : 1);
                               if (at >= afterAt) {
@@ -1783,6 +1827,31 @@ class ChatItemView extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final a = actions;
     final it = item;
+    final cut = switch (it) {
+      UserItem() => it.cut,
+      AssistantItem() => it.cut,
+      ToolItem() => it.cut,
+      _ => const <int>[],
+    };
+    final w = _itemView(context, it, l, app, lang, a);
+    if (cut.isEmpty || a.sessionId == null) return w;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        w,
+        ShowWhole(key: Key('show-whole-${it.key}'), sessionId: a.sessionId!, seqs: cut),
+      ],
+    );
+  }
+
+  Widget _itemView(
+    BuildContext context,
+    ChatItem it,
+    AppLocalizations l,
+    AppController? app,
+    String lang,
+    ChatActions a,
+  ) {
     return switch (it) {
       UserItem() => _UserBubble(item: it, actions: a),
       AssistantItem() => Column(

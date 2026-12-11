@@ -179,18 +179,31 @@ class Quote {
   };
 }
 
-/// An image of a message (`ImagePart`): base64 data and its type.
+/// An image of a message (`ImagePart`): base64 data and its type. A picture the server left out of
+/// the history (p3.15.15) has no data but a [ref] (`<seq>/<index>`): the bytes come from
+/// `GET /api/sessions/:id/images/:ref` of [sessionId] when it is drawn.
 class ImageData {
-  const ImageData({required this.mediaType, required this.data, this.name});
+  const ImageData({
+    required this.mediaType,
+    required this.data,
+    this.name,
+    this.ref,
+    this.bytes,
+    this.sessionId,
+  });
 
-  static ImageData? fromJson(Object? o) {
+  static ImageData? fromJson(Object? o, {String? sessionId}) {
     if (o is! Map<String, dynamic>) return null;
-    final data = _str(o['data']);
-    if (data == null || data.isEmpty) return null;
+    final data = _str(o['data']) ?? '';
+    final ref = _str(o['ref']);
+    if (data.isEmpty && (ref == null || ref.isEmpty)) return null;
     return ImageData(
       mediaType: _str(o['mediaType']) ?? 'image/png',
       data: data,
       name: _str(o['name']),
+      ref: data.isEmpty ? ref : null,
+      bytes: o['bytes'] is num ? (o['bytes'] as num).toInt() : null,
+      sessionId: sessionId,
     );
   }
 
@@ -198,11 +211,22 @@ class ImageData {
   final String data;
   final String? name;
 
+  /// Where the bytes are on the server, when [data] is empty.
+  final String? ref;
+
+  /// The size of its base64 text, with [ref].
+  final int? bytes;
+
+  /// The conversation to fetch [ref] from.
+  final String? sessionId;
+
   Map<String, Object?> toJson() => {
     'type': 'image',
     'mediaType': mediaType,
     'data': data,
     'name': ?name,
+    'ref': ?ref,
+    'bytes': ?(ref == null ? null : bytes),
   };
 }
 
@@ -218,6 +242,7 @@ String stripVoiceHint(String text) {
 class UserItem extends ChatItem {
   const UserItem({
     super.key,
+    this.cut = const [],
     required this.text,
     required this.ts,
     this.imageParts = const [],
@@ -230,6 +255,9 @@ class UserItem extends ChatItem {
   final String text;
   final String ts;
   final List<ImageData> imageParts;
+
+  /// Events cut for this follower (p3.15.15): «Mostra tutto» reads them whole.
+  final List<int> cut;
 
   /// Moved here from another of God's topics by the person (3.12): where it was written.
   final ({String sessionId, int seq})? movedFrom;
@@ -317,6 +345,7 @@ class MovedItem extends ChatItem {
 class AssistantItem extends ChatItem {
   AssistantItem({
     super.key,
+    this.cut = const [],
     required this.text,
     required this.thinking,
     required this.ts,
@@ -334,6 +363,9 @@ class AssistantItem extends ChatItem {
   final String text;
   final String thinking;
   final String ts;
+
+  /// Events cut for this follower (p3.15.15): «Mostra tutto» reads them whole.
+  final List<int> cut;
 
   /// The message's figures as the page shows them under it (G40.17): null while it streams and for
   /// imported or external (ACP) agents' messages, which RedGiant did not count.
@@ -380,6 +412,9 @@ class ToolItem extends ChatItem {
     required this.input,
     this.viaScript = false,
   });
+
+  /// Events (call, result) cut for this follower (p3.15.15): «Mostra tutto» reads them whole.
+  final List<int> cut = [];
 
   final String callId;
   final String tool;
@@ -745,9 +780,13 @@ List<ChatItem> buildItems(
         out.add(
           UserItem(
             key: key,
+            cut: p['truncated'] == true ? [e.seq] : const [],
             text: via == 'voice' ? stripVoiceHint(text) : text,
             ts: e.ts,
-            imageParts: [for (final i in _list(p['images'])) ?ImageData.fromJson(i)],
+            imageParts: [
+              for (final i in _list(p['images']))
+                ?ImageData.fromJson(i, sessionId: sessionId ?? e.sessionId),
+            ],
             from: from == null || from.isEmpty ? null : from,
             quotes: [for (final q in _list(p['quotes'])) ?Quote.fromJson(q)],
             via: via,
@@ -810,6 +849,7 @@ List<ChatItem> buildItems(
         final imported = provider.startsWith('import:') || provider == 'acp';
         final item = AssistantItem(
           key: key,
+          cut: p['truncated'] == true ? [e.seq] : const [],
           text: text.join('\n\n').trim(),
           thinking: thinking.where((x) => x.isNotEmpty).join('\n\n').trim(),
           ts: e.ts,
@@ -866,6 +906,7 @@ List<ChatItem> buildItems(
           tool: tool,
           input: p['input'],
         );
+        if (p['truncated'] == true) item.cut.add(e.seq);
         (tools[item.callId] ??= []).add(item);
         open.add(item);
         out.add(item);
@@ -875,10 +916,14 @@ List<ChatItem> buildItems(
         if (call != null) {
           open.remove(call);
           call.ok = p['ok'] == true;
+          if (p['truncated'] == true) call.cut.add(e.seq);
           call.output = _str(p['output']) ?? '';
           call.lost = false;
           if (call.tool == 'canvas_look') {
-            call.images = [for (final i in _list(p['images'])) ?ImageData.fromJson(i)];
+            call.images = [
+              for (final i in _list(p['images']))
+                ?ImageData.fromJson(i, sessionId: sessionId ?? e.sessionId),
+            ];
           }
         }
       case 'script.call':

@@ -7755,6 +7755,445 @@
       ]
     },
     {
+      "name": "tail-page",
+      "events": [
+        {
+          "id": "evt_0001",
+          "seq": 1,
+          "ts": "2026-11-17T09:00:01.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_tail-page",
+          "type": "message.user",
+          "payload": {
+            "text": "Ultimo giro."
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0002",
+          "seq": 2,
+          "ts": "2026-11-17T09:00:02.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_tail-page",
+          "type": "message.assistant",
+          "payload": {
+            "parts": [
+              {
+                "type": "text",
+                "text": "Guardo."
+              },
+              {
+                "type": "tool_call",
+                "callId": "t1",
+                "name": "list_files",
+                "input": {
+                  "path": "."
+                },
+                "rawInput": "{\"path\":\".\"}"
+              }
+            ],
+            "stopReason": "tool_use",
+            "provider": "anthropic",
+            "model": "claude-opus-5-5",
+            "metrics": {
+              "startedAt": "2026-11-17T09:00:00.000Z",
+              "endedAt": "2026-11-17T09:00:02.000Z",
+              "inputTokens": 1200,
+              "cachedReadTokens": 1000,
+              "cacheWriteTokens": 0,
+              "outputTokens": 40,
+              "contextUsed": 1240,
+              "contextWindow": 200000,
+              "source": "client"
+            },
+            "costUsd": 0.001
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0003",
+          "seq": 3,
+          "ts": "2026-11-17T09:00:03.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_tail-page",
+          "type": "tool.call",
+          "payload": {
+            "callId": "t1",
+            "tool": "list_files",
+            "input": {
+              "path": "."
+            }
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0004",
+          "seq": 4,
+          "ts": "2026-11-17T09:00:04.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_tail-page",
+          "type": "tool.result",
+          "payload": {
+            "callId": "t1",
+            "ok": true,
+            "output": "a.txt\nb.txt"
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0005",
+          "seq": 5,
+          "ts": "2026-11-17T09:00:05.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_tail-page",
+          "type": "message.assistant",
+          "payload": {
+            "parts": [
+              {
+                "type": "text",
+                "text": "Due file."
+              }
+            ],
+            "stopReason": "end_turn",
+            "provider": "anthropic",
+            "model": "claude-opus-5-5",
+            "metrics": {
+              "startedAt": "2026-11-17T09:00:00.000Z",
+              "endedAt": "2026-11-17T09:00:02.000Z",
+              "inputTokens": 1200,
+              "cachedReadTokens": 1000,
+              "cacheWriteTokens": 0,
+              "outputTokens": 40,
+              "contextUsed": 1240,
+              "contextWindow": 200000,
+              "source": "client"
+            },
+            "costUsd": 0.001
+          },
+          "erased": false
+        }
+      ],
+      "items": [
+        {
+          "kind": "user",
+          "key": "e1",
+          "seq": 1,
+          "text": "Ultimo giro.",
+          "ts": "2026-11-17T09:00:01.000Z",
+          "images": []
+        },
+        {
+          "kind": "assistant",
+          "key": "e2",
+          "seq": 2,
+          "ts": "2026-11-17T09:00:02.000Z",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Guardo."
+            }
+          ],
+          "metrics": {
+            "startedAt": "2026-11-17T09:00:00.000Z",
+            "endedAt": "2026-11-17T09:00:02.000Z",
+            "inputTokens": 1200,
+            "cachedReadTokens": 1000,
+            "cacheWriteTokens": 0,
+            "outputTokens": 40,
+            "contextUsed": 1240,
+            "contextWindow": 200000,
+            "source": "client"
+          },
+          "costUsd": 0.001,
+          "model": "claude-opus-5-5",
+          "stopReason": "tool_use"
+        },
+        {
+          "kind": "tool",
+          "key": "e3",
+          "callId": "t1",
+          "tool": "list_files",
+          "input": {
+            "path": "."
+          },
+          "result": {
+            "ok": true,
+            "output": "a.txt\nb.txt"
+          }
+        },
+        {
+          "kind": "assistant",
+          "key": "e5",
+          "seq": 5,
+          "ts": "2026-11-17T09:00:05.000Z",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Due file."
+            }
+          ],
+          "metrics": {
+            "startedAt": "2026-11-17T09:00:00.000Z",
+            "endedAt": "2026-11-17T09:00:02.000Z",
+            "inputTokens": 1200,
+            "cachedReadTokens": 1000,
+            "cacheWriteTokens": 0,
+            "outputTokens": 40,
+            "contextUsed": 1240,
+            "contextWindow": 200000,
+            "source": "client"
+          },
+          "costUsd": 0.001,
+          "model": "claude-opus-5-5",
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    {
+      "name": "image-refs",
+      "events": [
+        {
+          "id": "evt_0001",
+          "seq": 1,
+          "ts": "2026-11-17T09:00:01.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_image-refs",
+          "type": "message.user",
+          "payload": {
+            "text": "Guarda questa.",
+            "images": [
+              {
+                "type": "image",
+                "mediaType": "image/png",
+                "data": "",
+                "ref": "1/0",
+                "bytes": 4096
+              }
+            ]
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0002",
+          "seq": 2,
+          "ts": "2026-11-17T09:00:02.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_image-refs",
+          "type": "message.assistant",
+          "payload": {
+            "parts": [
+              {
+                "type": "text",
+                "text": "Faccio uno screenshot."
+              },
+              {
+                "type": "tool_call",
+                "callId": "v1",
+                "name": "canvas_look",
+                "input": {},
+                "rawInput": "{}"
+              }
+            ],
+            "stopReason": "tool_use",
+            "provider": "anthropic",
+            "model": "claude-opus-5-5",
+            "metrics": {
+              "startedAt": "2026-11-17T09:00:00.000Z",
+              "endedAt": "2026-11-17T09:00:02.000Z",
+              "inputTokens": 1200,
+              "cachedReadTokens": 1000,
+              "cacheWriteTokens": 0,
+              "outputTokens": 40,
+              "contextUsed": 1240,
+              "contextWindow": 200000,
+              "source": "client"
+            },
+            "costUsd": 0.001
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0003",
+          "seq": 3,
+          "ts": "2026-11-17T09:00:03.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_image-refs",
+          "type": "tool.call",
+          "payload": {
+            "callId": "v1",
+            "tool": "canvas_look",
+            "input": {}
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0004",
+          "seq": 4,
+          "ts": "2026-11-17T09:00:04.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_image-refs",
+          "type": "tool.result",
+          "payload": {
+            "callId": "v1",
+            "ok": true,
+            "output": "Done",
+            "images": [
+              {
+                "type": "image",
+                "mediaType": "image/jpeg",
+                "data": "",
+                "ref": "4/0",
+                "bytes": 900
+              }
+            ]
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0005",
+          "seq": 5,
+          "ts": "2026-11-17T09:00:05.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_image-refs",
+          "type": "message.assistant",
+          "payload": {
+            "parts": [
+              {
+                "type": "text",
+                "text": "Visto."
+              }
+            ],
+            "stopReason": "end_turn",
+            "provider": "anthropic",
+            "model": "claude-opus-5-5",
+            "metrics": {
+              "startedAt": "2026-11-17T09:00:00.000Z",
+              "endedAt": "2026-11-17T09:00:02.000Z",
+              "inputTokens": 1200,
+              "cachedReadTokens": 1000,
+              "cacheWriteTokens": 0,
+              "outputTokens": 40,
+              "contextUsed": 1240,
+              "contextWindow": 200000,
+              "source": "client"
+            },
+            "costUsd": 0.001
+          },
+          "erased": false
+        }
+      ],
+      "items": [
+        {
+          "kind": "user",
+          "key": "e1",
+          "seq": 1,
+          "text": "Guarda questa.",
+          "ts": "2026-11-17T09:00:01.000Z",
+          "images": [
+            {
+              "type": "image",
+              "mediaType": "image/png",
+              "data": "",
+              "ref": "1/0",
+              "bytes": 4096
+            }
+          ]
+        },
+        {
+          "kind": "assistant",
+          "key": "e2",
+          "seq": 2,
+          "ts": "2026-11-17T09:00:02.000Z",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Faccio uno screenshot."
+            }
+          ],
+          "metrics": {
+            "startedAt": "2026-11-17T09:00:00.000Z",
+            "endedAt": "2026-11-17T09:00:02.000Z",
+            "inputTokens": 1200,
+            "cachedReadTokens": 1000,
+            "cacheWriteTokens": 0,
+            "outputTokens": 40,
+            "contextUsed": 1240,
+            "contextWindow": 200000,
+            "source": "client"
+          },
+          "costUsd": 0.001,
+          "model": "claude-opus-5-5",
+          "stopReason": "tool_use"
+        },
+        {
+          "kind": "tool",
+          "key": "e3",
+          "callId": "v1",
+          "tool": "canvas_look",
+          "input": {},
+          "result": {
+            "ok": true,
+            "output": "Done",
+            "images": [
+              {
+                "type": "image",
+                "mediaType": "image/jpeg",
+                "data": "",
+                "ref": "4/0",
+                "bytes": 900
+              }
+            ]
+          }
+        },
+        {
+          "kind": "assistant",
+          "key": "e5",
+          "seq": 5,
+          "ts": "2026-11-17T09:00:05.000Z",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Visto."
+            }
+          ],
+          "metrics": {
+            "startedAt": "2026-11-17T09:00:00.000Z",
+            "endedAt": "2026-11-17T09:00:02.000Z",
+            "inputTokens": 1200,
+            "cachedReadTokens": 1000,
+            "cacheWriteTokens": 0,
+            "outputTokens": 40,
+            "contextUsed": 1240,
+            "contextWindow": 200000,
+            "source": "client"
+          },
+          "costUsd": 0.001,
+          "model": "claude-opus-5-5",
+          "stopReason": "end_turn"
+        }
+      ]
+    },
+    {
       "name": "imported",
       "events": [
         {

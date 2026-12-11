@@ -1253,6 +1253,15 @@
       ],
       "note": "Always with history: true."
     },
+    "session.page": {
+      "app": "native",
+      "files": [
+        "lib/api/live.dart",
+        "lib/api/live_model.dart",
+        "lib/screens/conversation_screen.dart"
+      ],
+      "note": "p3.15.15: the page of older events before the first one the conversation has, asked for near the top of the list; answered with a session.history that carries beforeSeq."
+    },
     "ping": {
       "app": "native",
       "files": [
@@ -1660,8 +1669,11 @@
       "app": "native",
       "files": [
         "lib/api/live.dart",
-        "lib/api/live_model.dart"
-      ]
+        "lib/api/live_model.dart",
+        "lib/ui/chat/following_list.dart",
+        "lib/ui/chat/tool_line.dart"
+      ],
+      "note": "p3.15.15: a tail page (hasMore) first, older pages (beforeSeq) put before it; pictures with a ref are fetched when drawn."
     },
     "session.compacting": {
       "app": "native",

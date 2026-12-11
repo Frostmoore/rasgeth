@@ -5,7 +5,7 @@
 // connection shows a strip; a «Ferma» on a dead connection goes again; memory near its limit says so.
 import { act, cleanup, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Live, PING_EVERY, PONG_WITHIN } from "../src/api.js";
+import { Live, PING_EVERY, PONG_WITHIN, PONG_WITHIN_HISTORY } from "../src/api.js";
 import { lang } from "../src/i18n.js";
 
 /** A WebSocket the test drives: it opens when told, and answers only when told. */
@@ -98,6 +98,15 @@ describe("the heartbeat (p3.5.4)", () => {
     live?.send({ type: "session.follow", sessionId: "s1" });
     live?.send({ type: "session.follow", sessionId: "s2" });
     for (const seq of [1, 2, 3]) last().hear(event("s1", seq));
+    // Their histories came: no frame is on its way any more.
+    for (const id of ["s1", "s2"])
+      last().hear({
+        type: "session.history",
+        sessionId: id,
+        events: [],
+        lastSeq: 3,
+        incremental: false,
+      });
     const dead = last();
     // The server goes silent: the browser still calls the socket open.
     vi.advanceTimersByTime(PING_EVERY);
@@ -119,6 +128,57 @@ describe("the heartbeat (p3.5.4)", () => {
     // The old socket's late words change nothing.
     dead.onclose?.({ code: 1006 });
     expect(FakeSocket.all).toHaveLength(2);
+  });
+
+  it("waits longer for a pong while a history or an older page is on its way (p3.15.15)", () => {
+    start();
+    live?.send({ type: "session.follow", sessionId: "s1" });
+    const ws = last();
+    // The history frame is big, the pong queues behind it: well past the usual wait, still there.
+    vi.advanceTimersByTime(PING_EVERY);
+    expect(ws.types()).toContain("ping");
+    vi.advanceTimersByTime(PONG_WITHIN + 5_000);
+    expect(ws.closed).toBe(false);
+    // The history arrives (anything heard is life): the beat is as before.
+    ws.hear({
+      type: "session.history",
+      sessionId: "s1",
+      events: [],
+      lastSeq: 4,
+      incremental: false,
+    });
+    expect(FakeSocket.all).toHaveLength(1);
+    // An older page asked for gives the same room.
+    live?.send({ type: "session.page", sessionId: "s1", beforeSeq: 5 });
+    vi.advanceTimersByTime(PING_EVERY);
+    vi.advanceTimersByTime(PONG_WITHIN + 5_000);
+    expect(ws.closed).toBe(false);
+    // But not forever.
+    vi.advanceTimersByTime(PONG_WITHIN_HISTORY);
+    expect(ws.closed).toBe(true);
+  });
+
+  it("follows again from the last event after a drop, and not from the start (p3.15.15)", () => {
+    start();
+    live?.send({ type: "session.follow", sessionId: "s1" });
+    last().hear({
+      type: "session.history",
+      sessionId: "s1",
+      events: [{ seq: 9 }],
+      lastSeq: 9,
+      incremental: false,
+      hasMore: true,
+    });
+    last().hear(event("s1", 10));
+    const dead = last();
+    vi.advanceTimersByTime(PING_EVERY + PONG_WITHIN);
+    expect(dead.closed).toBe(true);
+    vi.advanceTimersByTime(1000);
+    last().open();
+    last().welcome();
+    expect(last().sent.filter((m) => m.type === "session.follow")).toEqual([
+      { type: "session.follow", sessionId: "s1", history: true, afterSeq: 10 },
+    ]);
   });
 
   it("keeps trying while the server does not come back", () => {

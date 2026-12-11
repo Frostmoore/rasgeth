@@ -1707,6 +1707,29 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   app.openapi(routes.sessionEvents, async (c) =>
     c.json(await core.history(owner(c), c.req.valid("param").id), 200),
   );
+  // One picture of a conversation, left out of what followers are sent (p3.15.15): owner checked
+  // as the events are; the log never changes, so the browser may keep it for good.
+  app.get("/api/sessions/:id/images/:seq/:index", async (c) => {
+    const seq = Number(c.req.param("seq"));
+    const index = Number(c.req.param("index"));
+    if (!Number.isInteger(seq) || !Number.isInteger(index) || index < 0)
+      return c.json({ error: { code: "bad_request", message: "Bad picture reference" } }, 400);
+    const { mediaType, bytes } = await core.image(owner(c), c.req.param("id"), seq, index);
+    return new Response(new Uint8Array(bytes), {
+      headers: {
+        "content-type": mediaType,
+        "content-length": String(bytes.length),
+        "cache-control": "private, max-age=31536000, immutable",
+      },
+    });
+  });
+  // One event whole, what followers were sent cut (p3.15.15): «show all».
+  app.get("/api/sessions/:id/events/:seq", async (c) => {
+    const seq = Number(c.req.param("seq"));
+    if (!Number.isInteger(seq))
+      return c.json({ error: { code: "bad_request", message: "Bad event number" } }, 400);
+    return c.json(await core.fullEvent(owner(c), c.req.param("id"), seq), 200);
+  });
   app.openapi(routes.sendMessage, async (c) => {
     const { text, images, secretOk } = c.req.valid("json");
     const { done } = await core.send(owner(c), c.req.valid("param").id, text, {

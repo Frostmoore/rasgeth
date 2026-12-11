@@ -21623,4 +21623,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String cvKeyRefusedCard(String when) {
     return 'Key refused on $when';
   }
+
+  @override
+  String get cvOlderLoading => 'Loading earlier messages…';
+
+  @override
+  String get cvShowWhole => 'Show all';
+
+  @override
+  String get cvShowAllCut => 'Cut here to keep the page light';
 }

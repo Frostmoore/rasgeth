@@ -2303,6 +2303,17 @@ export class Api {
       "GET",
       `/api/chats/${p}/links`,
     );
+  /** One whole event of a conversation (p3.15.15): what followers were sent cut. */
+  sessionEvent = (sessionId: string, seq: number) =>
+    this.call<Event>("GET", `/api/sessions/${encodeURIComponent(sessionId)}/events/${seq}`);
+  /** A picture the server left out of a conversation's history (p3.15.15), by its `ref`. */
+  async sessionImage(sessionId: string, ref: string): Promise<Blob> {
+    const r = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/images/${ref}`, {
+      headers: { authorization: `Bearer ${this.token}` },
+    });
+    if (!r.ok) throw new ApiError(r.status, `HTTP ${r.status}`);
+    return r.blob();
+  }
   /** The app package to upload in Teams (G36.9), naming RedGiant's public host. */
   async teamsApp(host: string): Promise<Blob> {
     const r = await fetch(`/api/chats/teams/app.zip?host=${encodeURIComponent(host)}`, {
@@ -3184,6 +3195,12 @@ export function reconnectCap(hostname: string): number {
 /** How often the page asks whether the server is there (p3.5.4), and how long it waits. */
 export const PING_EVERY = 15_000;
 export const PONG_WITHIN = 10_000;
+/**
+ * The wait for a pong while a conversation's history or an older page is on its way (p3.15.15):
+ * on a slow link the pong queues behind the frame, and dropping the connection would only ask for
+ * the same frame again.
+ */
+export const PONG_WITHIN_HISTORY = 60_000;
 const PING = JSON.stringify({ type: "ping" });
 
 /**
@@ -3215,6 +3232,8 @@ export class Live {
    */
   private readonly seen = new Map<string, number>();
   private readonly docs = new Map<string, ClientMessage>();
+  /** Conversations whose history (or older page) was asked for on this connection and not yet read. */
+  private readonly awaiting = new Set<string>();
   /** Stops sent since the server last said anything: sent again if the connection was dead. */
   private unconfirmed: ClientMessage[] = [];
   private version: string | null | undefined;
@@ -3258,6 +3277,7 @@ export class Live {
       if (m.type === "pong") return;
       if (m.type === "event" && this.followed.has(m.sessionId))
         this.seen.set(m.sessionId, Math.max(this.seen.get(m.sessionId) ?? -1, m.event.seq));
+      if (m.type === "session.history") this.awaiting.delete(m.sessionId);
       if (m.type === "session.history" && this.followed.has(m.sessionId) && m.events.length > 0)
         this.seen.set(m.sessionId, Math.max(this.seen.get(m.sessionId) ?? -1, m.lastSeq));
       if (m.type === "welcome") {
@@ -3272,6 +3292,7 @@ export class Live {
         this.onStatus("online");
         for (const s of this.followed.keys()) {
           const afterSeq = this.seen.get(s);
+          this.awaiting.add(s);
           ws.send(
             JSON.stringify({
               type: "session.follow",
@@ -3290,6 +3311,7 @@ export class Live {
     ws.onclose = (e) => {
       if (this.ws !== ws) return;
       this.stopBeat();
+      this.awaiting.clear();
       this.onStatus("offline");
       if (this.closed || e.code === 4003) return;
       this.later();
@@ -3322,7 +3344,18 @@ export class Live {
     try {
       ws.send(PING);
     } catch {}
-    this.deadline ??= setTimeout(() => this.drop(ws), PONG_WITHIN);
+    this.deadline ??= setTimeout(
+      () => this.drop(ws),
+      this.awaiting.size > 0 ? PONG_WITHIN_HISTORY : PONG_WITHIN,
+    );
+  }
+
+  /** A history or page was asked for: a pong may come late behind it, so the wait grows. */
+  private awaitHistory(ws: WebSocket, sessionId: string) {
+    this.awaiting.add(sessionId);
+    if (!this.deadline) return;
+    clearTimeout(this.deadline);
+    this.deadline = setTimeout(() => this.drop(ws), PONG_WITHIN_HISTORY);
   }
 
   private alive() {
@@ -3341,6 +3374,7 @@ export class Live {
       ws.close();
     } catch {}
     this.ws = undefined;
+    this.awaiting.clear();
     // What may never have arrived goes again once the connection is back.
     this.queue.unshift(...this.unconfirmed.splice(0));
     this.onStatus("offline");
@@ -3361,6 +3395,7 @@ export class Live {
     if (m.type === "doc.open") this.docs.set(`${m.file.scope}\u0000${m.file.path}`, m);
     if (m.type === "doc.close") this.docs.delete(`${m.file.scope}\u0000${m.file.path}`);
     if (this.ws?.readyState === WebSocket.OPEN) {
+      if (m.type === "session.page") this.awaitHistory(this.ws, m.sessionId);
       this.ws.send(JSON.stringify(m));
       // A stop must not be lost on a dead connection: kept until the server says anything,
       // and the server is asked at once.
@@ -3391,6 +3426,8 @@ export class Live {
     }
     if (this.ws?.readyState !== WebSocket.OPEN) return;
     const afterSeq = this.seen.get(id);
+    if (m.type === "session.follow") this.awaitHistory(this.ws, id);
+    else this.awaiting.delete(id);
     this.ws.send(
       JSON.stringify(
         m.type === "session.follow"

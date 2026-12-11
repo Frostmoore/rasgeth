@@ -15135,5 +15135,17 @@
         "type": "String"
       }
     }
+  },
+  "cvOlderLoading": "Loading earlier messages…",
+  "@cvOlderLoading": {
+    "description": "The page's `olderLoading` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
+  },
+  "cvShowWhole": "Show all",
+  "@cvShowWhole": {
+    "description": "The page's `showWhole` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
+  },
+  "cvShowAllCut": "Cut here to keep the page light",
+  "@cvShowAllCut": {
+    "description": "The page's `showAllCut` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
   }
 }

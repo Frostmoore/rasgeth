@@ -4,7 +4,9 @@
 // `session.activity`; a followed conversation gets its history (`session.history`), its events,
 // the streaming `delta`s and `session.state`. A heartbeat every 25 s: with nothing at all from the
 // server within [LiveSocket.answerWithin] the link counts as dead (a phone back from the background,
-// a computer back from sleep: the socket looks open and nothing arrives). When the link drops it
+// a computer back from sleep: the socket looks open and nothing arrives); while a history or an
+// older page is on its way the wait is [LiveSocket.historyWithin] (p3.15.15: on a phone link the
+// pong queues behind the frame, and dropping would only ask for the same frame again). When the link drops it
 // comes back by itself and follows the same conversations again from the last event it had.
 // Several screens may follow one conversation (the panel and its floating copy, a task's detail):
 // the server hears only the first follow and the last unfollow, as the page's `Live` (p3.5.4).
@@ -27,6 +29,7 @@ class LiveSocket {
     required this.token,
     this.heartbeat = const Duration(seconds: 25),
     this.answerWithin = const Duration(seconds: 10),
+    this.historyWithin = const Duration(seconds: 60),
     this.welcomeWithin = const Duration(seconds: 15),
   }) : _open = open;
 
@@ -39,6 +42,9 @@ class LiveSocket {
 
   /// How long the server may stay silent after a ping before the link counts as dead.
   final Duration answerWithin;
+
+  /// The same wait while the history (or an older page) of a followed conversation is awaited.
+  final Duration historyWithin;
 
   /// How long an opened link may wait for `welcome` (p3.8.9: a server still starting after a
   /// blackout, a proxy that accepts and forwards nothing): then it is dropped and tried again
@@ -54,6 +60,9 @@ class LiveSocket {
 
   /// How many screens follow each conversation.
   final _followers = <String, int>{};
+
+  /// Conversations whose history or older page was asked for on this link and has not come.
+  final _awaiting = <String>{};
 
   WebSocket? _ws;
   Timer? _ping;
@@ -120,6 +129,10 @@ class LiveSocket {
             _follow(e.key, e.value);
           }
         }
+        if (m['type'] == 'session.history') {
+          final id = m['sessionId'];
+          if (id is String) _awaiting.remove(id);
+        }
         if (m['type'] == 'session.history' || m['type'] == 'event') _track(m);
         if (m['type'] == 'pong') return;
         _messages.add(m);
@@ -129,6 +142,7 @@ class LiveSocket {
         if (!identical(_ws, ws)) return;
         _ping?.cancel();
         _deadline?.cancel();
+        _awaiting.clear();
         _ws = null;
         // 4003: the token was refused or the device revoked; 4002: another protocol.
         if (ws.closeCode == 4003 || ws.closeCode == 4002) {
@@ -149,6 +163,8 @@ class LiveSocket {
       final seq = (m['event'] as Map<String, dynamic>?)?['seq'];
       if (seq is num) followed[id] = seq.toInt();
     } else {
+      // An older page ends before what the app has: it never moves the point to follow from.
+      if (m['beforeSeq'] != null) return;
       final last = m['lastSeq'];
       if (last is num) followed[id] = last.toInt();
     }
@@ -158,7 +174,19 @@ class LiveSocket {
   void _beat() {
     final ws = _ws;
     if (ws == null || status != LiveStatus.open || !send({'type': 'ping'})) return;
-    _deadline ??= Timer(answerWithin, () => _drop(ws));
+    _deadline ??= Timer(_wait, () => _drop(ws));
+  }
+
+  Duration get _wait => _awaiting.isEmpty ? answerWithin : historyWithin;
+
+  /// A history or page was asked for: the pong may come late behind it, so a wait already
+  /// running grows too.
+  void _await(String sessionId) {
+    _awaiting.add(sessionId);
+    final ws = _ws;
+    if (_deadline == null || ws == null || status != LiveStatus.open) return;
+    _deadline!.cancel();
+    _deadline = Timer(historyWithin, () => _drop(ws));
   }
 
   /// Opened, and no `welcome`: dropped, and tried again after the back-off.
@@ -175,6 +203,7 @@ class LiveSocket {
     if (_stopped || !identical(_ws, ws)) return;
     _ping?.cancel();
     _deadline = null;
+    _awaiting.clear();
     _ws = null;
     unawaited(ws.close(1000).catchError((_) {}));
     _attempt = 0;
@@ -225,12 +254,26 @@ class LiveSocket {
     return true;
   }
 
-  void _follow(String sessionId, int? afterSeq) => send({
-    'type': 'session.follow',
-    'sessionId': sessionId,
-    'history': true,
-    'afterSeq': ?afterSeq,
-  });
+  void _follow(String sessionId, int? afterSeq) {
+    if (send({
+      'type': 'session.follow',
+      'sessionId': sessionId,
+      'history': true,
+      'afterSeq': ?afterSeq,
+    })) {
+      _await(sessionId);
+    }
+  }
+
+  /// The page of older events before [beforeSeq] (p3.15.15): answered with a `session.history`
+  /// that carries `beforeSeq`. False when the link is not open.
+  bool requestPage(String sessionId, int beforeSeq) {
+    if (!send({'type': 'session.page', 'sessionId': sessionId, 'beforeSeq': beforeSeq})) {
+      return false;
+    }
+    _await(sessionId);
+    return true;
+  }
 
   void follow(String sessionId) {
     final n = _followers[sessionId] ?? 0;
@@ -250,6 +293,7 @@ class LiveSocket {
     if (n == 0) return;
     _followers.remove(sessionId);
     followed.remove(sessionId);
+    _awaiting.remove(sessionId);
     send({'type': 'session.unfollow', 'sessionId': sessionId});
   }
 

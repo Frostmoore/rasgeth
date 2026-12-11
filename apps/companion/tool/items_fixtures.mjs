@@ -223,6 +223,33 @@ const cases = [
     },
     { type: "variants.answered", payload: { proposalId: "prop_1", variant: 2, choice: true } },
   ]),
+  // p3.15.15: a tail page of a big conversation (it starts at the person's message, every call has
+  // its result in the page) and pictures the server left out (`ref`, no data) in a message and in
+  // what canvas_look saw.
+  caseOf("tail-page", [
+    user("Ultimo giro."),
+    said("Guardo.", "tool_use", [toolCall("t1", "list_files", { path: "." })]),
+    { type: "tool.call", payload: { callId: "t1", tool: "list_files", input: { path: "." } } },
+    { type: "tool.result", payload: { callId: "t1", ok: true, output: "a.txt\nb.txt" } },
+    said("Due file."),
+  ]),
+  caseOf("image-refs", [
+    user("Guarda questa.", {
+      images: [{ type: "image", mediaType: "image/png", data: "", ref: "1/0", bytes: 4096 }],
+    }),
+    said("Faccio uno screenshot.", "tool_use", [toolCall("v1", "canvas_look", {})]),
+    { type: "tool.call", payload: { callId: "v1", tool: "canvas_look", input: {} } },
+    {
+      type: "tool.result",
+      payload: {
+        callId: "v1",
+        ok: true,
+        output: "Done",
+        images: [{ type: "image", mediaType: "image/jpeg", data: "", ref: "4/0", bytes: 900 }],
+      },
+    },
+    said("Visto."),
+  ]),
   caseOf("imported", [
     {
       type: "session.imported",

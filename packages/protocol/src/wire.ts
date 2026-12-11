@@ -80,6 +80,16 @@ export const ClientMessage = z.discriminatedUnion("type", [
      */
     history: z.boolean().optional(),
   }),
+  /**
+   * The page before the oldest event a follower has (p3.15.15): answered with a `session.history` that carries `beforeSeq`.
+   * `budget` is the size of the page in bytes of JSON (the server's own when absent).
+   */
+  z.object({
+    type: z.literal("session.page"),
+    sessionId: z.string(),
+    beforeSeq: z.number().int(),
+    budget: z.number().int().positive().optional(),
+  }),
   /** The page's heartbeat (p3.5.4): answered at once with `pong`. */
   z.object({ type: z.literal("ping") }),
   z.object({ type: z.literal("session.unfollow"), sessionId: z.string() }),
@@ -372,6 +382,17 @@ export const ServerMessage = z.discriminatedUnion("type", [
     events: z.array(Event),
     lastSeq: z.number().int(),
     incremental: z.boolean(),
+    /**
+     * Only the newest events within a size budget come (p3.15.15): `hasMore` says older ones are
+     * there to ask for with `session.page` (`beforeSeq` = the first event's `seq`). Absent: all
+     * of it. Pictures are `ImagePart`s with a `ref` instead of their data.
+     */
+    hasMore: z.boolean().optional(),
+    /**
+     * The answer to `session.page` rather than to a follow (p3.15.15): the page of older events
+     * before this `seq`. The view puts them before what it has and changes nothing else.
+     */
+    beforeSeq: z.number().int().optional(),
   }),
   /** A summary of the conversation is being made while the person waits (G24.14). */
   z.object({ type: z.literal("session.compacting"), sessionId: z.string(), busy: z.boolean() }),

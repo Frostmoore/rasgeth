@@ -2,7 +2,7 @@
 // (G36.23) and «Intanto», a side question that never enters the conversation (G36.24).
 import { MAX_QUOTES, type MessageQuote } from "@redgiant/protocol";
 import type { RefObject } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { ApiError } from "../api.js";
 import { usd } from "../format.js";
 import { t } from "../i18n.js";
@@ -22,15 +22,18 @@ import { selectionMarkdown } from "../saved-markdown.js";
 import {
   asidesOf,
   attempt,
+  ensureLoaded,
   getApi,
   lastError,
   openSession,
+  peekSessionView,
   refreshConversations,
   sessionRows,
   sessionView,
   withErased,
 } from "../state.js";
 import { askConfirm, askConfirmWith } from "./dialogs.js";
+import { ImageSession } from "./Images.js";
 
 export type QuoteDraft = MessageQuote & { key: string };
 
@@ -236,6 +239,7 @@ export function addQuote(drafts: QuoteDraft[], q: MessageQuote): QuoteDraft[] {
 
 /** The quotes of a sent message, in its bubble: each opens the passage where it was. */
 export function QuoteRefs({ quotes }: { quotes: MessageQuote[] }) {
+  const sessionId = useContext(ImageSession);
   return (
     <div class="quote-refs">
       {quotes.map((q, i) => (
@@ -245,7 +249,7 @@ export function QuoteRefs({ quotes }: { quotes: MessageQuote[] }) {
             class="quote-ref"
             title={t("quoteJump")}
             disabled={q.seq === undefined}
-            onClick={() => jumpToQuote(q)}
+            onClick={() => jumpToQuote(q, sessionId)}
           >
             {q.text}
           </button>
@@ -292,10 +296,22 @@ export function findPassage(
  * Goes to a quoted passage (G36.22): the message scrolls into view and the passage lights up for a
  * moment (the CSS highlight where the browser has it, the whole message otherwise).
  */
-export function jumpToQuote(q: MessageQuote): boolean {
+export function jumpToQuote(q: MessageQuote, sessionId?: string): boolean {
   if (q.seq === undefined) return false;
-  const bubble = document.querySelector<HTMLElement>(`.bubble.assistant[data-seq="${q.seq}"]`);
-  return bubble ? flashPassage(bubble, q) : false;
+  const seq = q.seq;
+  const find = () => document.querySelector<HTMLElement>(`.bubble.assistant[data-seq="${seq}"]`);
+  const bubble = find();
+  if (bubble) return flashPassage(bubble, q);
+  // Not drawn: an older page of the conversation (p3.15.15) is loaded until it is, then shown.
+  if (sessionId && peekSessionView(sessionId)?.value.more)
+    void ensureLoaded(sessionId, seq).then((ok) => {
+      if (ok)
+        setTimeout(() => {
+          const b = find();
+          if (b) flashPassage(b, q);
+        }, 80);
+    });
+  return false;
 }
 
 /** Scrolls to a message and lights the passage up (a quote, a saved passage of G40.14). */

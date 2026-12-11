@@ -1108,6 +1108,24 @@ class RedGiantClient {
     _object(await _get('/api/files/content', {'scope': scope, 'path': path})),
   );
 
+  /// `GET /api/sessions/:id/events/:seq`: one event whole (p3.15.15), what followers were sent cut.
+  Future<Map<String, dynamic>> sessionEvent(String sessionId, int seq) async {
+    final j = await _get('/api/sessions/${Uri.encodeComponent(sessionId)}/events/$seq');
+    return j is Map<String, dynamic> ? j : <String, dynamic>{};
+  }
+
+  /// `GET /api/sessions/:id/images/:ref`: a picture the server left out of the history
+  /// (p3.15.15), by its `ref` (`<seq>/<index>`).
+  Future<Uint8List> sessionImage(String sessionId, String ref) async {
+    final r = await _send(
+      'GET',
+      '/api/sessions/${Uri.encodeComponent(sessionId)}/images/$ref',
+      accept: '*/*',
+    );
+    if (r.status != 200) _decode(r);
+    return r.bytes;
+  }
+
   /// `GET /api/files/raw`: the file's bytes.
   Future<Uint8List> fileRaw(String scope, String path) async {
     final r = await _send(

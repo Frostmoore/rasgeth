@@ -96,6 +96,13 @@ class SessionView extends ChangeNotifier {
   bool synced = false;
   String? stopReason;
 
+  /// Older events than the first one are on the server (p3.15.15, history in pages).
+  bool more = false;
+
+  /// The page of older events is being asked for.
+  bool loadingOlder = false;
+  Completer<void>? _olderDone;
+
   /// The model call under way (the page's `v.call`): from the turn's start, and again after the
   /// tools' results or a person's message, until the model's message is stored.
   ModelCall? call;
@@ -138,6 +145,18 @@ class SessionView extends ChangeNotifier {
   /// [events] were changed in place: the items are built again.
   void eventsChanged() => _version++;
 
+  /// An older page (p3.15.15): its events go before the first one the view has.
+  void prepend(List<RgEvent> older) {
+    final first = events.isEmpty ? null : events.first.seq;
+    final fresh = [
+      for (final e in older)
+        if (first == null || e.seq < first) e,
+    ];
+    if (fresh.isEmpty) return;
+    events.insertAll(0, fresh);
+    eventsChanged();
+  }
+
   /// Messages waiting in line (sent while it works).
   final List<QueuedMessage> queued = [];
 
@@ -175,6 +194,13 @@ class SessionView extends ChangeNotifier {
   }
 
   void changed() => notifyListeners();
+
+  void _olderIs({required bool done}) {
+    loadingOlder = !done;
+    final c = _olderDone;
+    if (done && c != null && !c.isCompleted) c.complete();
+    if (done) _olderDone = null;
+  }
 
   /// «Cancella per sempre» (3.9.8): these events lose their words here at once, as in the log.
   void erase(Iterable<int> seqs) {
@@ -331,6 +357,68 @@ class LiveModel extends ChangeNotifier {
   final DateTime Function() now;
   Timer? _asleep;
   DateTime? _asleepAt;
+
+  /// Sends a page request on the live link (set with the socket); false when it is not open.
+  bool Function(String sessionId, int beforeSeq)? requestPage;
+
+  /// How long a page of older events is waited for before the view may ask again.
+  static const olderWait = Duration(seconds: 30);
+
+  /// Asks for the page before the oldest event of a conversation (p3.15.15) and completes once it
+  /// came (or after [olderWait]). One request at a time per conversation; nothing happens when
+  /// there is nothing older.
+  Future<void> loadOlder(String sessionId) async {
+    final v = views[sessionId];
+    if (v == null) return;
+    final waiting = v._olderDone;
+    if (waiting != null) return waiting.future;
+    if (!v.more || v.events.isEmpty) return;
+    final done = v._olderDone = Completer<void>();
+    v.loadingOlder = true;
+    v.changed();
+    if (!(requestPage?.call(sessionId, v.events.first.seq) ?? false)) {
+      v._olderIs(done: true);
+      v.changed();
+      return;
+    }
+    await done.future.timeout(
+      olderWait,
+      onTimeout: () {
+        if (identical(v._olderDone, done)) {
+          v._olderIs(done: true);
+          v.changed();
+        }
+      },
+    );
+  }
+
+  /// Events read whole (p3.15.15, «Mostra tutto») take the place of the cut ones in the view.
+  void replaceEvents(String sessionId, List<RgEvent> whole) {
+    final v = views[sessionId];
+    if (v == null || whole.isEmpty) return;
+    final by = {for (final e in whole) e.seq: e};
+    for (var i = 0; i < v.events.length; i++) {
+      final w = by[v.events[i].seq];
+      if (w != null) v.events[i] = w;
+    }
+    v.eventsChanged();
+    v.changed();
+  }
+
+  /// Loads older pages until the event with [seq] is there (a jump to an old message); false when
+  /// it never comes (the log has no such event, or the link is down).
+  Future<bool> ensureLoaded(String sessionId, int seq) async {
+    final v = views[sessionId];
+    if (v == null) return false;
+    for (var guard = 0; guard < 500; guard++) {
+      if (v.events.any((e) => e.seq <= seq)) return true;
+      if (!v.more) return false;
+      final before = v.events.first.seq;
+      await loadOlder(sessionId);
+      if (v.events.isEmpty || v.events.first.seq == before) return false;
+    }
+    return false;
+  }
 
   List<SessionRow> sessions = const [];
   List<PermissionRequest> approvals = const [];
@@ -583,16 +671,32 @@ class LiveModel extends ChangeNotifier {
       case 'session.history':
         if (sid == null) break;
         final v = view(sid);
+        final rows = [
+          for (final e in (m['events'] as List? ?? const []).whereType<Map<String, dynamic>>())
+            RgEvent.fromJson(e),
+        ];
+        // An older page (p3.15.15), asked for with `session.page`: before what the view has, and
+        // nothing else changes (it is not the state of the conversation).
+        if (m['beforeSeq'] != null) {
+          v.prepend(rows);
+          v.more = m['hasMore'] == true;
+          v._olderIs(done: true);
+          v.changed();
+          break;
+        }
         if (m['incremental'] != true) {
           v.events.clear();
           v.eventsChanged();
+          // A tail page says whether older events remain (p3.15.15).
+          v.more = m['hasMore'] == true;
         }
         // As the page: a history (after a reconnection too) ends a picture forming.
         v.drawing = null;
-        for (final e in (m['events'] as List? ?? const []).whereType<Map<String, dynamic>>()) {
-          v._add(RgEvent.fromJson(e));
+        for (final e in rows) {
+          v._add(e);
         }
         v.synced = true;
+        v._olderIs(done: true);
         v.changed();
       case 'event':
         if (sid == null) break;

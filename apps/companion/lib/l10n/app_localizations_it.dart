@@ -21689,4 +21689,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String cvKeyRefusedCard(String when) {
     return 'Chiave rifiutata il $when';
   }
+
+  @override
+  String get cvOlderLoading => 'Carico i messaggi precedenti…';
+
+  @override
+  String get cvShowWhole => 'Mostra tutto';
+
+  @override
+  String get cvShowAllCut => 'Tagliato qui per tenere la pagina leggera';
 }

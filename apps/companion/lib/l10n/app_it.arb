@@ -6328,5 +6328,8 @@
   "cvEngineLostNotice": "La conversazione del motore non c'era più: ripresa da capo con la cronologia.",
   "cvKeyInvalidNotice": "La chiave di {provider} non è più valida.",
   "cvKeyRenew": "Rinnova o rimuovi la chiave",
-  "cvKeyRefusedCard": "Chiave rifiutata il {when}"
+  "cvKeyRefusedCard": "Chiave rifiutata il {when}",
+  "cvOlderLoading": "Carico i messaggi precedenti…",
+  "cvShowWhole": "Mostra tutto",
+  "cvShowAllCut": "Tagliato qui per tenere la pagina leggera"
 }

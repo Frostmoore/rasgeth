@@ -414,59 +414,162 @@ class DiffBlock extends StatelessWidget {
   }
 }
 
-/// Pictures of a message or of what a tool saw: small, side by side; a tap shows one whole.
+/// Pictures of a message or of what a tool saw: small, side by side; a tap shows one whole. A
+/// picture the server left out of the history (`ref`, p3.15.15) is fetched when it is drawn.
 class ImageStrip extends StatelessWidget {
-  const ImageStrip({super.key, required this.images, this.size = 96});
+  const ImageStrip({super.key, required this.images, this.size = 96, this.loadRef});
 
   final List<ImageData> images;
   final double size;
 
+  /// Where the bytes of a picture with a `ref` come from; default the server's image route
+  /// (tests pass their own).
+  final Future<Uint8List> Function(ImageData im)? loadRef;
+
   @override
   Widget build(BuildContext context) {
-    final c = RgColors.of(context);
     return Wrap(
       spacing: 6,
       runSpacing: 6,
       children: [
         for (final (i, im) in images.indexed)
-          Builder(
-            builder: (context) {
-              Uint8List? bytes;
-              try {
-                bytes = base64Decode(im.data);
-              } on FormatException {
-                bytes = null;
-              }
-              if (bytes == null) return const SizedBox.shrink();
-              final b = bytes;
-              return GestureDetector(
-                key: Key('image-thumb-$i'),
-                onTap: () => showRgWindow<void>(
-                  context: context,
-                  builder: (_) => Dialog(
-                    backgroundColor: c.panel,
-                    insetPadding: const EdgeInsets.all(16),
-                    child: InteractiveViewer(child: Image.memory(b, fit: BoxFit.contain)),
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    decoration: BoxDecoration(border: Border.all(color: c.line)),
-                    child: Image.memory(
-                      b,
-                      width: size,
-                      height: size,
-                      fit: BoxFit.cover,
-                      semanticLabel: im.name,
-                      errorBuilder: (_, _, _) => SizedBox(width: size, height: size),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
+          if (im.data.isEmpty && im.ref != null)
+            _RefThumb(
+              key: ValueKey('${im.sessionId}/${im.ref}'),
+              index: i,
+              im: im,
+              size: size,
+              load: loadRef,
+            )
+          else
+            Builder(
+              builder: (context) {
+                Uint8List? bytes;
+                try {
+                  bytes = base64Decode(im.data);
+                } on FormatException {
+                  bytes = null;
+                }
+                if (bytes == null) return const SizedBox.shrink();
+                return _Thumb(index: i, im: im, bytes: bytes, size: size);
+              },
+            ),
       ],
+    );
+  }
+}
+
+class _Thumb extends StatelessWidget {
+  const _Thumb({required this.index, required this.im, required this.bytes, required this.size});
+
+  final int index;
+  final ImageData im;
+  final Uint8List bytes;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RgColors.of(context);
+    return GestureDetector(
+      key: Key('image-thumb-$index'),
+      onTap: () => showRgWindow<void>(
+        context: context,
+        builder: (_) => Dialog(
+          backgroundColor: c.panel,
+          insetPadding: const EdgeInsets.all(16),
+          child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          decoration: BoxDecoration(border: Border.all(color: c.line)),
+          child: Image.memory(
+            bytes,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            semanticLabel: im.name,
+            errorBuilder: (_, _, _) => SizedBox(width: size, height: size),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The last pictures fetched, so scrolling back does not fetch them again.
+final _refCache = <String, Uint8List>{};
+const _refCacheSize = 40;
+
+/// A picture the server left out: a frame while it comes (only once the list builds it), then the
+/// picture; a plain empty frame when it cannot be had.
+class _RefThumb extends StatefulWidget {
+  const _RefThumb({
+    super.key,
+    required this.index,
+    required this.im,
+    required this.size,
+    this.load,
+  });
+
+  final int index;
+  final ImageData im;
+  final double size;
+  final Future<Uint8List> Function(ImageData im)? load;
+
+  @override
+  State<_RefThumb> createState() => _RefThumbState();
+}
+
+class _RefThumbState extends State<_RefThumb> {
+  Future<Uint8List>? _bytes;
+
+  String get _key => '${widget.im.sessionId}/${widget.im.ref}';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bytes ??= _fetch();
+  }
+
+  Future<Uint8List> _fetch() async {
+    final kept = _refCache[_key];
+    if (kept != null) return kept;
+    final im = widget.im;
+    final load =
+        widget.load ??
+        (ImageData x) =>
+            AppScope.read(context).client!.sessionImage(x.sessionId ?? '', x.ref ?? '');
+    final b = await load(im);
+    _refCache[_key] = b;
+    if (_refCache.length > _refCacheSize) _refCache.remove(_refCache.keys.first);
+    return b;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RgColors.of(context);
+    return FutureBuilder<Uint8List>(
+      future: _bytes,
+      builder: (context, snap) {
+        final bytes = snap.data;
+        if (bytes == null) {
+          return Container(
+            key: Key(
+              snap.hasError ? 'image-ref-bad-${widget.index}' : 'image-ref-wait-${widget.index}',
+            ),
+            width: widget.size,
+            height: widget.size,
+            decoration: BoxDecoration(
+              color: c.panel2,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: c.line),
+            ),
+          );
+        }
+        return _Thumb(index: widget.index, im: widget.im, bytes: bytes, size: widget.size);
+      },
     );
   }
 }

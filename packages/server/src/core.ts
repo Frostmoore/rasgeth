@@ -281,6 +281,7 @@ import { FOUND_GUIDANCE, type FoundToolHost, showResultsTool } from "./found-wid
 import type { GitHosts } from "./git-hosts.js";
 import { type GodotAsk, GodotTemplates, type GodotToolDeps, godotTool } from "./godot.js";
 import { grantPermission } from "./grant-permission.js";
+import { HISTORY_BUDGET, indexBefore, pageBefore, pictureOf, slimEvent } from "./history-page.js";
 import { IMAGE_MODEL, imageFileName } from "./images.js";
 import { importPasswordsTool } from "./import-passwords.js";
 import { Inspector } from "./inspector.js";
@@ -10805,18 +10806,25 @@ export class RedGiantCore implements OrchestrationHost {
     // Followed as a conversation (p3.5.4): whatever copy of it is in memory now or later.
     const buffered: ServerMessage[] = [];
     let replaying = true;
-    const relay = (m: ServerMessage) => (replaying ? buffered.push(m) : listener(m));
+    // A follower of the history gets pictures as references (p3.15.15); the others as before.
+    const slim = (m: ServerMessage): ServerMessage =>
+      opts.history && m.type === "event" ? { ...m, event: slimEvent(m.event) } : m;
+    const relay = (m: ServerMessage) => (replaying ? buffered.push(slim(m)) : listener(slim(m)));
     this.followersOf(sessionId).add(relay);
     if (l) l.usedAt = Date.now();
-    const past = after(await sessionLog(this.store, sessionId));
-    const lastSeq = past.at(-1)?.seq ?? afterSeq ?? -1;
+    const log = await sessionLog(this.store, sessionId);
+    const paged = opts.history && afterSeq === undefined;
+    const tail = paged ? pageBefore(log, log.length, this.historyBudget) : undefined;
+    const past = tail ? tail.events : after(log);
+    const lastSeq = (paged ? log.at(-1)?.seq : past.at(-1)?.seq) ?? afterSeq ?? -1;
     if (opts.history)
       listener({
         type: "session.history",
         sessionId,
-        events: past,
+        events: tail ? past : past.map(slimEvent),
         lastSeq,
         incremental: afterSeq !== undefined,
+        ...(tail && { hasMore: tail.hasMore }),
       });
     else {
       for (const e of past) listener({ type: "event", sessionId, event: e });
@@ -10831,6 +10839,42 @@ export class RedGiantCore implements OrchestrationHost {
       const live = this.live.get(sessionId);
       if (live) live.usedAt = Date.now();
     };
+  }
+
+  /** The size of a page of history a follower is sent (p3.15.15); tests make it small. */
+  historyBudget = HISTORY_BUDGET;
+
+  /**
+   * The page of a conversation's history before `beforeSeq` (p3.15.15): the newest events before
+   * it within `budget` bytes, pictures as references. Read only, as `history`.
+   */
+  async page(
+    ownerId: string,
+    sessionId: string,
+    beforeSeq: number,
+    budget = this.historyBudget,
+  ): Promise<{ events: Event[]; hasMore: boolean }> {
+    const log = await this.history(ownerId, sessionId);
+    return pageBefore(log, indexBefore(log, beforeSeq), budget);
+  }
+
+  /** One whole event of a conversation's log (p3.15.15): what was cut for followers, in full. */
+  async fullEvent(ownerId: string, sessionId: string, seq: number): Promise<Event> {
+    const e = (await this.history(ownerId, sessionId)).find((x) => x.seq === seq);
+    if (!e) throw new NotFoundError("No such event");
+    return e;
+  }
+
+  /** One picture of a conversation's log (p3.15.15), checked for its owner as `history`. */
+  async image(
+    ownerId: string,
+    sessionId: string,
+    seq: number,
+    index: number,
+  ): Promise<{ mediaType: string; bytes: Buffer }> {
+    const found = pictureOf(await this.history(ownerId, sessionId), seq, index);
+    if (!found) throw new NotFoundError("No such picture");
+    return found;
   }
 
   /** A project's name (cached), for the person's rules; undefined without a project. */

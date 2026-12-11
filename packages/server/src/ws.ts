@@ -346,6 +346,23 @@ export function attachWebSocket(
                 }),
               );
             return;
+          case "session.page": {
+            const page = await core.page(
+              owner,
+              msg.sessionId,
+              msg.beforeSeq,
+              msg.budget === undefined ? undefined : Math.min(msg.budget, 4_000_000),
+            );
+            return send({
+              type: "session.history",
+              sessionId: msg.sessionId,
+              events: page.events,
+              lastSeq: page.events.at(-1)?.seq ?? msg.beforeSeq,
+              incremental: true,
+              hasMore: page.hasMore,
+              beforeSeq: msg.beforeSeq,
+            });
+          }
           case "ping":
             return send({ type: "pong" });
           case "session.unfollow":
