@@ -299,7 +299,7 @@ describe("«Mostra tutto» (cut fields)", () => {
       Promise.resolve(ev("tool.result", { callId: "c", ok: true, output: "WHOLE" }, seq)),
     );
     const out = sessionView("s1").value.events.find((e) => e.seq === 3);
-    expect((out?.payload as { output: string }).output).toBe("WHOLE");
+    expect((out?.payload as { output?: string } | undefined)?.output).toBe("WHOLE");
     expect(sessionView("s1").value.events).toHaveLength(3);
   });
 });
