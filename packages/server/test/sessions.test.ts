@@ -155,7 +155,8 @@ describe("the list of conversations", () => {
     await new Promise((r) => setTimeout(r, 50));
     type Info = { keyProblems: { provider: string; message: string }[] };
     expect((await s.api<Info>("GET", "/api/platform")).body.keyProblems).toEqual([
-      { provider: "fake", message: "fake: HTTP 401 invalid key" },
+      // Only the status: the provider's text may repeat part of the key (p3.15.14).
+      { provider: "fake", message: "HTTP 401", at: expect.any(Number) },
     ]);
     refuse = false;
     await (await s.core.send("me", sid, "again")).done;
