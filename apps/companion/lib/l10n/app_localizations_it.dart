@@ -21736,7 +21736,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get noticesQuietHelp =>
-      'In queste ore non si vede nulla, tranne una richiesta davvero pericolosa che ha bisogno di te.';
+      'In queste ore non si vede nulla, tranne una richiesta davvero pericolosa che ha bisogno di te: quello che arriva intanto viene tenuto e ti raggiunge alla fine, una notifica per conversazione.';
 
   @override
   String get noticesFrom => 'Dalle';

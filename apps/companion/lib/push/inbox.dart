@@ -86,6 +86,15 @@ class NoticeSettings {
   /// `noticeAllowed` of the protocol: a withdrawal and a test always go, a truly dangerous
   /// request breaks the quiet hours, the rest follows the switches and the hours.
   bool allows(PushNotice n, DateTime local) {
+    if (!switchedOn(n)) return false;
+    if (n.closed || n.kind == NoticeKind.test || n.critical) return true;
+    return !quietAt(local.hour * 60 + local.minute);
+  }
+
+  /// What an inbox notice needs to be shown: its kind is on. The quiet hours are the server's
+  /// to keep (it holds what falls in them and releases it when they end), so a notice queued at
+  /// 20:55 and fetched at 21:10 is still shown.
+  bool switchedOn(PushNotice n) {
     if (n.closed) return true;
     final on = switch (n.kind) {
       NoticeKind.request || NoticeKind.question => requests,
@@ -94,9 +103,7 @@ class NoticeSettings {
       NoticeKind.nudge => advice,
       NoticeKind.test => true,
     };
-    if (!on) return false;
-    if (n.kind == NoticeKind.test || n.critical) return true;
-    return !quietAt(local.hour * 60 + local.minute);
+    return on;
   }
 }
 
@@ -225,7 +232,7 @@ InboxPlan planInbox({
     if (shown.contains(fp)) continue;
     final at = i.at;
     if (at != null && now.difference(at) > inboxMaxAge) continue;
-    if (!page.settings.allows(n, now)) continue;
+    if (!page.settings.switchedOn(n)) continue;
     plans.add(planFor(n, serverId));
     shown = _capped([...shown, fp]);
   }

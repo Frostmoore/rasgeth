@@ -24,8 +24,9 @@ import {
   type GodToday,
   inQuietHours,
   localDay,
+  localMinuteOfDay,
   type ModelSpec,
-  type NudgeSettings,
+  type NoticeSettings,
   RoundReply,
   type RoundWhy,
 } from "@redgiant/protocol";
@@ -127,11 +128,11 @@ export function roundDue(
   now: number,
   offsetMin: number,
   s: GodSettings,
-  nudge: Pick<NudgeSettings, "quietHours">,
+  quiet: NoticeSettings["quiet"],
   st: Pick<GodState, "morningDay" | "lastCheckAt">,
 ): "morning" | "change" | null {
   if (!s.on || s.maxPerDay === 0) return null;
-  if (inQuietHours(now, offsetMin, nudge.quietHours)) return null;
+  if (inQuietHours(quiet, localMinuteOfDay(now, offsetMin))) return null;
   if (st.lastCheckAt !== null && now - st.lastCheckAt < MIN_GAP_MS) return null;
   if (st.morningDay !== localDay(now, offsetMin))
     return localMinutes(now, offsetMin) >= minutesOf(s.morningAt) ? "morning" : null;
@@ -383,7 +384,8 @@ export interface RoundHost {
   offsetMin?: (at: number) => number;
   godName(ownerId: string): string | undefined;
   language(ownerId: string): string;
-  nudgeSettings(ownerId: string): Promise<NudgeSettings>;
+  /** The person's quiet hours (Settings > Notifications): God's round keeps to them. */
+  quiet(ownerId: string): Promise<NoticeSettings["quiet"]>;
   /** The raw lists of the person's day (cheap and read-only; calendar and mail when connected). */
   inputs(ownerId: string, now: number): Promise<GodInputs>;
   /** The models the person has, with their catalog price. */
@@ -538,11 +540,11 @@ export class GodRound {
     now: number,
   ): Promise<RoundOutcome> {
     const offset = this.offset(now);
-    const nudgeSet = await this.h.nudgeSettings(ownerId);
+    const quiet = await this.h.quiet(ownerId);
     const st = await this.state(ownerId);
     const advices = await this.advices(ownerId);
     if (await this.markIgnored(ownerId, advices, now)) await this.saveAdvices(ownerId, advices);
-    const why = roundDue(now, offset, s, nudgeSet, st);
+    const why = roundDue(now, offset, s, quiet, st);
     if (!why) return null;
     const today = localDay(now, offset);
     const say = async (

@@ -1387,6 +1387,7 @@ export class RedGiantCore implements OrchestrationHost {
       language: (ownerId) => this.language(ownerId),
       godName: (ownerId) =>
         this.registry.list({ ownerId, activeOnly: true }).find((a) => a.kind === "god")?.name,
+      quiet: async (ownerId) => (await this.push.noticeSettings(ownerId)).quiet,
       deliver: (ownerId, nudge, godName) => this.announce(ownerId, nudge, godName),
     });
     // God's round (p3.16.0): advice from the person's day; the fixed nudge above is its fallback.
@@ -2167,6 +2168,8 @@ export class RedGiantCore implements OrchestrationHost {
 
   /** The topics' periodic check for every owner with a God (the service's clock in tests). */
   async topicsTick(now?: number): Promise<void> {
+    // Notices held for the quiet hours come out when they end (P.1).
+    await this.push.releaseHeld(now).catch(() => {});
     const owners = new Set(
       this.registry
         .list({ activeOnly: true })

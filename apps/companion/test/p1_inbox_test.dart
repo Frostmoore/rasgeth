@@ -143,16 +143,21 @@ void main() {
       expect(later.state.shown, isEmpty);
     });
 
-    test('the quiet hours and the switches hold notices back (the cursor still moves)', () {
-      final night = DateTime(2026, 12, 13, 22, 0);
-      final p = plan([_i(1, _n('a'))], settings: const NoticeSettings(), now: night);
-      expect(p.plans, isEmpty);
-      expect(p.state.cursor, 1);
-      final off = plan([
-        _i(1, _n('a', kind: 'nudge')),
-      ], settings: const NoticeSettings(advice: false));
-      expect(off.plans, isEmpty);
-    });
+    test(
+      'the switches hold notices back (the cursor still moves); the quiet hours are the server\'s',
+      () {
+        // The server holds what falls in the quiet hours and releases it when they end: what it
+        // hands over is shown, even when the device asks at night (queued at 20:55, fetched at 21:10).
+        final night = DateTime(2026, 12, 13, 22, 0);
+        final p = plan([_i(1, _n('a'))], settings: const NoticeSettings(), now: night);
+        expect(p.plans, hasLength(1));
+        expect(p.state.cursor, 1);
+        final off = plan([
+          _i(1, _n('a', kind: 'nudge')),
+        ], settings: const NoticeSettings(advice: false));
+        expect(off.plans, isEmpty);
+      },
+    );
 
     test('a very old notice is not shown (a device that was off for days)', () {
       final p = plan([_i(1, _n('a'), at: _noon.subtract(const Duration(days: 3)))]);
@@ -249,14 +254,15 @@ void main() {
       expect(shown.shown.length, 1);
     });
 
-    test('the quiet hours of the server\'s answer apply on the device', () async {
-      fake.queueNotice({'id': 'nudge:y', 'kind': 'nudge'});
-      final night = DateTime(2026, 12, 13, 23, 30);
-      expect(await center.pollInbox('srv1', now: night), 0);
-      // Consumed: the morning does not show last night's advice.
-      expect(await center.pollInbox('srv1', now: DateTime(2026, 12, 14, 9, 30)), 0);
-      expect(shown.shown, isEmpty);
-    });
+    test(
+      'what the server hands over at night is shown (the quiet hours are the server\'s)',
+      () async {
+        fake.queueNotice({'id': 'nudge:y', 'kind': 'nudge'});
+        final night = DateTime(2026, 12, 13, 23, 30);
+        expect(await center.pollInbox('srv1', now: night), 1);
+        expect(shown.shown.length, 1);
+      },
+    );
 
     test(
       'a server that cannot be reached, or without a token, shows nothing and never throws',

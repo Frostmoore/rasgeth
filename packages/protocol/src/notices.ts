@@ -65,21 +65,59 @@ export function inQuietHours(q: NoticeSettings["quiet"], minuteOfDay: number): b
     : minuteOfDay >= from || minuteOfDay < to;
 }
 
+/** The local minute of the day (0-1439) of a time; `offsetMin` is minutes east of UTC. */
+export function localMinuteOfDay(now: number, offsetMin: number): number {
+  const d = new Date(now + offsetMin * 60_000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
 /**
- * Whether a notice may reach the person now (pure). A withdrawal always goes (it only takes a
- * notice away), a test always goes, a truly dangerous request breaks the quiet hours.
+ * When the quiet hours that hold `minuteOfDay` end, as a time (ms): the next local `to`, to the
+ * minute. Meaningful only while `inQuietHours` is true.
  */
+export function quietEndsAt(q: NoticeSettings["quiet"], minuteOfDay: number, now: number): number {
+  const wait = (minutes(q.to) - minuteOfDay + 1440) % 1440;
+  return now - (now % 60_000) + wait * 60_000;
+}
+
+/** What happens to a notice now: shown, held until the quiet hours end, or dropped. */
+export type NoticeVerdict = "send" | "hold" | "drop";
+
+/**
+ * What to do with a notice now (pure). A withdrawal always goes (it only takes a notice away), a
+ * test always goes, a kind switched off is dropped, a truly dangerous request breaks the quiet
+ * hours, and anything else that falls in the quiet hours is held until they end.
+ */
+export function noticeVerdict(
+  n: Pick<PushNotice, "kind" | "critical" | "closed">,
+  s: NoticeSettings,
+  minuteOfDay: number,
+): NoticeVerdict {
+  if (n.closed) return "send";
+  const group = noticeGroup(n.kind);
+  if (group === null) return "send";
+  if (!s[group]) return "drop";
+  if (n.critical) return "send";
+  return inQuietHours(s.quiet, minuteOfDay) ? "hold" : "send";
+}
+
+/** Whether a notice may be shown right now (pure): `noticeVerdict` is «send». */
 export function noticeAllowed(
   n: Pick<PushNotice, "kind" | "critical" | "closed">,
   s: NoticeSettings,
   minuteOfDay: number,
 ): boolean {
-  if (n.closed) return true;
-  const group = noticeGroup(n.kind);
-  if (group === null) return true;
-  if (!s[group]) return false;
-  if (n.critical) return true;
-  return !inQuietHours(s.quiet, minuteOfDay);
+  return noticeVerdict(n, s, minuteOfDay) === "send";
+}
+
+/**
+ * When the held notices are let out, at most one per conversation and kind remains, the newest
+ * (pure; the order of the rest is kept). Notices without a conversation collapse by kind.
+ */
+export function collapseHeld<T extends Pick<PushNotice, "kind" | "sessionId">>(list: T[]): T[] {
+  const last = new Map<string, number>();
+  for (const [i, n] of list.entries()) last.set(`${n.kind}:${n.sessionId ?? ""}`, i);
+  return list.filter((n, i) => last.get(`${n.kind}:${n.sessionId ?? ""}`) === i);
 }
 
 /** One notice in a device's inbox. */

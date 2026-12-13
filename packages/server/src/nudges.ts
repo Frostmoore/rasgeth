@@ -7,9 +7,11 @@
 
 import type { SqlClient } from "@redgiant/events";
 import {
+  DEFAULT_NOTICE_SETTINGS,
   DEFAULT_NUDGE_SETTINGS,
   type GodNudge,
   localDay,
+  type NoticeSettings,
   type NudgeFacts,
   NudgeSettings,
   nudgeDue,
@@ -34,6 +36,8 @@ export interface NudgeHost {
   topics(ownerId: string): Promise<TopicView[]>;
   language(ownerId: string): string;
   godName(ownerId: string): string | undefined;
+  /** The person's quiet hours (Settings > Notifications): the only ones; default when absent. */
+  quiet?(ownerId: string): Promise<NoticeSettings["quiet"]>;
   /** To the open pages and apps; to the devices by push. */
   deliver(ownerId: string, nudge: GodNudge, godName: string): void;
   now?: () => number;
@@ -114,7 +118,9 @@ export class NudgeService {
     const god = this.h.godName(ownerId);
     if (!god) return null;
     const offset = this.offset(now);
-    if (!nudgeDue(now, offset, await this.last(ownerId), await this.settings(ownerId))) return null;
+    const quiet = (await this.h.quiet?.(ownerId)) ?? DEFAULT_NOTICE_SETTINGS.quiet;
+    if (!nudgeDue(now, offset, await this.last(ownerId), await this.settings(ownerId), quiet))
+      return null;
     const facts = nudgeFacts(await this.h.topics(ownerId), now);
     const day = Math.round(Date.parse(localDay(now, offset)) / DAY);
     const picked = pickNudge(facts, this.h.language(ownerId), day);

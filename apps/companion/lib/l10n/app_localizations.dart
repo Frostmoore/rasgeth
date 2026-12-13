@@ -37371,7 +37371,7 @@ abstract class AppLocalizations {
   /// No description provided for @noticesQuietHelp.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is shown in these hours, except a truly dangerous request that needs you.'**
+  /// **'Nothing is shown in these hours, except a truly dangerous request that needs you: what comes meanwhile is kept and arrives when they end, one notice per conversation.'**
   String get noticesQuietHelp;
 
   /// No description provided for @noticesFrom.

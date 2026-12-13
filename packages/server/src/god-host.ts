@@ -167,7 +167,7 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
     db: core.db,
     godName: (ownerId) => core.topics.god(ownerId)?.name,
     language: (ownerId) => core.language(ownerId),
-    nudgeSettings: (ownerId) => core.nudges.settings(ownerId),
+    quiet: async (ownerId) => (await core.push.noticeSettings(ownerId)).quiet,
     inputs: (ownerId, now) => godInputs(core, ownerId, now),
     models: async () => {
       const out: RoundModel[] = [];

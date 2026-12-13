@@ -2261,6 +2261,15 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A tap on God's advice in the full interface: Settings › God («Oggi») opens once.
+  bool pendingGodToday = false;
+
+  bool takePendingGodToday() {
+    final v = pendingGodToday;
+    pendingGodToday = false;
+    return v;
+  }
+
   String? takePendingSession() {
     final s = pendingSession;
     pendingSession = null;
@@ -2347,7 +2356,12 @@ class AppController extends ChangeNotifier {
     // God's nudge (3.12.1): its topic, or only «Oggi» with the invitation; nothing is made.
     if (tap.kind == NoticeKind.nudge) {
       if (!simpleUi) {
-        if (tap.sessionId != null) pendingSession = tap.sessionId;
+        // God's advice (p3.16.0): Settings › God, where «Oggi» is, as the page's tap does.
+        if (tap.noticeId.startsWith('nudge:advice-')) {
+          pendingGodToday = true;
+        } else if (tap.sessionId != null) {
+          pendingSession = tap.sessionId;
+        }
       } else {
         final live = this.live.nudge.value;
         // God's advice (p3.16.0): «Oggi» shows it with its buttons, not one topic.

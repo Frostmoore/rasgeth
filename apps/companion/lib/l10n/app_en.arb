@@ -15159,7 +15159,7 @@
   "noticesAdvice": "God's advice",
   "noticesAdviceHelp": "A friendly word from God: a topic that waits, a task that stands still.",
   "noticesQuiet": "Quiet hours",
-  "noticesQuietHelp": "Nothing is shown in these hours, except a truly dangerous request that needs you.",
+  "noticesQuietHelp": "Nothing is shown in these hours, except a truly dangerous request that needs you: what comes meanwhile is kept and arrives when they end, one notice per conversation.",
   "noticesFrom": "From",
   "noticesTo": "To",
   "noticesTest": "Send a test notification",

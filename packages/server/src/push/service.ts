@@ -14,6 +14,7 @@
 
 import type { SqlClient } from "@redgiant/events";
 import {
+  collapseHeld,
   DEFAULT_NOTICE_SETTINGS,
   type Event,
   type GodNudge,
@@ -21,7 +22,7 @@ import {
   INBOX_TTL_MS,
   type InboxNotice,
   NoticeSettings,
-  noticeAllowed,
+  noticeVerdict,
   type PermissionRequestInfo,
   PRODUCT_NAME,
   type PushChannelView,
@@ -32,6 +33,7 @@ import {
   pushTest,
   pushWithdrawal,
   type QuestionRequestInfo,
+  quietEndsAt,
 } from "@redgiant/protocol";
 import type { DeviceStore } from "../devices.js";
 import { settingValue } from "../setting-value.js";
@@ -69,6 +71,9 @@ export async function migratePush(db: SqlClient): Promise<void> {
   await db.query(
     "CREATE INDEX IF NOT EXISTS rg_app_notices_device ON rg_app_notices (device_id, seq)",
   );
+  // Notices that fall in the quiet hours are held: `not_before` is when the quiet hours end.
+  // A held notice is never returned; at that time it is let out with a fresh `seq`.
+  await db.query("ALTER TABLE rg_app_notices ADD COLUMN IF NOT EXISTS not_before timestamptz");
 }
 
 type Row = {
@@ -367,8 +372,11 @@ export class PushService {
     return d.getUTCHours() * 60 + d.getUTCMinutes();
   }
 
-  /** Keeps a notice for each of the owner's devices (capped, expiring). */
-  private async queue(ownerId: string, notice: PushNotice): Promise<void> {
+  /**
+   * Keeps a notice for each of the owner's devices (capped, expiring). With `notBefore` it is held
+   * (quiet hours): no device is given it before that time.
+   */
+  private async queue(ownerId: string, notice: PushNotice, notBefore?: number): Promise<void> {
     const text = JSON.stringify(notice);
     const at = new Date(this.now()).toISOString();
     const devices = await this.o.db.query<{ id: string }>(
@@ -377,8 +385,14 @@ export class PushService {
     );
     for (const d of devices) {
       await this.o.db.query(
-        "INSERT INTO rg_app_notices (owner_id, device_id, notice, created_at) VALUES ($1, $2, $3, $4::timestamptz)",
-        [ownerId, d.id, text, at],
+        "INSERT INTO rg_app_notices (owner_id, device_id, notice, created_at, not_before) VALUES ($1, $2, $3, $4::timestamptz, $5::timestamptz)",
+        [
+          ownerId,
+          d.id,
+          text,
+          at,
+          notBefore === undefined ? null : new Date(notBefore).toISOString(),
+        ],
       );
       await this.o.db.query(
         `DELETE FROM rg_app_notices WHERE device_id = $1 AND (created_at < $2::timestamptz
@@ -394,6 +408,8 @@ export class PushService {
     deviceId: string,
     after: number,
   ): Promise<{ notices: InboxNotice[]; cursor: number; settings: NoticeSettings }> {
+    // What was held for the quiet hours and is due comes out first, with fresh numbers.
+    await this.releaseHeld().catch(() => {});
     const rows = await this.o.db.query<{
       seq: string | number;
       notice: string;
@@ -401,6 +417,7 @@ export class PushService {
     }>(
       `SELECT seq, notice, created_at FROM rg_app_notices
        WHERE owner_id = $1 AND device_id = $2 AND seq > $3 AND created_at >= $4::timestamptz
+         AND not_before IS NULL
        ORDER BY seq LIMIT $5`,
       [ownerId, deviceId, after, new Date(this.now() - INBOX_TTL_MS).toISOString(), INBOX_CAP],
     );
@@ -431,14 +448,100 @@ export class PushService {
    */
   send(ownerId: string, notice: PushNotice): Promise<void> {
     const p = (async () => {
-      if (!noticeAllowed(notice, await this.noticeSettings(ownerId), this.minuteOfDay())) return;
+      const settings = await this.noticeSettings(ownerId);
+      const minute = this.minuteOfDay();
+      const verdict = noticeVerdict(notice, settings, minute);
+      if (notice.closed && notice.requestId)
+        // Answered while it was held: it is never shown.
+        await this.dropHeld(ownerId, notice.requestId).catch(() => {});
+      if (verdict === "drop") return;
+      if (verdict === "hold") {
+        // Quiet hours: kept in the inbox for the time they end, no push now.
+        await this.queue(ownerId, notice, quietEndsAt(settings.quiet, minute, this.now())).catch(
+          () => {},
+        );
+        return;
+      }
       await this.queue(ownerId, notice).catch(() => {});
-      const rows = await this.channels(ownerId);
-      await Promise.allSettled(rows.map((r) => this.sendOne(r, notice)));
+      await this.push(ownerId, notice);
     })().catch(() => {});
     this.inFlight.add(p);
     void p.finally(() => this.inFlight.delete(p));
     return p;
+  }
+
+  private async push(ownerId: string, notice: PushNotice): Promise<void> {
+    const rows = await this.channels(ownerId);
+    await Promise.allSettled(rows.map((r) => this.sendOne(r, notice)));
+  }
+
+  /** A request answered (or closed) while its notice was held: the notice is taken away. */
+  private async dropHeld(ownerId: string, requestId: string): Promise<void> {
+    const rows = await this.o.db.query<{ seq: string | number; notice: string }>(
+      "SELECT seq, notice FROM rg_app_notices WHERE owner_id = $1 AND not_before IS NOT NULL",
+      [ownerId],
+    );
+    const seqs = rows
+      .filter((r) => (JSON.parse(r.notice) as PushNotice).requestId === requestId)
+      .map((r) => Number(r.seq));
+    if (seqs.length)
+      await this.o.db.query("DELETE FROM rg_app_notices WHERE seq = ANY($1::bigint[])", [seqs]);
+  }
+
+  /**
+   * Lets out the notices held for the quiet hours whose time has come (the topics' clock calls it,
+   * and a device asking its inbox): at most one per conversation and kind, a fresh place in each
+   * inbox, and the push for those that remain. The choices are asked again: a kind switched off
+   * meanwhile is dropped, and quiet hours that came back hold them again.
+   */
+  async releaseHeld(at?: number): Promise<void> {
+    const now = at ?? this.now();
+    const due = await this.o.db.query<{
+      seq: string | number;
+      owner_id: string;
+      device_id: string;
+      notice: string;
+    }>(
+      `SELECT seq, owner_id, device_id, notice FROM rg_app_notices
+       WHERE not_before IS NOT NULL AND not_before <= $1::timestamptz ORDER BY seq`,
+      [new Date(now).toISOString()],
+    );
+    if (!due.length) return;
+    await this.o.db.query("DELETE FROM rg_app_notices WHERE seq = ANY($1::bigint[])", [
+      due.map((r) => Number(r.seq)),
+    ]);
+    const owners = [...new Set(due.map((r) => r.owner_id))];
+    for (const owner of owners) {
+      const mine = due.filter((r) => r.owner_id === owner);
+      const settings = await this.noticeSettings(owner);
+      const minute = this.minuteOfDay();
+      const pushed = new Set<string>();
+      for (const device of [...new Set(mine.map((r) => r.device_id))]) {
+        const parsed = mine
+          .filter((r) => r.device_id === device)
+          .map((r) => ({ text: r.notice, n: JSON.parse(r.notice) as PushNotice }));
+        const keep = collapseHeld(parsed.map((x) => x.n));
+        for (const n of keep) {
+          const verdict = noticeVerdict(n, settings, minute);
+          if (verdict === "drop") continue;
+          const held = verdict === "hold" ? quietEndsAt(settings.quiet, minute, now) : null;
+          await this.o.db.query(
+            "INSERT INTO rg_app_notices (owner_id, device_id, notice, created_at, not_before) VALUES ($1, $2, $3, $4::timestamptz, $5::timestamptz)",
+            [
+              owner,
+              device,
+              JSON.stringify(n),
+              new Date(now).toISOString(),
+              held === null ? null : new Date(held).toISOString(),
+            ],
+          );
+          if (held === null && !pushed.has(JSON.stringify(n))) {
+            pushed.add(JSON.stringify(n));
+            await this.push(owner, n).catch(() => {});
+          }
+        }
+      }
+    }
   }
 
   /** «Send a test» (Settings › Devices): to that device only, with what happened. */

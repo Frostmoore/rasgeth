@@ -38,6 +38,7 @@ import '../screens/voice_screen.dart' show openVoiceSettings;
 import '../voice/hands_free/indicator.dart' show HandsFreeIndicator;
 import '../screens/full_search_screen.dart' show openFullSearch;
 import '../settings/general_screen.dart' show openNewsSince;
+import '../settings/god_screen.dart' show openGodSettings;
 import 'bell.dart';
 import 'desk_controller.dart';
 import 'desk_menu.dart';
@@ -144,6 +145,7 @@ class _DesktopShellState extends State<DesktopShell> {
         if (mounted) unawaited(openNewsSince(context, since));
       });
     }
+    if (_app.takePendingGodToday()) unawaited(openGodSettings(context));
     final sid = _app.takePendingSession();
     if (sid != null) _desk.show(PanelConversation(sid));
     final items = _app.pendingShare;

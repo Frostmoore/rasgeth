@@ -7,9 +7,9 @@ import type {
   EventBody,
   GodAdvice,
   GodNudge,
-  NudgeSettings,
+  NoticeSettings,
 } from "@redgiant/protocol";
-import { DEFAULT_GOD_SETTINGS, DEFAULT_NUDGE_SETTINGS } from "@redgiant/protocol";
+import { DEFAULT_GOD_SETTINGS, DEFAULT_NOTICE_SETTINGS } from "@redgiant/protocol";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { GodInputs } from "../src/god-facts.js";
 import {
@@ -64,7 +64,7 @@ const waitingTopic = (id: string, title = id) => ({
 
 describe("when a round may start (pure)", () => {
   const s = DEFAULT_GOD_SETTINGS;
-  const q = { quietHours: undefined };
+  const q = DEFAULT_NOTICE_SETTINGS.quiet;
   const fresh = { morningDay: null, lastCheckAt: null };
   it("morning at its time, not before, not in quiet hours, once a day; a change round after it and 2 h apart", () => {
     const table: [number, typeof fresh, string | null][] = [
@@ -86,7 +86,7 @@ describe("when a round may start (pure)", () => {
     // A later morning time, and the person's own quiet hours.
     expect(roundDue(at(0, 9), 0, { ...s, morningAt: "10:30" }, q, fresh)).toBeNull();
     expect(roundDue(at(0, 10, 30), 0, { ...s, morningAt: "10:30" }, q, fresh)).toBe("morning");
-    expect(roundDue(at(0, 14), 0, s, { quietHours: { from: 13, to: 15 } }, fresh)).toBeNull();
+    expect(roundDue(at(0, 14), 0, s, { on: true, from: "13:00", to: "15:00" }, fresh)).toBeNull();
     // The person's clock: 08:30 UTC is 09:30 in Rome.
     expect(roundDue(at(0, 8, 30), 60, s, q, fresh)).toBe("morning");
   });
@@ -265,7 +265,7 @@ describe("the round (fake clock, fake host)", () => {
   let reminded: string[];
   let resumed: string[];
   let stopped: string[];
-  let nudgeSet: NudgeSettings;
+  let quiet: NoticeSettings["quiet"];
   let round: GodRound;
   let topicsTouched: number;
 
@@ -284,13 +284,13 @@ describe("the round (fake clock, fake host)", () => {
     reminded = [];
     resumed = [];
     stopped = [];
-    nudgeSet = DEFAULT_NUDGE_SETTINGS;
+    quiet = DEFAULT_NOTICE_SETTINGS.quiet;
     topicsTouched = 0;
     const host: RoundHost = {
       db,
       godName: () => "God",
       language: () => "it",
-      nudgeSettings: async () => nudgeSet,
+      quiet: async () => quiet,
       inputs: async () => ({ ...inputs, reminders: [] }),
       models: async () => models,
       ask: async (_o, model, req) => {

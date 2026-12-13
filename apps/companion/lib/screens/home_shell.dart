@@ -25,6 +25,7 @@ import 'team_screen.dart';
 import 'update_screen.dart';
 import 'voice_screen.dart' show openVoiceSettings;
 import '../settings/general_screen.dart' show openNews;
+import '../settings/god_screen.dart' show openGodSettings;
 import 'you_screen.dart';
 
 class HomeShell extends StatefulWidget {
@@ -74,6 +75,7 @@ class _HomeShellState extends State<HomeShell> {
     // G42.14: a mandatory or breaking update, as the page's UpdateGate.
     final gate = _app.takeUpdateGate();
     if (gate != null && !updateScreenOpen) unawaited(openUpdateGate(context, gate));
+    if (_app.takePendingGodToday()) unawaited(openGodSettings(context));
     final sid = _app.takePendingSession();
     if (sid != null) {
       unawaited(

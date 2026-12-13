@@ -2,9 +2,9 @@
 // (same rules, nudges and withdrawals included), read with `GET /api/devices/me/notices`, capped,
 // expiring after a week, filtered by the person's choices (kinds, quiet hours), never shared
 // between devices or owners, and never carrying a secret.
-import type { InboxResponse, NoticeSettings } from "@redgiant/protocol";
+import type { InboxResponse, NoticeSettings, PushNotice } from "@redgiant/protocol";
 import { DEFAULT_NOTICE_SETTINGS, INBOX_CAP, INBOX_TTL_MS } from "@redgiant/protocol";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { startServer } from "./helpers.js";
 
 type Server = Awaited<ReturnType<typeof startServer>>;
@@ -146,6 +146,73 @@ describe("a device's inbox of notices", () => {
       quiet: { on: true, from: "9", to: "x" },
     });
     expect(bad.status).toBe(400);
+  });
+
+  it("holds what falls in the quiet hours and lets it out when they end (one per conversation and kind)", async () => {
+    let now = Date.parse("2026-12-13T22:00:00Z");
+    const { srv, phone, tablet, inbox } = await boot({
+      now: () => now,
+      minuteOfDay: () => new Date(now).getUTCHours() * 60 + new Date(now).getUTCMinutes(),
+    });
+    const pushed = vi.spyOn(srv.core.push as never, "push" as never) as unknown as {
+      mock: { calls: [string, PushNotice][] };
+    };
+    const message = (body: string): PushNotice => ({
+      v: 1,
+      id: "msg:conv1",
+      kind: "message",
+      title: "Agent",
+      body,
+      server: "Rasgeth",
+      sessionId: "conv1",
+    });
+    // 22:00 UTC is in the quiet hours (21:00-09:00): a nudge, two answers of one conversation
+    // and a request are held, none reaches a device or a push.
+    srv.core.push.nudge("me", nudge("night"), "God");
+    void srv.core.approvals.ask(request("held1"), new AbortController().signal);
+    await srv.core.push.send("me", message("first"));
+    await srv.core.push.send("me", message("second"));
+    await srv.core.push.idle();
+    for (const d of [phone, tablet]) expect((await inbox(d.token)).body.notices).toEqual([]);
+    expect(pushed.mock.calls).toHaveLength(0);
+    const held = await srv.core.db.query<{ not_before: Date | string }>(
+      "SELECT not_before FROM rg_app_notices WHERE not_before IS NOT NULL",
+    );
+    expect(held).toHaveLength(8);
+    expect(new Date(held[0]?.not_before as string).toISOString()).toBe("2026-12-14T09:00:00.000Z");
+    // The request is answered during the night: its held copy is taken away; only the
+    // withdrawal (which only dismisses) is in the inbox.
+    srv.core.approvals.decide("me", "held1", "deny", undefined, "the page");
+    await srv.core.push.idle();
+    const night = (await inbox(phone.token)).body.notices;
+    expect(night.map((n) => [n.notice.id, Boolean(n.notice.closed)])).toEqual([
+      ["req:held1", true],
+    ]);
+    // Before the end, the topics' clock lets out nothing.
+    now = Date.parse("2026-12-14T08:59:00Z");
+    await srv.core.topicsTick(now);
+    expect((await inbox(phone.token, night[0]?.cursor)).body.notices).toEqual([]);
+    // At the end: one answer for the conversation (the last), the nudge; one push each.
+    now = Date.parse("2026-12-14T09:00:30Z");
+    await srv.core.topicsTick(now);
+    await srv.core.push.idle();
+    const morning = (await inbox(phone.token, night[0]?.cursor)).body.notices.map((n) => n.notice);
+    expect(morning.map((n) => n.id).sort()).toEqual(["msg:conv1", "nudge:night"]);
+    expect(morning.find((n) => n.kind === "message")?.body).toBe("second");
+    expect((await inbox(tablet.token)).body.notices.map((n) => n.notice.id).sort()).toEqual([
+      "msg:conv1",
+      "nudge:night",
+      "req:held1",
+    ]);
+    // Pushed: the withdrawal at once (it only dismisses), the two others once, at the end.
+    expect(pushed.mock.calls.map((c) => c[1].id).sort()).toEqual([
+      "msg:conv1",
+      "nudge:night",
+      "req:held1",
+    ]);
+    // Released once: nothing comes out a second time.
+    await srv.core.topicsTick(now + 60_000);
+    expect(pushed.mock.calls).toHaveLength(3);
   });
 
   it("«Send a test notification» reaches every device even in quiet hours", async () => {

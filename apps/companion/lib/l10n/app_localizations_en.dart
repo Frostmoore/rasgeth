@@ -21671,7 +21671,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noticesQuietHelp =>
-      'Nothing is shown in these hours, except a truly dangerous request that needs you.';
+      'Nothing is shown in these hours, except a truly dangerous request that needs you: what comes meanwhile is kept and arrives when they end, one notice per conversation.';
 
   @override
   String get noticesFrom => 'From';
