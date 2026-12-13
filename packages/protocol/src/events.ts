@@ -11,6 +11,7 @@ import {
   GodAnsweredPayload,
   GodRoundPayload,
 } from "./god-advice.js";
+import { MemoryCategory, MemoryDay } from "./memory.js";
 import { AssistantPart, ImagePart, NativeContent, StopReason } from "./messages.js";
 import { MessageMetrics } from "./metrics.js";
 import { PortraitAgents, PortraitTraitPayload } from "./portrait.js";
@@ -1012,6 +1013,17 @@ export const EventBody = z.discriminatedUnion("type", [
       text: z.string(),
       /** The text before an edit. */
       before: z.string().optional(),
+      /**
+       * The fact's date (p3.17.0, «on»: an ISO day; `null` takes it away). Absent on an edit: the date
+       * stays as it was. Older events have none, so the rebuild is the same as before.
+       */
+      on: MemoryDay.nullable().optional(),
+      yearly: z.boolean().optional(),
+      /** The date before an edit, so an undo can bring it back. */
+      beforeOn: MemoryDay.nullable().optional(),
+      beforeYearly: z.boolean().optional(),
+      /** What the learner says it is about. */
+      cat: MemoryCategory.optional(),
       /** "human", "auto" (learned from a conversation), "import" or the agent's id. */
       by: z.string(),
       undoOf: z.number().int().optional(),

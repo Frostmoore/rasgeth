@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { ARTIFACT_GRANT_TOOL } from "./artifact-bridge.js";
 import { criticalTitle, isCriticalRequest } from "./critical.js";
+import { ContactKind } from "./god-advice.js";
 import type { GodNudge } from "./nudges.js";
 import type { QuestionRequestInfo } from "./questions.js";
 import { requestSentence } from "./requests.js";
@@ -75,6 +76,8 @@ export const PushNotice = z.object({
   title: z.string(),
   body: z.string(),
   sessionId: z.string().optional(),
+  /** `personal` for God's word that is not about work (p3.17.0). */
+  contact: ContactKind.optional(),
   requestId: z.string().optional(),
   /** The quick answers it offers: never «allow» for a truly dangerous request. */
   actions: z.array(z.enum(["allow", "deny"])).optional(),
@@ -164,6 +167,7 @@ export function pushFor(t: PushTrigger, lang: string, server: string): PushNotic
         title: clip(t.godName, PUSH_TITLE_MAX),
         body: clip(t.nudge.text, PUSH_BODY_MAX),
         ...(t.nudge.topicId && { sessionId: t.nudge.topicId }),
+        ...(t.nudge.contact && { contact: t.nudge.contact }),
       };
     case "approval": {
       const critical = isCriticalRequest(t.info);

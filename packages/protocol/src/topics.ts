@@ -182,6 +182,8 @@ export const GodMessageRequest = z.object({
   images: z.array(ImagePart).max(20).optional(),
   clientId: z.string().max(80).optional(),
   secretOk: z.boolean().optional(),
+  /** God's contact this message answers (an invitation of «Oggi»): God learns what it said (p3.17.0). */
+  adviceId: z.string().max(40).optional(),
 });
 export type GodMessageRequest = z.infer<typeof GodMessageRequest>;
 
