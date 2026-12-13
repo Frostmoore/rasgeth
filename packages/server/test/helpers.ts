@@ -64,6 +64,8 @@ export async function startServer(
     defaultModel: { provider: "fake", model: "m" },
     askAgent: async () => "escalate",
     ...core,
+    // Notices never depend on the hour the suite runs: noon, outside the quiet hours.
+    push: { minuteOfDay: () => 720, ...core.push },
   });
   if (kitsOn)
     for (const owner of ["me", "someone-else"])

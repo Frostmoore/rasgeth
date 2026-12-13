@@ -444,6 +444,7 @@ describe("tasks", () => {
         },
       } as never,
       retryDelayMs: 0,
+      minuteOfDay: () => 720,
     });
     const phone = phoneKeys();
     await service.register("me", made.device.id, {

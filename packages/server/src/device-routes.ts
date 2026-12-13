@@ -12,6 +12,10 @@
 //   PUT    /api/devices/:id/push            where a device's notifications go (a device: only its own)
 //   DELETE /api/devices/:id/push
 //   POST   /api/devices/:id/push/test       «Send a test» (Settings › Devices)
+//   GET    /api/devices/me/notices?after=<cursor>   the device's inbox (P.1): what is new for it, and
+//                                           the person's choices; only with a device's token
+//   GET|PUT /api/notices/settings            Settings › Notifications (kinds, quiet hours)
+//   POST   /api/notices/test                 «Send a test notification» to every device
 //   POST   /api/app/requests/:id/answer {decision}   a notification's quick answer, from the
 //                                           device only; never a quick yes to a critical request
 import {
@@ -26,6 +30,7 @@ import {
   PRODUCT_NAME,
   PROTOCOL_VERSION,
   PushAnswerBody,
+  NoticeSettings,
   PushRegisterBody,
   quickAnswerAllowed,
 } from "@redgiant/protocol";
@@ -202,6 +207,35 @@ export function deviceRoutes<E extends { Variables: { principal: Principal } }>(
     if (!mayTouch(c)) return c.json({ error: "Another device's notifications" }, 403);
     if (!(await core.push.unregister(o.owner(c), c.req.param("id"))))
       return c.json({ error: "No notifications registered" }, 404);
+    return c.json({ ok: true }, 200);
+  });
+
+  // The device's inbox (P.1): the app asks when it wakes, with no distributor. `me` is the token's
+  // own device: a device never reads another's.
+  app.get("/api/devices/me/notices", async (c) => {
+    const device = c.get("principal").device;
+    if (!device) return c.json({ error: "Only a device has an inbox" }, 403);
+    const after = Number(c.req.query("after") ?? 0);
+    return c.json(
+      await core.push.inbox(
+        o.owner(c),
+        device.id,
+        Number.isSafeInteger(after) && after > 0 ? after : 0,
+      ),
+      200,
+    );
+  });
+
+  app.get("/api/notices/settings", async (c) =>
+    c.json(await core.push.noticeSettings(o.owner(c)), 200),
+  );
+  app.put("/api/notices/settings", async (c) => {
+    const b = NoticeSettings.safeParse(await body(c));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    return c.json(await core.push.setNoticeSettings(o.owner(c), b.data), 200);
+  });
+  app.post("/api/notices/test", async (c) => {
+    await core.push.testAll(o.owner(c));
     return c.json({ ok: true }, 200);
   });
 

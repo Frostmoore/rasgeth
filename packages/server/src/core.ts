@@ -623,7 +623,10 @@ export interface CoreOptions {
    * Notifications to the devices (G40.4): the blind relay for APNs (empty = switched off until the
    * app is published), VAPID's subject; tests give a fetch and short timings.
    */
-  push?: Pick<PushOptions, "relayUrl" | "subject" | "fetch" | "timeoutMs" | "retryDelayMs">;
+  push?: Pick<
+    PushOptions,
+    "relayUrl" | "subject" | "fetch" | "timeoutMs" | "retryDelayMs" | "now" | "minuteOfDay"
+  >;
   vault?: {
     dir?: string;
     egress?: VaultEgress;

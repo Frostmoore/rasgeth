@@ -14,8 +14,14 @@
 
 import type { SqlClient } from "@redgiant/events";
 import {
+  DEFAULT_NOTICE_SETTINGS,
   type Event,
   type GodNudge,
+  INBOX_CAP,
+  INBOX_TTL_MS,
+  type InboxNotice,
+  NoticeSettings,
+  noticeAllowed,
   type PermissionRequestInfo,
   PRODUCT_NAME,
   type PushChannelView,
@@ -28,11 +34,13 @@ import {
   type QuestionRequestInfo,
 } from "@redgiant/protocol";
 import type { DeviceStore } from "../devices.js";
+import { settingValue } from "../setting-value.js";
 import type { Vault } from "../vault.js";
 import { newVapidPrivate, type VapidKeys, validKeys, vapidKeys } from "./ece.js";
 import { type Fetch, type SendResult, sendViaRelay, sendWebPush } from "./send.js";
 
 export const VAPID_KEY = "push:vapid";
+const SETTINGS_KEY = "notices";
 
 export async function migratePush(db: SqlClient): Promise<void> {
   await db.query(`
@@ -48,6 +56,19 @@ export async function migratePush(db: SqlClient): Promise<void> {
       last_sent_at  timestamptz,
       last_error    text
     )`);
+  // The inbox of notices (P.1): what each device has not seen yet. `seq` only grows; contents are
+  // the notice the push would carry (short, no secrets) and expire after a week.
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS rg_app_notices (
+      seq        bigserial PRIMARY KEY,
+      owner_id   text NOT NULL,
+      device_id  text NOT NULL,
+      notice     text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )`);
+  await db.query(
+    "CREATE INDEX IF NOT EXISTS rg_app_notices_device ON rg_app_notices (device_id, seq)",
+  );
 }
 
 type Row = {
@@ -115,6 +136,10 @@ export interface PushOptions {
   timeoutMs?: number;
   retryDelayMs?: number;
   now?: () => number;
+  /** Minutes east of UTC of the person's clock (default: the server's), for the quiet hours. */
+  offsetMin?: (at: number) => number;
+  /** The person's local minute of the day (tests; default: from `now` and `offsetMin`). */
+  minuteOfDay?: () => number;
 }
 
 const iso = (d: Date | string) => new Date(d).toISOString();
@@ -131,6 +156,12 @@ export class PushService {
     o.devices.on("revoked", (ownerId, ids) => {
       void this.o.db
         .query("DELETE FROM rg_app_push WHERE owner_id = $1 AND device_id = ANY($2::text[])", [
+          ownerId,
+          ids,
+        ])
+        .catch(() => {});
+      void this.o.db
+        .query("DELETE FROM rg_app_notices WHERE owner_id = $1 AND device_id = ANY($2::text[])", [
           ownerId,
           ids,
         ])
@@ -304,9 +335,101 @@ export class PushService {
     return result;
   }
 
-  /** Sends a notice to every device of the owner with a channel (each on its own). */
+  // --- The inbox and the person's choices --------------------------------------------------
+
+  async noticeSettings(ownerId: string): Promise<NoticeSettings> {
+    const [r] = await this.o.db.query<{ value: unknown }>(
+      "SELECT value FROM rg_settings WHERE owner_id = $1 AND key = $2",
+      [ownerId, SETTINGS_KEY],
+    );
+    const s = NoticeSettings.safeParse(r ? settingValue(r.value) : undefined);
+    return s.success ? s.data : DEFAULT_NOTICE_SETTINGS;
+  }
+
+  async setNoticeSettings(ownerId: string, value: unknown): Promise<NoticeSettings> {
+    const v = NoticeSettings.parse(value);
+    await this.o.db.query(
+      `INSERT INTO rg_settings (owner_id, key, value) VALUES ($1, $2, $3)
+       ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [ownerId, SETTINGS_KEY, JSON.stringify(v)],
+    );
+    return v;
+  }
+
+  private minuteOfDay(): number {
+    if (this.o.minuteOfDay) return this.o.minuteOfDay();
+    const at = this.now();
+    const offset = this.o.offsetMin?.(at) ?? -new Date(at).getTimezoneOffset();
+    const d = new Date(at + offset * 60_000);
+    return d.getUTCHours() * 60 + d.getUTCMinutes();
+  }
+
+  /** Keeps a notice for each of the owner's devices (capped, expiring). */
+  private async queue(ownerId: string, notice: PushNotice): Promise<void> {
+    const text = JSON.stringify(notice);
+    const at = new Date(this.now()).toISOString();
+    const devices = await this.o.db.query<{ id: string }>(
+      "SELECT id FROM rg_app_devices WHERE owner_id = $1 AND revoked_at IS NULL",
+      [ownerId],
+    );
+    for (const d of devices) {
+      await this.o.db.query(
+        "INSERT INTO rg_app_notices (owner_id, device_id, notice, created_at) VALUES ($1, $2, $3, $4::timestamptz)",
+        [ownerId, d.id, text, at],
+      );
+      await this.o.db.query(
+        `DELETE FROM rg_app_notices WHERE device_id = $1 AND (created_at < $2::timestamptz
+           OR seq NOT IN (SELECT seq FROM rg_app_notices WHERE device_id = $1 ORDER BY seq DESC LIMIT $3))`,
+        [d.id, new Date(this.now() - INBOX_TTL_MS).toISOString(), INBOX_CAP],
+      );
+    }
+  }
+
+  /** What this device has not seen: the notices after `after`, oldest first (never another's). */
+  async inbox(
+    ownerId: string,
+    deviceId: string,
+    after: number,
+  ): Promise<{ notices: InboxNotice[]; cursor: number; settings: NoticeSettings }> {
+    const rows = await this.o.db.query<{
+      seq: string | number;
+      notice: string;
+      created_at: Date | string;
+    }>(
+      `SELECT seq, notice, created_at FROM rg_app_notices
+       WHERE owner_id = $1 AND device_id = $2 AND seq > $3 AND created_at >= $4::timestamptz
+       ORDER BY seq LIMIT $5`,
+      [ownerId, deviceId, after, new Date(this.now() - INBOX_TTL_MS).toISOString(), INBOX_CAP],
+    );
+    const notices: InboxNotice[] = rows.map((r) => ({
+      cursor: Number(r.seq),
+      at: iso(r.created_at),
+      notice: JSON.parse(r.notice) as PushNotice,
+    }));
+    return {
+      notices,
+      cursor: notices.length ? (notices[notices.length - 1] as InboxNotice).cursor : after,
+      settings: await this.noticeSettings(ownerId),
+    };
+  }
+
+  /** «Send a test notification» (Settings › Notifications): every device, inbox and push. */
+  async testAll(ownerId: string): Promise<void> {
+    const server = await this.machine(ownerId);
+    await this.send(
+      ownerId,
+      pushTest(this.lang(ownerId), server, new Date(this.now()).toISOString()),
+    );
+  }
+
+  /**
+   * Sends a notice to every device of the owner: kept in each one's inbox, and pushed to those
+   * with a channel (each on its own). The person's choices apply first (kinds, quiet hours).
+   */
   send(ownerId: string, notice: PushNotice): Promise<void> {
     const p = (async () => {
+      if (!noticeAllowed(notice, await this.noticeSettings(ownerId), this.minuteOfDay())) return;
+      await this.queue(ownerId, notice).catch(() => {});
       const rows = await this.channels(ownerId);
       await Promise.allSettled(rows.map((r) => this.sendOne(r, notice)));
     })().catch(() => {});
