@@ -64,8 +64,8 @@ import {
   getApi,
   getLive,
   godNudge,
-  godToday,
   godRoutingText,
+  godToday,
   greetingKey,
   interruptSession,
   lastError,
@@ -118,9 +118,9 @@ import { type Attachment, packMessage, takeFiles, useDictation } from "./Compose
 import { askText } from "./dialogs.js";
 import { FoundCard } from "./FoundWidgets.js";
 import { useFollow } from "./follow-hook.js";
+import { GodControls, GodTodayView } from "./GodPage.js";
 import { lazy } from "./lazy.js";
 import { Mascot } from "./Mascot.js";
-import { GodControls, GodTodayView } from "./GodPage.js";
 import { NudgeControls } from "./NudgeControls.js";
 import { ProductCards } from "./ProductCards.js";
 import { QuestionCard } from "./QuestionCard.js";

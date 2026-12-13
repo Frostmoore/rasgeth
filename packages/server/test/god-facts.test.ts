@@ -90,9 +90,19 @@ describe("God's facts", () => {
       reminders: 1,
     });
     expect(subjectsOf(f)).toEqual(
-      expect.arrayContaining(["topic:w", "topic:s", "topic:l", "request:r1", "run:run1", "update:3.16.0", "reminder:due"]),
+      expect.arrayContaining([
+        "topic:w",
+        "topic:s",
+        "topic:l",
+        "request:r1",
+        "run:run1",
+        "update:3.16.0",
+        "reminder:due",
+      ]),
     );
-    expect(importantKeys(f)).toEqual(expect.arrayContaining(["topic:w", "request:r1", "update:3.16.0"]));
+    expect(importantKeys(f)).toEqual(
+      expect.arrayContaining(["topic:w", "request:r1", "update:3.16.0"]),
+    );
     // «Left» and «standing still» alone are not important enough to wake a round.
     expect(importantKeys(f)).not.toContain("topic:l");
   });
@@ -104,8 +114,22 @@ describe("God's facts", () => {
         { ...base, id: "a", name: "Stopped", status: "stopped", lastActivityAt: T0 - 3 * H },
         { ...base, id: "b", name: "Idle", status: "active", lastActivityAt: T0 - 30 * H },
         { ...base, id: "c", name: "Busy", status: "active", lastActivityAt: T0 - H },
-        { ...base, id: "d", name: "NoTasks", status: "stopped", lastActivityAt: null, openTasks: 0 },
-        { ...base, id: "e", name: "Helper", kind: "subagent", status: "stopped", lastActivityAt: null },
+        {
+          ...base,
+          id: "d",
+          name: "NoTasks",
+          status: "stopped",
+          lastActivityAt: null,
+          openTasks: 0,
+        },
+        {
+          ...base,
+          id: "e",
+          name: "Helper",
+          kind: "subagent",
+          status: "stopped",
+          lastActivityAt: null,
+        },
       ],
     });
     expect(f.orchestrators.map((o) => [o.id, o.state])).toEqual([
@@ -138,7 +162,14 @@ describe("God's facts", () => {
       calendar: [{ uid: "e1", summary: "x", start: "2026-12-14T15:00:00Z", allDay: false }],
       update: "9.9.9",
     };
-    const off = facts(i, { ...follow, topics: false, requests: false, mail: false, calendar: false, updates: false });
+    const off = facts(i, {
+      ...follow,
+      topics: false,
+      requests: false,
+      mail: false,
+      calendar: false,
+      updates: false,
+    });
     expect(nothingToSay(off)).toBe(true);
     expect(off.mail).toBeNull();
     const skipped = facts(i, follow, new Set(["topic:w", "update:9.9.9", "mail:m1"]));

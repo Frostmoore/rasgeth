@@ -217,7 +217,8 @@ export function habitsOf(
   const out: Record<string, { accepted: number; turnedAway: number }> = {};
   for (const a of advices) {
     const kind = a.subject.split(":")[0] ?? "general";
-    const h = (out[kind] ??= { accepted: 0, turnedAway: 0 });
+    const h = out[kind] ?? { accepted: 0, turnedAway: 0 };
+    out[kind] = h;
     if (a.status === "accepted") h.accepted += 1;
     else if (a.status === "dismissed" || a.status === "snoozed" || a.status === "ignored")
       h.turnedAway += 1;

@@ -2,7 +2,13 @@
 // advice reaching the open pages and the devices through today's `god.nudge` path (and the new
 // `god.advice`), the buttons, no topic before the person writes, and the margin rule that keeps
 // the round quiet. The model is the fake provider; time is the round's own clock.
-import type { AdviceAnswerResult, GodAdvice, GodNudge, GodStats, GodToday } from "@redgiant/protocol";
+import type {
+  AdviceAnswerResult,
+  GodAdvice,
+  GodNudge,
+  GodStats,
+  GodToday,
+} from "@redgiant/protocol";
 import { DEFAULT_GOD_SETTINGS, type PersonRule, type ServerMessage } from "@redgiant/protocol";
 import { afterEach, describe, expect, it } from "vitest";
 import { startServer } from "./helpers.js";
@@ -43,7 +49,12 @@ describe("God's advice, on a server", () => {
       { ...DEFAULT_GOD_SETTINGS, dailyCapUsd: -1 },
     ])
       expect((await s.api("PUT", "/api/god/round", bad)).status).toBe(400);
-    const mine = { ...DEFAULT_GOD_SETTINGS, maxPerDay: 2, morningAt: "08:30", model: { provider: "fake", model: "m" } };
+    const mine = {
+      ...DEFAULT_GOD_SETTINGS,
+      maxPerDay: 2,
+      morningAt: "08:30",
+      model: { provider: "fake", model: "m" },
+    };
     expect((await s.api("PUT", "/api/god/round", mine)).status).toBe(200);
     expect((await s.api("GET", "/api/god/round")).body).toEqual(mine);
   });
@@ -78,7 +89,10 @@ describe("God's advice, on a server", () => {
     expect(today.advices).toHaveLength(1);
     const id = (today.advices[0] as GodAdvice).id;
     const r = await s.api<AdviceAnswerResult>("POST", `/api/god/advice/${id}/answer`, { index: 0 });
-    expect(r.body).toEqual({ open: { kind: "invite", text: "Hai un promemoria: chiama Anna." }, actedId: null });
+    expect(r.body).toEqual({
+      open: { kind: "invite", text: "Hai un promemoria: chiama Anna." },
+      actedId: null,
+    });
     // Opening it made nothing: a topic comes only when the person writes.
     expect((await s.core.topics.list("me")).topics).toHaveLength(topicsBefore);
     expect((await s.api("POST", `/api/god/advice/${id}/answer`, { index: 0 })).status).toBe(409);

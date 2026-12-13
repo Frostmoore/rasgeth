@@ -27356,7 +27356,7 @@ fieldset.smp-decide {
 }
 .god-h {
   margin: 18px 0 6px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale, 1));
 }
 .god-summary,
 .god-advice,
@@ -27392,7 +27392,7 @@ fieldset.smp-decide {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   color: var(--dim, inherit);
 }
 .god-undo {

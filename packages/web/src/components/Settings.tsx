@@ -56,6 +56,7 @@ import { Emulators } from "./Emulators.js";
 import { ExternalAgents } from "./ExternalAgents.js";
 import { SystemSettings } from "./FirstBoot.js";
 import { General } from "./General.js";
+import { GodPage } from "./GodPage.js";
 import { Hierarchy } from "./Hierarchy.js";
 import { ImportFrom } from "./ImportFrom.js";
 import { Keychain } from "./Keychain.js";
@@ -75,7 +76,6 @@ import { Subscriptions } from "./Subscriptions.js";
 import { Telegram } from "./Telegram.js";
 import { ToolsPage } from "./ToolsPage.js";
 import { Modal } from "./ui.js";
-import { GodPage } from "./GodPage.js";
 import { VoiceSettingsPage } from "./VoiceSettings.js";
 
 /** `sys`: the section is one of Rasgeth's named systems (3.10.3): its name is the label, with what

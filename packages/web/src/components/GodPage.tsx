@@ -17,8 +17,8 @@ import {
   saveGodSettings,
   undoGodActed,
 } from "../state.js";
-import { Chips, Head, Row, SwitchRow, WzPage } from "./SettingsKit.js";
 import { ModelSelect, type Spec, useModels } from "./ModelSelect.js";
+import { Chips, Head, Row, SwitchRow, WzPage } from "./SettingsKit.js";
 
 const FOLLOW: [
   keyof GodFollow,

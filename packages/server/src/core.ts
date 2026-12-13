@@ -279,6 +279,8 @@ import { ffmpegOnPath, locateFfmpeg } from "./ffmpeg.js";
 import { FileTriggers } from "./file-triggers.js";
 import { FOUND_GUIDANCE, type FoundToolHost, showResultsTool } from "./found-widgets.js";
 import type { GitHosts } from "./git-hosts.js";
+import { godRoundHost } from "./god-host.js";
+import { GodRound } from "./god-round.js";
 import { type GodotAsk, GodotTemplates, type GodotToolDeps, godotTool } from "./godot.js";
 import { grantPermission } from "./grant-permission.js";
 import { HISTORY_BUDGET, indexBefore, pageBefore, pictureOf, slimEvent } from "./history-page.js";
@@ -335,8 +337,6 @@ import { nodeHandlers } from "./nodes/serve.js";
 import { Nodes, type NodesOptions } from "./nodes/service.js";
 import { type NodeToolsHost, nodeTools } from "./nodes/tools.js";
 import { memoryTool, type NoteOwner, Notes } from "./notes.js";
-import { godRoundHost } from "./god-host.js";
-import { GodRound } from "./god-round.js";
 import { NudgeService } from "./nudges.js";
 import {
   completeTaskTool,

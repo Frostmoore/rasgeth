@@ -43,6 +43,12 @@ const state = await import("../src/state.js");
 const { GodPage, GodTodayView } = await import("../src/components/GodPage.js");
 const { GROUPS } = await import("../src/components/Settings.js");
 
+/** The settings the page sent last (the call's first argument). */
+const lastSaved = () => {
+  const call = fake.calls.filter(([n]) => n === "setGodRound").at(-1);
+  return (call ? call[1][0] : undefined) as GodSettings;
+};
+
 const advice = (o: Partial<GodAdvice> = {}): GodAdvice => ({
   id: "adv1",
   at: "2026-12-14T09:00:00.000Z",
@@ -227,17 +233,11 @@ describe("Settings › God", () => {
     expect(saved.follow.calendar).toBe(false);
     expect(saved.follow.mail).toBe(true);
     fireEvent.click(r.getByRole("button", { name: "5" }));
-    expect(
-      (fake.calls.filter(([n]) => n === "setGodRound").at(-1)?.[1][0] as GodSettings).maxPerDay,
-    ).toBe(5);
+    expect(lastSaved().maxPerDay).toBe(5);
     fireEvent.click(r.getByRole("button", { name: "$1.0" }));
-    expect(
-      (fake.calls.filter(([n]) => n === "setGodRound").at(-1)?.[1][0] as GodSettings).dailyCapUsd,
-    ).toBe(1);
+    expect(lastSaved().dailyCapUsd).toBe(1);
     fireEvent.click(r.getByRole("switch", { name: "God segue la mia giornata" }));
-    expect((fake.calls.filter(([n]) => n === "setGodRound").at(-1)?.[1][0] as GodSettings).on).toBe(
-      false,
-    );
+    expect(lastSaved().on).toBe(false);
     await act(async () => {});
     expect(r.queryByRole("switch", { name: "Calendario" })).toBeNull();
   });

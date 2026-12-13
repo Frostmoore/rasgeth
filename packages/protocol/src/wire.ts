@@ -15,8 +15,8 @@ import {
 } from "./doc.js";
 import { DeviceInput } from "./emulators.js";
 import { Event } from "./events.js";
-import { ImagePart } from "./messages.js";
 import { GodAdvice } from "./god-advice.js";
+import { ImagePart } from "./messages.js";
 import { GodNudge } from "./nudges.js";
 import { Answers, QuestionRequestInfo } from "./questions.js";
 import { RequestWords } from "./request-words.js";
