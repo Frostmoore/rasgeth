@@ -1350,6 +1350,10 @@ export function applyMessage(m: ServerMessage): void {
         notifyHidden(m.nudge.text, `nudge:${m.nudge.id}`);
       }
       return;
+    // God's advice (p3.16.0): «Oggi» and the counters refresh.
+    case "god.advice":
+      void loadGodToday().catch(() => {});
+      return;
     case "automation.notice":
       if (!notices.value.some((n) => n.runId === m.runId)) {
         notices.value = [
@@ -1702,6 +1706,8 @@ export type SideView =
 
 export type SettingsSection =
   | "general"
+  /** God, who follows the person's day: «Oggi» and the round's settings (p3.16.0). */
+  | "god"
   /** The person's own rules (3.12): when, if, then. */
   | "rules"
   /** The machine, the role, storage and backups, SSH (G39.3). */
@@ -3869,6 +3875,11 @@ export async function saveNudgeSettings(
  */
 export function openNudge(n: import("@redgiant/protocol").GodNudge): void {
   godNudge.value = null;
+  // God's advice (p3.16.0): «Oggi» shows it with its buttons.
+  if (n.adviceId) {
+    openGodToday();
+    return;
+  }
   if (n.topicId) {
     openTopic(n.topicId, topicTitle(n.topicId) ?? "");
     return;
@@ -3876,6 +3887,83 @@ export function openNudge(n: import("@redgiant/protocol").GodNudge): void {
   stageFront.value = "god";
   simpleScreen.value = { kind: "today" };
   nudgeInvite.value = n.text;
+}
+
+// ---------- God's advice and «Oggi» (p3.16.0, `god-advice.ts` in the protocol) ----------
+
+/** Today's summary and the open advices. */
+export const godToday = signal<import("@redgiant/protocol").GodToday | null>(null);
+/** The round's settings (Settings › God, and the simple settings). */
+export const godSettings = signal<import("@redgiant/protocol").GodSettings | null>(null);
+export const godStats = signal<import("@redgiant/protocol").GodStats | null>(null);
+
+export async function loadGodToday(): Promise<void> {
+  const r = await getApi().godToday();
+  // A server before p3.16.0 has no advice: an answer that is not one leaves «Oggi» as it was.
+  if (r && Array.isArray(r.advices))
+    godToday.value = { summary: r.summary ?? null, advices: r.advices };
+}
+
+export async function loadGodSettings(): Promise<void> {
+  const [s, st] = await Promise.all([getApi().godRound(), getApi().godStats()]);
+  if (s && typeof s === "object" && "follow" in s) godSettings.value = s;
+  if (st && typeof st === "object" && "contactsToday" in st) godStats.value = st;
+}
+
+export async function saveGodSettings(s: import("@redgiant/protocol").GodSettings): Promise<void> {
+  const before = godSettings.value;
+  godSettings.value = s;
+  if ((await attempt(() => getApi().setGodRound(s))) === undefined) godSettings.value = before;
+  else
+    godStats.value = await getApi()
+      .godStats()
+      .catch(() => godStats.value);
+}
+
+/** «Oggi» of God's advice: Settings › God in the full interface, the front screen in the simple one. */
+export function openGodToday(): void {
+  if (uiMode.value === "simple") {
+    stageFront.value = "god";
+    simpleScreen.value = { kind: "today" };
+  } else {
+    openTab({ id: "settings", type: "settings", title: t("settings"), section: "god" });
+  }
+  void loadGodToday().catch(() => {});
+}
+
+/**
+ * A button of an advice pressed: the server records it and says where it leads. A topic opens,
+ * a request opens, an invitation puts God's words in the box; a topic is made only when the
+ * person writes. Returns the undo token of something God did, if any.
+ */
+export async function answerAdvice(
+  advice: import("@redgiant/protocol").GodAdvice,
+  index: number,
+): Promise<string | null> {
+  const r = await attempt(() => getApi().answerAdvice(advice.id, index));
+  if (!r) return null;
+  const open = r.open;
+  const simple = uiMode.value === "simple";
+  if (open?.kind === "topic") {
+    if (simple) openTopic(open.topicId, topicTitle(open.topicId) ?? "");
+    else void openSessionById(open.topicId).catch(() => {});
+  } else if (open?.kind === "request") {
+    if (simple) simpleScreen.value = { kind: "requests" };
+    else openTab({ id: "settings", type: "settings", title: t("settings"), section: "requests" });
+  } else if (open?.kind === "invite") {
+    if (simple) {
+      stageFront.value = "god";
+      simpleScreen.value = { kind: "today" };
+      nudgeInvite.value = open.text;
+    }
+  }
+  await loadGodToday().catch(() => {});
+  return r.actedId;
+}
+
+export async function undoGodActed(id: string): Promise<void> {
+  await attempt(() => getApi().undoGodActed(id));
+  await loadGodToday().catch(() => {});
 }
 
 /** A generic nudge opened: its words invite the person in «Oggi»'s box, until they write. */

@@ -32,6 +32,7 @@ import {
   IconServer,
   IconSettings,
   IconShield,
+  IconSpark,
   IconTelegram,
   IconTerminal,
   IconTool,
@@ -74,6 +75,7 @@ import { Subscriptions } from "./Subscriptions.js";
 import { Telegram } from "./Telegram.js";
 import { ToolsPage } from "./ToolsPage.js";
 import { Modal } from "./ui.js";
+import { GodPage } from "./GodPage.js";
 import { VoiceSettingsPage } from "./VoiceSettings.js";
 
 /** `sys`: the section is one of Rasgeth's named systems (3.10.3): its name is the label, with what
@@ -101,6 +103,7 @@ export const GROUPS: { title: () => string; sections: Section[] }[] = [
       { id: "setup", label: () => t("setupWizard"), icon: <IconCompass size={20} /> },
       { id: "import", label: () => t("impSection"), icon: <IconUpload size={20} /> },
       { id: "voice", label: () => t("voiceTitle"), icon: <IconMic size={20} /> },
+      { id: "god", label: () => t("godSection"), icon: <IconSpark size={20} /> },
     ],
   },
   {
@@ -240,6 +243,7 @@ export function Settings({
         {section === "setup" && <Setup />}
         {section === "import" && <ImportFrom />}
         {section === "voice" && <VoiceSettingsPage />}
+        {section === "god" && <GodPage />}
         {section === "agents" && <Hierarchy />}
         {section === "projects" && <ProjectsPage />}
         {section === "artifacts" && <Artifacts />}

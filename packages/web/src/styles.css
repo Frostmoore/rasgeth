@@ -27345,3 +27345,56 @@ fieldset.smp-decide {
   margin-left: 54px;
   flex: none;
 }
+
+/* God who follows the day (p3.16.0): «Oggi» and the round's settings. */
+.god-today,
+.god-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.god-h {
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+.god-summary,
+.god-advice,
+.god-stats {
+  background: var(--smp-card, var(--panel));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.god-advice {
+  border-color: var(--accent);
+}
+.god-advice-text {
+  margin: 4px 0 10px;
+  line-height: 1.45;
+}
+.god-advice-text p {
+  margin: 0 0 6px;
+}
+.god-advice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.god-lines ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+.god-lines li {
+  line-height: 1.4;
+}
+.god-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--dim, inherit);
+}
+.god-undo {
+  align-self: flex-start;
+}

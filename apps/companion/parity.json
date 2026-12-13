@@ -600,6 +600,18 @@
       ],
       "phase": "3.12.2",
       "note": "Native (3.11 phase 1, 3.12.2): this machine's report (SDK and where it was found, emulator, adb, images, acceleration, Xcode, the iOS bridge), virtual devices, iOS simulators, emulators running and phones on USB or Wi-Fi, what is missing in words, the SDK folder the person chooses and how many emulators at once; the nodes' reports; the guided installs with the person's yes (Android SDK pieces, and serve-sim for iOS into a folder of Rasgeth on the Mac). A simulator opens in the same live screen as an Android emulator (home and turning only)."
+    },
+    "god": {
+      "app": "native",
+      "files": [
+        "lib/settings/god_screen.dart",
+        "lib/god/god_models.dart",
+        "lib/god/god_api.dart",
+        "lib/god/god_today.dart"
+      ],
+      "phase": "p3.16.0",
+      "rows": [],
+      "note": "Native (p3.16.0, P.3/P.4): God follows the day. «Oggi» (the morning summary and the open advices with their buttons: a topic opens, a request opens, an invitation puts God's words in the box and creates nothing until the person writes; undo of what God did at a tap) and the round's settings: on/off, contacts a day (0-5), morning time, model, daily cap, what to follow (topics, agents, requests, automations, calendar, mail, updates), and the counter (contacts today, accepted, not now, ignored, spend today and this month)."
     }
   },
   "viewers": {
@@ -2054,6 +2066,16 @@
       ],
       "phase": "3.12",
       "note": "3.12.1: God's friendly nudge, a balloon under God on «Oggi»; as a push (kind nudge) it opens its topic or only «Oggi»."
+    },
+    "god.advice": {
+      "app": "native",
+      "files": [
+        "lib/api/live_model.dart",
+        "lib/god/god_today.dart"
+      ],
+      "phase": "p3.16.0",
+      "rows": [],
+      "note": "A new or changed advice: «Oggi» and the counters refresh."
     }
   },
   "places": {
