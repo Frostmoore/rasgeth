@@ -76,7 +76,7 @@ describe("God's advice, on a server", () => {
     // The fake model has no price: the safe one counts, so the daily cap can stop the round.
     const [round] = await s.core.store.list({ types: ["god.round"] });
     // 3000 in and 1500 out at the safe prices (2 and 8 $ per million).
-    expect((round?.payload as { costUsd?: number }).costUsd).toBeCloseTo(0.018, 4);
+    expect((round?.payload as { costUsd?: number } | undefined)?.costUsd).toBeCloseTo(0.018, 4);
   });
 
   it("sends the advice through the nudge path, writes no topic, and an answer opens or invites", async () => {
