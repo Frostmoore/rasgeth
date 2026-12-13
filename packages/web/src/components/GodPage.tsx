@@ -31,6 +31,7 @@ import {
   GodReminders,
   MailDraftCard,
 } from "./GodContacts.js";
+import { FolderPicker, GodDoing, GodGoals } from "./GodGoals.js";
 import { SatelliteMascot } from "./Mascot.js";
 import { ModelSelect, type Spec, useModels } from "./ModelSelect.js";
 import { Chips, Head, Row, SwitchRow, WzPage } from "./SettingsKit.js";
@@ -105,6 +106,9 @@ function SatelliteReply({ a }: { a: GodAdvice }) {
 
 function AdviceCard({ a, onActed }: { a: GodAdvice; onActed: (id: string | null) => void }) {
   const satellite = a.from === "satellite";
+  // «Sposta in…»: the button opens our own picker of the mailbox's folders.
+  const [moving, setMoving] = useState<number | null>(null);
+  const moveAction = moving === null ? undefined : a.actions[moving];
   return (
     <div
       class={`god-advice${satellite ? " from-satellite" : ""}${godFocus.value === a.id ? " focused" : ""}`}
@@ -141,16 +145,34 @@ function AdviceCard({ a, onActed }: { a: GodAdvice; onActed: (id: string | null)
               x.kind === "snooze" ||
               x.kind === "remind_in" ||
               x.kind === "mail_archive" ||
-              x.kind === "mail_open"
+              x.kind === "mail_move" ||
+              x.kind === "mail_open" ||
+              x.kind === "goal_later" ||
+              x.kind === "goal_close" ||
+              x.kind === "do_it"
                 ? "ghost"
                 : "primary"
             }
-            onClick={() => void answerAdvice(a, i).then(onActed)}
+            onClick={() =>
+              x.kind === "mail_move"
+                ? setMoving(moving === i ? null : i)
+                : void answerAdvice(a, i).then(onActed)
+            }
           >
             {x.label}
           </button>
         ))}
       </div>
+      {moveAction && moving !== null && (
+        <FolderPicker
+          mailId={moveAction.target}
+          onCancel={() => setMoving(null)}
+          onPick={(folder) => {
+            setMoving(null);
+            void answerAdvice(a, moving, folder).then(onActed);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -164,7 +186,11 @@ export function GodTodayView() {
   const today = godToday.value;
   if (!today) return <p class="dim">{t("loading")}</p>;
   const sum = today.summary?.summary;
-  const empty = !sum && today.advices.length === 0;
+  const empty =
+    !sum &&
+    today.advices.length === 0 &&
+    (today.goals ?? []).length === 0 &&
+    (today.doing ?? []).length === 0;
   return (
     <div class="god-today">
       {sum && (
@@ -175,10 +201,12 @@ export function GodTodayView() {
           <Lines title={t("godSumAlone")} lines={sum.alone} />
         </div>
       )}
+      <GodDoing />
       {today.advices.map((a) => (
         <AdviceCard key={a.id} a={a} onActed={setActed} />
       ))}
       <GodMailCard />
+      <GodGoals lang={lang.value} />
       <GodReminders lang={lang.value} />
       {empty && <p class="dim god-empty">{t("godNothing")}</p>}
       {acted && (

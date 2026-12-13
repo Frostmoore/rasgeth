@@ -761,6 +761,9 @@ export class Topics {
         (x) => x.id === req.adviceId,
       );
       if (a) this.replyNotes.set(routed.topicId, replyNote(a.kind, a.title, a.text));
+      // A goal's check-in answered here: this topic becomes one of the goal's (P.10).
+      if (a?.kind === "goal")
+        void this.core.godRound.linkGoalTopic(ownerId, a, routed.topicId).catch(() => {});
     }
     const { done, queued } = await this.core.send(ownerId, routed.topicId, req.text, {
       ...(req.images?.length && { images: req.images }),

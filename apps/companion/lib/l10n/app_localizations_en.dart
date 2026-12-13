@@ -22027,4 +22027,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get godTryWhy_other => 'all good.';
+
+  @override
+  String get godGoalsTitle => 'Your goals';
+
+  @override
+  String get godGoalsNone =>
+      'No goals. Tell God «I want to finish X by the end of the month, every Friday let\'s see», or add one here.';
+
+  @override
+  String get godGoalTitle => 'The goal';
+
+  @override
+  String get godGoalDueHint => 'By when (for example end of the month)';
+
+  @override
+  String get godGoalCheckinHint => 'How often to look at it (for example every Friday)';
+
+  @override
+  String get godGoalAdd => 'Add goal';
+
+  @override
+  String get godGoalEdit => 'Change the goal';
+
+  @override
+  String get godGoalClose => 'Close the goal';
+
+  @override
+  String godGoalCloseAsk(String title) {
+    return 'Close the goal «$title»? It will not come back.';
+  }
+
+  @override
+  String godGoalBar(String title) {
+    return 'Progress of «$title»';
+  }
+
+  @override
+  String get godGoalStateUnlinked => 'no work linked yet';
+
+  @override
+  String get godGoalStateNoTasks => 'no tasks yet';
+
+  @override
+  String get godGoalStateMoving => 'moving';
+
+  @override
+  String get godGoalStateStill => 'standing still';
+
+  @override
+  String get godGoalStateComplete => 'all done';
+
+  @override
+  String godGoalDue(String date) {
+    return 'by $date';
+  }
+
+  @override
+  String godGoalOverdue(String date) {
+    return 'was due $date';
+  }
+
+  @override
+  String godGoalUnlink(String name) {
+    return 'Unlink $name';
+  }
+
+  @override
+  String get godGoalLink => 'Link work';
+
+  @override
+  String get godGoalNoChoices => 'Nothing left to link.';
+
+  @override
+  String godGoalUnclear(String why) {
+    return 'I could not do that: $why';
+  }
+
+  @override
+  String get godDoingRunning => 'God is working on it';
+
+  @override
+  String get godDoingDone => 'God has finished';
+
+  @override
+  String get godDoingFailed => 'God could not finish';
+
+  @override
+  String get godDoingInterrupted => 'It was interrupted';
+
+  @override
+  String get godDoingOpen => 'Open the topic';
+
+  @override
+  String get godMoveTo => 'Move the mail to';
+
+  @override
+  String get godMoveNone => 'This mailbox has no other folder.';
 }

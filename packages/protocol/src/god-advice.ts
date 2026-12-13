@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ModelSpec } from "./agents.js";
 import { ContactFrom, ContactKind } from "./contact.js";
 import { GodReminderView } from "./god-contacts.js";
+import { GodGoalView } from "./god-goals.js";
 
 export { ContactFrom, ContactKind };
 
@@ -34,6 +35,16 @@ export const AdviceActionKind = z.enum([
   "mail_archive",
   /** Shows the mail (p3.17.0): target is the mail's id. */
   "mail_open",
+  /** The mail goes to a folder the person picks (p3.17.1, P.9): target is the mail's id; the folder comes with the tap. Undoable. */
+  "mail_move",
+  /** A goal's check-in: «let's see» (p3.17.1, P.10): the invitation to talk; target is the goal's id. */
+  "goal_look",
+  /** A goal's check-in put off to tomorrow: target is the goal's id. */
+  "goal_later",
+  /** A goal closed, from its check-in: target is the goal's id. */
+  "goal_close",
+  /** «Fallo tu» (p3.17.1, P.11): God does the thing, in a topic of its own, under the usual rules. Never typed by the model. */
+  "do_it",
 ]);
 export type AdviceActionKind = z.infer<typeof AdviceActionKind>;
 
@@ -58,7 +69,7 @@ export const MorningSummary = z.object({
 });
 export type MorningSummary = z.infer<typeof MorningSummary>;
 
-export const AdviceKind = z.enum(["morning", "change", "fallback", "reminder", "personal"]);
+export const AdviceKind = z.enum(["morning", "change", "fallback", "reminder", "personal", "goal"]);
 export type AdviceKind = z.infer<typeof AdviceKind>;
 
 /** Satellite's name, the same in every language (the page and the apps show it with its mascot). */
@@ -67,6 +78,21 @@ export const SATELLITE_NAME = "Satellite";
 /** Who a kind of contact comes from (pure): the personal ones from Satellite, the rest from God. */
 export function contactFromKind(kind: AdviceKind): ContactFrom {
   return kind === "personal" ? "satellite" : "god";
+}
+
+/**
+ * Whether «Fallo tu» may be offered on a contact (pure, p3.17.1, P.11): work advice and a goal's
+ * check-in, never Satellite's personal words, a reminder, the fixed sentence, or a mail (mail has
+ * its own «Rispondi tu»).
+ */
+export function doItAllowed(a: {
+  kind: AdviceKind;
+  from?: ContactFrom | undefined;
+  actions: readonly { kind: AdviceActionKind }[];
+}): boolean {
+  if (a.from === "satellite") return false;
+  if (a.kind !== "morning" && a.kind !== "change" && a.kind !== "goal") return false;
+  return !a.actions.some((x) => x.kind.startsWith("mail_"));
 }
 
 /** A reply God drafted in the person's mailbox: they edit it and send it themselves (p3.17.0, P.9). */
@@ -99,6 +125,24 @@ export const GodMailSettings = z.object({
 export type GodMailSettings = z.infer<typeof GodMailSettings>;
 export const DEFAULT_GOD_MAIL: GodMailSettings = { archivePromo: false };
 
+/** What «Fallo tu» started: a turn of God in a topic of its own (p3.17.1, P.11). */
+export const GodDoing = z.object({
+  topicId: z.string(),
+  startedAt: z.string(),
+  state: z.enum(["running", "done", "failed", "interrupted"]),
+  endedAt: z.string().optional(),
+  /** The end of God's last answer in that topic, short. */
+  outcome: z.string().max(400).optional(),
+});
+export type GodDoing = z.infer<typeof GodDoing>;
+
+/** «God ci sta lavorando» in «Oggi»: one «Fallo tu», running or just ended. */
+export const GodDoingView = GodDoing.extend({
+  adviceId: z.string(),
+  title: z.string(),
+});
+export type GodDoingView = z.infer<typeof GodDoingView>;
+
 export const AdviceStatus = z.enum(["open", "accepted", "snoozed", "dismissed", "ignored"]);
 export type AdviceStatus = z.infer<typeof AdviceStatus>;
 
@@ -108,7 +152,7 @@ export const GodAdvice = z.object({
   kind: AdviceKind,
   title: z.string().min(1).max(120),
   text: z.string().min(1).max(800),
-  actions: z.array(AdviceAction).max(ADVICE_ACTIONS_MAX + 2),
+  actions: z.array(AdviceAction).max(ADVICE_ACTIONS_MAX + 3),
   /** What it is about («topic:<id>», «orch:<id>», «mail», …): the memory of «not now» goes by it. */
   subject: z.string(),
   status: AdviceStatus,
@@ -119,6 +163,8 @@ export const GodAdvice = z.object({
   summary: MorningSummary.optional(),
   /** The reply God drafted, once the person pressed «Rispondi tu». */
   draft: MailDraftView.optional(),
+  /** «Fallo tu» was pressed: where God works on it and how it went (p3.17.1). */
+  doing: GodDoing.optional(),
   /** `satellite` for a personal word (13 December); absent: God. */
   from: ContactFrom.optional(),
   /**
@@ -215,6 +261,10 @@ export const GodToday = z.object({
   advices: z.array(GodAdvice),
   /** The person's own reminders, waiting or come (p3.17.0). */
   reminders: z.array(GodReminderView),
+  /** The open goals with their progress (p3.17.1). */
+  goals: z.array(GodGoalView),
+  /** What God is doing for the person at their tap on «Fallo tu», or has just done (p3.17.1). */
+  doing: z.array(GodDoingView),
 });
 export type GodToday = z.infer<typeof GodToday>;
 
@@ -307,6 +357,8 @@ export const GodActedPayload = z.object({
     "resume_orchestrator",
     "close_reminder",
     "archive_mail",
+    "move_mail",
+    "do_it",
     "undo",
   ]),
   /** How many mails «archive_mail» moved. */
@@ -314,6 +366,10 @@ export const GodActedPayload = z.object({
   agentId: z.string().optional(),
   agentName: z.string().optional(),
   reminderId: z.string().optional(),
+  /** The topic a «Fallo tu» works in. */
+  topicId: z.string().optional(),
+  /** The folder a mail was moved to. */
+  folder: z.string().optional(),
   /** Alone (inside a round, with the person's standing yes) or at the person's tap. */
   by: z.enum(["god", "person"]),
   /** The `actedId` this undoes. */
@@ -347,3 +403,14 @@ export const GodTryResult = z.object({
   from: ContactFrom.optional(),
 });
 export type GodTryResult = z.infer<typeof GodTryResult>;
+
+/** `POST /api/god/advice/:id/answer`: the button, and for «Sposta in…» the folder the person picked. */
+export const AdviceAnswerRequest = z.object({
+  index: z.number().int().min(0),
+  folder: z.string().min(1).max(300).optional(),
+});
+export type AdviceAnswerRequest = z.infer<typeof AdviceAnswerRequest>;
+
+/** A mailbox folder the picker of «Sposta in…» offers. */
+export const GodMailFolder = z.object({ path: z.string(), name: z.string() });
+export type GodMailFolder = z.infer<typeof GodMailFolder>;

@@ -51,7 +51,13 @@ const rem = (o: Partial<GodReminderView> = {}): GodReminderView => ({
   ...o,
 });
 let reminders: GodReminderView[];
-const today = (): GodToday => ({ summary: null, advices: [], reminders });
+const today = (): GodToday => ({
+  summary: null,
+  advices: [],
+  reminders,
+  goals: [],
+  doing: [],
+});
 /** The person's answer to the window on top. */
 const reply = (v: unknown) =>
   (asking.value[0] as unknown as { done: (v: unknown) => void }).done(v);
@@ -200,6 +206,8 @@ describe("God and the person's mail (P.9)", () => {
   const withDraft = (): GodToday => ({
     summary: null,
     reminders: [],
+    goals: [],
+    doing: [],
     advices: [
       {
         id: "adv_m",

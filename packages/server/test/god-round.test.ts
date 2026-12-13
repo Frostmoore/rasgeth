@@ -340,7 +340,7 @@ describe("the round (fake clock, fake host)", () => {
     const a = delivered[0] as GodAdvice;
     expect(a).toMatchObject({ kind: "morning", status: "open", subject: "topic:t1" });
     expect(a.summary?.today).toEqual(["Preventivo Rossi"]);
-    expect(a.actions.map((x) => x.kind)).toEqual(["open_topic", "snooze", "dismiss"]);
+    expect(a.actions.map((x) => x.kind)).toEqual(["open_topic", "do_it", "snooze", "dismiss"]);
     expect(rounds()).toEqual([
       expect.objectContaining({
         why: "morning",

@@ -61,7 +61,15 @@ export function rawMail(m: {
   ].join("\r\n");
 }
 
-export async function mailServers(o: { inbox?: { raw: string; flags?: string[] }[] } = {}) {
+export async function mailServers(
+  o: {
+    inbox?: { raw: string; flags?: string[] }[];
+    /** Mail already in the Archive. */
+    archive?: { raw: string; flags?: string[] }[];
+    /** More folders, empty. */
+    folders?: string[];
+  } = {},
+) {
   const imap = hoodiecrow({
     plugins: ["ID", "ENABLE", "UIDPLUS", "MOVE", "SPECIAL-USE", "UNSELECT", "IDLE"],
     id: { name: "hoodiecrow" },
@@ -73,7 +81,11 @@ export async function mailServers(o: { inbox?: { raw: string; flags?: string[] }
         folders: {
           Drafts: { "special-use": "\\Drafts", messages: [] },
           Sent: { "special-use": "\\Sent", messages: [] },
-          Archive: { "special-use": "\\Archive", messages: [] },
+          Archive: {
+            "special-use": "\\Archive",
+            messages: (o.archive ?? []).map((m) => ({ raw: m.raw, flags: m.flags ?? [] })),
+          },
+          ...Object.fromEntries((o.folders ?? []).map((f) => [f, { messages: [] }])),
           Trash: { "special-use": "\\Trash", messages: [] },
         },
       },

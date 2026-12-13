@@ -49,8 +49,12 @@ interface Script {
   reply: string;
 }
 
-async function setup(inbox: { raw: string; flags?: string[] }[], script: Partial<Script> = {}) {
-  m = await mailServers({ inbox });
+async function setup(
+  inbox: { raw: string; flags?: string[] }[],
+  script: Partial<Script> = {},
+  more: { archive?: { raw: string }[]; folders?: string[] } = {},
+) {
+  m = await mailServers({ inbox, ...more });
   const prompts: string[] = [];
   const server = await startServer(
     (req: CompletionRequest) => {
@@ -370,5 +374,114 @@ describe("archiving", () => {
     expect((await server.api("POST", `/api/god/acted/${actedId}/undo`)).status).toBe(200);
     expect((await mail.folder("Archive")).length).toBe(0);
     expect((await mail.folder("INBOX")).length).toBe(3);
+  });
+});
+
+describe("«Sposta in…»", () => {
+  const SAME = (id: string) =>
+    rawMail({
+      from: "Shop <newsletter@shop.example>",
+      subject: "Offerte di dicembre",
+      text: "Sconto del 30%.",
+      date: DATE,
+      messageId: id,
+    });
+  const round = (box: () => string) => () =>
+    JSON.stringify({
+      contact: {
+        title: "Una mail",
+        text: "Una mail aspetta.",
+        actions: [{ kind: "mail_move", label: "Sposta in…", target: `${box()}:1` }],
+      },
+    });
+
+  it("offers the mailbox's folders, moves at the person's pick, logs it, and undo finds the mail by its Message-ID", async () => {
+    let box = "";
+    // The Archive already holds a mail with the same sender and subject: only ours may come back.
+    const ctx = await setup(
+      [{ raw: SAME("<ours@example.test>") }],
+      { round: round(() => box) },
+      { archive: [{ raw: SAME("<theirs@example.test>") }], folders: ["Clienti"] },
+    );
+    box = ctx.box;
+    const { server, mail } = ctx;
+    const advice = ((await server.core.godRound.tick("me", morning())) as { advice: GodAdvice })
+      .advice;
+    const index = advice.actions.findIndex((a) => a.kind === "mail_move");
+    expect(index).toBeGreaterThan(-1);
+    // The picker's list: every folder but the inbox; only for a mail an advice points at.
+    const folders = (
+      await server.api<{ path: string; name: string }[]>(
+        "GET",
+        `/api/god/mail/${encodeURIComponent(`${box}:1`)}/folders`,
+      )
+    ).body.map((f) => f.path);
+    expect(folders).toContain("Clienti");
+    expect(folders).toContain("Archive");
+    expect(folders).not.toContain("INBOX");
+    expect(
+      (await server.api("GET", `/api/god/mail/${encodeURIComponent(`${box}:7`)}/folders`)).status,
+    ).toBe(404);
+    // No folder, or one that is not there: nothing moves, the contact stays open.
+    const path = `/api/god/advice/${advice.id}/answer`;
+    expect((await server.api("POST", path, { index })).status).toBe(400);
+    expect((await server.api("POST", path, { index, folder: "Non-esiste" })).status).toBe(409);
+    expect((await mail.folder("INBOX")).length).toBe(1);
+    // The pick.
+    const r = await server.api<AdviceAnswerResult>("POST", path, { index, folder: "Clienti" });
+    expect(r.status).toBe(200);
+    expect(r.body.actedId).toMatch(/^act_/);
+    expect((await mail.folder("INBOX")).length).toBe(0);
+    expect((await mail.folder("Clienti")).map((x) => x.raw)).toEqual([
+      expect.stringContaining("<ours@example.test>"),
+    ]);
+    expect((await server.core.store.list({ types: ["god.acted"] })).at(-1)?.payload).toMatchObject({
+      what: "move_mail",
+      folder: "Clienti",
+      by: "person",
+      undoable: true,
+    });
+    // Undo: ours is back in the inbox, found by Message-ID; the other one stays where it was.
+    expect((await server.api("POST", `/api/god/acted/${r.body.actedId}/undo`)).status).toBe(200);
+    expect((await mail.folder("INBOX")).map((x) => x.raw)).toEqual([
+      expect.stringContaining("<ours@example.test>"),
+    ]);
+    expect((await mail.folder("Clienti")).length).toBe(0);
+    expect((await mail.folder("Archive")).map((x) => x.raw)).toEqual([
+      expect.stringContaining("<theirs@example.test>"),
+    ]);
+  });
+
+  it("the Archive's undo finds the mail the same way, even with a lookalike already there", async () => {
+    let box = "";
+    const ctx = await setup(
+      [{ raw: SAME("<ours@example.test>") }],
+      {
+        round: () =>
+          JSON.stringify({
+            contact: {
+              title: "Newsletter",
+              text: "Una newsletter.",
+              actions: [{ kind: "mail_archive", label: "Archivia", target: `${box}:1` }],
+            },
+          }),
+      },
+      { archive: [{ raw: SAME("<theirs@example.test>") }] },
+    );
+    box = ctx.box;
+    const { server, mail } = ctx;
+    const advice = ((await server.core.godRound.tick("me", morning())) as { advice: GodAdvice })
+      .advice;
+    const r = await server.api<AdviceAnswerResult>("POST", `/api/god/advice/${advice.id}/answer`, {
+      index: advice.actions.findIndex((a) => a.kind === "mail_archive"),
+    });
+    expect((await mail.folder("Archive")).length).toBe(2);
+    expect((await server.api("POST", `/api/god/acted/${r.body.actedId}/undo`)).status).toBe(200);
+    expect((await mail.folder("INBOX")).map((x) => x.raw)).toEqual([
+      expect.stringContaining("<ours@example.test>"),
+    ]);
+    expect((await mail.folder("Archive")).map((x) => x.raw)).toEqual([
+      expect.stringContaining("<theirs@example.test>"),
+    ]);
   });
 });

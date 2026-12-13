@@ -38021,6 +38021,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'all good.'**
   String get godTryWhy_other;
+
+  /// No description provided for @godGoalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your goals'**
+  String get godGoalsTitle;
+
+  /// No description provided for @godGoalsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals. Tell God «I want to finish X by the end of the month, every Friday let\'s see», or add one here.'**
+  String get godGoalsNone;
+
+  /// No description provided for @godGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The goal'**
+  String get godGoalTitle;
+
+  /// No description provided for @godGoalDueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'By when (for example end of the month)'**
+  String get godGoalDueHint;
+
+  /// No description provided for @godGoalCheckinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How often to look at it (for example every Friday)'**
+  String get godGoalCheckinHint;
+
+  /// No description provided for @godGoalAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add goal'**
+  String get godGoalAdd;
+
+  /// No description provided for @godGoalEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the goal'**
+  String get godGoalEdit;
+
+  /// No description provided for @godGoalClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the goal'**
+  String get godGoalClose;
+
+  /// No description provided for @godGoalCloseAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the goal «{title}»? It will not come back.'**
+  String godGoalCloseAsk(String title);
+
+  /// No description provided for @godGoalBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress of «{title}»'**
+  String godGoalBar(String title);
+
+  /// No description provided for @godGoalStateUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'no work linked yet'**
+  String get godGoalStateUnlinked;
+
+  /// No description provided for @godGoalStateNoTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'no tasks yet'**
+  String get godGoalStateNoTasks;
+
+  /// No description provided for @godGoalStateMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'moving'**
+  String get godGoalStateMoving;
+
+  /// No description provided for @godGoalStateStill.
+  ///
+  /// In en, this message translates to:
+  /// **'standing still'**
+  String get godGoalStateStill;
+
+  /// No description provided for @godGoalStateComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'all done'**
+  String get godGoalStateComplete;
+
+  /// No description provided for @godGoalDue.
+  ///
+  /// In en, this message translates to:
+  /// **'by {date}'**
+  String godGoalDue(String date);
+
+  /// No description provided for @godGoalOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'was due {date}'**
+  String godGoalOverdue(String date);
+
+  /// No description provided for @godGoalUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink {name}'**
+  String godGoalUnlink(String name);
+
+  /// No description provided for @godGoalLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link work'**
+  String get godGoalLink;
+
+  /// No description provided for @godGoalNoChoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to link.'**
+  String get godGoalNoChoices;
+
+  /// No description provided for @godGoalUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'I could not do that: {why}'**
+  String godGoalUnclear(String why);
+
+  /// No description provided for @godDoingRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'God is working on it'**
+  String get godDoingRunning;
+
+  /// No description provided for @godDoingDone.
+  ///
+  /// In en, this message translates to:
+  /// **'God has finished'**
+  String get godDoingDone;
+
+  /// No description provided for @godDoingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'God could not finish'**
+  String get godDoingFailed;
+
+  /// No description provided for @godDoingInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'It was interrupted'**
+  String get godDoingInterrupted;
+
+  /// No description provided for @godDoingOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the topic'**
+  String get godDoingOpen;
+
+  /// No description provided for @godMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the mail to'**
+  String get godMoveTo;
+
+  /// No description provided for @godMoveNone.
+  ///
+  /// In en, this message translates to:
+  /// **'This mailbox has no other folder.'**
+  String get godMoveNone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

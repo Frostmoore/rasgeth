@@ -75,6 +75,8 @@ const today = (a: GodAdvice[] = [advice()]): GodToday => ({
   summary: a[0] ?? null,
   advices: a,
   reminders: [],
+  goals: [],
+  doing: [],
 });
 const stats: GodStats = {
   contactsToday: 1,

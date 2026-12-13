@@ -3998,6 +3998,8 @@ export async function loadGodToday(): Promise<void> {
       summary: r.summary ?? null,
       advices: r.advices,
       reminders: r.reminders ?? [],
+      goals: r.goals ?? [],
+      doing: r.doing ?? [],
     };
 }
 
@@ -4042,8 +4044,13 @@ export function openGodToday(): void {
 export async function answerAdvice(
   advice: import("@redgiant/protocol").GodAdvice,
   index: number,
+  folder?: string,
 ): Promise<string | null> {
-  const r = await attempt(() => getApi().answerAdvice(advice.id, index));
+  const r = await attempt(() =>
+    folder === undefined
+      ? getApi().answerAdvice(advice.id, index)
+      : getApi().answerAdvice(advice.id, index, folder),
+  );
   if (!r) return null;
   const open = r.open;
   const simple = uiMode.value === "simple";

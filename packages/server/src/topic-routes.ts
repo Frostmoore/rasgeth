@@ -17,7 +17,11 @@
 // gives God's latest active topic.
 
 import {
+  AdviceAnswerRequest,
   AdviceReplyRequest,
+  type GoalRhythm,
+  GodGoalEdit,
+  GodGoalNew,
   GodHours,
   GodMailSettings,
   GodMessageRequest,
@@ -27,6 +31,8 @@ import {
   ModelSpec,
   MoveRequest,
   NudgeSettings,
+  parseGoalDue,
+  parseRhythm,
   parseWhen,
   REMIND_IN,
   TopicListQuery,
@@ -72,12 +78,13 @@ export function topicRoutes<E extends { Variables: any }>(
   });
   app.get("/api/god/stats", async (c) => c.json(await core.godRound.stats(owner(c)), 200));
   app.post("/api/god/advice/:id/answer", async (c) => {
-    const b = z
-      .object({ index: z.number().int().min(0).max(9) })
-      .safeParse(await c.req.json().catch(() => ({})));
+    const b = AdviceAnswerRequest.safeParse(await c.req.json().catch(() => ({})));
     if (!b.success) return c.json({ error: b.error.message }, 400);
     try {
-      return c.json(await core.godRound.answer(owner(c), c.req.param("id"), b.data.index), 200);
+      return c.json(
+        await core.godRound.answer(owner(c), c.req.param("id"), b.data.index, b.data.folder),
+        200,
+      );
     } catch (err) {
       if (err instanceof GodAdviceError) return c.json({ error: err.message }, err.status);
       throw err;
@@ -205,6 +212,70 @@ export function topicRoutes<E extends { Variables: any }>(
   app.get("/api/god/mail/:id", (c) =>
     guard(c, () => core.godRound.mailView(owner(c), decodeURIComponent(c.req.param("id")))),
   );
+  app.get("/api/god/mail/:id/folders", (c) =>
+    guard(c, () => core.godRound.mailFolders(owner(c), decodeURIComponent(c.req.param("id")))),
+  );
+  // The person's goals (p3.17.1, P.10): listed with their progress, set, edited, closed.
+  app.get("/api/god/goals", async (c) => c.json(await core.godRound.goalViews(owner(c)), 200));
+  const goalWords = (
+    c: Context<E>,
+    b: { due?: string | null | undefined; checkin?: string | null | undefined },
+  ) => {
+    const out: { dueAt?: number | null; rhythm?: GoalRhythm | null } = {};
+    if (b.due === null) out.dueAt = null;
+    else if (b.due) {
+      const r = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(b.due)
+        ? { ok: true as const, at: Date.parse(b.due) }
+        : parseGoalDue(b.due, Date.now(), offsetAt);
+      if (!r.ok) return c.json({ error: r.hint, reason: r.reason }, 400);
+      out.dueAt = r.at;
+    }
+    if (b.checkin === null) out.rhythm = null;
+    else if (b.checkin) {
+      const r = parseRhythm(b.checkin);
+      if (!r.ok) return c.json({ error: r.hint, reason: r.reason }, 400);
+      out.rhythm = r.rhythm;
+    }
+    return out;
+  };
+  app.post("/api/god/goals", async (c) => {
+    const b = GodGoalNew.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    const w = goalWords(c, b.data);
+    if (w instanceof Response) return w;
+    return guard(c, async () => {
+      const g = await core.godRound.addGoal(owner(c), {
+        title: b.data.title,
+        ...(w.dueAt && { dueAt: w.dueAt }),
+        ...(w.rhythm && { rhythm: w.rhythm }),
+        ...(b.data.links && { links: b.data.links }),
+        via: "page",
+      });
+      return { id: g.id };
+    });
+  });
+  app.patch("/api/god/goals/:id", async (c) => {
+    const b = GodGoalEdit.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    const w = goalWords(c, b.data);
+    if (w instanceof Response) return w;
+    return guard(c, async () => {
+      await core.godRound.editGoal(owner(c), c.req.param("id"), {
+        ...(b.data.title !== undefined && { title: b.data.title }),
+        ...w,
+        ...(b.data.links && { links: b.data.links }),
+      });
+    });
+  });
+  app.post("/api/god/goals/:id/close", async (c) => {
+    const b = z
+      .object({ how: z.enum(["done", "dropped"]).optional() })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    return guard(c, () =>
+      core.godRound.closeGoal(owner(c), c.req.param("id"), b.data.how ?? "done"),
+    );
+  });
   app.get("/api/god/mail-settings", async (c) =>
     c.json(await core.godRound.mailSettings(owner(c)), 200),
   );

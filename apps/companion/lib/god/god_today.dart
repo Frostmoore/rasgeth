@@ -14,6 +14,7 @@ import '../mascot/mascot_view.dart';
 import '../simple/simple_shell.dart' show SimpleRequestsScreen;
 import '../theme/colors.dart';
 import 'god_api.dart';
+import 'god_goals.dart';
 import 'god_mail.dart';
 import 'god_models.dart';
 
@@ -94,7 +95,13 @@ class _GodTodayViewState extends State<GodTodayView> {
     final c = app?.client;
     if (app == null || c == null) return;
     try {
-      final r = await c.answerAdvice(a.id, i);
+      // «Sposta in…»: the person picks the folder first, in a list of ours.
+      String? folder;
+      if (a.actions[i].kind == 'mail_move') {
+        folder = await pickMailFolder(context, c, a.actions[i].target);
+        if (folder == null) return;
+      }
+      final r = await c.answerAdvice(a.id, i, folder: folder);
       if (r.open == 'invite' && r.from == 'satellite' && !app.simpleUi) {
         // The full interface has no big box: the reply is written under the card.
         if (mounted) setState(() => _replying = a.id);
@@ -161,7 +168,12 @@ class _GodTodayViewState extends State<GodTodayView> {
     final t = _today;
     if (t == null) return const SizedBox.shrink();
     final sum = t.summary?.summary;
-    final empty = (sum == null || sum.isEmpty) && t.advices.isEmpty && t.reminders.isEmpty;
+    final empty =
+        (sum == null || sum.isEmpty) &&
+        t.advices.isEmpty &&
+        t.reminders.isEmpty &&
+        t.goals.isEmpty &&
+        t.doing.isEmpty;
     if (empty && !widget.showEmpty) return const SizedBox.shrink();
     Widget lines(String title, List<String> items) => items.isEmpty
         ? const SizedBox.shrink()
@@ -215,6 +227,11 @@ class _GodTodayViewState extends State<GodTodayView> {
                   lines(l.godSumAlone, sum.alone),
                 ],
               ),
+            ),
+          if (t.doing.isNotEmpty)
+            GodDoingCards(
+              doing: t.doing,
+              onOpen: (id) => _app?.openAdvice('topic', topicId: id),
             ),
           if (_mail != null) GodMailCard(mail: _mail!, onClose: () => setState(() => _mail = null)),
           for (final a in t.advices)
@@ -301,12 +318,31 @@ class _GodTodayViewState extends State<GodTodayView> {
                             'snooze',
                             'remind_in',
                             'mail_archive',
+                            'mail_move',
                             'mail_open',
+                            'goal_later',
+                            'goal_close',
+                            'do_it',
                           }.contains(a.actions[i].kind),
                           onTap: () => unawaited(_answer(a, i)),
                         ),
                     ],
                   ),
+                ],
+              ),
+            ),
+          if ((widget.showEmpty || t.goals.isNotEmpty) && _app?.client != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GodGoalsView(
+                client: _app!.client!,
+                goals: t.goals,
+                onChanged: _reload,
+                choices: [
+                  for (final x in _app!.simple.topics)
+                    GoalLink(id: x.id, label: x.title, kind: 'topics'),
+                  for (final p in _app!.projects)
+                    GoalLink(id: p.id, label: p.name, kind: 'projects'),
                 ],
               ),
             ),

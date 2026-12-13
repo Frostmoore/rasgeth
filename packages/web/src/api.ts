@@ -1439,12 +1439,25 @@ export class Api {
   setGodRound = (s: import("@redgiant/protocol").GodSettings) =>
     this.call<{ ok: true }>("PUT", "/api/god/round", s);
   godStats = () => this.call<import("@redgiant/protocol").GodStats>("GET", "/api/god/stats");
-  answerAdvice = (id: string, index: number) =>
+  answerAdvice = (id: string, index: number, folder?: string) =>
     this.call<import("@redgiant/protocol").AdviceAnswerResult>(
       "POST",
       `/api/god/advice/${encodeURIComponent(id)}/answer`,
-      { index },
+      { index, ...(folder && { folder }) },
     );
+  // ---- God's goals and «Sposta in…» (p3.17.1, P.9-P.10) ----
+  godMailFolders = (mailId: string) =>
+    this.call<import("@redgiant/protocol").GodMailFolder[]>(
+      "GET",
+      `/api/god/mail/${encodeURIComponent(mailId)}/folders`,
+    );
+  godGoals = () => this.call<import("@redgiant/protocol").GodGoalView[]>("GET", "/api/god/goals");
+  addGodGoal = (g: import("@redgiant/protocol").GodGoalNew) =>
+    this.call<{ id: string }>("POST", "/api/god/goals", g);
+  editGodGoal = (id: string, g: import("@redgiant/protocol").GodGoalEdit) =>
+    this.call<{ ok: true }>("PATCH", `/api/god/goals/${encodeURIComponent(id)}`, g);
+  closeGodGoal = (id: string, how: "done" | "dropped" = "done") =>
+    this.call<{ ok: true }>("POST", `/api/god/goals/${encodeURIComponent(id)}/close`, { how });
   /** «Prova adesso»: one round now, of the kind asked (outside the schedule). */
   tryGod = (kind: "work" | "personal") =>
     this.call<import("@redgiant/protocol").GodTryResult>("POST", "/api/god/try", { kind });

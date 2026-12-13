@@ -280,6 +280,7 @@ import { ffmpegOnPath, locateFfmpeg } from "./ffmpeg.js";
 import { FileTriggers } from "./file-triggers.js";
 import { FOUND_GUIDANCE, type FoundToolHost, showResultsTool } from "./found-widgets.js";
 import type { GitHosts } from "./git-hosts.js";
+import { setGoalTool } from "./goal-tool.js";
 import { godRoundHost } from "./god-host.js";
 import { GodRound } from "./god-round.js";
 import { type GodotAsk, GodotTemplates, type GodotToolDeps, godotTool } from "./godot.js";
@@ -3059,6 +3060,36 @@ export class RedGiantCore implements OrchestrationHost {
           offsetAt: (ms) => -new Date(ms).getTimezoneOffset(),
           language: (id) => this.language(id),
           add: (id, text, due, o) => this.godRound.addReminder(id, text, due, o),
+          automationOf: (sid) => this.automationOfSession(sid),
+        }),
+        // The person's own goal, with check-ins at the rhythm they said (p3.17.1, P.10).
+        setGoalTool({
+          now: () => Date.now(),
+          offsetAt: (ms) => -new Date(ms).getTimezoneOffset(),
+          language: (id) => this.language(id),
+          add: (id, o) => this.godRound.addGoal(id, o),
+          edit: async (id, goalId, patch) => {
+            const g = (await this.godRound.goalRecords(id)).find((x) => x.id === goalId);
+            if (!g) throw new Error(`There is no open goal "${goalId}"`);
+            const add = patch.addLinks;
+            return this.godRound.editGoal(
+              id,
+              goalId,
+              {
+                ...(patch.title && { title: patch.title }),
+                ...(patch.dueAt !== undefined && { dueAt: patch.dueAt }),
+                ...(patch.rhythm && { rhythm: patch.rhythm }),
+                ...(add && {
+                  links: {
+                    topics: [...new Set([...g.links.topics, ...(add.topics ?? [])])],
+                    projects: [...new Set([...g.links.projects, ...(add.projects ?? [])])],
+                    tasks: [...new Set([...g.links.tasks, ...(add.tasks ?? [])])],
+                  },
+                }),
+              },
+              "tool",
+            );
+          },
           automationOf: (sid) => this.automationOfSession(sid),
         }),
         ...sshTools(ws, this.sshHost(agent, assignedTo)),

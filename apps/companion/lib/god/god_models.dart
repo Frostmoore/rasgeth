@@ -84,6 +84,134 @@ class GodMail {
   final String text;
 }
 
+/// A goal's progress, read from the real work (p3.17.1, P.10).
+class GoalProgress {
+  const GoalProgress({
+    this.percent,
+    this.closed = 0,
+    this.open = 0,
+    this.state = 'unlinked',
+    this.overdue = false,
+  });
+
+  factory GoalProgress.fromJson(Object? o) {
+    final j = _map(o);
+    return GoalProgress(
+      percent: j['percent'] is num ? _i(j['percent']).clamp(0, 100) : null,
+      closed: _i(j['closed']),
+      open: _i(j['open']),
+      state: _s(j['state']) ?? 'unlinked',
+      overdue: j['overdue'] == true,
+    );
+  }
+
+  /// Closed tasks out of all the linked ones; null when there is nothing to count.
+  final int? percent;
+  final int closed;
+  final int open;
+
+  /// `unlinked`, `no_tasks`, `moving`, `still` or `complete`.
+  final String state;
+  final bool overdue;
+}
+
+/// One link of a goal: a topic, a project or a task, with its name.
+class GoalLink {
+  const GoalLink({required this.id, required this.label, required this.kind});
+
+  final String id;
+  final String label;
+
+  /// `topics`, `projects` or `tasks` (the keys of the protocol's `GoalLinks`).
+  final String kind;
+}
+
+/// A goal the person set (p3.17.1, P.10): a title, a due day, a rhythm, the work that carries it.
+class GodGoal {
+  const GodGoal({
+    required this.id,
+    required this.title,
+    this.dueAt,
+    this.rhythmLabel,
+    this.links = const [],
+    this.progress = const GoalProgress(),
+  });
+
+  static GodGoal? fromJson(Object? o) {
+    final j = _map(o);
+    final id = _s(j['id']);
+    if (id == null) return null;
+    final l = _map(j['links']);
+    return GodGoal(
+      id: id,
+      title: _s(j['title']) ?? '',
+      dueAt: DateTime.tryParse(_s(j['dueAt']) ?? '')?.toLocal(),
+      rhythmLabel: _s(j['rhythmLabel']),
+      links: [
+        for (final k in const ['topics', 'projects', 'tasks'])
+          for (final x in (l[k] is List ? l[k] as List : const []))
+            if (x is Map<String, dynamic> && _s(x['id']) != null)
+              GoalLink(id: _s(x['id'])!, label: _s(x['label']) ?? _s(x['id'])!, kind: k),
+      ],
+      progress: GoalProgress.fromJson(j['progress']),
+    );
+  }
+
+  final String id;
+  final String title;
+  final DateTime? dueAt;
+  final String? rhythmLabel;
+  final List<GoalLink> links;
+  final GoalProgress progress;
+
+  /// The ids of the links of one kind, as the edit asks for them.
+  List<String> ids(String kind) => [
+    for (final x in links)
+      if (x.kind == kind) x.id,
+  ];
+}
+
+/// What «Fallo tu» started: God working in a topic of its own, running or just ended (P.11).
+class GodDoing {
+  const GodDoing({
+    required this.adviceId,
+    required this.title,
+    required this.topicId,
+    required this.state,
+    this.outcome,
+  });
+
+  static GodDoing? fromJson(Object? o) {
+    final j = _map(o);
+    final adviceId = _s(j['adviceId']);
+    final topicId = _s(j['topicId']);
+    if (adviceId == null || topicId == null) return null;
+    return GodDoing(
+      adviceId: adviceId,
+      title: _s(j['title']) ?? '',
+      topicId: topicId,
+      state: _s(j['state']) ?? 'running',
+      outcome: _s(j['outcome']),
+    );
+  }
+
+  final String adviceId;
+  final String title;
+  final String topicId;
+
+  /// `running`, `done`, `failed` or `interrupted`.
+  final String state;
+  final String? outcome;
+}
+
+/// A folder of the mailbox the picker of «Sposta in…» offers.
+class GodFolder {
+  const GodFolder({required this.path, required this.name});
+
+  final String path;
+  final String name;
+}
+
 /// A reminder of the person's, waiting for its time or come and waiting for «Fatto» (p3.17.0, P.6).
 class GodReminder {
   const GodReminder({
@@ -243,7 +371,13 @@ const satelliteName = 'Satellite';
 
 /// «Oggi»: the day's summary and the open advices.
 class GodToday {
-  const GodToday({this.summary, this.advices = const [], this.reminders = const []});
+  const GodToday({
+    this.summary,
+    this.advices = const [],
+    this.reminders = const [],
+    this.goals = const [],
+    this.doing = const [],
+  });
 
   factory GodToday.fromJson(Object? o) {
     final j = _map(o);
@@ -257,12 +391,20 @@ class GodToday {
         for (final r in (j['reminders'] is List ? j['reminders'] as List : const []))
           ?GodReminder.fromJson(r),
       ],
+      goals: [
+        for (final g in (j['goals'] is List ? j['goals'] as List : const [])) ?GodGoal.fromJson(g),
+      ],
+      doing: [
+        for (final g in (j['doing'] is List ? j['doing'] as List : const [])) ?GodDoing.fromJson(g),
+      ],
     );
   }
 
   final GodAdvice? summary;
   final List<GodAdvice> advices;
   final List<GodReminder> reminders;
+  final List<GodGoal> goals;
+  final List<GodDoing> doing;
 }
 
 /// Where answering an advice leads: a `topic`, a `request`, a `mail`, an `invite`, a `chat`, or nowhere.

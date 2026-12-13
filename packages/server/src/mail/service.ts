@@ -34,6 +34,17 @@ export interface MailFiles {
 
 export class MailError extends Error {}
 
+/** A mail God (or the person's tap) moved out of the inbox, with what brings it back (undo). */
+export interface MovedMail {
+  box: string;
+  from: string;
+  subject: string;
+  /** Its Message-ID header: the UID changes with the folder, this does not. */
+  messageId?: string;
+  /** The folder it went to (absent in older records: the Archive). */
+  folder?: string;
+}
+
 const MAX_LIST = 50;
 const MAX_BODY = 60_000;
 const MAX_SEND_BYTES = 20 * 1024 * 1024;
@@ -454,29 +465,66 @@ export class MailService {
   }
 
   /** To the Archive; what is needed to bring it back. */
-  async archive(
-    owner: string,
-    mailId: string,
-  ): Promise<{ box: string; from: string; subject: string }> {
+  archive(owner: string, mailId: string): Promise<MovedMail> {
+    return this.moveMail(owner, mailId, "archive");
+  }
+
+  /**
+   * An inbox mail to a folder of its mailbox (the Archive with «archive»), what is needed to bring
+   * it back: the Message-ID (the UID changes with the folder), the sender and subject as a
+   * fallback, and the folder it went to.
+   */
+  async moveMail(owner: string, mailId: string, to: string): Promise<MovedMail> {
     const id = parseMailId(mailId);
     if (!id) throw new MailError(`"${mailId}" is not a mail id.`);
     const { account } = await this.mailbox(owner, id.box);
     const [h] = await this.o.client.headers(account, "INBOX", [id.uid], 0);
     if (!h) throw new MailError("That mail is not in the inbox any more.");
-    await this.move(owner, { mailbox: id.box, ids: [id.uid], action: "archive" });
-    return { box: id.box, from: h.from, subject: h.subject };
+    const folder =
+      to === "archive"
+        ? await this.special(account, "\\Archive", "Archive")
+        : resolveFolder(await this.folders(account), to);
+    if (folder.toUpperCase() === "INBOX") throw new MailError("The mail is already in the inbox.");
+    await this.o.client.move(account, "INBOX", [id.uid], folder);
+    return {
+      box: id.box,
+      from: h.from,
+      subject: h.subject,
+      ...(h.messageId && { messageId: h.messageId }),
+      folder,
+    };
   }
 
-  /** The Archive's newest mail with this sender and subject goes back to the inbox. */
-  async unarchive(owner: string, a: { box: string; from: string; subject: string }): Promise<void> {
+  /** The folders a mail of a mailbox may go to (the inbox is where it is). */
+  async folderChoices(owner: string, mailId: string): Promise<{ path: string; name: string }[]> {
+    const id = parseMailId(mailId);
+    if (!id) throw new MailError(`"${mailId}" is not a mail id.`);
+    const { account } = await this.mailbox(owner, id.box);
+    return (await this.folders(account))
+      .filter((f) => f.path.toUpperCase() !== "INBOX")
+      .map((f) => ({ path: f.path, name: f.name }));
+  }
+
+  /**
+   * A mail moved by `moveMail` goes back to the inbox: found by its Message-ID in the folder it
+   * went to (its UID changed when it moved), by sender and subject only when it had none.
+   * Returns false when it is not there any more (the person moved it again).
+   */
+  async unarchive(owner: string, a: MovedMail): Promise<boolean> {
     const { account } = await this.mailbox(owner, a.box);
-    const folders = await this.folders(account);
-    const archive = specialFolder(folders, "\\Archive")?.path;
-    if (!archive) return;
-    const uids = await this.o.client.search(account, archive, { subject: a.subject });
-    const hits = await this.o.client.headers(account, archive, uids.slice(0, 10), 0);
-    const found = hits.find((h) => h.subject === a.subject && h.from === a.from);
-    if (found) await this.o.client.move(account, archive, [found.uid], "INBOX");
+    const folder = a.folder ?? specialFolder(await this.folders(account), "\\Archive")?.path;
+    if (!folder) return false;
+    let uid: number | undefined;
+    if (a.messageId) {
+      uid = (await this.o.client.search(account, folder, { messageId: a.messageId }))[0];
+    } else {
+      const uids = await this.o.client.search(account, folder, { subject: a.subject });
+      const hits = await this.o.client.headers(account, folder, uids.slice(0, 10), 0);
+      uid = hits.find((h) => h.subject === a.subject && h.from === a.from)?.uid;
+    }
+    if (uid === undefined) return false;
+    await this.o.client.move(account, folder, [uid], "INBOX");
+    return true;
   }
 
   /** A mailbox by id, name or address (the first one open when none is given), with its account. */

@@ -171,6 +171,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("ask_user", "talk", true),
   // The person's own reminder at a time they said (p3.17.0, P.6): not essential, in the core kit.
   one("remind_me", "talk", "core"),
+  // The person's own goal with check-ins (p3.17.1, P.10): not essential, in the core kit.
+  one("set_goal", "talk", "core"),
   // A switched-off tool comes back only through the person (G36.15): the way to ask must stay.
   one("request_tool", "talk", true),
   // What an agent may not do yet is asked of the person with a button (2026-12-03).

@@ -44,6 +44,10 @@ class FakeTopics {
 
   /// p3.16.0: God's advice: «Oggi», the round's settings, the counter and what a button leads to.
   Json godTodayBody = {'summary': null, 'advices': <Object?>[]};
+  List<Object?> godFolders = [
+    {'path': 'Clienti', 'name': 'Clienti'},
+    {'path': 'Archive', 'name': 'Archive'},
+  ];
   Json godSettings = {
     'on': true,
     'maxPerDay': 3,
@@ -174,6 +178,14 @@ class FakeTopics {
       if (m == 'PUT') godMailArchive = b['archivePromo'] == true;
       return ok(m == 'PUT' ? {'ok': true} : {'archivePromo': godMailArchive});
     }
+    // p3.17.1: «Sposta in…» and the goals.
+    if (m == 'GET' && path.startsWith('/api/god/mail/') && path.endsWith('/folders')) {
+      return ok(godFolders);
+    }
+    if (path.startsWith('/api/god/goals')) {
+      calls.add('GOAL $m $path ${jsonEncode(b)}');
+      return ok(m == 'POST' && path == '/api/god/goals' ? {'id': 'goal_new'} : {'ok': true});
+    }
     if (m == 'GET' && path.startsWith('/api/god/mail/')) return ok(godMailBody);
     if (path.startsWith('/api/god/advice/') && path.contains('/draft')) {
       calls.add(
@@ -194,7 +206,9 @@ class FakeTopics {
       return ok({'sessionId': godReplySession});
     }
     if (m == 'POST' && path.startsWith('/api/god/advice/') && path.endsWith('/answer')) {
-      calls.add('ANSWER ${path.split('/')[4]} ${b['index']}');
+      calls.add(
+        'ANSWER ${path.split('/')[4]} ${b['index']}${b['folder'] != null ? ' ${b['folder']}' : ''}',
+      );
       return ok(godAnswer);
     }
     if (m == 'POST' && path.startsWith('/api/god/acted/') && path.endsWith('/undo')) {

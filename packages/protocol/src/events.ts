@@ -12,6 +12,12 @@ import {
   GodReminderPayload,
   GodRoundPayload,
 } from "./god-advice.js";
+import {
+  GoalCheckinPayload,
+  GoalClosedPayload,
+  GoalSetPayload,
+  GoalUpdatedPayload,
+} from "./god-goals.js";
 import { MemoryCategory, MemoryDay } from "./memory.js";
 import { AssistantPart, ImagePart, NativeContent, StopReason } from "./messages.js";
 import { MessageMetrics } from "./metrics.js";
@@ -1219,6 +1225,11 @@ export const EventBody = z.discriminatedUnion("type", [
   z.object({ type: z.literal("god.advice_answered"), payload: GodAnsweredPayload }),
   z.object({ type: z.literal("god.acted"), payload: GodActedPayload }),
   z.object({ type: z.literal("god.reminder"), payload: GodReminderPayload }),
+  // A goal the person set (p3.17.1, P.10): the log is where the goals are rebuilt from.
+  z.object({ type: z.literal("goal.set"), payload: GoalSetPayload }),
+  z.object({ type: z.literal("goal.updated"), payload: GoalUpdatedPayload }),
+  z.object({ type: z.literal("goal.closed"), payload: GoalClosedPayload }),
+  z.object({ type: z.literal("goal.checkin"), payload: GoalCheckinPayload }),
   z.object({
     type: z.literal("redaction"),
     payload: z.object({ targetSeq: z.number().int(), reason: z.string() }),

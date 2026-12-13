@@ -19,6 +19,8 @@ export interface MailQuery {
   from?: string;
   to?: string;
   subject?: string;
+  /** The Message-ID header: the one stable name of a mail, whatever folder it is in. */
+  messageId?: string;
   text?: string;
   since?: Date;
   before?: Date;
@@ -33,6 +35,8 @@ export interface MailHit {
   from: string;
   to: string;
   subject: string;
+  /** The Message-ID header, when the message has one. */
+  messageId?: string;
   seen: boolean;
   flagged: boolean;
   attachments: number;
@@ -165,6 +169,7 @@ export function imapMailClient(): MailClient {
                 ...(q.from && { from: q.from }),
                 ...(q.to && { to: q.to }),
                 ...(q.subject && { subject: q.subject }),
+                ...(q.messageId && { header: { "message-id": q.messageId } }),
                 ...(q.text && { text: q.text }),
                 ...(q.since && { since: q.since }),
                 ...(q.before && { before: q.before }),
@@ -173,6 +178,7 @@ export function imapMailClient(): MailClient {
                 ...(!q.from &&
                   !q.to &&
                   !q.subject &&
+                  !q.messageId &&
                   !q.text &&
                   !q.since &&
                   !q.before &&
@@ -217,6 +223,7 @@ export function imapMailClient(): MailClient {
                   from: who(e?.from),
                   to: who(e?.to),
                   subject: e?.subject ?? "",
+                  ...(e?.messageId && { messageId: e.messageId }),
                   seen: m.flags?.has("\\Seen") ?? false,
                   flagged: m.flags?.has("\\Flagged") ?? false,
                   attachments: countAttachments(m.bodyStructure as Node | undefined),

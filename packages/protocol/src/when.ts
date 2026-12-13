@@ -19,7 +19,7 @@ export type WhenResult =
     }
   | { ok: false; reason: "ambiguous" | "unparsed" | "past"; hint: string };
 
-const NUMBERS: Record<string, number> = {
+export const NUMBERS: Record<string, number> = {
   un: 1,
   uno: 1,
   una: 1,
@@ -52,7 +52,7 @@ const NUMBERS: Record<string, number> = {
   thirty: 30,
 };
 
-const WEEKDAYS: Record<string, number> = {
+export const WEEKDAYS: Record<string, number> = {
   domenica: 0,
   sunday: 0,
   lunedi: 1,
@@ -96,7 +96,7 @@ const MONTHS: Record<string, number> = {
   december: 12,
 };
 
-const norm = (s: string) =>
+export const norm = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFD")

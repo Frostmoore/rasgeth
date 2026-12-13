@@ -27576,3 +27576,96 @@ fieldset.smp-decide {
 .god-try-line {
   flex-basis: 100%;
 }
+
+/* God's goals, «Fallo tu» and «Sposta in…» (p3.17.1, P.9-P.11). */
+.god-goals,
+.god-doing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.god-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.god-goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.god-goal-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.god-goal-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+.god-goal-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent, #4f7cff);
+  border-radius: 4px;
+}
+.god-goal-bar.unknown span {
+  background: transparent;
+}
+.god-goal-line {
+  font-size: calc(13px * var(--text-scale, 1));
+}
+.god-goal-links,
+.god-goal-pick,
+.god-folders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.god-folders {
+  margin-top: 6px;
+}
+.god-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: calc(13px * var(--text-scale, 1));
+  background: transparent;
+  color: inherit;
+}
+.god-chip.pick {
+  cursor: pointer;
+}
+.god-chip-x,
+.god-chip-add {
+  padding: 0 4px;
+}
+.god-goal-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.god-goal-edit .wz-field {
+  flex: 1 1 180px;
+}
+.god-doing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.god-doing-state {
+  font-size: calc(13px * var(--text-scale, 1));
+}
+.god-doing-card.failed .god-doing-state,
+.god-doing-card.interrupted .god-doing-state {
+  color: var(--danger, #c0392b);
+}

@@ -211,6 +211,8 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
       sendDraft: (ownerId, d) =>
         core.mail.sendDraft(ownerId, parseMailId(d.mailId)?.box ?? "", d.draftId),
       archive: (ownerId, mailId) => core.mail.archive(ownerId, mailId),
+      moveTo: (ownerId, mailId, folder) => core.mail.moveMail(ownerId, mailId, folder),
+      folders: (ownerId, mailId) => core.mail.folderChoices(ownerId, mailId),
       unarchive: (ownerId, a) => core.mail.unarchive(ownerId, a),
       promoRead: async (ownerId, since) => core.mail.readHeads(ownerId, new Date(since)),
     },
@@ -277,6 +279,30 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
       core.tellOwner(ownerId, { type: "god.advice", advice });
       return ["page", "push"];
     },
+    goals: godGoalsHost(core),
+    doIt: async (ownerId, o) => {
+      // An ordinary turn of God in a topic of its own: the approvals and rules are the core's.
+      const r = await core.topics.send(
+        ownerId,
+        { text: o.text, newTopic: true, title: o.title.slice(0, 60) },
+        { watch: true },
+      );
+      const done = r.done.then(async (res) => {
+        const last = (
+          await core.store.list({ sessionId: r.sessionId, types: ["message.assistant"] })
+        ).at(-1);
+        const said =
+          last?.type === "message.assistant" && last.payload
+            ? last.payload.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("")
+            : "";
+        const tail = said.trim().split("\n").filter(Boolean).slice(-3).join(" ");
+        return {
+          ok: (res as { stopReason?: string }).stopReason === "end_turn",
+          summary: tail.slice(0, 400),
+        };
+      });
+      return { topicId: r.sessionId, done };
+    },
     satellite: { talk: (ownerId, o) => core.talkWithSatellite(ownerId, o) },
     changed: (ownerId, advice) => core.tellOwner(ownerId, { type: "god.advice", advice }),
     log: async (ownerId, body) => {
@@ -300,5 +326,75 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
       await core.stopAgent(human(ownerId), agentId, reason);
     },
     fallback: (ownerId, at) => core.nudges.tick(ownerId, at),
+  };
+}
+
+/** What goals read from the server: their events, the work they link, the names of their links. */
+function godGoalsHost(core: RedGiantCore): NonNullable<RoundHost["goals"]> {
+  return {
+    events: async (ownerId) => {
+      const rows = await core.db.query<{ type: string; payload: string | null; ts: string }>(
+        "SELECT type, payload, ts FROM rg_events WHERE owner_id = $1 AND type LIKE 'goal.%' ORDER BY seq",
+        [ownerId],
+      );
+      return rows.map((r) => ({ type: r.type, payload: json(r.payload), ts: Date.parse(r.ts) }));
+    },
+    work: async (ownerId, links) => {
+      const taskSessions = links.tasks.flatMap((id) => {
+        const t = core.tasks.get(id);
+        return t?.ownerId === ownerId ? [t.sessionId] : [];
+      });
+      const sessions = [...new Set([...links.topics, ...taskSessions])];
+      const since = new Date(Date.now() - 180 * DAY).toISOString();
+      const rows = await core.db
+        .query<{ outcome: string | null }>(
+          `SELECT c.payload::jsonb->>'outcome' AS outcome
+             FROM rg_events o LEFT JOIN rg_events c
+               ON c.type = 'task.closed' AND c.payload::jsonb->>'taskId' = o.payload::jsonb->>'taskId'
+            WHERE o.owner_id = $1 AND o.type = 'task.opened' AND o.ts > $5
+              AND (o.session_id = ANY($2::text[]) OR o.payload::jsonb->'from'->>'sessionId' = ANY($2::text[])
+                   OR o.project_id = ANY($3::text[]) OR o.payload::jsonb->>'taskId' = ANY($4::text[]))`,
+          [ownerId, sessions, links.projects, links.tasks, since],
+        )
+        .catch(() => []);
+      const last = await core.db
+        .query<{ ts: string | null }>(
+          "SELECT max(ts) AS ts FROM rg_events WHERE owner_id = $1 AND (session_id = ANY($2::text[]) OR project_id = ANY($3::text[]))",
+          [ownerId, sessions, links.projects],
+        )
+        .catch(() => []);
+      const at = last[0]?.ts ? Date.parse(last[0].ts) : Number.NaN;
+      return {
+        linked: links.topics.length + links.projects.length + links.tasks.length,
+        // Given up tasks count for neither side.
+        closed: rows.filter((r) => r.outcome && r.outcome !== "abandoned").length,
+        open: rows.filter((r) => !r.outcome).length,
+        lastActivityAt: Number.isNaN(at) ? null : at,
+      };
+    },
+    resolve: async (ownerId, links) => {
+      const unknown: string[] = [];
+      const topicRows = [
+        ...(await core.topics.list(ownerId)).topics,
+        ...(await core.topics.list(ownerId, { archived: true })).topics,
+      ];
+      const topics = links.topics.flatMap((id) => {
+        const t = topicRows.find((x) => x.id === id);
+        if (!t) unknown.push(id);
+        return t ? [{ id, label: t.title ?? id }] : [];
+      });
+      const projects: { id: string; label: string }[] = [];
+      for (const id of links.projects) {
+        const p = await core.projects.get(ownerId, id).catch(() => undefined);
+        if (p) projects.push({ id, label: p.name });
+        else unknown.push(id);
+      }
+      const tasks = links.tasks.flatMap((id) => {
+        const t = core.tasks.get(id);
+        if (t?.ownerId !== ownerId) unknown.push(id);
+        return t?.ownerId === ownerId ? [{ id, label: t.title }] : [];
+      });
+      return { known: { topics, projects, tasks }, unknown };
+    },
   };
 }

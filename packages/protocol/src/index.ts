@@ -34,6 +34,7 @@ export * from "./firstboot.js";
 export * from "./found.js";
 export * from "./god-advice.js";
 export * from "./god-contacts.js";
+export * from "./god-goals.js";
 export * from "./image-filters.js";
 export * as imagePx from "./image-pixels.js";
 export * from "./image-text.js";

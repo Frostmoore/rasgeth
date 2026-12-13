@@ -14,9 +14,13 @@ extension GodApi on RedGiantClient {
 
   Future<GodStats> godStats() async => GodStats.fromJson(await getJson('/api/god/stats'));
 
-  Future<AdviceAnswer> answerAdvice(String id, int index) async => AdviceAnswer.fromJson(
-    await callJson('POST', '/api/god/advice/${Uri.encodeComponent(id)}/answer', {'index': index}),
-  );
+  Future<AdviceAnswer> answerAdvice(String id, int index, {String? folder}) async =>
+      AdviceAnswer.fromJson(
+        await callJson('POST', '/api/god/advice/${Uri.encodeComponent(id)}/answer', {
+          'index': index,
+          'folder': ?folder,
+        }),
+      );
 
   /// «Prova adesso»: one round now, of the kind asked (`work` or `personal`), outside the schedule.
   Future<GodTryResult> tryGod(String kind) async =>
@@ -75,6 +79,38 @@ extension GodApi on RedGiantClient {
 
   Future<GodMail> godMail(String mailId) async =>
       GodMail.fromJson(await getJson('/api/god/mail/${Uri.encodeComponent(mailId)}'));
+
+  // ---- p3.17.1: «Sposta in…», goals ----
+  Future<List<GodFolder>> godMailFolders(String mailId) async {
+    final j = await getJson('/api/god/mail/${Uri.encodeComponent(mailId)}/folders');
+    return [
+      for (final f in (j is List ? j : const []))
+        if (f is Map && f['path'] is String)
+          GodFolder(path: f['path'] as String, name: (f['name'] as String?) ?? f['path'] as String),
+    ];
+  }
+
+  Future<void> addGodGoal(String title, {String? due, String? checkin}) async =>
+      await callJson('POST', '/api/god/goals', {'title': title, 'due': ?due, 'checkin': ?checkin});
+
+  /// [clearDue] and [clearCheckin] take the due day or the rhythm away; [links] replaces the links.
+  Future<void> editGodGoal(
+    String id, {
+    String? title,
+    String? due,
+    String? checkin,
+    bool clearDue = false,
+    bool clearCheckin = false,
+    Map<String, List<String>>? links,
+  }) async => await callJson('PATCH', '/api/god/goals/${Uri.encodeComponent(id)}', {
+    'title': ?title,
+    if (clearDue) 'due': null else 'due': ?due,
+    if (clearCheckin) 'checkin': null else 'checkin': ?checkin,
+    'links': ?links,
+  });
+
+  Future<void> closeGodGoal(String id) async =>
+      await callJson('POST', '/api/god/goals/${Uri.encodeComponent(id)}/close', {'how': 'done'});
 
   Future<bool> godMailArchive() async {
     final j = await getJson('/api/god/mail-settings');
