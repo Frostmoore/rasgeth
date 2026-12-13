@@ -72,13 +72,14 @@ describe("Settings drawn as the wizard", () => {
     // 26 with System (the machine, the role, data and backups, G39.3), 27 with Nodes (G39.4),
     // 28 with Devices (RGCompanion, G40.1), 29 with Portrait (3.9.4), 30 with Rules (3.12), 31 with Emulators, 32 with Messages (3.12.4),
     // 34 with the four capability pages (2026-12-02: Extensions went, Tools moved, Skills, Connections and Generation came; a sixth group).
-    expect(nav.querySelectorAll(".st-nav-item")).toHaveLength(34);
+    // 35 with Notifications (P.1, 3.16).
+    expect(nav.querySelectorAll(".st-nav-item")).toHaveLength(35);
     expect(nav.querySelectorAll(".wz-grp")).toHaveLength(6);
     expect(nav.querySelector(".st-nav-item.cur")?.textContent).toBe("Telegram");
     expect(r.container.querySelector(".st-pick")?.textContent).toContain("Telegram");
     fireEvent.click(r.container.querySelector(".st-pick") as HTMLElement);
     const sheet = r.container.querySelector(".ui-modal") as HTMLElement;
-    expect(sheet.querySelectorAll(".st-nav-item")).toHaveLength(34);
+    expect(sheet.querySelectorAll(".st-nav-item")).toHaveLength(35);
     // Rasgeth's named systems (3.10.3): the name, and under it what it is in the person's words.
     const named = [...nav.querySelectorAll(".st-nav-item .sys")].map((x) => [
       x.querySelector(".sys-name")?.textContent,

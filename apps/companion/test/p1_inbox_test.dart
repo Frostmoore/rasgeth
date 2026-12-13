@@ -259,7 +259,7 @@ void main() {
     });
 
     test(
-      'a RedGiant that cannot be reached, or without a token, shows nothing and never throws',
+      'a server that cannot be reached, or without a token, shows nothing and never throws',
       () async {
         await tokens.delete('srv1');
         expect(await center.pollInbox('srv1'), 0);
@@ -269,7 +269,7 @@ void main() {
       },
     );
 
-    test('the periodic work wakes every saved RedGiant', () async {
+    test('the periodic work wakes every saved server', () async {
       fake.noticeSettingsNow = {
         ...fake.noticeSettingsNow,
         'quiet': {'on': false, 'from': '21:00', 'to': '09:00'},

@@ -27,10 +27,10 @@ import {
   DevicePairBody,
   DeviceRenameBody,
   mayIssueDevice,
+  NoticeSettings,
   PRODUCT_NAME,
   PROTOCOL_VERSION,
   PushAnswerBody,
-  NoticeSettings,
   PushRegisterBody,
   quickAnswerAllowed,
 } from "@redgiant/protocol";

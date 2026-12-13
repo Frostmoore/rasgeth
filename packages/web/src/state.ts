@@ -1301,7 +1301,7 @@ export function applyMessage(m: ServerMessage): void {
         approvals.value = [...approvals.value, m.request];
         notifyHidden({
           kind: "request",
-          critical: isCriticalRequest(m.request),
+          critical: Array.isArray(m.request.danger) && isCriticalRequest(m.request),
           title: PRODUCT_NAME,
           body: t("notifyApproval", { name: m.request.agentName }),
           tag: `req:${m.request.requestId}`,
