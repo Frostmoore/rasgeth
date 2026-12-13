@@ -35,6 +35,7 @@ import {
   isCriticalRequest,
   PERSON,
   PRODUCT_NAME,
+  SATELLITE_NAME,
 } from "@redgiant/protocol";
 import {
   type Agent,
@@ -1353,7 +1354,11 @@ export function applyMessage(m: ServerMessage): void {
       if (godNudge.value?.id !== m.nudge.id) {
         godNudge.value = m.nudge;
         // The full view's bell shows it too (God's name; «Open» goes to its topic, if any).
-        const god = agents.value.find((a) => a.kind === "god")?.name ?? "God";
+        // A personal word is Satellite's (13 December); work stays God's.
+        const god =
+          m.nudge.from === "satellite"
+            ? SATELLITE_NAME
+            : (agents.value.find((a) => a.kind === "god")?.name ?? "God");
         notices.value = [
           {
             runId: `nudge:${m.nudge.id}`,
@@ -3950,9 +3955,21 @@ export async function saveNudgeSettings(
  */
 export function openNudge(n: import("@redgiant/protocol").GodNudge): void {
   godNudge.value = null;
-  // God's advice (p3.16.0): «Oggi» shows it with its buttons.
+  // God's advice (p3.16.0): «Oggi» shows it with its buttons, and the contact stands out. A word
+  // of Satellite already answered opens its Chat conversation instead.
   if (n.adviceId) {
-    openGodToday();
+    const adviceId = n.adviceId;
+    if (n.from === "satellite") {
+      void getApi()
+        .godAdvice(adviceId)
+        .then((a) => {
+          if (a?.chatId) openChatSession(a.chatId, a.title);
+          else focusAdvice(adviceId);
+        })
+        .catch(() => focusAdvice(adviceId));
+      return;
+    }
+    focusAdvice(adviceId);
     return;
   }
   if (n.topicId) {
@@ -3962,6 +3979,7 @@ export function openNudge(n: import("@redgiant/protocol").GodNudge): void {
   stageFront.value = "god";
   simpleScreen.value = { kind: "today" };
   nudgeInvite.value = n.text;
+  nudgeInviteSatellite.value = false;
 }
 
 // ---------- God's advice and «Oggi» (p3.16.0, `god-advice.ts` in the protocol) ----------
@@ -4038,13 +4056,18 @@ export async function answerAdvice(
   } else if (open?.kind === "mail") {
     // «Apri la mail»: shown in «Oggi» as data, never as instructions.
     godMailOpen.value = (await attempt(() => getApi().godMail(open.mailId))) ?? null;
+  } else if (open?.kind === "chat") {
+    openChatSession(open.sessionId, advice.title);
   } else if (open?.kind === "invite") {
+    // Satellite's own word: the answer is a Chat conversation, so Satellite comes in front.
+    const satellite = open.from === "satellite";
     if (simple) {
-      stageFront.value = "god";
+      stageFront.value = satellite ? "chat" : "god";
       simpleScreen.value = { kind: "today" };
       nudgeInvite.value = open.text;
       nudgeInviteAdvice.value = advice.id;
-    }
+      nudgeInviteSatellite.value = satellite;
+    } else if (satellite) satelliteReplying.value = advice.id;
   }
   await loadGodToday().catch(() => {});
   return r.actedId;
@@ -4055,6 +4078,57 @@ export async function undoGodActed(id: string): Promise<void> {
   await loadGodToday().catch(() => {});
 }
 
+/** The contact a notification opened: «Oggi» scrolls to it and marks it. */
+export const godFocus = signal<string | null>(null);
+
+function focusAdvice(adviceId: string): void {
+  godFocus.value = adviceId;
+  openGodToday();
+}
+
+/** A Chat conversation, in either interface. */
+function openChatSession(sessionId: string, title: string): void {
+  if (uiMode.value === "simple") openChat(sessionId, title);
+  else void openSessionById(sessionId).catch(() => {});
+}
+
+/** The personal word of Satellite the person is answering in the full interface (its inline box). */
+export const satelliteReplying = signal<string | null>(null);
+
+/**
+ * The person answers a word of Satellite: a Chat conversation is born now (Satellite's words
+ * first, never a God topic) and opens. Undefined when it failed (the error is in the banner).
+ */
+export async function replyToSatellite(
+  adviceId: string,
+  text: string,
+  images: ImagePart[] = [],
+): Promise<{ sessionId: string } | undefined> {
+  const words = text.trim();
+  if (!words) return undefined;
+  chatSending.value = true;
+  const r = await attempt(() =>
+    getApi().replyAdvice(adviceId, {
+      text: words,
+      ...(images.length ? { images } : {}),
+      clientId: `p${Date.now()}${Math.random().toString(36).slice(2, 6)}`,
+    }),
+  ).finally(() => {
+    chatSending.value = false;
+  });
+  if (!r) return undefined;
+  satelliteReplying.value = null;
+  nudgeInvite.value = null;
+  nudgeInviteAdvice.value = null;
+  nudgeInviteSatellite.value = false;
+  simpleLastSent.value = r.sessionId;
+  const title = godToday.value?.advices.find((a) => a.id === adviceId)?.title ?? words.slice(0, 48);
+  openChatSession(r.sessionId, title);
+  void refreshConversations().catch(() => {});
+  await loadGodToday().catch(() => {});
+  return r;
+}
+
 /** The mail «Apri la mail» opened (p3.17.0, P.9). */
 export const godMailOpen = signal<import("@redgiant/protocol").GodMailView | null>(null);
 
@@ -4062,6 +4136,8 @@ export const godMailOpen = signal<import("@redgiant/protocol").GodMailView | nul
 export const nudgeInvite = signal<string | null>(null);
 /** The contact whose invitation is showing: the first message sent carries it (p3.17.0). */
 export const nudgeInviteAdvice = signal<string | null>(null);
+/** The invitation showing is Satellite's: the answer goes to the Chat, with Satellite in front. */
+export const nudgeInviteSatellite = signal(false);
 
 // ---------- A conversation in the simple interface (3.12.1) ----------
 //

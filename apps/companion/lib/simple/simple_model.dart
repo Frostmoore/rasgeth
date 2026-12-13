@@ -11,6 +11,7 @@ import '../api/conversation.dart' show RgEvent, SessionRow;
 import '../api/servers.dart' show AppPrefs;
 import '../api/topics.dart';
 import '../api/types.dart' show MascotState;
+import '../god/god_api.dart' show GodApi;
 
 /// The interface to show: the device's choice, else the installation's, else the simple one
 /// (3.12.1: an installation that never chose opens with the simple interface).
@@ -246,6 +247,22 @@ class SimpleModel extends ChangeNotifier {
   /// The contact of God's whose invitation shows: the first message carries it (p3.17.0).
   String? inviteAdvice;
 
+  /// The invitation showing is Satellite's: the answer goes to the Chat, with Satellite in front.
+  bool inviteSatellite = false;
+
+  /// The contact a notification opened: «Oggi» scrolls to it and marks it (13 December).
+  String? focusAdvice;
+
+  /// A Chat conversation a notification opened (a word of Satellite already answered), once.
+  String? openChatId;
+
+  /// Opens a Chat conversation from a notification or a card (once, for the shell to push).
+  void openChat(String sessionId) {
+    nudge = null;
+    openChatId = sessionId;
+    notifyListeners();
+  }
+
   /// A topic a nudge opened, for «Oggi» to push once.
   String? openTopicId;
 
@@ -262,14 +279,19 @@ class SimpleModel extends ChangeNotifier {
 
   /// Opens a nudge: its topic, or only «Oggi» with the invitation. Nothing is created: a topic
   /// comes only when the person writes, and the nudge is written into no topic.
-  void openNudge({String? topicId, String? text, String? adviceId}) {
+  void openNudge({String? topicId, String? text, String? adviceId, bool satellite = false}) {
     nudge = null;
-    front = StageFront.god;
+    // Satellite's own invitation: its answer is a Chat conversation, so Satellite comes in front.
+    final chatInvite = satellite && text != null;
+    front = chatInvite ? StageFront.chat : StageFront.god;
     if (topicId != null) {
       openTopicId = topicId;
     } else {
       invite = text;
       inviteAdvice = adviceId;
+      inviteSatellite = chatInvite;
+      // A notification (no invitation yet) opens «Oggi» on the contact itself.
+      if (text == null && adviceId != null) focusAdvice = adviceId;
     }
     notifyListeners();
   }
@@ -279,7 +301,32 @@ class SimpleModel extends ChangeNotifier {
     if (invite == null) return;
     invite = null;
     inviteAdvice = null;
+    inviteSatellite = false;
     notifyListeners();
+  }
+
+  /// The person answered Satellite: a Chat conversation was born with the reply.
+  Future<String?> replySatellite(
+    String adviceId,
+    String text, {
+    List<Map<String, Object?>> images = const [],
+  }) async {
+    final words = text.trim();
+    if (words.isEmpty) return null;
+    chatSending = true;
+    notifyListeners();
+    try {
+      final sid = await _try((c) => c.replyAdvice(adviceId, words, images: images));
+      if (sid == null) return null;
+      lastSent = sid;
+      return sid;
+    } finally {
+      chatSending = false;
+      invite = null;
+      inviteAdvice = null;
+      inviteSatellite = false;
+      notifyListeners();
+    }
   }
 
   /// Who is in front on «Oggi»'s orbit (3.12.1).

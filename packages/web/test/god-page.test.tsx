@@ -183,6 +183,112 @@ describe("«Oggi» of God's advice", () => {
     expect(state.simpleScreen.value).toEqual({ kind: "today" });
   });
 
+  describe("a personal word from Satellite", () => {
+    const personal = (o: Partial<GodAdvice> = {}) =>
+      advice({
+        kind: "personal",
+        from: "satellite",
+        title: "Marco",
+        text: "La demo per Marco è domani.",
+        subject: "personal",
+        summary: undefined,
+        actions: [
+          { kind: "open_topic", label: "Raccontami", target: "" },
+          { kind: "dismiss", label: "Non adesso", target: "" },
+        ],
+        ...o,
+      });
+
+    it("the card carries Satellite's name and moon, work cards stay God's", async () => {
+      fake.impl.godToday = () => today([personal(), advice({ id: "adv2", summary: undefined })]);
+      const r = render(<GodTodayView />);
+      await waitFor(() => r.getByText("Marco"));
+      const cards = r.container.querySelectorAll(".god-advice");
+      expect(cards[0]?.querySelector(".god-from")?.textContent).toBe("Satellite");
+      expect(cards[0]?.querySelector(".god-from svg")).toBeTruthy();
+      expect(cards[1]?.querySelector(".god-from")).toBeNull();
+    });
+
+    it("the invitation brings Satellite in front, and the first message creates a Chat conversation, never a topic", async () => {
+      fake.impl.godToday = () => today([personal()]);
+      fake.impl.answerAdvice = () => ({
+        open: { kind: "invite", text: "La demo per Marco è domani.", from: "satellite" },
+        actedId: null,
+      });
+      fake.impl.replyAdvice = () => ({ sessionId: "sess_chat1" });
+      fake.impl.conversations = () => [];
+      state.uiChoice.value = "simple";
+      state.simpleScreen.value = { kind: "settings" };
+      const r = render(<GodTodayView />);
+      await waitFor(() => r.getByText("Raccontami"));
+      fireEvent.click(r.getByText("Raccontami"));
+      await waitFor(() => expect(state.nudgeInviteSatellite.value).toBe(true));
+      expect(state.stageFront.value).toBe("chat");
+      expect(state.nudgeInviteAdvice.value).toBe("adv1");
+      // Nothing is made by opening.
+      expect(fake.calls.some(([n]) => n === "replyAdvice" || n === "godMessage")).toBe(false);
+      const sent = await state.replyToSatellite("adv1", "Un po' di ansia");
+      expect(sent).toEqual({ sessionId: "sess_chat1" });
+      const call = fake.calls.find(([n]) => n === "replyAdvice");
+      expect(call?.[1][0]).toBe("adv1");
+      expect(call?.[1][1]).toMatchObject({ text: "Un po' di ansia" });
+      expect(fake.calls.some(([n]) => n === "godMessage")).toBe(false);
+      expect(state.simpleScreen.value).toMatchObject({ kind: "chat", id: "sess_chat1" });
+      expect(state.nudgeInvite.value).toBeNull();
+      expect(state.nudgeInviteSatellite.value).toBe(false);
+    });
+
+    it("a notification opens «Oggi» on the contact, or the chat once answered", async () => {
+      state.uiChoice.value = "simple";
+      state.simpleScreen.value = { kind: "settings" };
+      fake.impl.godAdvice = () => personal();
+      state.openNudge({
+        id: "advice-adv1",
+        kind: "greeting",
+        topicId: null,
+        text: "x",
+        at: "",
+        adviceId: "adv1",
+        contact: "personal",
+        from: "satellite",
+      });
+      await waitFor(() => expect(state.godFocus.value).toBe("adv1"));
+      expect(state.simpleScreen.value).toEqual({ kind: "today" });
+      fake.impl.godAdvice = () => personal({ chatId: "sess_chat1", status: "accepted" });
+      state.openNudge({
+        id: "advice-adv1",
+        kind: "greeting",
+        topicId: null,
+        text: "x",
+        at: "",
+        adviceId: "adv1",
+        contact: "personal",
+        from: "satellite",
+      });
+      await waitFor(() =>
+        expect(state.simpleScreen.value).toMatchObject({ kind: "chat", id: "sess_chat1" }),
+      );
+    });
+
+    it("a live nudge from Satellite is named Satellite in the bell", () => {
+      state.notices.value = [];
+      state.applyMessage({
+        type: "god.nudge",
+        nudge: {
+          id: "advice-adv9",
+          kind: "greeting",
+          topicId: null,
+          text: "Marco: come va?",
+          at: "",
+          adviceId: "adv9",
+          contact: "personal",
+          from: "satellite",
+        },
+      });
+      expect(state.notices.value[0]?.name).toBe("Satellite");
+    });
+  });
+
   it("the wire message refreshes «Oggi»", async () => {
     state.applyMessage({ type: "god.advice", advice: advice() });
     await waitFor(() => expect(state.godToday.value?.advices).toHaveLength(1));

@@ -75,6 +75,11 @@ class FakeTopics {
     'model': 'deepseek/chat',
   };
   Json godAnswer = {'open': null, 'actedId': null};
+
+  /// 13 December: a contact by id (`GET /api/god/advice/:id`), and the Chat conversation a reply
+  /// to a word of Satellite starts (`POST /api/god/advice/:id/reply`).
+  Json godAdviceBody = {};
+  String godReplySession = 'sess_chat1';
   Json godHoursBody = {
     'follow': true,
     'chosen': '09:00',
@@ -172,6 +177,14 @@ class FakeTopics {
         'DRAFT $m ${path.split('/')[4]} ${path.endsWith('/send') ? 'send' : jsonEncode(b)}',
       );
       return ok({'ok': true});
+    }
+    if (m == 'GET' && RegExp(r'^/api/god/advice/[^/]+$').hasMatch(path)) {
+      calls.add('ADVICE ${path.split('/')[4]}');
+      return ok(godAdviceBody);
+    }
+    if (m == 'POST' && path.startsWith('/api/god/advice/') && path.endsWith('/reply')) {
+      calls.add('REPLY ${path.split('/')[4]} ${jsonEncode(b)}');
+      return ok({'sessionId': godReplySession});
     }
     if (m == 'POST' && path.startsWith('/api/god/advice/') && path.endsWith('/answer')) {
       calls.add('ANSWER ${path.split('/')[4]} ${b['index']}');

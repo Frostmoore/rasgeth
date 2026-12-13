@@ -268,12 +268,16 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
         at: advice.at,
         adviceId: advice.id,
         ...(o?.explicit && { explicit: true }),
-        ...(advice.kind === "personal" && { contact: "personal" as const }),
+        ...(advice.kind === "personal" && {
+          contact: "personal" as const,
+          from: "satellite" as const,
+        }),
       };
       core.announce(ownerId, nudge, godName);
       core.tellOwner(ownerId, { type: "god.advice", advice });
       return ["page", "push"];
     },
+    satellite: { talk: (ownerId, o) => core.talkWithSatellite(ownerId, o) },
     changed: (ownerId, advice) => core.tellOwner(ownerId, { type: "god.advice", advice }),
     log: async (ownerId, body) => {
       await core.store.append({ ownerId, body });

@@ -18,6 +18,24 @@ extension GodApi on RedGiantClient {
     await callJson('POST', '/api/god/advice/${Uri.encodeComponent(id)}/answer', {'index': index}),
   );
 
+  /// One contact by id (a notification of Satellite opens «Oggi» on it, or its conversation).
+  Future<GodAdvice?> godAdvice(String id) async =>
+      GodAdvice.fromJson(await getJson('/api/god/advice/${Uri.encodeComponent(id)}'));
+
+  /// The reply to a word of Satellite: a Chat conversation is born (Satellite's words first,
+  /// never a topic of God). The conversation's id.
+  Future<String?> replyAdvice(
+    String id,
+    String text, {
+    List<Map<String, Object?>> images = const [],
+  }) async {
+    final j = await callJson('POST', '/api/god/advice/${Uri.encodeComponent(id)}/reply', {
+      'text': text,
+      if (images.isNotEmpty) 'images': images,
+    });
+    return j is Map && j['sessionId'] is String ? j['sessionId'] as String : null;
+  }
+
   Future<void> undoGodActed(String id) async =>
       await callJson('POST', '/api/god/acted/${Uri.encodeComponent(id)}/undo');
 

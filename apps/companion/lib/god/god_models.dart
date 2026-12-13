@@ -175,6 +175,8 @@ class GodAdvice {
     required this.status,
     this.summary,
     this.draft,
+    this.from,
+    this.chatId,
   });
 
   static GodAdvice? fromJson(Object? o) {
@@ -195,6 +197,8 @@ class GodAdvice {
           ? MorningSummary.fromJson(j['summary'] as Map<String, dynamic>)
           : null,
       draft: MailDraft.fromJson(j['draft']),
+      from: _s(j['from']),
+      chatId: _s(j['chatId']),
     );
   }
 
@@ -206,7 +210,18 @@ class GodAdvice {
   final String status;
   final MorningSummary? summary;
   final MailDraft? draft;
+
+  /// `satellite` for a personal word (13 December): its name and moon are Satellite's. Null: God.
+  final String? from;
+
+  /// The Chat conversation the person's reply started (a word of Satellite): open it, not a topic.
+  final String? chatId;
+
+  bool get fromSatellite => from == 'satellite';
 }
+
+/// Satellite's name, the same in every language (`SATELLITE_NAME` in the protocol).
+const satelliteName = 'Satellite';
 
 /// «Oggi»: the day's summary and the open advices.
 class GodToday {
@@ -232,7 +247,7 @@ class GodToday {
   final List<GodReminder> reminders;
 }
 
-/// Where answering an advice leads: a `topic`, a `request`, an `invite`, or nowhere.
+/// Where answering an advice leads: a `topic`, a `request`, a `mail`, an `invite`, a `chat`, or nowhere.
 class AdviceAnswer {
   const AdviceAnswer({
     this.open,
@@ -241,6 +256,8 @@ class AdviceAnswer {
     this.mailId,
     this.text,
     this.actedId,
+    this.from,
+    this.sessionId,
   });
 
   factory AdviceAnswer.fromJson(Object? o) {
@@ -253,6 +270,8 @@ class AdviceAnswer {
       mailId: _s(open['mailId']),
       text: _s(open['text']),
       actedId: _s(j['actedId']),
+      from: _s(open['from']),
+      sessionId: _s(open['sessionId']),
     );
   }
 
@@ -262,6 +281,12 @@ class AdviceAnswer {
   final String? mailId;
   final String? text;
   final String? actedId;
+
+  /// `satellite`: the invitation is Satellite's, and the answer is a Chat conversation.
+  final String? from;
+
+  /// A word of Satellite already answered: its Chat conversation (`open == 'chat'`).
+  final String? sessionId;
 }
 
 /// The seven kinds God may follow.

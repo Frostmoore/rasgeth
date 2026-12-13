@@ -4,17 +4,21 @@
 // Pressing a button opens the right topic (or request, or the invitation in the box): a topic is
 // made only when the person writes, never by opening an advice.
 import type { GodAdvice, GodFollow, GodSettings } from "@redgiant/protocol";
+import { SATELLITE_NAME } from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
 import { lang, t } from "../i18n.js";
 import { renderMarkdown } from "../markdown.js";
 import {
   answerAdvice,
+  godFocus,
   godSettings,
   godStats,
   godToday,
   loadGodSettings,
   loadGodToday,
   openMemory,
+  replyToSatellite,
+  satelliteReplying,
   saveGodSettings,
   undoGodActed,
 } from "../state.js";
@@ -25,6 +29,7 @@ import {
   GodReminders,
   MailDraftCard,
 } from "./GodContacts.js";
+import { SatelliteMascot } from "./Mascot.js";
 import { ModelSelect, type Spec, useModels } from "./ModelSelect.js";
 import { Chips, Head, Row, SwitchRow, WzPage } from "./SettingsKit.js";
 
@@ -64,13 +69,66 @@ function Lines({ title, lines }: { title: string; lines: string[] }) {
   );
 }
 
-function AdviceCard({ a, onActed }: { a: GodAdvice; onActed: (id: string | null) => void }) {
+/** The box under a word of Satellite the person chose to answer (the full interface). */
+function SatelliteReply({ a }: { a: GodAdvice }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    await replyToSatellite(a.id, text);
+    setBusy(false);
+  };
   return (
-    <div class="god-advice">
+    <div class="god-satellite-reply">
+      <textarea
+        class="wz-field"
+        rows={2}
+        value={text}
+        placeholder={t("godReplyHint")}
+        aria-label={t("godReplyHint")}
+        onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
+      />
+      <button
+        type="button"
+        class="primary"
+        disabled={busy || !text.trim()}
+        onClick={() => void send()}
+      >
+        {t("send")}
+      </button>
+    </div>
+  );
+}
+
+function AdviceCard({ a, onActed }: { a: GodAdvice; onActed: (id: string | null) => void }) {
+  const satellite = a.from === "satellite";
+  return (
+    <div
+      class={`god-advice${satellite ? " from-satellite" : ""}${godFocus.value === a.id ? " focused" : ""}`}
+      id={`god-advice-${a.id}`}
+      ref={(el) => {
+        // A notification opened «Oggi» on this contact: bring it into view once.
+        if (el && godFocus.value === a.id && !el.dataset.seen) {
+          el.dataset.seen = "1";
+          el.scrollIntoView?.({ block: "center" });
+          setTimeout(() => {
+            if (godFocus.value === a.id) godFocus.value = null;
+          }, 4000);
+        }
+      }}
+    >
+      {satellite && (
+        <span class="god-from">
+          <SatelliteMascot size={24} />
+          <span>{SATELLITE_NAME}</span>
+        </span>
+      )}
       <b class="god-advice-title">{a.title}</b>
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: renderMarkdown sanitises (DOMPurify) */}
       <div class="god-advice-text" dangerouslySetInnerHTML={{ __html: renderMarkdown(a.text) }} />
       {a.draft && <MailDraftCard a={a} />}
+      {satellite && satelliteReplying.value === a.id && <SatelliteReply a={a} />}
       <div class="god-advice-actions">
         {a.actions.map((x, i) => (
           <button

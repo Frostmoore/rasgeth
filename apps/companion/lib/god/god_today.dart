@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../api/client.dart' show ApiException;
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
+import '../mascot/mascot_view.dart';
 import '../simple/simple_shell.dart' show SimpleRequestsScreen;
 import '../theme/colors.dart';
 import 'god_api.dart';
@@ -32,14 +33,22 @@ class _GodTodayViewState extends State<GodTodayView> {
   GodMail? _mail;
   AppController? _app;
 
+  /// The word of Satellite being answered in the full interface (its inline box).
+  String? _replying;
+  final _replyText = TextEditingController();
+  final _keys = <String, GlobalKey>{};
+  String? _marked;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final app = AppScope.read(context);
     if (!identical(app, _app)) {
       _app?.live.godAdvice.removeListener(_reload);
+      _app?.simple.removeListener(_focusSoon);
       _app = app;
       app.live.godAdvice.addListener(_reload);
+      app.simple.addListener(_focusSoon);
       unawaited(_load());
     }
   }
@@ -47,7 +56,23 @@ class _GodTodayViewState extends State<GodTodayView> {
   @override
   void dispose() {
     _app?.live.godAdvice.removeListener(_reload);
+    _app?.simple.removeListener(_focusSoon);
+    _replyText.dispose();
     super.dispose();
+  }
+
+  /// A notification opened «Oggi» on a contact: scroll to it and mark it (13 December).
+  void _focusSoon() {
+    final id = _app?.simple.focusAdvice;
+    if (id == null || !mounted) return;
+    setState(() => _marked = id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _keys[id]?.currentContext;
+      if (ctx != null && ctx.mounted) {
+        unawaited(Scrollable.ensureVisible(ctx, alignment: 0.4, duration: Duration.zero));
+        _app?.simple.focusAdvice = null;
+      }
+    });
   }
 
   void _reload() => unawaited(_load());
@@ -58,6 +83,7 @@ class _GodTodayViewState extends State<GodTodayView> {
     try {
       final t = await c.godToday();
       if (mounted) setState(() => _today = t);
+      _focusSoon();
     } on ApiException {
       // A server before p3.16.0 has no advice: nothing to show.
     }
@@ -69,11 +95,21 @@ class _GodTodayViewState extends State<GodTodayView> {
     if (app == null || c == null) return;
     try {
       final r = await c.answerAdvice(a.id, i);
-      if (r.open == 'mail' && r.mailId != null) {
+      if (r.open == 'invite' && r.from == 'satellite' && !app.simpleUi) {
+        // The full interface has no big box: the reply is written under the card.
+        if (mounted) setState(() => _replying = a.id);
+      } else if (r.open == 'mail' && r.mailId != null) {
         final m = await c.godMail(r.mailId!);
         if (mounted) setState(() => _mail = m);
       } else if (r.open != null) {
-        app.openAdvice(r.open!, topicId: r.topicId, text: r.text, adviceId: a.id);
+        app.openAdvice(
+          r.open!,
+          topicId: r.topicId,
+          text: r.text,
+          adviceId: a.id,
+          satellite: r.from == 'satellite',
+          chatId: r.sessionId,
+        );
       }
       if (r.open == 'request' && app.simpleUi && mounted) {
         unawaited(
@@ -82,6 +118,23 @@ class _GodTodayViewState extends State<GodTodayView> {
         );
       }
       if (mounted) setState(() => _acted = r.actedId);
+    } on ApiException {
+      // Answered elsewhere, or gone: the list below says how it stands.
+    }
+    await _load();
+  }
+
+  /// The reply written under a word of Satellite (full interface): a Chat conversation is born.
+  Future<void> _sendReply(GodAdvice a) async {
+    final app = _app;
+    final c = app?.client;
+    final words = _replyText.text.trim();
+    if (app == null || c == null || words.isEmpty) return;
+    try {
+      final sid = await c.replyAdvice(a.id, words);
+      _replyText.clear();
+      if (mounted) setState(() => _replying = null);
+      if (sid != null) app.openAdvice('chat', chatId: sid);
     } on ApiException {
       // Answered elsewhere, or gone: the list below says how it stands.
     }
@@ -166,17 +219,40 @@ class _GodTodayViewState extends State<GodTodayView> {
           if (_mail != null) GodMailCard(mail: _mail!, onClose: () => setState(() => _mail = null)),
           for (final a in t.advices)
             Container(
-              key: Key('god-advice-${a.id}'),
+              key: _keys.putIfAbsent(a.id, GlobalKey.new),
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: c.panel,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: c.accent),
+                border: Border.all(color: c.accent, width: _marked == a.id ? 3 : 1),
               ),
               child: Column(
+                key: Key('god-advice-${a.id}'),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // A personal word is Satellite's (13 December): its moon and name over the card.
+                  if (a.fromSatellite)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        key: Key('god-from-${a.id}'),
+                        children: [
+                          if (_app?.chatAgentId != null) ...[
+                            MascotView(agentId: _app!.chatAgentId, size: 24),
+                            const SizedBox(width: 8),
+                          ],
+                          Text(
+                            satelliteName,
+                            style: TextStyle(
+                              color: c.dim,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   Text(
                     a.title,
                     style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
@@ -186,6 +262,32 @@ class _GodTodayViewState extends State<GodTodayView> {
                   const SizedBox(height: 8),
                   if (a.draft != null && _app?.client != null)
                     GodDraftCard(client: _app!.client!, advice: a, onChanged: _reload),
+                  if (a.fromSatellite && _replying == a.id)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            key: Key('god-reply-${a.id}'),
+                            controller: _replyText,
+                            minLines: 2,
+                            maxLines: 5,
+                            decoration: InputDecoration(hintText: l.smpChatHint),
+                          ),
+                          const SizedBox(height: 6),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: _Button(
+                              key: Key('god-reply-send-${a.id}'),
+                              label: l.composerSend,
+                              primary: true,
+                              onTap: () => unawaited(_sendReply(a)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,

@@ -26,6 +26,7 @@ class PushNotice {
     this.closed = false,
     this.closedVia,
     this.contact,
+    this.from,
   });
 
   /// A notice from its JSON, or null when it is not one this app understands (another version,
@@ -62,6 +63,7 @@ class PushNotice {
       closed: closed is Map,
       closedVia: closed is Map && closed['via'] is String ? closed['via'] as String : null,
       contact: j['contact'] is String ? j['contact'] as String : null,
+      from: j['from'] is String ? j['from'] as String : null,
     );
   }
 
@@ -86,6 +88,9 @@ class PushNotice {
 
   /// `personal` for God's word that is not about work (p3.17.0): its own switch.
   final String? contact;
+
+  /// `satellite` for a personal word (13 December): its name is the title, its moon the icon.
+  final String? from;
 }
 
 /// A notification's quick answer.
@@ -154,6 +159,7 @@ class NoticeTap {
     this.sessionId,
     this.critical = false,
     this.text,
+    this.fromSatellite = false,
   });
 
   static NoticeTap? fromPayload(String? payload) {
@@ -171,6 +177,7 @@ class NoticeTap {
         sessionId: j['c'] is String ? j['c'] as String : null,
         critical: j['x'] == true,
         text: j['t'] is String ? j['t'] as String : null,
+        fromSatellite: j['f'] == 'satellite',
       );
     } on FormatException {
       return null;
@@ -187,6 +194,9 @@ class NoticeTap {
   /// A nudge's sentence (its notice's body): shown as the invitation when it opens «Oggi».
   final String? text;
 
+  /// The notice is a word of Satellite (13 December): answered, it opens its Chat conversation.
+  final bool fromSatellite;
+
   int get notificationId => notificationIdOf(serverId, noticeId);
 
   String toPayload() => jsonEncode({
@@ -197,6 +207,7 @@ class NoticeTap {
     'c': ?sessionId,
     if (critical) 'x': true,
     't': ?text,
+    if (fromSatellite) 'f': 'satellite',
   });
 }
 
@@ -227,6 +238,7 @@ NotificationPlan planFor(PushNotice n, String serverId) {
       sessionId: n.sessionId,
       critical: n.critical,
       text: n.kind == NoticeKind.nudge ? n.body : null,
+      fromSatellite: n.from == 'satellite',
     ).toPayload(),
   );
 }

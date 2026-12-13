@@ -7,6 +7,7 @@
 //   PUT  /api/god/topics/settings { model | null } → { ok: true }
 //   GET  /api/god/today → GodToday; GET|PUT /api/god/round → GodSettings; GET /api/god/stats → GodStats (p3.16.0)
 //   POST /api/god/advice/:id/answer { index } → AdviceAnswerResult; POST /api/god/acted/:id/undo
+//   GET /api/god/advice/:id → GodAdvice; POST /api/god/advice/:id/reply { text } → { sessionId } (Satellite's words, a Chat conversation)
 //   GET|POST /api/god/reminders, PATCH|DELETE /api/god/reminders/:id, POST …/done, POST …/snooze {how} (P.6)
 //   GET|PUT /api/god/hours (P.6)
 //   PATCH /api/god/advice/:id/draft {body}, POST …/draft/send, GET /api/god/mail/:id, GET|PUT /api/god/mail-settings (P.9)
@@ -15,6 +16,7 @@
 // gives God's latest active topic.
 
 import {
+  AdviceReplyRequest,
   GodHours,
   GodMailSettings,
   GodMessageRequest,
@@ -78,6 +80,16 @@ export function topicRoutes<E extends { Variables: any }>(
       if (err instanceof GodAdviceError) return c.json({ error: err.message }, err.status);
       throw err;
     }
+  });
+  // One contact by id (a notification of Satellite opens «Oggi» on it, or its conversation).
+  app.get("/api/god/advice/:id", (c) =>
+    guard(c, () => core.godRound.adviceOf(owner(c), c.req.param("id"))),
+  );
+  // The reply to a personal word (from Satellite) starts a Chat conversation, never a God topic.
+  app.post("/api/god/advice/:id/reply", async (c) => {
+    const b = AdviceReplyRequest.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    return guard(c, () => core.godRound.replyPersonal(owner(c), c.req.param("id"), b.data));
   });
   app.post("/api/god/acted/:id/undo", async (c) => {
     try {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ContactKind } from "./god-advice.js";
+import { ContactFrom, ContactKind } from "./contact.js";
 import {
   DEFAULT_NOTICE_SETTINGS,
   inQuietHours,
@@ -50,6 +50,8 @@ export const GodNudge = z.object({
   explicit: z.boolean().optional(),
   /** `personal` for a word that is not about work (p3.17.0): its notice answers to its own switch. */
   contact: ContactKind.optional(),
+  /** `satellite` for a personal word (13 December): its name and mascot are Satellite's. */
+  from: ContactFrom.optional(),
 });
 export type GodNudge = z.infer<typeof GodNudge>;
 

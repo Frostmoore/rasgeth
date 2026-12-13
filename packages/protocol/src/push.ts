@@ -6,8 +6,8 @@
 // are pure rules here, tested as tables.
 import { z } from "zod";
 import { ARTIFACT_GRANT_TOOL } from "./artifact-bridge.js";
+import { ContactFrom, ContactKind } from "./contact.js";
 import { criticalTitle, isCriticalRequest } from "./critical.js";
-import { ContactKind } from "./god-advice.js";
 import type { GodNudge } from "./nudges.js";
 import type { QuestionRequestInfo } from "./questions.js";
 import { requestSentence } from "./requests.js";
@@ -78,6 +78,8 @@ export const PushNotice = z.object({
   sessionId: z.string().optional(),
   /** `personal` for God's word that is not about work (p3.17.0). */
   contact: ContactKind.optional(),
+  /** `satellite` for a personal word: the notice is Satellite's (its name is the title). */
+  from: ContactFrom.optional(),
   requestId: z.string().optional(),
   /** The quick answers it offers: never «allow» for a truly dangerous request. */
   actions: z.array(z.enum(["allow", "deny"])).optional(),
@@ -171,6 +173,7 @@ export function pushFor(t: PushTrigger, lang: string, server: string): PushNotic
         ...(t.nudge.topicId && { sessionId: t.nudge.topicId }),
         ...(t.nudge.explicit && { explicit: true }),
         ...(t.nudge.contact && { contact: t.nudge.contact }),
+        ...(t.nudge.from && { from: t.nudge.from }),
       };
     case "approval": {
       const critical = isCriticalRequest(t.info);

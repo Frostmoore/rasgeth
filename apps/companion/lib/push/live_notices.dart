@@ -5,6 +5,7 @@
 // (its limit is chosen on its own screen).
 import '../api/conversation.dart';
 import '../api/topics.dart' show GodNudge;
+import '../god/god_models.dart' show satelliteName;
 import '../l10n/app_localizations.dart';
 import '../screens/inbox_screen.dart' show requestSummary;
 import '../settings/automations/automation_types.dart';
@@ -60,7 +61,10 @@ PushNotice nudgeNoticeFor(GodNudge n, String godName, String server) => PushNoti
   id: 'nudge:${n.id}',
   kind: NoticeKind.nudge,
   server: server,
-  title: _clip(godName, 80),
+  // A personal word is Satellite's (13 December): its name is the title.
+  title: _clip(n.fromSatellite ? satelliteName : godName, 80),
   body: _clip(n.text, 180),
   sessionId: n.topicId,
+  contact: n.contact,
+  from: n.from,
 );

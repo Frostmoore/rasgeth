@@ -288,6 +288,7 @@ describe("the round with memory (fake clock, fake host)", () => {
   let asked: { system: string; prompt: string }[];
   let replies: (() => string)[];
   let delivered: GodAdvice[];
+  let voices: string[];
   let logged: EventBody[];
   let round: GodRound;
   let fallbacks: number;
@@ -329,6 +330,7 @@ describe("the round with memory (fake clock, fake host)", () => {
     asked = [];
     replies = [];
     delivered = [];
+    voices = [];
     logged = [];
     fallbacks = 0;
     const host: RoundHost = {
@@ -346,8 +348,9 @@ describe("the round with memory (fake clock, fake host)", () => {
         return { text: r(), usd: 0.01, model: `${model.provider}/${model.model}` };
       },
       marginRuleHolds: async () => false,
-      deliver: (_o, a) => {
+      deliver: (_o, a, name) => {
         delivered.push(a);
+        voices.push(name);
         return ["page", "push"];
       },
       log: async (_o, b) => {
@@ -382,6 +385,11 @@ describe("the round with memory (fake clock, fake host)", () => {
     expect(asked[0]?.prompt).toContain("La demo per Marco è giovedì");
     expect(asked[0]?.prompt).toContain('"allowed": true');
     expect(asked[0]?.prompt).toContain("Your name is Luna.");
+    // A personal word is Satellite's (13 December): its name goes out as the voice, and the model is told.
+    expect(a.from).toBe("satellite");
+    expect(voices).toEqual(["Satellite"]);
+    expect(asked[0]?.prompt).toContain('"satelliteName": "Satellite"');
+    expect(asked[0]?.system).toContain("Satellite");
     expect(rounds()).toEqual([expect.objectContaining({ decision: "contact", reason: "ok" })]);
     expect(fallbacks).toBe(0);
   });
@@ -391,7 +399,11 @@ describe("the round with memory (fake clock, fake host)", () => {
     const out = (await round.tick("me", at(0, 9))) as { advice: GodAdvice };
     const r = await round.answer("me", out.advice.id, 0);
     expect(r).toEqual({
-      open: { kind: "invite", text: "La demo per Marco è domani: come ti senti?" },
+      open: {
+        kind: "invite",
+        text: "La demo per Marco è domani: come ti senti?",
+        from: "satellite",
+      },
       actedId: null,
     });
   });
@@ -473,6 +485,49 @@ describe("the round with memory (fake clock, fake host)", () => {
     replies.push(() => workReply);
     expect((await round.tick("me", at(0, 15)))?.kind).toBe("advice");
     expect(delivered[0]?.kind).toBe("change");
+    // Work is God's: its own name, no `from`.
+    expect(voices).toEqual(["Luna"]);
+    expect(delivered[0]?.from).toBeUndefined();
+  });
+
+  it("the reply to a personal word starts a Chat conversation once, with Satellite's words first", async () => {
+    const talked: { title: string; said: string; text: string }[] = [];
+    (round as unknown as { h: RoundHost }).h.satellite = {
+      talk: async (_o, o) => {
+        talked.push(o);
+        return "sess_chat1";
+      },
+    };
+    replies.push(() => personalReply());
+    const out = (await round.tick("me", at(0, 9))) as { advice: GodAdvice };
+    const id = out.advice.id;
+    expect(talked).toHaveLength(0);
+    await round.answer("me", id, 0);
+    expect(talked).toHaveLength(0);
+    expect(await round.replyPersonal("me", id, { text: "Un po' di ansia" })).toEqual({
+      sessionId: "sess_chat1",
+    });
+    expect(talked).toEqual([
+      {
+        title: "Marco",
+        said: "La demo per Marco è domani: come ti senti?",
+        text: "Un po' di ansia",
+      },
+    ]);
+    // Again: the same conversation, nothing new.
+    expect((await round.replyPersonal("me", id, { text: "ancora" })).sessionId).toBe("sess_chat1");
+    expect(talked).toHaveLength(1);
+    const a = await round.adviceOf("me", id);
+    expect(a).toMatchObject({ status: "accepted", chatId: "sess_chat1", from: "satellite" });
+    expect(await round.answer("me", id, 0).catch((e: Error) => e.message)).toBe("Already answered");
+    expect(logged.some((e) => e.type === "god.advice_answered" && e.payload?.chatId)).toBe(true);
+    // A work contact is God's: the reply door is shut.
+    inputs = { ...empty, requests: [{ ...request, id: "r9" }] };
+    replies.push(() => workReply);
+    const w = (await round.tick("me", at(0, 15))) as { advice: GodAdvice };
+    await expect(round.replyPersonal("me", w.advice.id, { text: "x" })).rejects.toThrow(
+      "Not a word of Satellite",
+    );
   });
 
   it("pauses for a week after two «not now», comes back after, and its switch turns it off", async () => {

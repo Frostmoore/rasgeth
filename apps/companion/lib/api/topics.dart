@@ -169,6 +169,8 @@ class GodNudge {
     required this.topicId,
     required this.text,
     this.adviceId,
+    this.contact,
+    this.from,
   });
 
   static GodNudge? fromJson(Object? j) {
@@ -179,6 +181,8 @@ class GodNudge {
       topicId: j['topicId'] is String ? j['topicId'] as String : null,
       text: j['text'] as String,
       adviceId: j['adviceId'] is String ? j['adviceId'] as String : null,
+      contact: j['contact'] is String ? j['contact'] as String : null,
+      from: j['from'] is String ? j['from'] as String : null,
     );
   }
 
@@ -189,6 +193,14 @@ class GodNudge {
 
   /// God's advice (p3.16.0) it announces: opening it shows «Oggi».
   final String? adviceId;
+
+  /// `personal` for a word that is not about work (p3.17.0): its own switch.
+  final String? contact;
+
+  /// `satellite` for a personal word (13 December): Satellite's name and moon. Null: God.
+  final String? from;
+
+  bool get fromSatellite => from == 'satellite';
 }
 
 /// On or off and how often (`NudgeSettings`): `day`, `two_days`, `week`.

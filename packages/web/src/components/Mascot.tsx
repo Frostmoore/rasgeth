@@ -7,6 +7,7 @@ import {
   mascotMotionCss,
   mascotSpec,
   mascotSvg,
+  SATELLITE_SEED,
   subagentSignSvg,
 } from "@redgiant/mascot";
 import type { MascotSpec, MascotState } from "@redgiant/protocol";
@@ -74,6 +75,34 @@ function SubagentSign({ agent, size = 24, state, decorative }: MascotProps) {
       data-state={shown}
       style={{ width: `${size}px`, height: `${size}px` }}
       // Our own drawing: numbers from the spec and an escaped label, never the agent's text.
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}
+
+/**
+ * Satellite's face (the Chat's moon, drawn by hand): next to its name on the contacts that come
+ * from it (the personal words), whatever agent the Chat is.
+ */
+export function SatelliteMascot({ size = 24 }: { size?: number }) {
+  addMascotMotion();
+  const id = useMemo(() => `rgm${++next}-`, []);
+  const svg = useMemo(
+    () =>
+      mascotSvg(mascotSpec(SATELLITE_SEED, "assistant"), {
+        state: "idle",
+        size,
+        idPrefix: id,
+      }),
+    [size, id],
+  );
+  return (
+    <span
+      class="mascot satellite-face"
+      data-state="idle"
+      style={{ width: `${size}px`, height: `${size}px` }}
+      aria-hidden="true"
+      // Our own drawing: numbers from the spec, never anyone's text.
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );

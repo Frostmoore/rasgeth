@@ -7748,6 +7748,69 @@ export class RedGiantCore implements OrchestrationHost {
     return agent;
   }
 
+  /**
+   * The person answers a personal word of Satellite (13 December): a conversation with the Chat is
+   * born now, Satellite's own words its first message (an explicit entry in the log, written as
+   * the assistant's), the person's reply its second. The shared memory learns from the reply as
+   * from any chat of theirs; the Chat's agent goes on from there. Never a topic of God.
+   */
+  async talkWithSatellite(
+    ownerId: string,
+    o: {
+      title: string;
+      said: string;
+      text: string;
+      images?: ImagePart[] | undefined;
+      clientId?: string | undefined;
+    },
+  ): Promise<string> {
+    const agent = await this.chatAgent(ownerId);
+    const sessionId = await this.startSession(ownerId, agent.id);
+    await this.o.db.query("UPDATE rg_sessions SET title = $2 WHERE id = $1", [
+      sessionId,
+      o.title.slice(0, 200),
+    ]);
+    const now = new Date().toISOString();
+    await this.store.append({
+      ownerId,
+      projectId: agent.projectId,
+      agentId: agent.id,
+      sessionId,
+      body: {
+        type: "message.assistant",
+        payload: {
+          parts: [{ type: "text", text: o.said }],
+          stopReason: "end_turn",
+          provider: "satellite",
+          model: "personal-contact",
+          metrics: {
+            startedAt: now,
+            endedAt: now,
+            inputTokens: 0,
+            cachedReadTokens: 0,
+            cacheWriteTokens: 0,
+            outputTokens: 0,
+            contextUsed: 0,
+            contextWindow: 1,
+            source: "server",
+          },
+          costUsd: 0,
+        },
+      },
+    });
+    // The conversation is rebuilt from the log at the first turn, Satellite's words in it.
+    this.live.delete(sessionId);
+    this.listsChanged(ownerId, "sessions");
+    const { done } = await this.send(ownerId, sessionId, o.text, {
+      ...(o.images?.length && { images: o.images }),
+      ...(o.clientId && { clientId: o.clientId }),
+      watch: true,
+      queue: true,
+    });
+    done.catch(() => {});
+    return sessionId;
+  }
+
   /** The Chat's agent if it was made already (nothing is made here). */
   async chatAgentIdOf(ownerId: string): Promise<string | null> {
     const [kept] = await this.o.db.query<{ value: unknown }>(

@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { ModelSpec } from "./agents.js";
+import { ContactFrom, ContactKind } from "./contact.js";
 import { GodReminderView } from "./god-contacts.js";
+
+export { ContactFrom, ContactKind };
+
+import { ImagePart } from "./messages.js";
 
 /**
  * God's advice (p3.16.0, P.2-P.4): God follows the person's day. A few times a day (at most three,
@@ -53,16 +58,16 @@ export const MorningSummary = z.object({
 });
 export type MorningSummary = z.infer<typeof MorningSummary>;
 
-/**
- * What a contact is (p3.17.0): `work` advice, a day's `summary`, a `personal` word born of the
- * memory (P.8), or a `reminder` the person asked for. The model's own choice is only work or
- * personal; the server decides the others.
- */
-export const ContactKind = z.enum(["work", "summary", "personal", "reminder"]);
-export type ContactKind = z.infer<typeof ContactKind>;
-
 export const AdviceKind = z.enum(["morning", "change", "fallback", "reminder", "personal"]);
 export type AdviceKind = z.infer<typeof AdviceKind>;
+
+/** Satellite's name, the same in every language (the page and the apps show it with its mascot). */
+export const SATELLITE_NAME = "Satellite";
+
+/** Who a kind of contact comes from (pure): the personal ones from Satellite, the rest from God. */
+export function contactFromKind(kind: AdviceKind): ContactFrom {
+  return kind === "personal" ? "satellite" : "god";
+}
 
 /** A reply God drafted in the person's mailbox: they edit it and send it themselves (p3.17.0, P.9). */
 export const MailDraftView = z.object({
@@ -114,6 +119,13 @@ export const GodAdvice = z.object({
   summary: MorningSummary.optional(),
   /** The reply God drafted, once the person pressed «Rispondi tu». */
   draft: MailDraftView.optional(),
+  /** `satellite` for a personal word (13 December); absent: God. */
+  from: ContactFrom.optional(),
+  /**
+   * The Chat conversation the person's reply started (a personal word only): Satellite's own
+   * message is its first one. A topic of God is never made for it.
+   */
+  chatId: z.string().optional(),
   /** Where it went: «page», «push», a chat's name, «email». */
   delivered: z.array(z.string()),
 });
@@ -214,7 +226,9 @@ export const AdviceAnswerResult = z.object({
       z.object({ kind: z.literal("topic"), topicId: z.string() }),
       z.object({ kind: z.literal("request"), requestId: z.string() }),
       z.object({ kind: z.literal("mail"), mailId: z.string() }),
-      z.object({ kind: z.literal("invite"), text: z.string() }),
+      z.object({ kind: z.literal("invite"), text: z.string(), from: ContactFrom.optional() }),
+      /** A personal word the person already answered: its Chat conversation. */
+      z.object({ kind: z.literal("chat"), sessionId: z.string() }),
     ])
     .nullable(),
   /** The undo token of something God did by itself, when the answer did something. */
@@ -259,6 +273,7 @@ export const GodAdvicePayload = z.object({
   actions: z.array(AdviceAction),
   subject: z.string(),
   delivered: z.array(z.string()),
+  from: ContactFrom.optional(),
 });
 export type GodAdvicePayload = z.infer<typeof GodAdvicePayload>;
 
@@ -267,8 +282,20 @@ export const GodAnsweredPayload = z.object({
   /** The button's kind, or `ignored` when a day passed without an answer. */
   action: z.union([AdviceActionKind, z.literal("ignored")]),
   target: z.string().optional(),
+  /** The Chat conversation a personal word's reply started. */
+  chatId: z.string().optional(),
 });
 export type GodAnsweredPayload = z.infer<typeof GodAnsweredPayload>;
+
+/** The person's reply to a personal word: it starts a Chat conversation (never a God topic). */
+export const AdviceReplyRequest = z.object({
+  text: z.string().trim().min(1).max(20_000),
+  images: z.array(ImagePart).max(8).optional(),
+  clientId: z.string().max(80).optional(),
+});
+export type AdviceReplyRequest = z.infer<typeof AdviceReplyRequest>;
+export const AdviceReplyResult = z.object({ sessionId: z.string() });
+export type AdviceReplyResult = z.infer<typeof AdviceReplyResult>;
 
 /** Something God did by itself, or at the person's button, to an agent or a reminder. */
 export const GodActedPayload = z.object({

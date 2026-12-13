@@ -74,6 +74,7 @@ import {
   moveExchange,
   nudgeInvite,
   nudgeInviteAdvice,
+  nudgeInviteSatellite,
   nudgeSettings,
   openBoard,
   openCanvas,
@@ -85,6 +86,7 @@ import {
   questions,
   recentChats,
   refreshTopics,
+  replyToSatellite,
   restoreTopic,
   saveNudgeSettings,
   searchArchive,
@@ -121,7 +123,7 @@ import { FoundCard } from "./FoundWidgets.js";
 import { useFollow } from "./follow-hook.js";
 import { GodControls, GodTodayView } from "./GodPage.js";
 import { lazy } from "./lazy.js";
-import { Mascot } from "./Mascot.js";
+import { Mascot, SatelliteMascot } from "./Mascot.js";
 import { NudgeControls } from "./NudgeControls.js";
 import { ProductCards } from "./ProductCards.js";
 import { QuestionCard } from "./QuestionCard.js";
@@ -465,7 +467,7 @@ function Today() {
         <div class="smp-hero">
           <h1>{name ? t(`${key}Name`, { name }) : t(key)}</h1>
           <p>
-            {!chat && nudgeInvite.value
+            {nudgeInvite.value && chat === nudgeInviteSatellite.value
               ? nudgeInvite.value
               : t(chat ? "smpChatLead" : "smpHeroLead")}
           </p>
@@ -478,8 +480,13 @@ function Today() {
           onSend={(text, images) => {
             // A generic nudge's invitation goes once the person writes (the topic comes now).
             const adviceId = nudgeInviteAdvice.value;
+            const satelliteInvite = nudgeInviteSatellite.value;
             nudgeInvite.value = null;
             nudgeInviteAdvice.value = null;
+            nudgeInviteSatellite.value = false;
+            // Satellite's own word: the reply is a Chat conversation that starts with its words.
+            if (chat && satelliteInvite && adviceId)
+              return replyToSatellite(adviceId, text, images);
             return chat
               ? askChat(text, images)
               : askGod(text, { images, ...(adviceId && { adviceId }) });
@@ -575,6 +582,7 @@ function NudgeBalloon() {
   return (
     <div class="smp-nudge" role="status">
       <button type="button" class="smp-nudge-open" onClick={() => openNudge(n)}>
+        {n.from === "satellite" && <SatelliteMascot size={22} />}
         {n.text}
       </button>
       <button

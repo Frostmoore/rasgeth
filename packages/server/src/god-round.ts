@@ -15,6 +15,8 @@ import {
   type AdviceAction,
   type AdviceAnswerResult,
   type AdviceKind,
+  type AdviceReplyRequest,
+  type AdviceReplyResult,
   DEFAULT_GOD_HOURS,
   DEFAULT_GOD_MAIL,
   DEFAULT_GOD_SETTINGS,
@@ -29,6 +31,7 @@ import {
   GodSettings,
   type GodStats,
   type GodToday,
+  type ImagePart,
   inQuietHours,
   localDay,
   localMinuteOfDay,
@@ -40,6 +43,7 @@ import {
   type RemindIn,
   RoundReply,
   type RoundWhy,
+  SATELLITE_NAME,
   type SharedMemoryEntry,
 } from "@redgiant/protocol";
 import {
@@ -363,7 +367,8 @@ export const ROUND_SYSTEM =
   "A personal contact is allowed only when `personal.allowed` is true, and only with a true hook: give its `hook` as the id of one memory fact " +
   "(a date today or tomorrow, something the person said they would do, a «how did it go?» one to seven days after an event they mentioned, " +
   "a weekend thought only when the memory gives something specific). Never invent a hook. " +
-  "Tone of a personal contact: warm, short, never pushy, never guilt-tripping, in the person's language, in your own voice; its only button is open_topic with an empty target to answer you, plus snooze and dismiss. " +
+  "A personal contact is NOT written by you: it comes from Satellite, the person's Chat (a friendly moon who keeps them company), whose name is given in `personal.satelliteName`; the work ones are yours. " +
+  "Tone of a personal contact: warm, short, never pushy, never guilt-tripping, in the person's language, in Satellite's voice (never mention God in it); its only button is open_topic with an empty target to answer Satellite, plus snooze and dismiss. " +
   "Never two contacts: if work is worth the interruption now say it, otherwise a personal word if one is allowed and true, otherwise nothing.";
 
 /** The prompt: the facts as a JSON data block (pure). */
@@ -412,6 +417,7 @@ export function buildRoundPrompt(
       }),
       personal: {
         allowed: o.personal?.allowed ?? false,
+        satelliteName: SATELLITE_NAME,
         ...(o.personal?.why && { reason: o.personal.why }),
         hooksNow: o.personal?.hooks ?? [],
       },
@@ -608,6 +614,23 @@ export interface RoundHost {
       ownerId: string,
       since: number,
     ): Promise<{ id: string; from: string; subject: string }[]>;
+  };
+  /**
+   * Satellite, the Chat (13 December): a personal word's reply starts a conversation with it.
+   * Satellite's words are its first (explicit, logged) message, the reply the person's own,
+   * and the shared memory learns from it as from any chat of theirs. Returns the conversation.
+   */
+  satellite?: {
+    talk(
+      ownerId: string,
+      o: {
+        title: string;
+        said: string;
+        text: string;
+        images?: ImagePart[] | undefined;
+        clientId?: string | undefined;
+      },
+    ): Promise<string>;
   };
   /** What the shared memory holds about the person (G33.2); none: the round stays about work. */
   memory?(ownerId: string): Promise<SharedMemoryEntry[]>;
@@ -1228,9 +1251,11 @@ export class GodRound {
       ...(kind === "morning" && {
         summary: morningSummary(facts, alone, lang, todayLines(sel)),
       }),
+      ...(personal && { from: "satellite" as const }),
       delivered: [],
     };
-    advice.delivered = await this.h.deliver(ownerId, advice, god);
+    // A personal word is Satellite's: its name is the notification's title (work stays God's).
+    advice.delivered = await this.h.deliver(ownerId, advice, personal ? SATELLITE_NAME : god);
     st.contacts.push({ at: now, adviceId: advice.id });
     advices.push(advice);
     await this.saveAdvices(ownerId, advices);
@@ -1252,6 +1277,7 @@ export class GodRound {
         actions: advice.actions,
         subject: advice.subject,
         delivered: advice.delivered,
+        ...(advice.from && { from: advice.from }),
       },
     });
     return finish({ kind: "advice", advice });
@@ -1479,7 +1505,13 @@ export class GodRound {
         a.status = "accepted";
         open = action.target
           ? { kind: "topic", topicId: action.target }
-          : { kind: "invite", text: a.text };
+          : a.chatId
+            ? { kind: "chat", sessionId: a.chatId }
+            : {
+                kind: "invite",
+                text: a.text,
+                ...(a.from === "satellite" && { from: "satellite" as const }),
+              };
         break;
       case "open_request":
         a.status = "accepted";
@@ -1549,6 +1581,48 @@ export class GodRound {
     });
     this.h.changed?.(ownerId, a);
     return { open, actedId };
+  }
+
+  /** One contact by id (a notification opens it): the person's own, any status. */
+  async adviceOf(ownerId: string, adviceId: string): Promise<GodAdvice> {
+    const a = (await this.advices(ownerId)).find((x) => x.id === adviceId);
+    if (!a) throw new GodAdviceError(`Advice "${adviceId}" not found`, 404);
+    return a;
+  }
+
+  /**
+   * The person's reply to a personal word (13 December: those come from Satellite): a Chat
+   * conversation is born now, never before, Satellite's own words as its first message and the
+   * reply as the person's; a topic of God is never made. Answered once: asking again gives the
+   * same conversation back.
+   */
+  async replyPersonal(
+    ownerId: string,
+    adviceId: string,
+    req: AdviceReplyRequest,
+  ): Promise<AdviceReplyResult> {
+    const list = await this.advices(ownerId);
+    const a = list.find((x) => x.id === adviceId);
+    if (!a) throw new GodAdviceError(`Advice "${adviceId}" not found`, 404);
+    if (a.from !== "satellite") throw new GodAdviceError("Not a word of Satellite", 400);
+    if (a.chatId) return { sessionId: a.chatId };
+    if (!this.h.satellite) throw new GodAdviceError("The Chat is not available", 409);
+    const sessionId = await this.h.satellite
+      .talk(ownerId, { title: a.title, said: a.text, ...req })
+      .catch((err: Error) => {
+        throw new GodAdviceError(err.message, 409);
+      });
+    const now = this.now();
+    a.chatId = sessionId;
+    a.status = "accepted";
+    a.answeredAt ??= new Date(now).toISOString();
+    await this.saveAdvices(ownerId, list);
+    await this.h.log(ownerId, {
+      type: "god.advice_answered",
+      payload: { adviceId, action: "open_topic", chatId: sessionId },
+    });
+    this.h.changed?.(ownerId, a);
+    return { sessionId };
   }
 
   /** Undoes what God did (a resumed orchestrator is stopped again, a closed reminder reopens). */

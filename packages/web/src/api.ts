@@ -1445,6 +1445,22 @@ export class Api {
       `/api/god/advice/${encodeURIComponent(id)}/answer`,
       { index },
     );
+  /** One contact by id (a notification of Satellite opens «Oggi» on it, or its conversation). */
+  godAdvice = (id: string) =>
+    this.call<import("@redgiant/protocol").GodAdvice>(
+      "GET",
+      `/api/god/advice/${encodeURIComponent(id)}`,
+    );
+  /** The reply to a personal word of Satellite: a Chat conversation is born (never a God topic). */
+  replyAdvice = (
+    id: string,
+    body: { text: string; images?: import("@redgiant/protocol").ImagePart[]; clientId?: string },
+  ) =>
+    this.call<import("@redgiant/protocol").AdviceReplyResult>(
+      "POST",
+      `/api/god/advice/${encodeURIComponent(id)}/reply`,
+      body,
+    );
   undoGodActed = (id: string) =>
     this.call<{ ok: true }>("POST", `/api/god/acted/${encodeURIComponent(id)}/undo`);
   // ---- God's topics (3.12, `topics.ts` in the protocol) ----

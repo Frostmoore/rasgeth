@@ -29,6 +29,7 @@ import 'api/topics.dart';
 import 'api/types.dart';
 import 'canvas/job_notices.dart';
 import 'desktop/handoff.dart';
+import 'god/god_api.dart' show GodApi;
 import 'l10n/app_localizations.dart';
 import 'mascot/mascot_source.dart';
 import 'push/apns.dart';
@@ -2355,6 +2356,19 @@ class AppController extends ChangeNotifier {
     }
     // God's nudge (3.12.1): its topic, or only «Oggi» with the invitation; nothing is made.
     if (tap.kind == NoticeKind.nudge) {
+      // A word of Satellite already answered opens its Chat conversation, not «Oggi» (13 December).
+      final answeredChat = tap.fromSatellite && tap.noticeId.startsWith('nudge:advice-')
+          ? await _satelliteChatOf(tap.noticeId.substring('nudge:advice-'.length))
+          : null;
+      if (answeredChat != null) {
+        if (simpleUi) {
+          simple.openChat(answeredChat);
+        } else {
+          pendingSession = answeredChat;
+        }
+        notifyListeners();
+        return;
+      }
       if (!simpleUi) {
         // God's advice (p3.16.0): Settings › God, where «Oggi» is, as the page's tap does.
         if (tap.noticeId.startsWith('nudge:advice-')) {
@@ -2367,6 +2381,7 @@ class AppController extends ChangeNotifier {
         // God's advice (p3.16.0): «Oggi» shows it with its buttons, not one topic.
         final advice = tap.noticeId.startsWith('nudge:advice-');
         simple.openNudge(
+          adviceId: advice ? tap.noticeId.substring('nudge:advice-'.length) : null,
           topicId: advice ? null : tap.sessionId,
           text: advice
               ? null
@@ -2388,8 +2403,23 @@ class AppController extends ChangeNotifier {
 
   /// Where answering one of God's advices leads (p3.16.0): a topic, a request, or only «Oggi» with
   /// the invitation. Nothing is created: a topic comes only when the person writes.
-  void openAdvice(String open, {String? topicId, String? text, String? adviceId}) {
-    if (open == 'topic' && topicId != null) {
+  void openAdvice(
+    String open, {
+    String? topicId,
+    String? text,
+    String? adviceId,
+    bool satellite = false,
+    String? chatId,
+  }) {
+    if (open == 'chat' && chatId != null) {
+      // A word of Satellite already answered: its Chat conversation.
+      if (simpleUi) {
+        simple.openChat(chatId);
+      } else {
+        pendingSession = chatId;
+        notifyListeners();
+      }
+    } else if (open == 'topic' && topicId != null) {
       if (simpleUi) {
         simple.openNudge(topicId: topicId);
       } else {
@@ -2402,7 +2432,27 @@ class AppController extends ChangeNotifier {
         notifyListeners();
       }
     } else if (open == 'invite' && simpleUi) {
-      simple.openNudge(text: text, adviceId: adviceId);
+      simple.openNudge(text: text, adviceId: adviceId, satellite: satellite);
+    }
+  }
+
+  /// The balloon of an advice's nudge was tapped: «Oggi» on that contact, or the Chat conversation
+  /// if the person already answered Satellite's word.
+  Future<void> openAdviceNudge(String adviceId, {bool satellite = false}) async {
+    final chat = satellite ? await _satelliteChatOf(adviceId) : null;
+    if (chat != null) {
+      simple.openChat(chat);
+    } else {
+      simple.openNudge(adviceId: adviceId);
+    }
+  }
+
+  /// The Chat conversation a personal word's reply started, if the person answered it.
+  Future<String?> _satelliteChatOf(String adviceId) async {
+    try {
+      return (await client?.godAdvice(adviceId))?.chatId;
+    } on Object {
+      return null;
     }
   }
 

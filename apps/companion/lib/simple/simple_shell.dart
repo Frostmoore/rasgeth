@@ -532,13 +532,31 @@ class _NudgeBalloon extends StatelessWidget {
                   key: const Key('simple-nudge-open'),
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => nudge.adviceId != null
-                      ? app.simple.openNudge()
+                      ? unawaited(
+                          app.openAdviceNudge(nudge.adviceId!, satellite: nudge.fromSatellite),
+                        )
                       : app.simple.openNudge(topicId: nudge.topicId, text: nudge.text),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
-                    child: Text(
-                      nudge.text,
-                      style: TextStyle(color: c.text, fontSize: 15.5, height: 1.4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // A personal word is Satellite's: its moon, not God's.
+                        if (nudge.fromSatellite && app.chatAgentId != null) ...[
+                          MascotView(
+                            key: const Key('simple-nudge-satellite'),
+                            agentId: app.chatAgentId,
+                            size: 28,
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Text(
+                            nudge.text,
+                            style: TextStyle(color: c.text, fontSize: 15.5, height: 1.4),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -844,6 +862,16 @@ class _TodayScreenState extends State<TodayScreen> {
                   if (context.mounted) unawaited(openTopic(context, id, s.titleOf(id) ?? ''));
                 });
               }
+              // A word of Satellite already answered opened its conversation: once, after this frame.
+              if (s.openChatId case final id?) {
+                s.openChatId = null;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (context.mounted) {
+                    final row = app.live.sessions.where((r) => r.id == id).firstOrNull;
+                    unawaited(openChat(context, id, row?.title ?? l.smpUntitledChat));
+                  }
+                });
+              }
               // The scroll, and the agents' strip floating under it (3.12.2): always in sight.
               // The content pads itself with the strip's real height only; the balloon opens over it.
               final band = SimpleStrip.shows(app) ? stripBandHeight(context) : 0.0;
@@ -906,7 +934,9 @@ class _TodayScreenState extends State<TodayScreen> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    chat ? l.smpChatLead : (s.invite ?? l.smpHeroLead),
+                                    chat
+                                        ? ((s.inviteSatellite ? s.invite : null) ?? l.smpChatLead)
+                                        : ((s.inviteSatellite ? null : s.invite) ?? l.smpHeroLead),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(fontSize: 15.5, color: c.dim),
                                   ),
@@ -920,6 +950,15 @@ class _TodayScreenState extends State<TodayScreen> {
                               send: chat ? satelliteLilac : null,
                               onTyping: s.typed,
                               onSend: (text, images) async {
+                                // Satellite's own word: the reply is a Chat conversation that
+                                // starts with its words (never a topic of God).
+                                final replyTo = s.inviteAdvice;
+                                if (chat && s.inviteSatellite && replyTo != null) {
+                                  final sid = await s.replySatellite(replyTo, text, images: images);
+                                  if (sid == null || !context.mounted) return false;
+                                  unawaited(openChat(context, sid, _shortTitle(text)));
+                                  return true;
+                                }
                                 if (chat) {
                                   final sid = await s.askChat(
                                     text,

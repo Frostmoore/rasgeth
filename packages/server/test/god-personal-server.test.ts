@@ -3,6 +3,7 @@
 // the devices under its own switch, and the person's answer carrying what God said into a topic
 // that is born only then. PGlite + FakeProvider: no real model.
 import type {
+  AdviceAnswerResult,
   GodAdvice,
   GodNudge,
   GodToday,
@@ -34,6 +35,10 @@ const personal = JSON.stringify({
     text: "La demo per Marco è domani: come ti senti?",
     actions: [{ kind: "open_topic", label: "Raccontami", target: "" }],
   },
+});
+
+const workContact = JSON.stringify({
+  contact: { title: "Anna", text: "Chiama Anna.", actions: [] },
 });
 
 const isRound = (req: CompletionRequest) =>
@@ -157,7 +162,7 @@ describe("a personal word from God, on a server", () => {
     expect(today?.advices[0]).toMatchObject({ kind: "personal", subject: "personal" });
   });
 
-  it("the answer opens a topic only when written, and God knows what it said", async () => {
+  it("the reply goes to a Chat conversation with Satellite's words first, never to a God topic", async () => {
     const asked = await setup((req) => (isRound(req) ? personal : "Che bello, in bocca al lupo!"));
     await s?.core.sharedMemory.add(
       "me",
@@ -165,28 +170,97 @@ describe("a personal word from God, on a server", () => {
       { by: "human" },
       { on: "2026-12-15" },
     );
+    const pushed: { godName: string; contact?: string; from?: string }[] = [];
+    const nudge = s?.core.push.nudge.bind(s.core.push);
+    if (s)
+      s.core.push.nudge = (o, n, godName) => {
+        pushed.push({
+          godName,
+          ...(n.contact && { contact: n.contact }),
+          ...(n.from && { from: n.from }),
+        });
+        return nudge?.(o, n, godName);
+      };
+    const heard: GodNudge[] = [];
+    s?.core.onNudge((_o, n) => heard.push(n));
     await s?.core.godRound.tick("me", morning());
+    // The notification, the live message and the card are Satellite's.
+    expect(pushed).toEqual([{ godName: "Satellite", contact: "personal", from: "satellite" }]);
+    expect(heard[0]).toMatchObject({ contact: "personal", from: "satellite" });
     const advice = (await s?.api<GodToday>("GET", "/api/god/today"))?.body.advices[0] as GodAdvice;
+    expect(advice).toMatchObject({ kind: "personal", from: "satellite" });
     const before = (await s?.core.topics.list("me"))?.topics.length;
-    // Pressing «Raccontami» only invites.
-    const r = await s?.api("POST", `/api/god/advice/${advice.id}/answer`, { index: 0 });
-    expect(r?.status).toBe(200);
-    expect((await s?.core.topics.list("me"))?.topics).toHaveLength(before ?? 0);
-    // The person writes: the topic is born, and God sees its own words with the answer.
-    const sent = await s?.api<{ sessionId: string }>("POST", "/api/god/messages", {
-      text: "Un po' di ansia, ma ce la faccio",
-      adviceId: advice.id,
+    // Pressing «Raccontami» only invites: nothing is created.
+    const r = await s?.api<AdviceAnswerResult>("POST", `/api/god/advice/${advice.id}/answer`, {
+      index: 0,
     });
-    expect(sent?.status).toBe(202);
-    await new Promise((r) => setTimeout(r, 50));
-    await s?.core.topics.list("me");
+    expect(r?.body.open).toMatchObject({ kind: "invite", from: "satellite" });
+    expect((await s?.core.topics.list("me"))?.topics).toHaveLength(before ?? 0);
+    expect(await s?.core.chatAgentIdOf("me")).toBeNull();
+    // The person writes: a Chat conversation is born, never a topic.
+    const sent = await s?.api<{ sessionId: string }>("POST", `/api/god/advice/${advice.id}/reply`, {
+      text: "Un po' di ansia, ma ce la faccio",
+    });
+    expect(sent?.status).toBe(200);
+    const sessionId = sent?.body.sessionId as string;
+    await new Promise((r) => setTimeout(r, 100));
+    expect((await s?.core.topics.list("me"))?.topics).toHaveLength(before ?? 0);
+    const chatId = await s?.core.chatAgentIdOf("me");
+    expect(chatId).toBeTruthy();
+    const events = (await s?.core.store.list({ sessionId })) ?? [];
+    const said = events.filter((e) => e.type === "message.user" || e.type === "message.assistant");
+    expect(said.map((e) => e.type)).toEqual([
+      "message.assistant",
+      "message.user",
+      "message.assistant",
+    ]);
+    const first = said[0];
+    expect(first?.type === "message.assistant" && first.payload.provider).toBe("satellite");
+    expect(JSON.stringify(first?.payload)).toContain("La demo per Marco è domani");
+    expect(said[0]?.agentId).toBe(chatId);
+    // The Chat's agent saw Satellite's words in its history, then the person's.
     const turn = asked.filter((q) => !isRound(q)).at(-1);
-    const seen = turn ? lastUserText(turn) : "";
-    expect(seen).toContain("Un po' di ansia");
-    expect(seen).toContain('<god_said kind="personal">');
-    expect(seen).toContain("La demo per Marco è domani");
-    // An unknown advice id adds nothing and breaks nothing.
-    const other = await s?.api("POST", "/api/god/messages", { text: "ciao", adviceId: "adv_nope" });
-    expect(other?.status).toBe(202);
+    expect(JSON.stringify(turn?.messages)).toContain("La demo per Marco è domani");
+    expect(turn ? lastUserText(turn) : "").toContain("Un po' di ansia");
+    // The contact remembers it, the reply is idempotent, and a notification tap finds the chat.
+    const again = await s?.api<{ sessionId: string }>(
+      "POST",
+      `/api/god/advice/${advice.id}/reply`,
+      { text: "ancora" },
+    );
+    expect(again?.body.sessionId).toBe(sessionId);
+    const one = await s?.api<GodAdvice>("GET", `/api/god/advice/${advice.id}`);
+    expect(one?.body).toMatchObject({ chatId: sessionId, status: "accepted" });
+    const reopened = await s?.api<AdviceAnswerResult>(
+      "POST",
+      `/api/god/advice/${advice.id}/answer`,
+      { index: 0 },
+    );
+    expect(reopened?.status).toBe(409);
+    // Unknown advice: nothing made.
+    expect((await s?.api("POST", "/api/god/advice/adv_nope/reply", { text: "ciao" }))?.status).toBe(
+      404,
+    );
+  });
+
+  it("work stays God's: its own name on the notification, and no reply door to a chat", async () => {
+    await setup((req) => (isRound(req) ? workContact : "ok"));
+    const pushed: string[] = [];
+    const nudge = s?.core.push.nudge.bind(s.core.push);
+    if (s)
+      s.core.push.nudge = (o, n, godName) => {
+        pushed.push(`${godName}:${n.from ?? "-"}:${n.contact ?? "-"}`);
+        return nudge?.(o, n, godName);
+      };
+    await s?.core.godRound.addReminder("me", "Chiama Anna", morning() - 3_600_000);
+    const out = await s?.core.godRound.tick("me", morning());
+    expect(out?.kind).toBe("advice");
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]).toMatch(/^[^:]+:-:-$/);
+    expect(pushed[0]).not.toContain("Satellite");
+    if (out?.kind !== "advice") return;
+    expect(out.advice.from).toBeUndefined();
+    const r = await s?.api("POST", `/api/god/advice/${out.advice.id}/reply`, { text: "x" });
+    expect(r?.status).toBe(400);
   });
 });
