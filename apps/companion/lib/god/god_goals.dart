@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import '../api/client.dart' show ApiException, RedGiantClient;
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
-import '../ui/dialogs.dart' show askConfirm, askText;
+import '../ui/dialogs.dart' show askConfirm, askText, showRgWindow;
 import 'god_api.dart';
 import 'god_models.dart';
 
@@ -386,7 +386,7 @@ Future<String?> pickMailFolder(BuildContext context, RedGiantClient client, Stri
     return null;
   }
   if (!context.mounted) return null;
-  return showDialog<String>(
+  return showRgWindow<String>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(l.godMoveTo),
