@@ -481,6 +481,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
   apart), readable code and command outputs in the app's light theme.
 - **3.16.0**: a proactive God (a round with your cheapest model, concrete advice with buttons, the morning summary in
   «Today», at most three a day), notifications that reach the phone and the computer with the app closed.
+- **3.16.1**: God's round answers with models that reason first (DeepSeek Flash), its spending counted for unpriced models.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

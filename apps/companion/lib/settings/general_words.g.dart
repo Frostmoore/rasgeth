@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.16.0';
+const newsVersion = '3.16.1';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.16.1', 'news3161GodTalks', 'news3161GodTextTalks'),
   NewsRow('3.16.0', 'news3160God', 'news3160GodText'),
   NewsRow('3.15.15', 'news31515Pages', 'news31515PagesText'),
   NewsRow('3.15.14', 'news31514Fixes', 'news31514FixesText'),
@@ -578,6 +579,8 @@ const generalWords = <String, Map<String, String>>{
     'news3159TurnsText': 'Quando il modello di un agente non risponde (una chiave scaduta, un modello che non c\'è più), la conversazione lo dice in chiaro, e se hai impostato un modello di riserva o predefinito che funziona il turno continua con quello e te lo dice. Se sei stato tu a chiedere appena prima, con il suo nome esatto, di cancellare un progetto, un database vero o una cartella, l\'agente non te lo richiede una seconda volta; quello che non hai nominato, e quello che non si recupera mai, chiede sempre. In Collegamenti Godot ha il suo logo vero (CC BY 4.0, con il credito); gli altri tengono le nostre icone finché la loro licenza non lo permette. Lo strumento 3D degli agenti ora sa che TripoSR lavora in locale ed è gratis. Nell\'app, tenendo premuto il microfono compare una bolla grande con il tempo; scorrendo in su fino al lucchetto continua a registrare senza mani fino a Stop, scorrendo a sinistra annulli.',
     'news3160God': 'God segue la tua giornata',
     'news3160GodText': 'God ora tiene d\'occhio quello che succede: al mattino e quando cambia qualcosa di importante guarda i tuoi argomenti, il lavoro degli agenti, le richieste, le automazioni, e calendario e posta se sono collegati, e quando ha qualcosa di vero da dire ti scrive un consiglio concreto con i pulsanti per farlo. Al massimo tre volte al giorno, mai di notte, e se non c\'è niente da dire sta zitto. Il riepilogo del giorno e i consigli aperti sono in «Oggi», sotto God. Usa il tuo modello più economico con un piccolo tetto di spesa, e scegli tutto in Impostazioni › God. Le notifiche ora arrivano sul telefono e sul computer anche ad app chiusa, senza installare altre app; in Impostazioni › Notifiche scegli cosa ti arriva e le ore di silenzio, e quello che succede di notte arriva al mattino.',
+    'news3161GodTalks': 'Ora God parla davvero',
+    'news3161GodTextTalks': 'Il giro del mattino di God non rispondeva nulla con i modelli che ragionano prima di rispondere (come DeepSeek Flash): ora lascia loro lo spazio, quindi i consigli e il riepilogo del mattino arrivano. La spesa del giro si conta anche per i modelli senza prezzo in catalogo, così il tetto giornaliero funziona.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1030,6 +1033,8 @@ const generalWords = <String, Map<String, String>>{
     'news3159TurnsText': 'When an agent\'s model does not answer (an expired key, a model that is gone), the conversation says so in plain words, and if you set a backup or default model that works the turn goes on with it and tells you. If you yourself just asked, by its exact name, to delete a project, a real database or a folder, the agent does not ask you a second time; anything you did not name, and what can never be undone, still asks. In Connections, Godot shows its real logo (CC BY 4.0, credited); the others keep our icons until their licence allows it. The agents\' 3D tool now knows TripoSR is local and free. In the app, holding the microphone shows a big bubble with the time; slide up to the lock and it keeps recording hands-free until Stop, slide left to cancel.',
     'news3160God': 'God follows your day',
     'news3160GodText': 'God now keeps an eye on what is going on: in the morning and whenever something important changes it looks at your topics, the agents\' work, requests, automations, and your calendar and mail when they are connected, and when there is something true to say it writes to you with a concrete piece of advice and buttons to act on it. At most three times a day, never at night, and silent when there is nothing to say. Today\'s summary and the open advice are in «Today», under God. It uses your cheapest model with a small daily cap, and you choose everything in Settings › God. Notifications now reach the phone and the computer with the app closed, with no other app to install; Settings › Notifications chooses what reaches you and the quiet hours, and what comes at night arrives in the morning.',
+    'news3161GodTalks': 'God really speaks now',
+    'news3161GodTextTalks': 'God\'s morning round answered nothing with models that reason before answering (such as DeepSeek Flash): it now leaves them room, so the advice and the morning summary arrive. The round\'s spending is also counted for models without a listed price, so the daily cap works.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',
