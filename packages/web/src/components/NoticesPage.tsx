@@ -43,6 +43,7 @@ const KINDS: { id: NoticeGroup; title: () => string; help: () => string }[] = [
   { id: "tasks", title: () => t("ntTasks"), help: () => t("ntTasksHint") },
   { id: "messages", title: () => t("ntMessages"), help: () => t("ntMessagesHint") },
   { id: "advice", title: () => t("ntAdvice"), help: () => t("ntAdviceHint") },
+  { id: "personal", title: () => t("ntPersonal"), help: () => t("ntPersonalHint") },
 ];
 
 export function NoticesPage() {

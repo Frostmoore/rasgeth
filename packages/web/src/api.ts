@@ -821,6 +821,12 @@ export interface ProxmoxHost {
   disks: (BlockDisk & { usable: boolean; why?: string; title: string })[];
 }
 
+/** A fact's date (p3.17.0): an ISO day, and whether it comes back every year. */
+export interface MemoryDate {
+  on: string | null;
+  yearly: boolean;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -1438,10 +1444,23 @@ export class Api {
     this.call("PUT", `/api/notes?${new URLSearchParams(q)}`, { text });
   /** The shared memory (G33.2): what every agent knows about the person. */
   sharedMemory = () => this.call<SharedMemoryView>("GET", "/api/memory");
-  addMemory = (text: string) =>
-    this.call<{ entry: SharedMemoryEntry; duplicate: boolean }>("POST", "/api/memory", { text });
-  editMemory = (id: string, text: string) =>
-    this.call<SharedMemoryEntry>("PUT", `/api/memory/${encodeURIComponent(id)}`, { text });
+  addMemory = (text: string, date?: MemoryDate) =>
+    this.call<{ entry: SharedMemoryEntry; duplicate: boolean }>("POST", "/api/memory", {
+      text,
+      ...(date?.on && { on: date.on, yearly: date.yearly }),
+    });
+  /** `date.on: null` takes the date away; no `date` leaves it as it is. */
+  editMemory = (id: string, text: string, date?: { on: string | null; yearly: boolean }) =>
+    this.call<SharedMemoryEntry>("PUT", `/api/memory/${encodeURIComponent(id)}`, {
+      text,
+      ...(date && { on: date.on, yearly: date.yearly }),
+    });
+  /** What mentions a person or a subject (the preview of «forget everything about…»). */
+  memoryAbout = (subject: string) =>
+    this.call<{ entries: SharedMemoryEntry[] }>("POST", "/api/memory/about", { subject });
+  /** Forgets for good everything that mentions the subject; how many went. */
+  forgetAbout = (subject: string) =>
+    this.call<{ forgotten: number }>("POST", "/api/memory/forget-about", { subject });
   removeMemory = (id: string) => this.call("DELETE", `/api/memory/${encodeURIComponent(id)}`);
   undoMemory = (seq: number) => this.call("POST", "/api/memory/undo", { seq });
   /** Forgets a memory for good: its text goes from every past change too. */

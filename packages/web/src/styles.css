@@ -27398,3 +27398,60 @@ fieldset.smp-decide {
 .god-undo {
   align-self: flex-start;
 }
+
+/* «What I know about you» (p3.17.0): groups, dates, forgetting a whole subject. */
+.mem-group {
+  margin-top: 14px;
+}
+.mem-group:first-of-type {
+  margin-top: 4px;
+}
+.mem-group-h {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.mem-date {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+.mem-change-date {
+  font-style: normal;
+  color: var(--accent);
+}
+.mem-datefields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.mem-datelabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.mem-datelabel .wz-field {
+  width: auto;
+}
+.mem-yearly {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.mem-about {
+  margin: 12px 0 0;
+}
+.mem-about-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-height: 180px;
+  overflow: auto;
+  font-size: 0.9rem;
+}

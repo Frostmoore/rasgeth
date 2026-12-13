@@ -14,6 +14,7 @@ import {
   godToday,
   loadGodSettings,
   loadGodToday,
+  openMemory,
   saveGodSettings,
   undoGodActed,
 } from "../state.js";
@@ -172,6 +173,12 @@ export function GodControls() {
               onChange={([n]) => n !== undefined && save({ dailyCapUsd: n })}
             />
           </Row>
+          <SwitchRow
+            title={t("godPersonal")}
+            help={t("godPersonalHelp")}
+            on={s.personal}
+            onChange={(personal) => save({ personal })}
+          />
           <p class="wz-lead2">{t("godFollowTitle")}</p>
           {FOLLOW.map(([k, word]) => (
             <SwitchRow
@@ -183,6 +190,12 @@ export function GodControls() {
           ))}
         </>
       )}
+      {/* The one place where the person sees, changes and forgets what God knows about them. */}
+      <Row title={t("godKnows")} help={t("godKnowsHelp")}>
+        <button type="button" class="wz-btn small" onClick={openMemory}>
+          {t("godKnowsOpen")}
+        </button>
+      </Row>
       {st && (
         <div class="god-stats" role="status">
           <b>{t("godStatsTitle")}</b>

@@ -73,6 +73,7 @@ import {
   loadNudgeSettings,
   moveExchange,
   nudgeInvite,
+  nudgeInviteAdvice,
   nudgeSettings,
   openBoard,
   openCanvas,
@@ -125,6 +126,7 @@ import { NudgeControls } from "./NudgeControls.js";
 import { ProductCards } from "./ProductCards.js";
 import { QuestionCard } from "./QuestionCard.js";
 import { Seg, Switch } from "./SettingsKit.js";
+import { SharedMemoryPage } from "./SharedMemory.js";
 import { SimpleStage } from "./SimpleStage.js";
 import { SimpleStrip } from "./SimpleStrip.js";
 import { Telegram } from "./Telegram.js";
@@ -227,6 +229,7 @@ export function SimpleApp() {
       {s.kind === "artifacts" && <ArtifactsScreen />}
       {s.kind === "requests" && <RequestsScreen />}
       {s.kind === "settings" && <SettingsScreen />}
+      {s.kind === "memory" && <MemoryScreen />}
     </div>
   );
 }
@@ -474,8 +477,12 @@ function Today() {
           hint={t(chat ? "smpChatHint" : "smpAskHint")}
           onSend={(text, images) => {
             // A generic nudge's invitation goes once the person writes (the topic comes now).
+            const adviceId = nudgeInviteAdvice.value;
             nudgeInvite.value = null;
-            return chat ? askChat(text, images) : askGod(text, { images });
+            nudgeInviteAdvice.value = null;
+            return chat
+              ? askChat(text, images)
+              : askGod(text, { images, ...(adviceId && { adviceId }) });
           }}
         />
         {!chat && godRoutingText.value && (
@@ -1462,6 +1469,18 @@ function RequestsScreen() {
             <QuestionBox key={q.requestId} q={q} />
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** «What I know about you» (p3.17.0): the shared memory, with the simple interface's top bar. */
+function MemoryScreen() {
+  return (
+    <div class="smp-screen smp-memory">
+      <div class="smp-wrap">
+        <TopBar title={t("memSection")} />
+        <SharedMemoryPage />
       </div>
     </div>
   );
