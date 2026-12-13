@@ -9106,6 +9106,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String get knMemCountOne => '1 memory';
 
   @override
+  String get knMemEveryYear => 'every year';
+
+  @override
+  String get knMemDateLabel => 'Date (optional)';
+
+  @override
+  String get knMemDateClear => 'No date';
+
+  @override
+  String get knMemGroupPeople => 'People';
+
+  @override
+  String get knMemGroupWork => 'Work';
+
+  @override
+  String get knMemGroupTastes => 'Tastes';
+
+  @override
+  String get knMemGroupDates => 'Dates';
+
+  @override
+  String get knMemGroupOther => 'Other';
+
+  @override
+  String get knMemAboutOpen => 'Forget everything about…';
+
+  @override
+  String get knMemAboutTitle => 'Forget everything about…';
+
+  @override
+  String get knMemAboutLead =>
+      'Write a name or a subject. Rasgeth finds every fact that mentions it and, if you confirm, forgets them for good.';
+
+  @override
+  String get knMemAboutPlaceholder => 'A name or a subject, e.g. Marco';
+
+  @override
+  String get knMemAboutLook => 'Look';
+
+  @override
+  String get knMemAboutNone => 'Nothing mentions it.';
+
+  @override
+  String get knMemAboutOne => 'One fact mentions it:';
+
+  @override
+  String knMemAboutMany(String n) {
+    return '$n facts mention it:';
+  }
+
+  @override
+  String knMemAboutForget(String n) {
+    return 'Forget $n for good';
+  }
+
+  @override
+  String get godPersonal => 'Messages that are not about work';
+
+  @override
+  String get godPersonalHelp =>
+      'Now and then a warm word born of what you told me: a birthday, how a visit went. At most one a day, inside the daily limit, only when there is a real reason, never before something urgent.';
+
+  @override
+  String get godKnows => 'What I know about you';
+
+  @override
+  String get godKnowsHelp =>
+      'The facts I keep about you, where they come from, and how to change or forget them.';
+
+  @override
+  String get godKnowsOpen => 'Open';
+
+  @override
+  String get noticesPersonal => 'Personal messages';
+
+  @override
+  String get noticesPersonalHelp => 'God\'s warm words that are not about work.';
+
+  @override
   String get knMemDid_added => 'Added';
 
   @override
@@ -9128,7 +9207,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rasgeth knows nothing about you yet. Talk with an agent, or write here something to remember.';
 
   @override
-  String get knMemEyebrow => 'Shared memory';
+  String get knMemEyebrow => 'What I know about you';
 
   @override
   String get knMemForget => 'Forget for good';

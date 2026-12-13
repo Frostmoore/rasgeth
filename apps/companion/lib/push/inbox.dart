@@ -15,6 +15,7 @@ class NoticeSettings {
     this.tasks = true,
     this.messages = true,
     this.advice = true,
+    this.personal = true,
     this.quietOn = true,
     this.quietFrom = '21:00',
     this.quietTo = '09:00',
@@ -27,6 +28,7 @@ class NoticeSettings {
       tasks: j['tasks'] != false,
       messages: j['messages'] != false,
       advice: j['advice'] != false,
+      personal: j['personal'] != false,
       quietOn: q is Map ? q['on'] != false : true,
       quietFrom: q is Map && _clock(q['from']) ? q['from'] as String : '21:00',
       quietTo: q is Map && _clock(q['to']) ? q['to'] as String : '09:00',
@@ -39,6 +41,9 @@ class NoticeSettings {
   final bool tasks;
   final bool messages;
   final bool advice;
+
+  /// God's warm words that are not about work (p3.17.0).
+  final bool personal;
   final bool quietOn;
   final String quietFrom;
   final String quietTo;
@@ -48,6 +53,7 @@ class NoticeSettings {
     'tasks': tasks,
     'messages': messages,
     'advice': advice,
+    'personal': personal,
     'quiet': {'on': quietOn, 'from': quietFrom, 'to': quietTo},
   };
 
@@ -56,6 +62,7 @@ class NoticeSettings {
     bool? tasks,
     bool? messages,
     bool? advice,
+    bool? personal,
     bool? quietOn,
     String? quietFrom,
     String? quietTo,
@@ -64,6 +71,7 @@ class NoticeSettings {
     tasks: tasks ?? this.tasks,
     messages: messages ?? this.messages,
     advice: advice ?? this.advice,
+    personal: personal ?? this.personal,
     quietOn: quietOn ?? this.quietOn,
     quietFrom: quietFrom ?? this.quietFrom,
     quietTo: quietTo ?? this.quietTo,
@@ -100,7 +108,7 @@ class NoticeSettings {
       NoticeKind.request || NoticeKind.question => requests,
       NoticeKind.task || NoticeKind.automation => tasks,
       NoticeKind.message => messages,
-      NoticeKind.nudge => advice,
+      NoticeKind.nudge => n.contact == 'personal' ? personal : advice,
       NoticeKind.test => true,
     };
     return on;

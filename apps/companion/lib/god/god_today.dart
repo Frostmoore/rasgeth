@@ -67,7 +67,7 @@ class _GodTodayViewState extends State<GodTodayView> {
     if (app == null || c == null) return;
     try {
       final r = await c.answerAdvice(a.id, i);
-      if (r.open != null) app.openAdvice(r.open!, topicId: r.topicId, text: r.text);
+      if (r.open != null) app.openAdvice(r.open!, topicId: r.topicId, text: r.text, adviceId: a.id);
       if (r.open == 'request' && app.simpleUi && mounted) {
         unawaited(
           Navigator.of(context)

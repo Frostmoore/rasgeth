@@ -933,8 +933,9 @@ class _TodayScreenState extends State<TodayScreen> {
                                   return true;
                                 }
                                 // A generic nudge's invitation goes once the person writes.
+                                final adviceId = s.inviteAdvice;
                                 s.wrote();
-                                final r = await s.ask(text, images: images);
+                                final r = await s.ask(text, images: images, adviceId: adviceId);
                                 if (r == null || !context.mounted) return false;
                                 unawaited(openTopic(context, r.sessionId, r.routed.title));
                                 return true;

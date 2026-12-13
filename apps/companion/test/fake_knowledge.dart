@@ -617,6 +617,10 @@ class FakeKnowledge {
     String? before,
     int? undoOf,
     String by = 'human',
+    String? on,
+    bool yearly = false,
+    bool setDate = false,
+    String? beforeOn,
   }) {
     final seq = ++_seq;
     changes.add({
@@ -626,6 +630,9 @@ class FakeKnowledge {
       'action': action,
       'text': text,
       'before': ?before,
+      'on': ?on,
+      if (on != null && yearly) 'yearly': true,
+      'beforeOn': ?beforeOn,
       'by': by,
       'sessionId': null,
       'undoOf': ?undoOf,
@@ -637,7 +644,16 @@ class FakeKnowledge {
     if (action == 'removed') {
       if (at >= 0) entries.removeAt(at);
     } else if (action == 'edited' && at >= 0) {
-      entries[at] = {...entries[at], 'text': text, 'updatedAt': _now()};
+      entries[at] = {
+        ...entries[at],
+        'text': text,
+        'updatedAt': _now(),
+        if (setDate) ...{'on': on, 'yearly': on != null && yearly},
+      };
+      if (setDate && on == null) {
+        entries[at].remove('on');
+        entries[at].remove('yearly');
+      }
     } else if (action == 'added') {
       final old = changes.where((c) => c['memoryId'] == id).first;
       entries.add({
@@ -650,12 +666,41 @@ class FakeKnowledge {
         'agentId': old['by'] == 'auto' ? 'a0' : null,
         'sessionTitle': old['by'] == 'auto' ? 'Presentazioni' : null,
         'agentName': old['by'] == 'auto' ? 'God' : null,
+        if (on != null) ...{'on': on, 'yearly': yearly},
       });
     }
   }
 
-  void _addMemory(String text, {String by = 'human', bool session = false}) =>
-      _record(_id('m'), 'added', text, by: by);
+  void _addMemory(
+    String text, {
+    String by = 'human',
+    bool session = false,
+    String? on,
+    bool yearly = false,
+  }) => _record(_id('m'), 'added', text, by: by, on: on, yearly: yearly);
+
+  /// A fact the person (or the learner) already has, with its date if any.
+  void seed(String text, {String? on, bool yearly = false, String by = 'human'}) =>
+      _addMemory(text, by: by, on: on, yearly: yearly);
+
+  /// What the real server puts in `group`: a dated fact is «dates», else a guess by words.
+  String _group(Json e) {
+    if (e['on'] != null) return 'dates';
+    final t = '${e['text']}'.toLowerCase();
+    if (RegExp(r'sorella|madre|amico|collega').hasMatch(t)) return 'people';
+    if (RegExp(r'lavor|progetto|cliente').hasMatch(t)) return 'work';
+    if (RegExp(r'ama |piace|preferisce').hasMatch(t)) return 'tastes';
+    return 'other';
+  }
+
+  /// The facts that mention a subject (the words of `factsAbout`, simply).
+  List<Json> about(String subject) {
+    final q = _norm(subject);
+    return [
+      for (final e in entries)
+        if (' ${_norm('${e['text']}')} '.contains(' $q ')) e,
+    ];
+  }
 
   static String _norm(String s) =>
       s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ').trim();
@@ -664,7 +709,9 @@ class FakeKnowledge {
 
   Json view() => {
     'auto': auto,
-    'entries': entries,
+    'entries': [
+      for (final e in entries) {...e, 'group': _group(e)},
+    ],
     'changes': changes.reversed.take(50).toList(),
     'used': _used,
     'limit': 10000,
@@ -806,6 +853,34 @@ class FakeKnowledge {
       }
       return ok({'ok': true});
     }
+    if (m == 'POST' && path == '/api/memory/about') {
+      final s = '${b['subject'] ?? ''}'.trim();
+      if (s.length < 2) return ok({'error': 'subject is required'}, 400);
+      return ok({'entries': about(s)});
+    }
+    if (m == 'POST' && path == '/api/memory/forget-about') {
+      final s = '${b['subject'] ?? ''}'.trim();
+      if (s.length < 2) return ok({'error': 'subject is required'}, 400);
+      final hits = about(s);
+      for (final e in hits) {
+        final id = e['id'] as String;
+        for (final c in changes.where((c) => c['memoryId'] == id)) {
+          c['text'] = '';
+          c.remove('before');
+        }
+        entries.removeWhere((x) => x['id'] == id);
+        changes.add({
+          'seq': ++_seq,
+          'ts': _now(),
+          'memoryId': id,
+          'action': 'forgotten',
+          'text': '',
+          'by': 'human',
+          'sessionId': null,
+        });
+      }
+      return ok({'forgotten': hits.length});
+    }
     if (m == 'POST' && path == '/api/memory') {
       if (b['text'] is! String || (b['text'] as String).isEmpty) {
         return ok({'error': 'text is required'}, 400);
@@ -815,7 +890,7 @@ class FakeKnowledge {
       if (t.length > 400) return refuse('memory_long', 'One memory is at most 400 characters.');
       final same = entries.where((e) => _norm('${e['text']}') == _norm(t)).firstOrNull;
       if (same != null) return ok({'entry': same, 'duplicate': true});
-      _addMemory(t);
+      _addMemory(t, on: b['on'] as String?, yearly: b['yearly'] == true);
       return ok({'entry': entries.last, 'duplicate': false});
     }
     final one = RegExp(r'^/api/memory/([^/]+)(/forget)?$').firstMatch(path);
@@ -847,11 +922,21 @@ class FakeKnowledge {
       if (t.isEmpty) return refuse('memory_empty', 'Write something to remember.');
       if (t.length > 400) return refuse('memory_long', 'One memory is at most 400 characters.');
       if (now == null) return refuse('memory_gone', 'That memory is not there any more.');
-      if (now['text'] == t) return ok(now);
+      if (now['text'] == t && !b.containsKey('on')) return ok(now);
       if (entries.any((e) => e['id'] != id && _norm('${e['text']}') == _norm(t))) {
         return refuse('memory_same', 'Already remembered.');
       }
-      _record(id, 'edited', t, before: now['text'] as String);
+      final dated = b.containsKey('on');
+      _record(
+        id,
+        'edited',
+        t,
+        before: now['text'] as String,
+        setDate: dated,
+        on: b['on'] as String?,
+        yearly: b['yearly'] == true,
+        beforeOn: dated ? now['on'] as String? : null,
+      );
       return ok(entries.firstWhere((e) => e['id'] == id));
     }
     if (m == 'DELETE') {

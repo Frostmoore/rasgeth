@@ -16,6 +16,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
 import '../ui/model_sheet.dart';
 import 'knowledge_kit.dart';
+import 'memory_screen.dart' show openSharedMemory;
 import 'rules_kit.dart';
 
 Future<void> openGodSettings(BuildContext context) =>
@@ -206,6 +207,13 @@ class _GodControlsState extends State<GodControls> {
             label: (v) => _money(double.parse(v)),
             onChanged: (v) => unawaited(_save(s.copyWith(dailyCapUsd: double.parse(v)))),
           ),
+          KbSwitchRow(
+            key: const Key('god-personal'),
+            title: l.godPersonal,
+            help: l.godPersonalHelp,
+            on: s.personal,
+            onChanged: (on) => unawaited(_save(s.copyWith(personal: on))),
+          ),
           heading(l.godFollowTitle),
           for (final e in follow.entries)
             KbSwitchRow(
@@ -215,6 +223,16 @@ class _GodControlsState extends State<GodControls> {
               onChanged: (on) => unawaited(_save(s.copyWith(follow: {...s.follow, e.key: on}))),
             ),
         ],
+        // The one place where the person sees, changes and forgets what God knows about them.
+        heading(l.godKnows, l.godKnowsHelp),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            key: const Key('god-knows'),
+            onPressed: () => unawaited(openSharedMemory(context)),
+            child: Text(l.godKnowsOpen),
+          ),
+        ),
         if (st != null)
           Container(
             key: const Key('god-stats'),

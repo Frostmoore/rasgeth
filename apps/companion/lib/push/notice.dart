@@ -24,6 +24,7 @@ class PushNotice {
     this.critical = false,
     this.closed = false,
     this.closedVia,
+    this.contact,
   });
 
   /// A notice from its JSON, or null when it is not one this app understands (another version,
@@ -58,6 +59,7 @@ class PushNotice {
       critical: j['critical'] == true,
       closed: closed is Map,
       closedVia: closed is Map && closed['via'] is String ? closed['via'] as String : null,
+      contact: j['contact'] is String ? j['contact'] as String : null,
     );
   }
 
@@ -76,6 +78,9 @@ class PushNotice {
   final bool critical;
   final bool closed;
   final String? closedVia;
+
+  /// `personal` for God's word that is not about work (p3.17.0): its own switch.
+  final String? contact;
 }
 
 /// A notification's quick answer.

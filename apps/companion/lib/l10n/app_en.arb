@@ -7041,6 +7041,44 @@
     }
   },
   "knMemCountOne": "1 memory",
+  "knMemEveryYear": "every year",
+  "knMemDateLabel": "Date (optional)",
+  "knMemDateClear": "No date",
+  "knMemGroupPeople": "People",
+  "knMemGroupWork": "Work",
+  "knMemGroupTastes": "Tastes",
+  "knMemGroupDates": "Dates",
+  "knMemGroupOther": "Other",
+  "knMemAboutOpen": "Forget everything about…",
+  "knMemAboutTitle": "Forget everything about…",
+  "knMemAboutLead": "Write a name or a subject. Rasgeth finds every fact that mentions it and, if you confirm, forgets them for good.",
+  "knMemAboutPlaceholder": "A name or a subject, e.g. Marco",
+  "knMemAboutLook": "Look",
+  "knMemAboutNone": "Nothing mentions it.",
+  "knMemAboutOne": "One fact mentions it:",
+  "knMemAboutMany": "{n} facts mention it:",
+  "@knMemAboutMany": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "knMemAboutForget": "Forget {n} for good",
+  "@knMemAboutForget": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "godPersonal": "Messages that are not about work",
+  "godPersonalHelp": "Now and then a warm word born of what you told me: a birthday, how a visit went. At most one a day, inside the daily limit, only when there is a real reason, never before something urgent.",
+  "godKnows": "What I know about you",
+  "godKnowsHelp": "The facts I keep about you, where they come from, and how to change or forget them.",
+  "godKnowsOpen": "Open",
+  "noticesPersonal": "Personal messages",
+  "noticesPersonalHelp": "God's warm words that are not about work.",
   "knMemDid_added": "Added",
   "knMemDid_edited": "Changed",
   "knMemDid_forgotten": "Forgotten for good",
@@ -7048,7 +7086,7 @@
   "knMemEdit": "Change",
   "knMemEditTitle": "Change the memory",
   "knMemEmpty": "Rasgeth knows nothing about you yet. Talk with an agent, or write here something to remember.",
-  "knMemEyebrow": "Shared memory",
+  "knMemEyebrow": "What I know about you",
   "knMemForget": "Forget for good",
   "knMemForgetText": "Rasgeth deletes it, and its words go from the list of changes too. It can never be brought back.",
   "knMemForgetTitle": "Forget it for good?",

@@ -2388,7 +2388,7 @@ class AppController extends ChangeNotifier {
 
   /// Where answering one of God's advices leads (p3.16.0): a topic, a request, or only «Oggi» with
   /// the invitation. Nothing is created: a topic comes only when the person writes.
-  void openAdvice(String open, {String? topicId, String? text}) {
+  void openAdvice(String open, {String? topicId, String? text, String? adviceId}) {
     if (open == 'topic' && topicId != null) {
       if (simpleUi) {
         simple.openNudge(topicId: topicId);
@@ -2402,7 +2402,7 @@ class AppController extends ChangeNotifier {
         notifyListeners();
       }
     } else if (open == 'invite' && simpleUi) {
-      simple.openNudge(text: text);
+      simple.openNudge(text: text, adviceId: adviceId);
     }
   }
 

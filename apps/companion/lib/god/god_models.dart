@@ -163,6 +163,7 @@ class GodSettings {
     this.model,
     this.dailyCapUsd = 0.2,
     this.follow = _allOn,
+    this.personal = true,
   });
 
   factory GodSettings.fromJson(Object? o) {
@@ -175,6 +176,7 @@ class GodSettings {
       model: AgentModel.fromJson(j['model']),
       dailyCapUsd: j['dailyCapUsd'] is num ? _d(j['dailyCapUsd']) : 0.2,
       follow: {for (final k in godFollowKinds) k: f[k] != false},
+      personal: j['personal'] != false,
     );
   }
 
@@ -185,6 +187,9 @@ class GodSettings {
   final double dailyCapUsd;
   final Map<String, bool> follow;
 
+  /// Messages that are not about work, born of the memory (p3.17.0).
+  final bool personal;
+
   GodSettings copyWith({
     bool? on,
     int? maxPerDay,
@@ -193,6 +198,7 @@ class GodSettings {
     bool clearModel = false,
     double? dailyCapUsd,
     Map<String, bool>? follow,
+    bool? personal,
   }) => GodSettings(
     on: on ?? this.on,
     maxPerDay: maxPerDay ?? this.maxPerDay,
@@ -200,6 +206,7 @@ class GodSettings {
     model: clearModel ? null : (model ?? this.model),
     dailyCapUsd: dailyCapUsd ?? this.dailyCapUsd,
     follow: follow ?? this.follow,
+    personal: personal ?? this.personal,
   );
 
   Map<String, Object?> toJson() => {
@@ -209,6 +216,7 @@ class GodSettings {
     'model': model == null ? null : {'provider': model!.provider, 'model': model!.model},
     'dailyCapUsd': dailyCapUsd,
     'follow': follow,
+    'personal': personal,
   };
 }
 

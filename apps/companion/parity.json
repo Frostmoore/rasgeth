@@ -125,7 +125,7 @@
         169,
         170
       ],
-      "note": "Native (G42.10): Settings › Shared memory (the two kinds side by side, learns by itself, add, edit, delete with undo, forget for good, where each came from, space used, the last changes undoable); an agent's own and its project's memory, the way to the shared one and the automatic summaries in its Memory tab."
+      "note": "Native (G42.10, p3.17.0): Settings › What I know about you (the shared memory: in groups people/work/tastes/dates/other, a date on a fact with «every year», forget everything about a subject; the two kinds side by side, learns by itself, add, edit, delete with undo, forget for good, where each came from, space used, the last changes undoable); an agent's own and its project's memory, the way to the shared one and the automatic summaries in its Memory tab."
     },
     "knowledge": {
       "app": "native",
