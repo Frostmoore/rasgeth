@@ -479,6 +479,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   no extra turn for a command already seen ending, service logos checked against their owners' rules.
 - **3.15.15**: long conversations open from their latest messages (older ones on scroll, pictures and long outputs
   apart), readable code and command outputs in the app's light theme.
+- **3.16.0**: a proactive God (a round with your cheapest model, concrete advice with buttons, the morning summary in
+  «Today», at most three a day), notifications that reach the phone and the computer with the app closed.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
