@@ -2283,9 +2283,11 @@ class AppController extends ChangeNotifier {
         if (tap.sessionId != null) pendingSession = tap.sessionId;
       } else {
         final live = this.live.nudge.value;
+        // God's advice (p3.16.0): «Oggi» shows it with its buttons, not one topic.
+        final advice = tap.noticeId.startsWith('nudge:advice-');
         simple.openNudge(
-          topicId: tap.sessionId,
-          text: live != null && tap.noticeId == 'nudge:${live.id}' ? live.text : null,
+          topicId: advice ? null : tap.sessionId,
+          text: !advice && live != null && tap.noticeId == 'nudge:${live.id}' ? live.text : null,
         );
       }
       notifyListeners();
@@ -2299,6 +2301,26 @@ class AppController extends ChangeNotifier {
       pendingSession = tap.sessionId;
     }
     notifyListeners();
+  }
+
+  /// Where answering one of God's advices leads (p3.16.0): a topic, a request, or only «Oggi» with
+  /// the invitation. Nothing is created: a topic comes only when the person writes.
+  void openAdvice(String open, {String? topicId, String? text}) {
+    if (open == 'topic' && topicId != null) {
+      if (simpleUi) {
+        simple.openNudge(topicId: topicId);
+      } else {
+        pendingSession = topicId;
+        notifyListeners();
+      }
+    } else if (open == 'request') {
+      if (!simpleUi) {
+        tab = AppTab.inbox;
+        notifyListeners();
+      }
+    } else if (open == 'invite' && simpleUi) {
+      simple.openNudge(text: text);
+    }
   }
 
   Set<String> _seenRequests = const {};

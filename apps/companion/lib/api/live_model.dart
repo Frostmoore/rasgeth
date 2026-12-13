@@ -480,6 +480,9 @@ class LiveModel extends ChangeNotifier {
   /// The latest nudge of God that reached the app (3.12.1).
   final nudge = ValueNotifier<GodNudge?>(null);
 
+  /// A new or changed advice of God (p3.16.0): «Oggi» and the counters load again.
+  final godAdvice = ValueNotifier<int>(0);
+
   /// The server's own error on the live link (`error`, 3.10, G42.17b): what the page shows as its
   /// `lastError`; the app shows it once as a notice. The browser's `unavailable` is not one.
   final serverError = ValueNotifier<String?>(null);
@@ -628,6 +631,9 @@ class LiveModel extends ChangeNotifier {
       case 'god.nudge':
         final n = GodNudge.fromJson(m['nudge']);
         if (n != null && nudge.value?.id != n.id) nudge.value = n;
+        return;
+      case 'god.advice':
+        godAdvice.value++;
         return;
       case 'automation.notice':
         final n = AutomationNotice.fromWire(m);

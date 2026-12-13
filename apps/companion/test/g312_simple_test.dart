@@ -515,6 +515,12 @@ void main() {
       expect(find.byType(SimpleShell), findsOneWidget);
       await tap(tester, find.byKey(const Key('simple-settings')));
       expect(find.text('Chiedimi prima di spendere'), findsOneWidget);
+      // God's row (p3.16.0) made the list longer: the name is further down.
+      await tester.scrollUntilVisible(
+        find.text('Riccardo'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Riccardo'), findsOneWidget);
       // The last group, further down (3.12.1: the nudges' row made the list longer).
       await tester.scrollUntilVisible(

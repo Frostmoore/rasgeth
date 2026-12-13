@@ -21698,4 +21698,119 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get cvShowAllCut => 'Tagliato qui per tenere la pagina leggera';
+
+  @override
+  String get godSection => 'God';
+
+  @override
+  String get godLead =>
+      'God segue la tua giornata: cosa ti aspetta, cosa si è rotto, cosa c\'è oggi. Poche parole alla volta, quando c\'è qualcosa di vero da dire.';
+
+  @override
+  String get godTodayTitle => 'Oggi';
+
+  @override
+  String get godSettingsTitle => 'Come ti segue God';
+
+  @override
+  String get godNothing => 'Per ora non ho niente da dirti.';
+
+  @override
+  String get godSumDone => 'Finito da ieri';
+
+  @override
+  String get godSumBroken => 'Da guardare';
+
+  @override
+  String get godSumToday => 'Ti aspetta oggi';
+
+  @override
+  String get godSumAlone => 'Cosa ha fatto God da solo';
+
+  @override
+  String get godUndo => 'Annulla quello che ha appena fatto God';
+
+  @override
+  String get godOn => 'God segue la mia giornata';
+
+  @override
+  String get godOnHelp => 'Spento, resta solo il vecchio buongiorno.';
+
+  @override
+  String get godMax => 'Contatti al giorno, al massimo';
+
+  @override
+  String get godMaxHelp =>
+      'Il riepilogo del mattino conta come uno; mai di notte, mai due a meno di due ore.';
+
+  @override
+  String get godMorning => 'Riepilogo del mattino alle';
+
+  @override
+  String get godMorningHelp => 'Il primo contatto della giornata.';
+
+  @override
+  String get godModel => 'Modello per i giri';
+
+  @override
+  String get godModelHelp => 'Lo fa un modello piccolo, non quello con cui lavori.';
+
+  @override
+  String get godModelAuto => 'Il più economico che ho';
+
+  @override
+  String get godCap => 'Spesa al giorno, al massimo';
+
+  @override
+  String get godCapHelp => 'Superata, God torna alle frasi fisse fino a domani.';
+
+  @override
+  String get godFollowTitle => 'Di cosa vuoi che mi occupi?';
+
+  @override
+  String get godFollowTopics => 'Argomenti e lavori fermi';
+
+  @override
+  String get godFollowAgents => 'Agenti e orchestratori';
+
+  @override
+  String get godFollowRequests => 'Richieste e domande';
+
+  @override
+  String get godFollowAutomations => 'Automazioni fallite';
+
+  @override
+  String get godFollowCalendar => 'Calendario';
+
+  @override
+  String get godFollowMail => 'Posta (solo chi ha scritto e l\'oggetto)';
+
+  @override
+  String get godFollowUpdates => 'Aggiornamenti';
+
+  @override
+  String get godStatsTitle => 'Finora';
+
+  @override
+  String godStatsContacts(String n, String max) {
+    return 'Contatti oggi: $n su $max';
+  }
+
+  @override
+  String godStatsAnswers(String a, String d, String i) {
+    return 'Accettati $a, non adesso $d, ignorati $i (30 giorni)';
+  }
+
+  @override
+  String godStatsSpend(String today, String month) {
+    return 'Spesa: $today oggi, $month questo mese';
+  }
+
+  @override
+  String godStatsModel(String model) {
+    return 'Modello: $model';
+  }
+
+  @override
+  String get godStatsNoModel => 'Nessun modello: solo le frasi fisse';
 }

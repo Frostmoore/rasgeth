@@ -1,0 +1,249 @@
+// Settings › God (p3.16.0, the page's components/GodPage.tsx): «Oggi» at the top, then how God
+// follows the day: on or off, contacts a day (0-5), the morning time, the round's model, the
+// daily spend cap, what to follow (seven switches), and a small counter. `GodControls` is the
+// same list the simple interface's settings show.
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../api/client.dart' show ApiException;
+import '../api/settings_types.dart' show ModelChoice;
+import '../app_state.dart';
+import '../god/god_api.dart';
+import '../god/god_models.dart';
+import '../god/god_today.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/colors.dart';
+import '../ui/model_sheet.dart';
+import 'knowledge_kit.dart';
+import 'rules_kit.dart';
+
+Future<void> openGodSettings(BuildContext context) =>
+    openRulesPage(context, (panel) => GodScreen(panel: panel));
+
+class GodScreen extends StatelessWidget {
+  const GodScreen({super.key, this.panel = false});
+
+  final bool panel;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return RulesPage(
+      pageKey: const Key('god-settings'),
+      title: l.godSection,
+      panel: panel,
+      question: l.godSection,
+      lead: l.godLead,
+      children: [
+        RulesSub(title: l.godTodayTitle),
+        const GodTodayView(showEmpty: true),
+        RulesSub(title: l.godSettingsTitle),
+        const GodControls(),
+      ],
+    );
+  }
+}
+
+String _money(double n) => '\$${n.toStringAsFixed(n < 1 ? 2 : 1)}';
+
+/// The round's settings and counter.
+class GodControls extends StatefulWidget {
+  const GodControls({super.key});
+
+  @override
+  State<GodControls> createState() => _GodControlsState();
+}
+
+class _GodControlsState extends State<GodControls> {
+  GodSettings? _s;
+  GodStats? _st;
+  List<ModelChoice> _models = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final c = AppScope.read(context).client;
+    if (c == null) return;
+    try {
+      final s = await c.godRound();
+      final st = await c.godStats();
+      final m = await c.models().catchError((_) => <ModelChoice>[]);
+      if (mounted) {
+        setState(() {
+          _s = s;
+          _st = st;
+          _models = m;
+        });
+      }
+    } on ApiException {
+      // A server before p3.16.0: nothing to show.
+    }
+  }
+
+  Future<void> _save(GodSettings s) async {
+    final before = _s;
+    setState(() => _s = s);
+    final c = AppScope.read(context).client;
+    try {
+      await c?.setGodRound(s);
+      final st = await c?.godStats();
+      if (mounted && st != null) setState(() => _st = st);
+    } on ApiException {
+      if (mounted) setState(() => _s = before);
+    }
+  }
+
+  Future<void> _pickMorning(GodSettings s) async {
+    final parts = s.morningAt.split(':');
+    final at = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: int.tryParse(parts.first) ?? 9,
+        minute: int.tryParse(parts.last) ?? 0,
+      ),
+    );
+    if (at == null || !mounted) return;
+    String two(int n) => n.toString().padLeft(2, '0');
+    await _save(s.copyWith(morningAt: '${two(at.hour)}:${two(at.minute)}'));
+  }
+
+  Future<void> _pickModel(GodSettings s) async {
+    final l = AppLocalizations.of(context);
+    final p = await showModelPicker(
+      context,
+      title: l.godModel,
+      models: _models,
+      current: s.model,
+      inheritLabel: l.godModelAuto,
+    );
+    if (p == null || !mounted) return;
+    await _save(p.model == null ? s.copyWith(clearModel: true) : s.copyWith(model: p.model));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final s = _s;
+    final st = _st;
+    if (s == null) return const SizedBox.shrink();
+    final follow = <String, String>{
+      'topics': l.godFollowTopics,
+      'agents': l.godFollowAgents,
+      'requests': l.godFollowRequests,
+      'automations': l.godFollowAutomations,
+      'calendar': l.godFollowCalendar,
+      'mail': l.godFollowMail,
+      'updates': l.godFollowUpdates,
+    };
+    Widget heading(String t, [String? help]) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t,
+            style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+          ),
+          if (help != null) Text(help, style: TextStyle(color: c.dim, fontSize: 12.5)),
+        ],
+      ),
+    );
+    return Column(
+      key: const Key('god-controls'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KbSwitchRow(
+          key: const Key('god-on'),
+          title: l.godOn,
+          help: l.godOnHelp,
+          on: s.on,
+          onChanged: (on) => unawaited(_save(s.copyWith(on: on))),
+        ),
+        if (s.on) ...[
+          heading(l.godMax, l.godMaxHelp),
+          ChoiceRow(
+            keyPrefix: 'god-max',
+            values: const ['0', '1', '2', '3', '4', '5'],
+            selected: '${s.maxPerDay}',
+            label: (v) => v,
+            onChanged: (v) => unawaited(_save(s.copyWith(maxPerDay: int.parse(v)))),
+          ),
+          heading(l.godMorning, l.godMorningHelp),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              key: const Key('god-morning'),
+              onPressed: () => unawaited(_pickMorning(s)),
+              child: Text(s.morningAt),
+            ),
+          ),
+          heading(l.godModel, l.godModelHelp),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              key: const Key('god-model'),
+              onPressed: _models.isEmpty ? null : () => unawaited(_pickModel(s)),
+              child: Text(s.model == null ? l.godModelAuto : modelWords(l, _models, s.model!)),
+            ),
+          ),
+          heading(l.godCap, l.godCapHelp),
+          ChoiceRow(
+            keyPrefix: 'god-cap',
+            values: const ['0.05', '0.1', '0.2', '0.5', '1'],
+            selected: [
+              '0.05',
+              '0.1',
+              '0.2',
+              '0.5',
+              '1',
+            ].where((v) => double.parse(v) == s.dailyCapUsd).firstOrNull,
+            label: (v) => _money(double.parse(v)),
+            onChanged: (v) => unawaited(_save(s.copyWith(dailyCapUsd: double.parse(v)))),
+          ),
+          heading(l.godFollowTitle),
+          for (final e in follow.entries)
+            KbSwitchRow(
+              key: Key('god-follow-${e.key}'),
+              title: e.value,
+              on: s.follow[e.key] ?? true,
+              onChanged: (on) => unawaited(_save(s.copyWith(follow: {...s.follow, e.key: on}))),
+            ),
+        ],
+        if (st != null)
+          Container(
+            key: const Key('god-stats'),
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: c.panel,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.line),
+            ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: c.dim, fontSize: 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    l.godStatsTitle,
+                    style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                  ),
+                  Text(l.godStatsContacts('${st.contactsToday}', '${st.maxPerDay}')),
+                  Text(l.godStatsAnswers('${st.accepted}', '${st.dismissed}', '${st.ignored}')),
+                  Text(l.godStatsSpend(_money(st.spendTodayUsd), _money(st.spendMonthUsd))),
+                  Text(st.model == null ? l.godStatsNoModel : l.godStatsModel(st.model!)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

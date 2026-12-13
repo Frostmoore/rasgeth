@@ -163,7 +163,13 @@ class TopicSent {
 /// God's friendly nudge (3.12.1, `GodNudge` in the protocol's nudges.ts): a notification, never a
 /// request. [topicId] null: a greeting, it opens only «Oggi» with the invitation.
 class GodNudge {
-  const GodNudge({required this.id, required this.kind, required this.topicId, required this.text});
+  const GodNudge({
+    required this.id,
+    required this.kind,
+    required this.topicId,
+    required this.text,
+    this.adviceId,
+  });
 
   static GodNudge? fromJson(Object? j) {
     if (j is! Map || j['id'] is! String || j['text'] is! String) return null;
@@ -172,6 +178,7 @@ class GodNudge {
       kind: j['kind'] is String ? j['kind'] as String : 'greeting',
       topicId: j['topicId'] is String ? j['topicId'] as String : null,
       text: j['text'] as String,
+      adviceId: j['adviceId'] is String ? j['adviceId'] as String : null,
     );
   }
 
@@ -179,6 +186,9 @@ class GodNudge {
   final String kind;
   final String? topicId;
   final String text;
+
+  /// God's advice (p3.16.0) it announces: opening it shows «Oggi».
+  final String? adviceId;
 }
 
 /// On or off and how often (`NudgeSettings`): `day`, `two_days`, `week`.

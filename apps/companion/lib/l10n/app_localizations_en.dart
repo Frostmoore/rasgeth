@@ -21632,4 +21632,119 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cvShowAllCut => 'Cut here to keep the page light';
+
+  @override
+  String get godSection => 'God';
+
+  @override
+  String get godLead =>
+      'God follows your day: what waits for you, what broke, what is on today. A few words at a time, when there is something true to say.';
+
+  @override
+  String get godTodayTitle => 'Today';
+
+  @override
+  String get godSettingsTitle => 'How God follows you';
+
+  @override
+  String get godNothing => 'Nothing to tell you right now.';
+
+  @override
+  String get godSumDone => 'Finished since yesterday';
+
+  @override
+  String get godSumBroken => 'Needs a look';
+
+  @override
+  String get godSumToday => 'Waiting today';
+
+  @override
+  String get godSumAlone => 'What God did by itself';
+
+  @override
+  String get godUndo => 'Undo what God just did';
+
+  @override
+  String get godOn => 'God follows my day';
+
+  @override
+  String get godOnHelp => 'Switched off, only the old good morning is left.';
+
+  @override
+  String get godMax => 'Contacts a day, at most';
+
+  @override
+  String get godMaxHelp =>
+      'The morning summary counts as one; never at night, never two within two hours.';
+
+  @override
+  String get godMorning => 'Morning summary at';
+
+  @override
+  String get godMorningHelp => 'The first contact of the day.';
+
+  @override
+  String get godModel => 'Model for the rounds';
+
+  @override
+  String get godModelHelp => 'A small model does this, not the one you work with.';
+
+  @override
+  String get godModelAuto => 'The cheapest I have';
+
+  @override
+  String get godCap => 'Daily spend, at most';
+
+  @override
+  String get godCapHelp => 'Past it God goes back to the fixed words until tomorrow.';
+
+  @override
+  String get godFollowTitle => 'What should God follow?';
+
+  @override
+  String get godFollowTopics => 'Topics and work standing still';
+
+  @override
+  String get godFollowAgents => 'Agents and orchestrators';
+
+  @override
+  String get godFollowRequests => 'Requests and questions';
+
+  @override
+  String get godFollowAutomations => 'Automations that failed';
+
+  @override
+  String get godFollowCalendar => 'Calendar';
+
+  @override
+  String get godFollowMail => 'Mail (only who wrote and the subject)';
+
+  @override
+  String get godFollowUpdates => 'Updates';
+
+  @override
+  String get godStatsTitle => 'So far';
+
+  @override
+  String godStatsContacts(String n, String max) {
+    return 'Contacts today: $n of $max';
+  }
+
+  @override
+  String godStatsAnswers(String a, String d, String i) {
+    return 'Accepted $a, not now $d, ignored $i (30 days)';
+  }
+
+  @override
+  String godStatsSpend(String today, String month) {
+    return 'Spent: $today today, $month this month';
+  }
+
+  @override
+  String godStatsModel(String model) {
+    return 'Model: $model';
+  }
+
+  @override
+  String get godStatsNoModel => 'No model: only the fixed words';
 }

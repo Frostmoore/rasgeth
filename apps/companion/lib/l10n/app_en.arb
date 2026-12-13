@@ -15147,5 +15147,80 @@
   "cvShowAllCut": "Cut here to keep the page light",
   "@cvShowAllCut": {
     "description": "The page's `showAllCut` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
-  }
+  },
+  "godSection": "God",
+  "godLead": "God follows your day: what waits for you, what broke, what is on today. A few words at a time, when there is something true to say.",
+  "godTodayTitle": "Today",
+  "godSettingsTitle": "How God follows you",
+  "godNothing": "Nothing to tell you right now.",
+  "godSumDone": "Finished since yesterday",
+  "godSumBroken": "Needs a look",
+  "godSumToday": "Waiting today",
+  "godSumAlone": "What God did by itself",
+  "godUndo": "Undo what God just did",
+  "godOn": "God follows my day",
+  "godOnHelp": "Switched off, only the old good morning is left.",
+  "godMax": "Contacts a day, at most",
+  "godMaxHelp": "The morning summary counts as one; never at night, never two within two hours.",
+  "godMorning": "Morning summary at",
+  "godMorningHelp": "The first contact of the day.",
+  "godModel": "Model for the rounds",
+  "godModelHelp": "A small model does this, not the one you work with.",
+  "godModelAuto": "The cheapest I have",
+  "godCap": "Daily spend, at most",
+  "godCapHelp": "Past it God goes back to the fixed words until tomorrow.",
+  "godFollowTitle": "What should God follow?",
+  "godFollowTopics": "Topics and work standing still",
+  "godFollowAgents": "Agents and orchestrators",
+  "godFollowRequests": "Requests and questions",
+  "godFollowAutomations": "Automations that failed",
+  "godFollowCalendar": "Calendar",
+  "godFollowMail": "Mail (only who wrote and the subject)",
+  "godFollowUpdates": "Updates",
+  "godStatsTitle": "So far",
+  "godStatsContacts": "Contacts today: {n} of {max}",
+  "@godStatsContacts": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "godStatsAnswers": "Accepted {a}, not now {d}, ignored {i} (30 days)",
+  "@godStatsAnswers": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "d": {
+        "type": "String"
+      },
+      "i": {
+        "type": "String"
+      }
+    }
+  },
+  "godStatsSpend": "Spent: {today} today, {month} this month",
+  "@godStatsSpend": {
+    "placeholders": {
+      "today": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "godStatsModel": "Model: {model}",
+  "@godStatsModel": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "godStatsNoModel": "No model: only the fixed words"
 }

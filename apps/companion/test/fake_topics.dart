@@ -41,6 +41,41 @@ class FakeTopics {
   /// 3.12.1: `GET/PUT /api/god/nudges`.
   Map<String, dynamic> nudgeSettings = {'on': true, 'every': 'day'};
   final bodies = <String, Object?>{};
+
+  /// p3.16.0: God's advice: «Oggi», the round's settings, the counter and what a button leads to.
+  Json godTodayBody = {'summary': null, 'advices': <Object?>[]};
+  Json godSettings = {
+    'on': true,
+    'maxPerDay': 3,
+    'morningAt': '09:00',
+    'model': null,
+    'dailyCapUsd': 0.2,
+    'follow': {
+      for (final k in [
+        'topics',
+        'agents',
+        'requests',
+        'automations',
+        'calendar',
+        'mail',
+        'updates',
+      ])
+        k: true,
+    },
+  };
+  Json godStatsBody = {
+    'contactsToday': 1,
+    'maxPerDay': 3,
+    'accepted': 2,
+    'dismissed': 1,
+    'ignored': 3,
+    'spendTodayUsd': 0.02,
+    'spendMonthUsd': 0.31,
+    'dailyCapUsd': 0.2,
+    'model': 'deepseek/chat',
+  };
+  Json godAnswer = {'open': null, 'actedId': null};
+
   final active = <Json>[];
   final archived = <Json>[];
   String? ui;
@@ -93,6 +128,20 @@ class FakeTopics {
     if (path == '/api/god/nudges') {
       if (m == 'PUT') nudgeSettings = Map<String, dynamic>.from(b);
       return ok(m == 'PUT' ? {'ok': true} : nudgeSettings);
+    }
+    if (m == 'GET' && path == '/api/god/today') return ok(godTodayBody);
+    if (path == '/api/god/round') {
+      if (m == 'PUT') godSettings = Map<String, dynamic>.from(b);
+      return ok(m == 'PUT' ? {'ok': true} : godSettings);
+    }
+    if (m == 'GET' && path == '/api/god/stats') return ok(godStatsBody);
+    if (m == 'POST' && path.startsWith('/api/god/advice/') && path.endsWith('/answer')) {
+      calls.add('ANSWER ${path.split('/')[4]} ${b['index']}');
+      return ok(godAnswer);
+    }
+    if (m == 'POST' && path.startsWith('/api/god/acted/') && path.endsWith('/undo')) {
+      calls.add('UNDO ${path.split('/')[4]}');
+      return ok({'ok': true});
     }
     if (m == 'GET' && path == '/api/god/topics') {
       final words = (q['q'] ?? '').toLowerCase();
