@@ -11,7 +11,7 @@ import { getApi } from "../state.js";
 import { Modal } from "./ui.js";
 
 /** Bump with every big update, and write its items below with that version. */
-export const NEWS_VERSION = "3.16.1";
+export const NEWS_VERSION = "3.17.0";
 const SEEN = "rg.newsSeen";
 
 export interface NewsItem {
@@ -22,6 +22,7 @@ export interface NewsItem {
 }
 
 export const ITEMS: NewsItem[] = [
+  { version: "3.17.0", title: "news3170Satellite", text: "news3170SatelliteText" },
   { version: "3.16.1", title: "news3161GodTalks", text: "news3161GodTextTalks" },
   { version: "3.16.0", title: "news3160God", text: "news3160GodText" },
   { version: "3.15.15", title: "news31515Pages", text: "news31515PagesText" },

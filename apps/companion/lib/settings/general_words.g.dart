@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.16.1';
+const newsVersion = '3.17.0';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.17.0', 'news3170Satellite', 'news3170SatelliteText'),
   NewsRow('3.16.1', 'news3161GodTalks', 'news3161GodTextTalks'),
   NewsRow('3.16.0', 'news3160God', 'news3160GodText'),
   NewsRow('3.15.15', 'news31515Pages', 'news31515PagesText'),
@@ -581,6 +582,8 @@ const generalWords = <String, Map<String, String>>{
     'news3160GodText': 'God ora tiene d\'occhio quello che succede: al mattino e quando cambia qualcosa di importante guarda i tuoi argomenti, il lavoro degli agenti, le richieste, le automazioni, e calendario e posta se sono collegati, e quando ha qualcosa di vero da dire ti scrive un consiglio concreto con i pulsanti per farlo. Al massimo tre volte al giorno, mai di notte, e se non c\'è niente da dire sta zitto. Il riepilogo del giorno e i consigli aperti sono in «Oggi», sotto God. Usa il tuo modello più economico con un piccolo tetto di spesa, e scegli tutto in Impostazioni › God. Le notifiche ora arrivano sul telefono e sul computer anche ad app chiusa, senza installare altre app; in Impostazioni › Notifiche scegli cosa ti arriva e le ore di silenzio, e quello che succede di notte arriva al mattino.',
     'news3161GodTalks': 'Ora God parla davvero',
     'news3161GodTextTalks': 'Il giro del mattino di God non rispondeva nulla con i modelli che ragionano prima di rispondere (come DeepSeek Flash): ora lascia loro lo spazio, quindi i consigli e il riepilogo del mattino arrivano. La spesa del giro si conta anche per i modelli senza prezzo in catalogo, così il tetto giornaliero funziona.',
+    'news3170Satellite': 'God ti conosce, Satellite ti fa compagnia',
+    'news3170SatelliteText': 'God e Satellite ora condividono quello che sanno di te: in Impostazioni › Cosa so di te vedi ogni cosa, da dove viene, e puoi cambiarla o dire «dimentica». God segue il tuo lavoro: smista la posta non letta e scrive le risposte nel tuo stile quando tocchi «Rispondi tu» (non parte niente senza il tuo tocco), e ti ricorda quello che chiedi («ricordamelo domani alle 10») all\'ora giusta. Satellite ti manda i messaggi non di lavoro: un compleanno, «com\'è andata?», una cosa che avevi detto di voler fare, al massimo una volta al giorno. In Impostazioni › God c\'è «Prova adesso» per tutti e due.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1035,6 +1038,8 @@ const generalWords = <String, Map<String, String>>{
     'news3160GodText': 'God now keeps an eye on what is going on: in the morning and whenever something important changes it looks at your topics, the agents\' work, requests, automations, and your calendar and mail when they are connected, and when there is something true to say it writes to you with a concrete piece of advice and buttons to act on it. At most three times a day, never at night, and silent when there is nothing to say. Today\'s summary and the open advice are in «Today», under God. It uses your cheapest model with a small daily cap, and you choose everything in Settings › God. Notifications now reach the phone and the computer with the app closed, with no other app to install; Settings › Notifications chooses what reaches you and the quiet hours, and what comes at night arrives in the morning.',
     'news3161GodTalks': 'God really speaks now',
     'news3161GodTextTalks': 'God\'s morning round answered nothing with models that reason before answering (such as DeepSeek Flash): it now leaves them room, so the advice and the morning summary arrive. The round\'s spending is also counted for models without a listed price, so the daily cap works.',
+    'news3170Satellite': 'God knows you, Satellite keeps you company',
+    'news3170SatelliteText': 'God and Satellite now share what they know about you: in Settings › What I know about you you see every fact, where it comes from, and you can change it or say «forget». God follows your work: it sorts your unread mail and writes replies in your style when you tap «Reply for me» (nothing leaves without your tap), and it reminds you of what you ask («remind me tomorrow at 10») at the right time. Satellite sends you the non-work messages: a birthday, «how did it go?», something you said you wanted to do, at most once a day. Settings › God has «Try now» for both.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',
