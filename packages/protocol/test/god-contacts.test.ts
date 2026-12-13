@@ -1,4 +1,5 @@
 // God's reply hours and the hour a reminder names (P.6): pure rules, as tables.
+import { describe, expect, it } from "vitest";
 import { morningFor, noticeVerdict, replyMedian } from "../src/index.js";
 
 const quiet = { on: true, from: "21:00", to: "09:00" };

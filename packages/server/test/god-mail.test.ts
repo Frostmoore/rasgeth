@@ -51,7 +51,7 @@ describe("sorting the unread mail", () => {
     [
       "information",
       { from: "Bank <info@bank.it>", subject: "Estratto conto di novembre" },
-      "promo",
+      "fyi",
     ],
     [
       "plain information",
