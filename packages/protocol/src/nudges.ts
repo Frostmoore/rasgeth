@@ -14,9 +14,24 @@ import { z } from "zod";
 export const NudgeEvery = z.enum(["day", "two_days", "week"]);
 export type NudgeEvery = z.infer<typeof NudgeEvery>;
 
+/**
+ * The hours God stays silent (p3.16.0), local time: from (inclusive) to (exclusive), crossing
+ * midnight when `from` > `to`. Kept in the nudges' own settings; the notification settings of the
+ * devices (P.1) read the same two numbers.
+ */
+export const QuietHours = z.object({
+  from: z.number().int().min(0).max(23),
+  to: z.number().int().min(0).max(23),
+});
+export type QuietHours = z.infer<typeof QuietHours>;
+
+export const DEFAULT_QUIET_HOURS: QuietHours = { from: 21, to: 9 };
+
 export const NudgeSettings = z.object({
   on: z.boolean(),
   every: NudgeEvery,
+  /** Optional so older stored settings stay valid: none means `DEFAULT_QUIET_HOURS`. */
+  quietHours: QuietHours.optional(),
 });
 export type NudgeSettings = z.infer<typeof NudgeSettings>;
 
@@ -37,6 +52,8 @@ export const GodNudge = z.object({
   /** The sentence, in the person's language. */
   text: z.string(),
   at: z.string(),
+  /** God's advice it announces (p3.16.0): opening it shows «Oggi». Old clients ignore it. */
+  adviceId: z.string().optional(),
 });
 export type GodNudge = z.infer<typeof GodNudge>;
 
@@ -52,6 +69,14 @@ export interface NudgeFacts {
 
 const DAY = 86_400_000;
 const EVERY_DAYS: Record<NudgeEvery, number> = { day: 1, two_days: 2, week: 7 };
+
+/** Whether the local hour falls in the quiet hours (pure; midnight-crossing ranges allowed). */
+export function inQuietHours(now: number, offsetMin: number, q: QuietHours | undefined): boolean {
+  const { from, to } = q ?? DEFAULT_QUIET_HOURS;
+  if (from === to) return false;
+  const hour = new Date(now + offsetMin * 60_000).getUTCHours();
+  return from < to ? hour >= from && hour < to : hour >= from || hour < to;
+}
 
 /** The local day of a time, as YYYY-MM-DD (offset: minutes east of UTC). */
 export function localDay(ms: number, offsetMin: number): string {
@@ -71,6 +96,7 @@ export function nudgeDue(
   if (!s.on) return false;
   const hour = new Date(now + offsetMin * 60_000).getUTCHours();
   if (hour < NUDGE_HOURS.from || hour >= NUDGE_HOURS.to) return false;
+  if (inQuietHours(now, offsetMin, s.quietHours)) return false;
   if (last === null) return true;
   const days = Math.round(
     (Date.parse(localDay(now, offsetMin)) - Date.parse(localDay(last, offsetMin))) / DAY,

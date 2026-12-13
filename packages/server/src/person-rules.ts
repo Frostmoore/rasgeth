@@ -691,6 +691,25 @@ export class PersonRules {
     await this.level(ownerId, "usage", items);
   }
 
+  /**
+   * Whether one of the person's usage rules that stops the agents would act now (p3.16.0: God's
+   * round stays quiet then, to leave the subscription's margin alone). Reads the windows afresh.
+   */
+  async wouldStop(ownerId: string, now = this.now()): Promise<boolean> {
+    const rules = (await this.list(ownerId)).filter(
+      (r) => r.enabled && r.when.event === "usage" && r.actions.some((a) => a.do === "stop"),
+    );
+    if (rules.length === 0) return false;
+    for (const p of await this.o.host.limits().catch(() => []))
+      for (const w of p.windows) {
+        const facts: RuleSample = { provider: p.provider, window: w.id, usedPct: w.usedPct };
+        const margin = windowMargin(w, now);
+        if (margin !== undefined) facts.marginPct = margin;
+        if (fireRules(rules, "usage", facts).fired.length > 0) return true;
+      }
+    return false;
+  }
+
   /** A spend was recorded (3.12): the budgets with a limit, by name, and how much is used. */
   async budget(
     ownerId: string,
