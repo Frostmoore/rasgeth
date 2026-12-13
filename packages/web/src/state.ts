@@ -4078,6 +4078,21 @@ export async function undoGodActed(id: string): Promise<void> {
   await loadGodToday().catch(() => {});
 }
 
+/** What «Prova adesso» came to, for the line under its buttons (null: nothing asked yet). */
+export const godTryResult = signal<
+  { busy: true } | { busy?: false; sent: boolean; reason: string; from?: string } | null
+>(null);
+
+/** «Prova adesso» (Settings › God): a round now of this kind; the result is a short line. */
+export async function tryGod(kind: "work" | "personal"): Promise<void> {
+  godTryResult.value = { busy: true };
+  const r = await attempt(() => getApi().tryGod(kind));
+  godTryResult.value = r
+    ? { sent: r.sent, reason: r.reason, ...(r.from && { from: r.from }) }
+    : null;
+  await loadGodToday().catch(() => {});
+}
+
 /** The contact a notification opened: «Oggi» scrolls to it and marks it. */
 export const godFocus = signal<string | null>(null);
 

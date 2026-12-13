@@ -1445,6 +1445,9 @@ export class Api {
       `/api/god/advice/${encodeURIComponent(id)}/answer`,
       { index },
     );
+  /** «Prova adesso»: one round now, of the kind asked (outside the schedule). */
+  tryGod = (kind: "work" | "personal") =>
+    this.call<import("@redgiant/protocol").GodTryResult>("POST", "/api/god/try", { kind });
   /** One contact by id (a notification of Satellite opens «Oggi» on it, or its conversation). */
   godAdvice = (id: string) =>
     this.call<import("@redgiant/protocol").GodAdvice>(

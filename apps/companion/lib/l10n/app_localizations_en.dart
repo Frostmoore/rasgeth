@@ -9166,7 +9166,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get godPersonalHelp =>
-      'Now and then a warm word born of what you told me: a birthday, how a visit went. At most one a day, inside the daily limit, only when there is a real reason, never before something urgent.';
+      'Now and then a warm word from Satellite, born of what you told me: a birthday, how a visit went. At most one a day, inside the daily limit, only when there is a real reason, never before something urgent.';
 
   @override
   String get godKnows => 'What I know about you';
@@ -9182,7 +9182,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noticesPersonal => 'Personal messages';
 
   @override
-  String get noticesPersonalHelp => 'God\'s warm words that are not about work.';
+  String get noticesPersonalHelp => 'Satellite\'s warm words that are not about work.';
 
   @override
   String get knMemDid_added => 'Added';
@@ -21969,4 +21969,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String godHoursFew(String n) {
     return 'God learns the hour you answer after five answers ($n so far).';
   }
+
+  @override
+  String get godTryTitle => 'Try it now';
+
+  @override
+  String get godTryHelp =>
+      'See one right away, outside the schedule: it ignores the hours and the day\'s contacts, not the spending limit.';
+
+  @override
+  String get godTryWork => 'Try an advice from God';
+
+  @override
+  String get godTryPersonal => 'Try a message from Satellite';
+
+  @override
+  String get godTrySending => 'Asking...';
+
+  @override
+  String get godTrySentGod => 'Sent: God wrote to you.';
+
+  @override
+  String get godTrySentSatellite => 'Sent: Satellite wrote to you.';
+
+  @override
+  String godTrySilent(String why) {
+    return 'Nothing sent: $why';
+  }
+
+  @override
+  String get godTryWhy_nothing_to_say => 'there is nothing true to say about work now.';
+
+  @override
+  String get godTryWhy_model_said_nothing => 'the model found nothing worth saying.';
+
+  @override
+  String get godTryWhy_invalid_reply => 'the model\'s answer was not usable.';
+
+  @override
+  String get godTryWhy_model_error => 'the model did not answer.';
+
+  @override
+  String get godTryWhy_cap => 'today\'s spending limit is reached.';
+
+  @override
+  String get godTryWhy_no_model => 'there is no model to ask.';
+
+  @override
+  String get godTryWhy_margin_rule => 'a margin rule is stopping the agents.';
+
+  @override
+  String get godTryWhy_suppressed =>
+      'the reply did not follow the rules (a real fact is required).';
+
+  @override
+  String get godTryWhy_limit => 'the limit of contacts stopped it.';
+
+  @override
+  String get godTryWhy_other => 'all good.';
 }

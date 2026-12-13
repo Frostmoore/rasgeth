@@ -7,6 +7,7 @@
 //   PUT  /api/god/topics/settings { model | null } → { ok: true }
 //   GET  /api/god/today → GodToday; GET|PUT /api/god/round → GodSettings; GET /api/god/stats → GodStats (p3.16.0)
 //   POST /api/god/advice/:id/answer { index } → AdviceAnswerResult; POST /api/god/acted/:id/undo
+//   POST /api/god/try {kind: work|personal} → {sent, reason} (one round now, «Prova adesso»)
 //   GET /api/god/advice/:id → GodAdvice; POST /api/god/advice/:id/reply { text } → { sessionId } (Satellite's words, a Chat conversation)
 //   GET|POST /api/god/reminders, PATCH|DELETE /api/god/reminders/:id, POST …/done, POST …/snooze {how} (P.6)
 //   GET|PUT /api/god/hours (P.6)
@@ -22,6 +23,7 @@ import {
   GodMessageRequest,
   GodReminderEdit,
   GodSettings,
+  GodTryRequest,
   ModelSpec,
   MoveRequest,
   NudgeSettings,
@@ -90,6 +92,22 @@ export function topicRoutes<E extends { Variables: any }>(
     const b = AdviceReplyRequest.safeParse(await c.req.json().catch(() => ({})));
     if (!b.success) return c.json({ error: b.error.message }, 400);
     return guard(c, () => core.godRound.replyPersonal(owner(c), c.req.param("id"), b.data));
+  });
+  // «Prova adesso»: one round now, of the kind asked, outside the schedule (the person asked).
+  app.post("/api/god/try", async (c) => {
+    const b = GodTryRequest.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    return guard(c, async () => {
+      const out = await core.godRound.tryNow(owner(c), b.data.kind);
+      return out?.kind === "advice"
+        ? {
+            sent: true,
+            reason: "try",
+            adviceId: out.advice.id,
+            from: out.advice.from ?? "god",
+          }
+        : { sent: false, reason: out?.kind === "silence" ? out.reason : "nothing_to_say" };
+    });
   });
   app.post("/api/god/acted/:id/undo", async (c) => {
     try {

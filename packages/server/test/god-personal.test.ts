@@ -289,6 +289,7 @@ describe("the round with memory (fake clock, fake host)", () => {
   let replies: (() => string)[];
   let delivered: GodAdvice[];
   let voices: string[];
+  let explicits: boolean[];
   let logged: EventBody[];
   let round: GodRound;
   let fallbacks: number;
@@ -331,6 +332,7 @@ describe("the round with memory (fake clock, fake host)", () => {
     replies = [];
     delivered = [];
     voices = [];
+    explicits = [];
     logged = [];
     fallbacks = 0;
     const host: RoundHost = {
@@ -348,9 +350,10 @@ describe("the round with memory (fake clock, fake host)", () => {
         return { text: r(), usd: 0.01, model: `${model.provider}/${model.model}` };
       },
       marginRuleHolds: async () => false,
-      deliver: (_o, a, name) => {
+      deliver: (_o, a, name, o) => {
         delivered.push(a);
         voices.push(name);
+        explicits.push(o?.explicit === true);
         return ["page", "push"];
       },
       log: async (_o, b) => {
@@ -488,6 +491,90 @@ describe("the round with memory (fake clock, fake host)", () => {
     // Work is God's: its own name, no `from`.
     expect(voices).toEqual(["Luna"]);
     expect(delivered[0]?.from).toBeUndefined();
+  });
+
+  describe("«Prova adesso»", () => {
+    it("a personal try with a plain memory fact: Satellite speaks with a real hook, outside gate, hour and cap", async () => {
+      // Nothing dated, nothing near: the ordinary round would stay silent. Late at night, cap reached.
+      memory = [fact("f1", "Ama il tè")];
+      await round.setSettings("me", { ...DEFAULT_GOD_SETTINGS, maxPerDay: 1 });
+      replies.push(() => workReply);
+      inputs = { ...empty, requests: [{ ...request, id: "r5" }] };
+      expect((await round.tick("me", at(0, 9)))?.kind).toBe("advice");
+      inputs = empty;
+      (round as unknown as { h: { now: () => number } }).h.now = () => at(0, 23);
+      replies.push(() => personalReply("m1"));
+      const out = await round.tryNow("me", "personal");
+      expect(out?.kind).toBe("advice");
+      const a = delivered.at(-1) as GodAdvice;
+      expect(a).toMatchObject({ kind: "personal", from: "satellite" });
+      expect(voices.at(-1)).toBe("Satellite");
+      // The quiet hours do not hold it back.
+      expect(explicits.at(-1)).toBe(true);
+      expect(asked.at(-1)?.prompt).toContain("asked to see a personal word from Satellite");
+      expect(asked.at(-1)?.prompt).toContain('"id": "m1"');
+      // Logged as a try, and it counts toward today's contacts.
+      const last = rounds().at(-1);
+      expect(last).toMatchObject({ why: "try", reason: "try", decision: "contact" });
+      expect(await round.stats("me")).toMatchObject({ contactsToday: 2 });
+    });
+
+    it("a hook that is not in the memory is never accepted", async () => {
+      memory = [fact("f1", "Ama il tè")];
+      replies.push(() => personalReply("m99"));
+      expect(await round.tryNow("me", "personal")).toEqual({
+        kind: "silence",
+        reason: "suppressed",
+      });
+      expect(delivered).toHaveLength(0);
+      expect(rounds().at(-1)).toMatchObject({ why: "try", reason: "suppressed" });
+    });
+
+    it("with the memory empty, Satellite writes a hello that needs no hook", async () => {
+      memory = [];
+      replies.push(() =>
+        JSON.stringify({
+          contact: {
+            kind: "personal",
+            title: "Ciao",
+            text: "Sono Satellite: come ti chiami?",
+            actions: [{ kind: "open_topic", label: "Rispondi", target: "" }],
+          },
+        }),
+      );
+      const out = await round.tryNow("me", "personal");
+      expect(out?.kind).toBe("advice");
+      expect(delivered[0]).toMatchObject({ kind: "personal", from: "satellite" });
+      expect(asked[0]?.prompt).toContain("memory of them is still empty");
+      expect(rounds().at(-1)).toMatchObject({ why: "try", reason: "try", detail: "hello" });
+    });
+
+    it("the spend cap is respected, the model's silence is said, and a work try needs a work fact", async () => {
+      memory = [fact("f1", "Ama il tè")];
+      await round.setSettings("me", { ...DEFAULT_GOD_SETTINGS, dailyCapUsd: 0.005 });
+      replies.push(() => personalReply("m1"));
+      expect((await round.tryNow("me", "personal"))?.kind).toBe("advice");
+      // 0.01 was spent: the next one is refused without asking the model.
+      const before = asked.length;
+      expect(await round.tryNow("me", "personal")).toEqual({ kind: "silence", reason: "cap" });
+      expect(asked.length).toBe(before);
+      await round.setSettings("me", DEFAULT_GOD_SETTINGS);
+      // Work with no fact of work: nothing to say, the model is not asked.
+      expect(await round.tryNow("me", "work")).toEqual({
+        kind: "silence",
+        reason: "nothing_to_say",
+      });
+      expect(asked.length).toBe(before);
+      // Work with a fact: a work contact, God's, even though a personal kind is refused here.
+      inputs = { ...empty, requests: [{ ...request, id: "r6" }] };
+      replies.push(() => personalReply("m1"));
+      expect(await round.tryNow("me", "work")).toEqual({ kind: "silence", reason: "suppressed" });
+      replies.push(() => workReply);
+      const w = await round.tryNow("me", "work");
+      expect(w?.kind).toBe("advice");
+      expect(voices.at(-1)).toBe("Luna");
+      expect(delivered.at(-1)?.from).toBeUndefined();
+    });
   });
 
   it("the reply to a personal word starts a Chat conversation once, with Satellite's words first", async () => {

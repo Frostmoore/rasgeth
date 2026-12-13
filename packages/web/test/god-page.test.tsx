@@ -323,6 +323,26 @@ describe("Settings › God", () => {
     expect(GROUPS.flatMap((g) => g.sections.map((s) => s.id))).toContain("god");
   });
 
+  it("«Prova adesso»: two buttons run one round now and a short line says how it went", async () => {
+    const answers = [
+      { sent: true, reason: "try", adviceId: "adv9", from: "satellite" },
+      { sent: false, reason: "cap" },
+    ];
+    fake.impl.tryGod = () => answers.shift();
+    const r = render(<GodPage />);
+    const personal = await waitFor(() =>
+      r.getByRole("button", { name: "Prova un messaggio di Satellite" }),
+    );
+    fireEvent.click(personal);
+    await waitFor(() => expect(r.getByText("Inviato: ti ha scritto Satellite.")).toBeTruthy());
+    expect(fake.calls.find(([n]) => n === "tryGod")?.[1]).toEqual(["personal"]);
+    fireEvent.click(r.getByRole("button", { name: "Prova un consiglio di God" }));
+    await waitFor(() =>
+      expect(r.getByText("Niente inviato: hai raggiunto il limite di spesa di oggi.")).toBeTruthy(),
+    );
+    expect(fake.calls.filter(([n]) => n === "tryGod").at(-1)?.[1]).toEqual(["work"]);
+  });
+
   it("shows the round's settings and the counter, and saves a change", async () => {
     fake.impl.setGodRound = () => ({ ok: true });
     const r = render(<GodPage />);

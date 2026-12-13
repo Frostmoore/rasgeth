@@ -371,6 +371,15 @@ export const ROUND_SYSTEM =
   "Tone of a personal contact: warm, short, never pushy, never guilt-tripping, in the person's language, in Satellite's voice (never mention God in it); its only button is open_topic with an empty target to answer Satellite, plus snooze and dismiss. " +
   "Never two contacts: if work is worth the interruption now say it, otherwise a personal word if one is allowed and true, otherwise nothing.";
 
+/** What «Prova adesso» adds to the prompt (the person asked for it by hand, to see how it feels). */
+const TRY_LINES = {
+  work: 'The person asked to see a work advice right now, to try you. If something in the facts is true and useful, give a work contact (kind "work"); otherwise {"contact": null}.',
+  personal:
+    'The person asked to see a personal word from Satellite right now, to try it. Give a personal contact (kind "personal") written by Satellite, with as `hook` the id of ONE real fact from `whatIKnowAboutThePerson` (the nearest in time if there is one; never invent one). It need not be a date.',
+  hello:
+    'The person asked to see a word from Satellite right now, and its memory of them is still empty. Give a personal contact (kind "personal", no hook): a short warm hello in which Satellite introduces itself and asks ONE open question to get to know them. Never pushy.',
+} as const;
+
 /** The prompt: the facts as a JSON data block (pure). */
 export function buildRoundPrompt(
   facts: GodFacts,
@@ -385,6 +394,8 @@ export function buildRoundPrompt(
     memory?: MemorySelection;
     /** Whether a personal contact may go out in this round, and the facts it may grow from. */
     personal?: { allowed: boolean; why?: string; hooks: string[] };
+    /** «Prova adesso»: the person asked to see one now (a work advice, a word of Satellite, or its hello). */
+    tryNow?: "work" | "personal" | "hello";
   },
 ): string {
   const data = JSON.stringify(
@@ -431,6 +442,7 @@ export function buildRoundPrompt(
   const fenced = data.replace(/</g, "\\u003c");
   return [
     ...(o.godName ? [`Your name is ${o.godName}.`] : []),
+    ...(o.tryNow ? [TRY_LINES[o.tryNow]] : []),
     why === "morning"
       ? "This is the day's first contact: if you speak, make it a short morning summary of what matters today and the main advice."
       : "Something important changed since the last check: speak only if it is worth interrupting the person.",
@@ -710,7 +722,8 @@ export class GodRound {
 
   async state(ownerId: string): Promise<GodState> {
     const v = (await this.read(ownerId, KEY_STATE)) as Partial<GodState> | undefined;
-    return { ...EMPTY_STATE, ...(v && typeof v === "object" ? v : {}) };
+    // A copy: the lists and maps of the empty state are never shared between owners or rounds.
+    return { ...structuredClone(EMPTY_STATE), ...(v && typeof v === "object" ? v : {}) };
   }
 
   private saveState(ownerId: string, st: GodState) {
@@ -1281,6 +1294,148 @@ export class GodRound {
       },
     });
     return finish({ kind: "advice", advice });
+  }
+
+  /**
+   * «Prova adesso» (13 December): one round now, of the kind the person asked, outside the
+   * schedule. It ignores the morning time, the two-hour gap, the quiet hours and the day's cap of
+   * contacts (the person asked for it; it still counts toward today's contacts), but never the
+   * daily spend cap, the margin rule or the model rules. A personal one needs a real fact of the
+   * shared memory as its hook (never invented); with the memory empty, Satellite writes a short
+   * hello. Logged as a round with `why: "try"`.
+   */
+  async tryNow(ownerId: string, kind: "work" | "personal"): Promise<RoundOutcome> {
+    const god = this.h.godName(ownerId);
+    if (!god) throw new GodAdviceError("God is not set up", 409);
+    const now = this.now();
+    const offset = this.offset(now);
+    const today = localDay(now, offset);
+    const s = await this.settings(ownerId);
+    const st = await this.state(ownerId);
+    const advices = await this.advices(ownerId);
+    const say = async (
+      reason: RoundWhy,
+      facts: Record<string, number>,
+      decision: "contact" | "silence",
+      extra: { model?: string | null; costUsd?: number; detail?: string } = {},
+    ) => {
+      await this.h.log(ownerId, {
+        type: "god.round",
+        payload: {
+          why: "try",
+          facts,
+          decision,
+          reason,
+          model: extra.model ?? null,
+          costUsd: round4(extra.costUsd ?? 0),
+          ...(extra.detail && { detail: extra.detail.slice(0, 300) }),
+        },
+      });
+    };
+    const silent = async (
+      reason: RoundWhy,
+      counts: Record<string, number> = {},
+      extra: { model?: string | null; costUsd?: number; detail?: string } = {},
+    ): Promise<RoundOutcome> => {
+      await this.saveState(ownerId, st);
+      await say(reason, counts, "silence", extra);
+      return { kind: "silence", reason };
+    };
+    if (await this.h.marginRuleHolds(ownerId)) return silent("margin_rule");
+    const model = await this.modelFor(ownerId, s).catch(() => undefined);
+    if (!model) return silent("no_model");
+    const spentToday = st.spend[today] ?? 0;
+    if (spentToday >= s.dailyCapUsd) return silent("cap");
+
+    const inputs = await this.h.inputs(ownerId, now, now - 3 * DAY);
+    inputs.reminders = (await this.reminders(ownerId))
+      .filter((r) => !r.closedAt && !r.firedAt && !r.direct)
+      .map((r) => ({ id: r.id, text: r.text, dueAt: r.dueAt }));
+    const facts = gatherFacts(inputs, now, offset, s.follow, skippedSubjects(advices, now));
+    const counts = countFacts(facts);
+    const entries = (await this.h.memory?.(ownerId).catch(() => [])) ?? [];
+    const sel = selectMemory(entries, today, hintsOf(facts));
+    const hello = kind === "personal" && sel.facts.length === 0;
+    if (kind === "work" && nothingToSay(facts)) return silent("nothing_to_say", counts);
+
+    const lang = this.h.language(ownerId);
+    const local = new Date(now + offset * 60_000).toISOString();
+    const prompt = buildRoundPrompt(facts, "change", {
+      lang,
+      localTime: `${local.slice(0, 10)} ${local.slice(11, 16)}`,
+      habits: habitsOf(advices),
+      godName: god,
+      memory: sel,
+      personal: {
+        allowed: kind === "personal",
+        hooks: kind === "personal" ? sel.facts.map((f) => f.id) : [],
+      },
+      tryNow: hello ? "hello" : kind,
+    });
+    let asked: Awaited<ReturnType<RoundHost["ask"]>>;
+    try {
+      asked = await this.h.ask(ownerId, model, { system: ROUND_SYSTEM, prompt });
+    } catch (err) {
+      return silent("model_error", counts, {
+        model: `${model.provider}/${model.model}`,
+        detail: (err as Error).message,
+      });
+    }
+    st.spend[today] = round4(spentToday + asked.usd);
+    const used = { model: asked.model, costUsd: asked.usd };
+    const parsed = parseRoundReply(asked.text);
+    if (!parsed.ok)
+      return silent("invalid_reply", counts, {
+        ...used,
+        detail: asked.text.trim() ? asked.text.slice(0, 200) : "(the model answered nothing)",
+      });
+    const c = parsed.reply.contact;
+    if (!c) return silent("model_said_nothing", counts, used);
+    const personal = c.kind === "personal";
+    // The kind asked for is the kind that goes; a personal one cites a real fact (the hello needs none).
+    if (personal !== (kind === "personal"))
+      return silent("suppressed", counts, { ...used, detail: "not the kind asked for" });
+    if (personal && !hello && !hookIsReal(c.hook, sel))
+      return silent("suppressed", counts, { ...used, detail: "personal without a real hook" });
+    const actions = personal
+      ? personalActions(c.actions, lang)
+      : checkActions(c.actions, facts, lang);
+    const adviceKind: AdviceKind = personal ? "personal" : "change";
+    const advice: GodAdvice = {
+      id: `adv_${randomUUID().slice(0, 8)}`,
+      at: new Date(now).toISOString(),
+      kind: adviceKind,
+      title: c.title,
+      text: c.text,
+      actions,
+      subject: adviceSubject(c.title, actions, adviceKind),
+      status: "open",
+      ...(personal && { from: "satellite" as const }),
+      delivered: [],
+    };
+    // The person asked for it: the quiet hours do not hold it back.
+    advice.delivered = await this.h.deliver(ownerId, advice, personal ? SATELLITE_NAME : god, {
+      explicit: true,
+    });
+    st.contacts.push({ at: now, adviceId: advice.id });
+    advices.push(advice);
+    await this.saveAdvices(ownerId, advices);
+    await this.saveState(ownerId, st);
+    await say("try", counts, "contact", { ...used, ...(hello && { detail: "hello" }) });
+    await this.h.log(ownerId, {
+      type: "god.advice",
+      payload: {
+        adviceId: advice.id,
+        kind: adviceKind,
+        title: advice.title,
+        text: advice.text,
+        actions: advice.actions,
+        subject: advice.subject,
+        delivered: advice.delivered,
+        ...(advice.from && { from: advice.from }),
+      },
+    });
+    return { kind: "advice", advice };
   }
 
   /**

@@ -193,6 +193,33 @@ void main() {
       },
     );
 
+    testWidgets('«Prova adesso»: two buttons in Settings, a short line says how it went', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(find.byKey(const Key('simple-settings')));
+      await _settle(tester);
+      Future<void> press(String key) async {
+        final f = find.byKey(Key(key));
+        await tester.ensureVisible(f);
+        await tester.pump();
+        await tester.tap(f);
+        await _settle(tester);
+      }
+
+      await press('god-try-personal');
+      expect(topics.calls, contains('TRY personal'));
+      expect(find.text('Inviato: ti ha scritto Satellite.'), findsOneWidget);
+      topics.godTryBody = {'sent': false, 'reason': 'cap'};
+      await press('god-try-work');
+      expect(topics.calls, contains('TRY work'));
+      expect(
+        find.text('Niente inviato: hai raggiunto il limite di spesa di oggi.'),
+        findsOneWidget,
+      );
+      await done(tester);
+    });
+
     testWidgets('a tap on its notification opens «Oggi» on it, or the conversation once answered', (
       tester,
     ) async {

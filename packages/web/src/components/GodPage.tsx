@@ -6,7 +6,7 @@
 import type { GodAdvice, GodFollow, GodSettings } from "@redgiant/protocol";
 import { SATELLITE_NAME } from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
-import { lang, t } from "../i18n.js";
+import { lang, t, tOptional } from "../i18n.js";
 import { renderMarkdown } from "../markdown.js";
 import {
   answerAdvice,
@@ -14,12 +14,14 @@ import {
   godSettings,
   godStats,
   godToday,
+  godTryResult,
   loadGodSettings,
   loadGodToday,
   openMemory,
   replyToSatellite,
   satelliteReplying,
   saveGodSettings,
+  tryGod,
   undoGodActed,
 } from "../state.js";
 import {
@@ -192,6 +194,44 @@ export function GodTodayView() {
   );
 }
 
+/** «Prova adesso»: see an advice of God or a word of Satellite right away, with a short result line. */
+function GodTry() {
+  const r = godTryResult.value;
+  const busy = r?.busy === true;
+  let line: string | null = null;
+  if (r && !r.busy)
+    line = r.sent
+      ? t(r.from === "satellite" ? "godTrySentSatellite" : "godTrySentGod")
+      : t("godTrySilent", { why: tOptional(`godTryWhy_${r.reason}`) ?? r.reason });
+  return (
+    <Row title={t("godTryTitle")} help={t("godTryHelp")}>
+      <div class="god-try">
+        <button
+          type="button"
+          class="wz-btn small"
+          disabled={busy}
+          onClick={() => void tryGod("work")}
+        >
+          {t("godTryWork")}
+        </button>
+        <button
+          type="button"
+          class="wz-btn small"
+          disabled={busy}
+          onClick={() => void tryGod("personal")}
+        >
+          {t("godTryPersonal")}
+        </button>
+        {(busy || line) && (
+          <span class="dim god-try-line" role="status">
+            {busy ? t("godTrySending") : line}
+          </span>
+        )}
+      </div>
+    </Row>
+  );
+}
+
 const money = (n: number) => `$${n.toFixed(n < 1 ? 2 : 1)}`;
 
 /** The round's settings and counter (page and simple interface). */
@@ -268,6 +308,7 @@ export function GodControls() {
           ))}
         </>
       )}
+      <GodTry />
       {/* The one place where the person sees, changes and forgets what God knows about them. */}
       <Row title={t("godKnows")} help={t("godKnowsHelp")}>
         <button type="button" class="wz-btn small" onClick={openMemory}>

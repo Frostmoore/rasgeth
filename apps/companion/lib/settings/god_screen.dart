@@ -63,6 +63,10 @@ class _GodControlsState extends State<GodControls> {
   bool? _archive;
   List<ModelChoice> _models = const [];
 
+  /// «Prova adesso»: asking now, and what it came to.
+  bool _trying = false;
+  GodTryResult? _tried;
+
   @override
   void initState() {
     super.initState();
@@ -104,6 +108,40 @@ class _GodControlsState extends State<GodControls> {
       if (mounted) setState(() => _s = before);
     }
   }
+
+  Future<void> _try(String kind) async {
+    final c = AppScope.read(context).client;
+    if (c == null || _trying) return;
+    setState(() {
+      _trying = true;
+      _tried = null;
+    });
+    GodTryResult? r;
+    try {
+      r = await c.tryGod(kind);
+    } on ApiException {
+      r = null;
+    }
+    if (mounted) {
+      setState(() {
+        _trying = false;
+        _tried = r;
+      });
+    }
+  }
+
+  String _whyWords(AppLocalizations l, String reason) => switch (reason) {
+    'nothing_to_say' => l.godTryWhy_nothing_to_say,
+    'model_said_nothing' => l.godTryWhy_model_said_nothing,
+    'invalid_reply' => l.godTryWhy_invalid_reply,
+    'model_error' => l.godTryWhy_model_error,
+    'cap' => l.godTryWhy_cap,
+    'no_model' => l.godTryWhy_no_model,
+    'margin_rule' => l.godTryWhy_margin_rule,
+    'suppressed' => l.godTryWhy_suppressed,
+    'limit' => l.godTryWhy_limit,
+    _ => l.godTryWhy_other,
+  };
 
   Future<void> _setHours(bool follow) async {
     final c = AppScope.read(context).client;
@@ -279,6 +317,37 @@ class _GodControlsState extends State<GodControls> {
               onChanged: (on) => unawaited(_save(s.copyWith(follow: {...s.follow, e.key: on}))),
             ),
         ],
+        // «Prova adesso» (13 December): one round now, to see how it feels.
+        heading(l.godTryTitle, l.godTryHelp),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton(
+              key: const Key('god-try-work'),
+              onPressed: _trying ? null : () => unawaited(_try('work')),
+              child: Text(l.godTryWork),
+            ),
+            OutlinedButton(
+              key: const Key('god-try-personal'),
+              onPressed: _trying ? null : () => unawaited(_try('personal')),
+              child: Text(l.godTryPersonal),
+            ),
+          ],
+        ),
+        if (_trying || _tried != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              _trying
+                  ? l.godTrySending
+                  : (_tried!.sent
+                        ? (_tried!.from == 'satellite' ? l.godTrySentSatellite : l.godTrySentGod)
+                        : l.godTrySilent(_whyWords(l, _tried!.reason))),
+              key: const Key('god-try-line'),
+              style: TextStyle(color: c.dim, fontSize: 13.5),
+            ),
+          ),
         // The one place where the person sees, changes and forgets what God knows about them.
         heading(l.godKnows, l.godKnowsHelp),
         Align(

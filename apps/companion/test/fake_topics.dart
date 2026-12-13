@@ -79,6 +79,9 @@ class FakeTopics {
   /// 13 December: a contact by id (`GET /api/god/advice/:id`), and the Chat conversation a reply
   /// to a word of Satellite starts (`POST /api/god/advice/:id/reply`).
   Json godAdviceBody = {};
+
+  /// «Prova adesso»: `POST /api/god/try` answers this (the kind asked is in `calls`).
+  Json godTryBody = {'sent': true, 'reason': 'try', 'from': 'satellite'};
   String godReplySession = 'sess_chat1';
   Json godHoursBody = {
     'follow': true,
@@ -177,6 +180,10 @@ class FakeTopics {
         'DRAFT $m ${path.split('/')[4]} ${path.endsWith('/send') ? 'send' : jsonEncode(b)}',
       );
       return ok({'ok': true});
+    }
+    if (m == 'POST' && path == '/api/god/try') {
+      calls.add('TRY ${b['kind']}');
+      return ok(godTryBody);
     }
     if (m == 'GET' && RegExp(r'^/api/god/advice/[^/]+$').hasMatch(path)) {
       calls.add('ADVICE ${path.split('/')[4]}');

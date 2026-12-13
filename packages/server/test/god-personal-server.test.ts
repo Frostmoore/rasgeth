@@ -243,6 +243,29 @@ describe("a personal word from God, on a server", () => {
     );
   });
 
+  it("«Prova adesso»: POST /api/god/try sends a word of Satellite now, whatever the schedule", async () => {
+    await setup((req) => (isRound(req) ? personal : "ok"));
+    await s?.core.sharedMemory.add("me", "Ama il tè", { by: "human" });
+    const heard: GodNudge[] = [];
+    s?.core.onNudge((_o, n) => heard.push(n));
+    expect((await s?.api("POST", "/api/god/try", { kind: "nope" }))?.status).toBe(400);
+    const r = await s?.api<{ sent: boolean; reason: string; from?: string }>(
+      "POST",
+      "/api/god/try",
+      { kind: "personal" },
+    );
+    expect(r?.status).toBe(200);
+    expect(r?.body).toMatchObject({ sent: true, reason: "try", from: "satellite" });
+    expect(heard[0]).toMatchObject({ contact: "personal", from: "satellite", explicit: true });
+    const rounds = await s?.core.store.list({ types: ["god.round"] });
+    expect(rounds?.at(-1)?.payload).toMatchObject({ why: "try", reason: "try" });
+    // Work with nothing of work to say: silent, and it says why.
+    const w = await s?.api<{ sent: boolean; reason: string }>("POST", "/api/god/try", {
+      kind: "work",
+    });
+    expect(w?.body).toEqual({ sent: false, reason: "nothing_to_say" });
+  });
+
   it("work stays God's: its own name on the notification, and no reply door to a chat", async () => {
     await setup((req) => (isRound(req) ? workContact : "ok"));
     const pushed: string[] = [];

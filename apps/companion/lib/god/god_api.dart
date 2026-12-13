@@ -18,6 +18,10 @@ extension GodApi on RedGiantClient {
     await callJson('POST', '/api/god/advice/${Uri.encodeComponent(id)}/answer', {'index': index}),
   );
 
+  /// «Prova adesso»: one round now, of the kind asked (`work` or `personal`), outside the schedule.
+  Future<GodTryResult> tryGod(String kind) async =>
+      GodTryResult.fromJson(await callJson('POST', '/api/god/try', {'kind': kind}));
+
   /// One contact by id (a notification of Satellite opens «Oggi» on it, or its conversation).
   Future<GodAdvice?> godAdvice(String id) async =>
       GodAdvice.fromJson(await getJson('/api/god/advice/${Uri.encodeComponent(id)}'));

@@ -220,6 +220,24 @@ class GodAdvice {
   bool get fromSatellite => from == 'satellite';
 }
 
+/// What «Prova adesso» came to: a contact went out (from God or Satellite), or it stayed silent.
+class GodTryResult {
+  const GodTryResult({required this.sent, required this.reason, this.from});
+
+  factory GodTryResult.fromJson(Object? o) {
+    final j = _map(o);
+    return GodTryResult(
+      sent: j['sent'] == true,
+      reason: _s(j['reason']) ?? '',
+      from: _s(j['from']),
+    );
+  }
+
+  final bool sent;
+  final String reason;
+  final String? from;
+}
+
 /// Satellite's name, the same in every language (`SATELLITE_NAME` in the protocol).
 const satelliteName = 'Satellite';
 

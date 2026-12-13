@@ -249,11 +249,13 @@ export const RoundWhy = z.enum([
   "margin_rule",
   "limit",
   "suppressed",
+  /** A contact the person asked for by hand («Prova adesso»). */
+  "try",
 ]);
 export type RoundWhy = z.infer<typeof RoundWhy>;
 
 export const GodRoundPayload = z.object({
-  why: z.enum(["morning", "change"]),
+  why: z.enum(["morning", "change", "try"]),
   /** How many of each fact the round saw. */
   facts: z.record(z.string(), z.number().int()),
   decision: z.enum(["contact", "silence", "fallback"]),
@@ -330,3 +332,18 @@ export const GodReminderPayload = z.object({
   via: z.enum(["tool", "page", "god"]),
 });
 export type GodReminderPayload = z.infer<typeof GodReminderPayload>;
+
+/** «Prova adesso» (Settings › God): one round now, outside the schedule, of this kind. */
+export const GodTryRequest = z.object({ kind: z.enum(["work", "personal"]) });
+export type GodTryRequest = z.infer<typeof GodTryRequest>;
+
+/** What it came to: a contact went out, or God/Satellite stayed silent and why. */
+export const GodTryResult = z.object({
+  sent: z.boolean(),
+  /** The round's reason (`try` when sent, else why it stayed silent). */
+  reason: RoundWhy,
+  adviceId: z.string().optional(),
+  /** Who spoke, when sent. */
+  from: ContactFrom.optional(),
+});
+export type GodTryResult = z.infer<typeof GodTryResult>;

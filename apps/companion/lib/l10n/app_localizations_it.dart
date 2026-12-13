@@ -9194,7 +9194,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get godPersonalHelp =>
-      'Ogni tanto una parola calda nata da quello che mi hai detto: un compleanno, com\'è andata una visita. Al massimo uno al giorno, dentro il limite giornaliero, solo con un motivo vero, mai prima di una cosa urgente.';
+      'Ogni tanto una parola calda di Satellite, nata da quello che mi hai detto: un compleanno, com\'è andata una visita. Al massimo uno al giorno, dentro il limite giornaliero, solo con un motivo vero, mai prima di una cosa urgente.';
 
   @override
   String get godKnows => 'Cosa so di te';
@@ -9210,7 +9210,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noticesPersonal => 'Messaggi personali';
 
   @override
-  String get noticesPersonalHelp => 'Le parole calde di God che non parlano di lavoro.';
+  String get noticesPersonalHelp => 'Le parole calde di Satellite che non parlano di lavoro.';
 
   @override
   String get knMemDid_added => 'Aggiunto';
@@ -22036,4 +22036,61 @@ class AppLocalizationsIt extends AppLocalizations {
   String godHoursFew(String n) {
     return 'God impara l\'ora in cui rispondi dopo cinque risposte (finora $n).';
   }
+
+  @override
+  String get godTryTitle => 'Provalo adesso';
+
+  @override
+  String get godTryHelp =>
+      'Ne vedi uno subito, fuori dagli orari: non guarda le ore né i contatti del giorno, ma il limite di spesa sì.';
+
+  @override
+  String get godTryWork => 'Prova un consiglio di God';
+
+  @override
+  String get godTryPersonal => 'Prova un messaggio di Satellite';
+
+  @override
+  String get godTrySending => 'Chiedo...';
+
+  @override
+  String get godTrySentGod => 'Inviato: ti ha scritto God.';
+
+  @override
+  String get godTrySentSatellite => 'Inviato: ti ha scritto Satellite.';
+
+  @override
+  String godTrySilent(String why) {
+    return 'Niente inviato: $why';
+  }
+
+  @override
+  String get godTryWhy_nothing_to_say => 'non c\'è niente di vero da dirti sul lavoro adesso.';
+
+  @override
+  String get godTryWhy_model_said_nothing => 'il modello non ha trovato niente che valga la pena.';
+
+  @override
+  String get godTryWhy_invalid_reply => 'la risposta del modello non era utilizzabile.';
+
+  @override
+  String get godTryWhy_model_error => 'il modello non ha risposto.';
+
+  @override
+  String get godTryWhy_cap => 'hai raggiunto il limite di spesa di oggi.';
+
+  @override
+  String get godTryWhy_no_model => 'non c\'è un modello da interrogare.';
+
+  @override
+  String get godTryWhy_margin_rule => 'una regola del margine sta fermando gli agenti.';
+
+  @override
+  String get godTryWhy_suppressed => 'la risposta non rispettava le regole (serve un fatto vero).';
+
+  @override
+  String get godTryWhy_limit => 'il limite di contatti l\'ha fermato.';
+
+  @override
+  String get godTryWhy_other => 'tutto a posto.';
 }

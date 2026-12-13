@@ -15738,7 +15738,7 @@ abstract class AppLocalizations {
   /// No description provided for @godPersonalHelp.
   ///
   /// In en, this message translates to:
-  /// **'Now and then a warm word born of what you told me: a birthday, how a visit went. At most one a day, inside the daily limit, only when there is a real reason, never before something urgent.'**
+  /// **'Now and then a warm word from Satellite, born of what you told me: a birthday, how a visit went. At most one a day, inside the daily limit, only when there is a real reason, never before something urgent.'**
   String get godPersonalHelp;
 
   /// No description provided for @godKnows.
@@ -15768,7 +15768,7 @@ abstract class AppLocalizations {
   /// No description provided for @noticesPersonalHelp.
   ///
   /// In en, this message translates to:
-  /// **'God\'s warm words that are not about work.'**
+  /// **'Satellite\'s warm words that are not about work.'**
   String get noticesPersonalHelp;
 
   /// No description provided for @knMemDid_added.
@@ -37913,6 +37913,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'God learns the hour you answer after five answers ({n} so far).'**
   String godHoursFew(String n);
+
+  /// No description provided for @godTryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it now'**
+  String get godTryTitle;
+
+  /// No description provided for @godTryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'See one right away, outside the schedule: it ignores the hours and the day\'s contacts, not the spending limit.'**
+  String get godTryHelp;
+
+  /// No description provided for @godTryWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Try an advice from God'**
+  String get godTryWork;
+
+  /// No description provided for @godTryPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a message from Satellite'**
+  String get godTryPersonal;
+
+  /// No description provided for @godTrySending.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking...'**
+  String get godTrySending;
+
+  /// No description provided for @godTrySentGod.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent: God wrote to you.'**
+  String get godTrySentGod;
+
+  /// No description provided for @godTrySentSatellite.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent: Satellite wrote to you.'**
+  String get godTrySentSatellite;
+
+  /// No description provided for @godTrySilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing sent: {why}'**
+  String godTrySilent(String why);
+
+  /// No description provided for @godTryWhy_nothing_to_say.
+  ///
+  /// In en, this message translates to:
+  /// **'there is nothing true to say about work now.'**
+  String get godTryWhy_nothing_to_say;
+
+  /// No description provided for @godTryWhy_model_said_nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'the model found nothing worth saying.'**
+  String get godTryWhy_model_said_nothing;
+
+  /// No description provided for @godTryWhy_invalid_reply.
+  ///
+  /// In en, this message translates to:
+  /// **'the model\'s answer was not usable.'**
+  String get godTryWhy_invalid_reply;
+
+  /// No description provided for @godTryWhy_model_error.
+  ///
+  /// In en, this message translates to:
+  /// **'the model did not answer.'**
+  String get godTryWhy_model_error;
+
+  /// No description provided for @godTryWhy_cap.
+  ///
+  /// In en, this message translates to:
+  /// **'today\'s spending limit is reached.'**
+  String get godTryWhy_cap;
+
+  /// No description provided for @godTryWhy_no_model.
+  ///
+  /// In en, this message translates to:
+  /// **'there is no model to ask.'**
+  String get godTryWhy_no_model;
+
+  /// No description provided for @godTryWhy_margin_rule.
+  ///
+  /// In en, this message translates to:
+  /// **'a margin rule is stopping the agents.'**
+  String get godTryWhy_margin_rule;
+
+  /// No description provided for @godTryWhy_suppressed.
+  ///
+  /// In en, this message translates to:
+  /// **'the reply did not follow the rules (a real fact is required).'**
+  String get godTryWhy_suppressed;
+
+  /// No description provided for @godTryWhy_limit.
+  ///
+  /// In en, this message translates to:
+  /// **'the limit of contacts stopped it.'**
+  String get godTryWhy_limit;
+
+  /// No description provided for @godTryWhy_other.
+  ///
+  /// In en, this message translates to:
+  /// **'all good.'**
+  String get godTryWhy_other;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
