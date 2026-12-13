@@ -48,6 +48,7 @@ import {
   MascotSpec,
   MascotState,
   MEDIA_KINDS,
+  MemoryDay,
   type ModelSpec as ModelSpecType,
   PermissionMode,
   PermissionRequestInfo,
@@ -3416,14 +3417,21 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
       .string()
       .min(1)
       .max(MEMORY_ENTRY_LIMIT * 2),
+    // The date a fact is about (p3.17.0): `null` takes it away on an edit.
+    on: MemoryDay.nullable().optional(),
+    yearly: z.boolean().optional(),
   });
+  const MemorySubject = z.object({ subject: z.string().trim().min(2).max(80) });
   const byPerson = { by: "human" } as const;
   app.get("/api/memory", async (c) => c.json(await core.sharedMemoryView(owner(c)), 200));
   app.post("/api/memory", async (c) => {
     const b = MemoryText.safeParse(await c.req.json().catch(() => undefined));
     if (!b.success) return c.json({ error: "text is required" }, 400);
     try {
-      const r = await core.sharedMemory.add(owner(c), b.data.text, byPerson);
+      const r = await core.sharedMemory.add(owner(c), b.data.text, byPerson, {
+        on: b.data.on,
+        yearly: b.data.yearly,
+      });
       return c.json(r, 200);
     } catch (err) {
       return memoryFailed(c, err);
@@ -3452,7 +3460,29 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
     if (!b.success) return c.json({ error: "text is required" }, 400);
     try {
       return c.json(
-        await core.sharedMemory.edit(owner(c), c.req.param("id"), b.data.text, byPerson),
+        await core.sharedMemory.edit(owner(c), c.req.param("id"), b.data.text, byPerson, {
+          on: b.data.on,
+          yearly: b.data.yearly,
+        }),
+        200,
+      );
+    } catch (err) {
+      return memoryFailed(c, err);
+    }
+  });
+  // «Dimentica tutto su…» (p3.17.0): what mentions a person or a subject. `about` previews it,
+  // `forget-about` forgets it all for good (not undoable).
+  app.post("/api/memory/about", async (c) => {
+    const b = MemorySubject.safeParse(await c.req.json().catch(() => undefined));
+    if (!b.success) return c.json({ error: "subject is required" }, 400);
+    return c.json({ entries: await core.sharedMemory.about(owner(c), b.data.subject) }, 200);
+  });
+  app.post("/api/memory/forget-about", async (c) => {
+    const b = MemorySubject.safeParse(await c.req.json().catch(() => undefined));
+    if (!b.success) return c.json({ error: "subject is required" }, 400);
+    try {
+      return c.json(
+        { forgotten: await core.sharedMemory.forgetAbout(owner(c), b.data.subject, byPerson) },
         200,
       );
     } catch (err) {

@@ -503,6 +503,10 @@ class MemEntry {
     this.agentId,
     this.sessionTitle,
     this.agentName,
+    this.updatedAt = '',
+    this.on,
+    this.yearly = false,
+    this.group,
   });
 
   factory MemEntry.fromJson(Map<String, dynamic> j) => MemEntry(
@@ -514,11 +518,23 @@ class MemEntry {
     agentId: _s(j['agentId']),
     sessionTitle: _s(j['sessionTitle']),
     agentName: _s(j['agentName']),
+    updatedAt: _s(j['updatedAt']) ?? '',
+    on: _s(j['on']),
+    yearly: j['yearly'] == true,
+    group: _s(j['group']),
   );
 
   final String id;
   final String text;
   final String createdAt;
+  final String updatedAt;
+
+  /// The date it is about, an ISO day (p3.17.0), and whether it comes back every year.
+  final String? on;
+  final bool yearly;
+
+  /// Where «What I know about you» puts it: people, work, tastes, dates, other.
+  final String? group;
   final String by;
   final String? sessionId;
   final String? agentId;
@@ -537,6 +553,8 @@ class MemChange {
     required this.by,
     this.undoneBy,
     this.undoOf,
+    this.on,
+    this.yearly = false,
   });
 
   factory MemChange.fromJson(Map<String, dynamic> j) => MemChange(
@@ -549,9 +567,13 @@ class MemChange {
     by: _s(j['by']) ?? 'human',
     undoneBy: j['undoneBy'] is num ? _i(j['undoneBy']) : null,
     undoOf: j['undoOf'] is num ? _i(j['undoOf']) : null,
+    on: _s(j['on']),
+    yearly: j['yearly'] == true,
   );
 
   final int seq;
+  final String? on;
+  final bool yearly;
   final String ts;
   final String memoryId;
 
@@ -714,11 +736,39 @@ extension KnowledgeApi on RedGiantClient {
   Future<MemView> sharedMemory() async => MemView.fromJson(objectOf(await getJson('/api/memory')));
 
   /// Whether the same fact was there already.
-  Future<bool> addMemory(String text) async =>
-      objectOf(await callJson('POST', '/api/memory', {'text': text}))['duplicate'] == true;
+  Future<bool> addMemory(String text, {String? on, bool yearly = false}) async =>
+      objectOf(
+        await callJson('POST', '/api/memory', {
+          'text': text,
+          if (on != null) ...{'on': on, 'yearly': yearly},
+        }),
+      )['duplicate'] ==
+      true;
 
-  Future<void> editMemory(String id, String text) =>
-      callJson('PUT', '/api/memory/${_e(id)}', {'text': text});
+  /// [dateChanged]: the date goes with the words ([on] null takes it away); false leaves it.
+  Future<void> editMemory(
+    String id,
+    String text, {
+    bool dateChanged = false,
+    String? on,
+    bool yearly = false,
+  }) => callJson('PUT', '/api/memory/${_e(id)}', {
+    'text': text,
+    if (dateChanged) ...{'on': on, 'yearly': on != null && yearly},
+  });
+
+  /// What mentions a person or a subject (the preview of «forget everything about…»).
+  Future<List<MemEntry>> memoryAbout(String subject) async => [
+    for (final x in _list(
+      objectOf(await callJson('POST', '/api/memory/about', {'subject': subject}))['entries'],
+    ))
+      MemEntry.fromJson(x),
+  ];
+
+  /// Forgets for good everything that mentions [subject]; how many went.
+  Future<int> forgetAbout(String subject) async => _i(
+    objectOf(await callJson('POST', '/api/memory/forget-about', {'subject': subject}))['forgotten'],
+  );
 
   Future<void> removeMemory(String id) => callJson('DELETE', '/api/memory/${_e(id)}');
 

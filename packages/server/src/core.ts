@@ -106,6 +106,7 @@ import {
   type MessageQuote,
   type ModelSpec,
   mediaProvider,
+  memoryGroup,
   modelRoute,
   type NotifyReport,
   nativePaths,
@@ -8443,6 +8444,7 @@ export class RedGiantCore implements OrchestrationHost {
         ...e,
         sessionTitle: e.sessionId ? (titles.get(e.sessionId) ?? null) : null,
         agentName: e.agentId ? (this.registry.get(e.agentId)?.name ?? null) : null,
+        group: memoryGroup(e),
       })),
     };
   }

@@ -3337,7 +3337,9 @@ export type SimpleScreen =
   | { kind: "chat"; id: string; title: string }
   /** The Chat's older conversations, with their search (2026-12-05). */
   | { kind: "chatArchive" }
-  | { kind: "settings" };
+  | { kind: "settings" }
+  /** «What I know about you» (p3.17.0): the shared memory, in the simple interface. */
+  | { kind: "memory" };
 export const simpleScreen = signal<SimpleScreen>({ kind: "today" });
 
 /**
@@ -3516,7 +3518,14 @@ export function openTopic(id: string, title: string): void {
  */
 export async function askGod(
   text: string,
-  o: { topicId?: string; newTopic?: boolean; title?: string; images?: ImagePart[] } = {},
+  o: {
+    topicId?: string;
+    newTopic?: boolean;
+    title?: string;
+    images?: ImagePart[];
+    /** The contact of God's this answers: God remembers what it said (p3.17.0). */
+    adviceId?: string;
+  } = {},
 ): Promise<{ sessionId: string; routed: TopicRouted } | undefined> {
   const words = text.trim();
   if (!words) return undefined;
@@ -3990,6 +3999,12 @@ export async function saveGodSettings(s: import("@redgiant/protocol").GodSetting
       .catch(() => godStats.value);
 }
 
+/** «What I know about you»: Settings › that section in the full interface, a screen in the simple one. */
+export function openMemory(): void {
+  if (uiMode.value === "simple") simpleScreen.value = { kind: "memory" };
+  else openTab({ id: "settings", type: "settings", title: t("settings"), section: "memory" });
+}
+
 /** «Oggi» of God's advice: Settings › God in the full interface, the front screen in the simple one. */
 export function openGodToday(): void {
   if (uiMode.value === "simple") {
@@ -4028,6 +4043,7 @@ export async function answerAdvice(
       stageFront.value = "god";
       simpleScreen.value = { kind: "today" };
       nudgeInvite.value = open.text;
+      nudgeInviteAdvice.value = advice.id;
     }
   }
   await loadGodToday().catch(() => {});
@@ -4044,6 +4060,8 @@ export const godMailOpen = signal<import("@redgiant/protocol").GodMailView | nul
 
 /** A generic nudge opened: its words invite the person in «Oggi»'s box, until they write. */
 export const nudgeInvite = signal<string | null>(null);
+/** The contact whose invitation is showing: the first message sent carries it (p3.17.0). */
+export const nudgeInviteAdvice = signal<string | null>(null);
 
 // ---------- A conversation in the simple interface (3.12.1) ----------
 //

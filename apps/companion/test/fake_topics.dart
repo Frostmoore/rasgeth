@@ -91,6 +91,9 @@ class FakeTopics {
   };
   bool godMailArchive = false;
 
+  /// The bodies of the messages to God, in order (p3.17.0: `adviceId` rides with an answer).
+  final godMessages = <Json>[];
+
   final active = <Json>[];
   final archived = <Json>[];
   String? ui;
@@ -190,6 +193,7 @@ class FakeTopics {
     if (m == 'POST' && path == '/api/god/messages') {
       // A test may hold God's answer to see what shows meanwhile.
       if (holdGod != null) await holdGod!.future;
+      godMessages.add(Map<String, dynamic>.from(b));
       final text = b['text'];
       if (text is! String || text.trim().isEmpty) return ok({'error': 'text'}, 400);
       final inside = b['topicId'] is String ? _find(b['topicId'] as String) : null;

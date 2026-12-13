@@ -15627,6 +15627,150 @@ abstract class AppLocalizations {
   /// **'1 memory'**
   String get knMemCountOne;
 
+  /// No description provided for @knMemEveryYear.
+  ///
+  /// In en, this message translates to:
+  /// **'every year'**
+  String get knMemEveryYear;
+
+  /// No description provided for @knMemDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date (optional)'**
+  String get knMemDateLabel;
+
+  /// No description provided for @knMemDateClear.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get knMemDateClear;
+
+  /// No description provided for @knMemGroupPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get knMemGroupPeople;
+
+  /// No description provided for @knMemGroupWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get knMemGroupWork;
+
+  /// No description provided for @knMemGroupTastes.
+  ///
+  /// In en, this message translates to:
+  /// **'Tastes'**
+  String get knMemGroupTastes;
+
+  /// No description provided for @knMemGroupDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get knMemGroupDates;
+
+  /// No description provided for @knMemGroupOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get knMemGroupOther;
+
+  /// No description provided for @knMemAboutOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget everything about…'**
+  String get knMemAboutOpen;
+
+  /// No description provided for @knMemAboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget everything about…'**
+  String get knMemAboutTitle;
+
+  /// No description provided for @knMemAboutLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a name or a subject. Rasgeth finds every fact that mentions it and, if you confirm, forgets them for good.'**
+  String get knMemAboutLead;
+
+  /// No description provided for @knMemAboutPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'A name or a subject, e.g. Marco'**
+  String get knMemAboutPlaceholder;
+
+  /// No description provided for @knMemAboutLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get knMemAboutLook;
+
+  /// No description provided for @knMemAboutNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing mentions it.'**
+  String get knMemAboutNone;
+
+  /// No description provided for @knMemAboutOne.
+  ///
+  /// In en, this message translates to:
+  /// **'One fact mentions it:'**
+  String get knMemAboutOne;
+
+  /// No description provided for @knMemAboutMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} facts mention it:'**
+  String knMemAboutMany(String n);
+
+  /// No description provided for @knMemAboutForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {n} for good'**
+  String knMemAboutForget(String n);
+
+  /// No description provided for @godPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages that are not about work'**
+  String get godPersonal;
+
+  /// No description provided for @godPersonalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Now and then a warm word born of what you told me: a birthday, how a visit went. At most one a day, inside the daily limit, only when there is a real reason, never before something urgent.'**
+  String get godPersonalHelp;
+
+  /// No description provided for @godKnows.
+  ///
+  /// In en, this message translates to:
+  /// **'What I know about you'**
+  String get godKnows;
+
+  /// No description provided for @godKnowsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The facts I keep about you, where they come from, and how to change or forget them.'**
+  String get godKnowsHelp;
+
+  /// No description provided for @godKnowsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get godKnowsOpen;
+
+  /// No description provided for @noticesPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal messages'**
+  String get noticesPersonal;
+
+  /// No description provided for @noticesPersonalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'God\'s warm words that are not about work.'**
+  String get noticesPersonalHelp;
+
   /// No description provided for @knMemDid_added.
   ///
   /// In en, this message translates to:
@@ -15672,7 +15816,7 @@ abstract class AppLocalizations {
   /// No description provided for @knMemEyebrow.
   ///
   /// In en, this message translates to:
-  /// **'Shared memory'**
+  /// **'What I know about you'**
   String get knMemEyebrow;
 
   /// No description provided for @knMemForget.

@@ -53,7 +53,15 @@ export const MorningSummary = z.object({
 });
 export type MorningSummary = z.infer<typeof MorningSummary>;
 
-export const AdviceKind = z.enum(["morning", "change", "fallback", "reminder"]);
+/**
+ * What a contact is (p3.17.0): `work` advice, a day's `summary`, a `personal` word born of the
+ * memory (P.8), or a `reminder` the person asked for. The model's own choice is only work or
+ * personal; the server decides the others.
+ */
+export const ContactKind = z.enum(["work", "summary", "personal", "reminder"]);
+export type ContactKind = z.infer<typeof ContactKind>;
+
+export const AdviceKind = z.enum(["morning", "change", "fallback", "reminder", "personal"]);
 export type AdviceKind = z.infer<typeof AdviceKind>;
 
 /** A reply God drafted in the person's mailbox: they edit it and send it themselves (p3.17.0, P.9). */
@@ -115,6 +123,9 @@ export type GodAdvice = z.infer<typeof GodAdvice>;
 export const RoundReply = z.object({
   contact: z
     .object({
+      /** Work (the default) or personal; a personal one names the memory fact it grows from. */
+      kind: ContactKind.optional(),
+      hook: z.string().trim().max(20).optional(),
       title: z.string().trim().min(1).max(120),
       text: z.string().trim().min(1).max(800),
       actions: z.array(AdviceAction).max(ADVICE_ACTIONS_MAX),
@@ -147,6 +158,8 @@ export const GodSettings = z.object({
   /** The round's spend a day, in dollars. */
   dailyCapUsd: z.number().min(0).max(5),
   follow: GodFollow,
+  /** Messages that are not about work, born of the memory (P.8): on unless the person says no. */
+  personal: z.boolean().default(true),
 });
 export type GodSettings = z.infer<typeof GodSettings>;
 
@@ -165,6 +178,7 @@ export const DEFAULT_GOD_SETTINGS: GodSettings = {
     mail: true,
     updates: true,
   },
+  personal: true,
 };
 
 /** The small counter in Settings › God. */

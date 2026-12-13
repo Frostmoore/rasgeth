@@ -73,7 +73,7 @@ class _GodTodayViewState extends State<GodTodayView> {
         final m = await c.godMail(r.mailId!);
         if (mounted) setState(() => _mail = m);
       } else if (r.open != null) {
-        app.openAdvice(r.open!, topicId: r.topicId, text: r.text);
+        app.openAdvice(r.open!, topicId: r.topicId, text: r.text, adviceId: a.id);
       }
       if (r.open == 'request' && app.simpleUi && mounted) {
         unawaited(

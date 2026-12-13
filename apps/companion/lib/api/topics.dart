@@ -232,6 +232,9 @@ extension TopicsApi on RedGiantClient {
     bool newTopic = false,
     String? title,
     List<Map<String, Object?>>? images,
+
+    /// The contact of God's this answers: God remembers what it said (p3.17.0).
+    String? adviceId,
   }) async => TopicSent.fromJson(
     objectOf(
       await callJson('POST', '/api/god/messages', {
@@ -240,6 +243,7 @@ extension TopicsApi on RedGiantClient {
         if (newTopic) 'newTopic': true,
         'title': ?title,
         if (images != null && images.isNotEmpty) 'images': images,
+        'adviceId': ?adviceId,
       }),
     ),
   );

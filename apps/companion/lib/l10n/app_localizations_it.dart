@@ -9134,6 +9134,85 @@ class AppLocalizationsIt extends AppLocalizations {
   String get knMemCountOne => '1 ricordo';
 
   @override
+  String get knMemEveryYear => 'ogni anno';
+
+  @override
+  String get knMemDateLabel => 'Data (facoltativa)';
+
+  @override
+  String get knMemDateClear => 'Nessuna data';
+
+  @override
+  String get knMemGroupPeople => 'Persone';
+
+  @override
+  String get knMemGroupWork => 'Lavoro';
+
+  @override
+  String get knMemGroupTastes => 'Gusti';
+
+  @override
+  String get knMemGroupDates => 'Date';
+
+  @override
+  String get knMemGroupOther => 'Altro';
+
+  @override
+  String get knMemAboutOpen => 'Dimentica tutto su…';
+
+  @override
+  String get knMemAboutTitle => 'Dimentica tutto su…';
+
+  @override
+  String get knMemAboutLead =>
+      'Scrivi un nome o un argomento. Rasgeth trova tutti i fatti che lo nominano e, se confermi, li dimentica per sempre.';
+
+  @override
+  String get knMemAboutPlaceholder => 'Un nome o un argomento, per esempio Marco';
+
+  @override
+  String get knMemAboutLook => 'Cerca';
+
+  @override
+  String get knMemAboutNone => 'Nessun fatto lo nomina.';
+
+  @override
+  String get knMemAboutOne => 'Un fatto lo nomina:';
+
+  @override
+  String knMemAboutMany(String n) {
+    return '$n fatti lo nominano:';
+  }
+
+  @override
+  String knMemAboutForget(String n) {
+    return 'Dimentica $n per sempre';
+  }
+
+  @override
+  String get godPersonal => 'Messaggi che non parlano di lavoro';
+
+  @override
+  String get godPersonalHelp =>
+      'Ogni tanto una parola calda nata da quello che mi hai detto: un compleanno, com\'è andata una visita. Al massimo uno al giorno, dentro il limite giornaliero, solo con un motivo vero, mai prima di una cosa urgente.';
+
+  @override
+  String get godKnows => 'Cosa so di te';
+
+  @override
+  String get godKnowsHelp =>
+      'I fatti che tengo su di te, da dove vengono, come cambiarli o dimenticarli.';
+
+  @override
+  String get godKnowsOpen => 'Apri';
+
+  @override
+  String get noticesPersonal => 'Messaggi personali';
+
+  @override
+  String get noticesPersonalHelp => 'Le parole calde di God che non parlano di lavoro.';
+
+  @override
   String get knMemDid_added => 'Aggiunto';
 
   @override
@@ -9156,7 +9235,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'Rasgeth non sa ancora niente di te. Parla con un agente, oppure scrivi qui una cosa da ricordare.';
 
   @override
-  String get knMemEyebrow => 'Memoria condivisa';
+  String get knMemEyebrow => 'Cosa so di te';
 
   @override
   String get knMemForget => 'Dimentica per sempre';

@@ -9,7 +9,14 @@ import {
   ProviderRegistry,
 } from "@redgiant/providers";
 import { afterEach, describe, expect, it } from "vitest";
-import { looksSecret, parseOps, SharedMemory, sameFact } from "../src/shared-memory.js";
+import {
+  cleanDay,
+  factsAbout,
+  looksSecret,
+  parseOps,
+  SharedMemory,
+  sameFact,
+} from "../src/shared-memory.js";
 import { OTHER, startServer } from "./helpers.js";
 import { memoryDb } from "./pglite.js";
 
@@ -446,5 +453,191 @@ describe("the shared memory in the server (G33.2)", () => {
       ["Prefers Italian", "import"],
       ["Has a garden", "human"],
     ]);
+  });
+});
+
+describe("dated facts and «what I know about you» (p3.17.0, P.7)", () => {
+  const NOW = Date.UTC(2026, 11, 14, 10);
+  const setupAt = async (learn: (req: CompletionRequest) => FakeTurn) => {
+    const { db } = await memoryDb();
+    await migrate(db);
+    const store = new EventStore(db);
+    const asked: CompletionRequest[] = [];
+    const memory = new SharedMemory({
+      store,
+      providers: new ProviderRegistry().register(
+        new FakeProvider((req) => {
+          asked.push(req);
+          return learn(req);
+        }),
+      ),
+      model: () => MEMORY_MODEL,
+      delayMs: 0,
+      now: () => NOW,
+      offsetMin: () => 60,
+    });
+    return { store, memory, asked };
+  };
+  const text = (req: CompletionRequest | undefined) => {
+    const part = req?.messages[0]?.parts[0];
+    return part?.type === "text" ? part.text : "";
+  };
+
+  it("keeps only real days, in a sane range", () => {
+    expect(cleanDay("2027-03-03")).toBe("2027-03-03");
+    for (const bad of ["2027-02-31", "03/03/2027", "2027-3-3", "1899-01-01", "2150-01-01", 5, null])
+      expect(cleanDay(bad), String(bad)).toBeUndefined();
+    expect(
+      parseOps('{"ops":[{"op":"add","text":"x","on":"2027-02-31","yearly":true,"cat":"nope"}]}'),
+    ).toEqual([{ op: "add", text: "x", yearly: true }]);
+    expect(
+      parseOps('{"ops":[{"op":"add","text":"x","on":"2027-03-03","yearly":true,"cat":"people"}]}'),
+    ).toEqual([{ op: "add", text: "x", on: "2027-03-03", yearly: true, cat: "people" }]);
+  });
+
+  it("the learner extracts a date from the person's words, told today's date; the rebuild is exact", async () => {
+    const { store, memory, asked } = await setupAt(() =>
+      ops(
+        {
+          op: "add",
+          text: "La madre compie gli anni il 3 marzo",
+          on: "2027-03-03",
+          yearly: true,
+          cat: "people",
+        },
+        { op: "add", text: "Parte per Lisbona il 20 dicembre", on: "2026-12-20" },
+        { op: "add", text: "Non si sa quando", on: "2027-13-45" },
+      ),
+    );
+    memory.heard(
+      "me",
+      "s1",
+      "a1",
+      "Il compleanno di mia madre è il 3 marzo, parto per Lisbona il 20",
+    );
+    await memory.learn("s1");
+    // The model is told the person's today (the clock and the offset are injected).
+    expect(text(asked[0])).toContain("Today is 2026-12-14.");
+    expect(asked[0]?.system).toContain("YYYY-MM-DD");
+    const v = await memory.view("me");
+    expect(v.entries.map((e) => [e.text, e.on, e.yearly, e.cat])).toEqual([
+      ["La madre compie gli anni il 3 marzo", "2027-03-03", true, "people"],
+      ["Parte per Lisbona il 20 dicembre", "2026-12-20", undefined, undefined],
+      ["Non si sa quando", undefined, undefined, undefined],
+    ]);
+    // Rebuilt from the events alone, by another instance: the same entries.
+    const again = new SharedMemory({
+      store,
+      providers: new ProviderRegistry(),
+      model: () => undefined,
+    });
+    expect(await again.entries("me")).toEqual(v.entries);
+  });
+
+  it("an edit changes the date or leaves it, and an undo brings it back with the words", async () => {
+    const { memory } = await setupAt(() => ops());
+    const { entry } = await memory.add(
+      "me",
+      "Visita dal dentista",
+      { by: "human" },
+      { on: "2026-12-20" },
+    );
+    // Words only: the date stays.
+    await memory.edit("me", entry.id, "Visita dal dentista a Torino", { by: "human" });
+    expect((await memory.entries("me"))[0]).toMatchObject({ on: "2026-12-20" });
+    // The date moved, and it becomes a yearly one.
+    await memory.edit(
+      "me",
+      entry.id,
+      "Visita dal dentista a Torino",
+      { by: "human" },
+      { on: "2026-12-22", yearly: true },
+    );
+    expect((await memory.entries("me"))[0]).toMatchObject({ on: "2026-12-22", yearly: true });
+    // The date taken away.
+    await memory.edit(
+      "me",
+      entry.id,
+      "Visita dal dentista a Torino",
+      { by: "human" },
+      { on: null },
+    );
+    const gone = (await memory.entries("me"))[0];
+    expect(gone?.on).toBeUndefined();
+    expect(gone?.yearly).toBeUndefined();
+    // Undo the last two edits, newest first: the date comes back each time.
+    const changes = (await memory.view("me")).changes;
+    await memory.undo("me", changes[0]?.seq as number, { by: "human" });
+    expect((await memory.entries("me"))[0]).toMatchObject({ on: "2026-12-22", yearly: true });
+    await memory.undo("me", changes[1]?.seq as number, { by: "human" });
+    expect((await memory.entries("me"))[0]).toMatchObject({ on: "2026-12-20" });
+    // A removal undone keeps the date too.
+    await memory.remove("me", entry.id, { by: "human" });
+    const [rm] = (await memory.view("me")).changes;
+    await memory.undo("me", rm?.seq as number, { by: "human" });
+    expect((await memory.entries("me"))[0]).toMatchObject({ on: "2026-12-20" });
+  });
+
+  it("events from before dates still rebuild: no date, no field", async () => {
+    const { store, memory } = await setupAt(() => ops());
+    await store.append({
+      ownerId: "me",
+      body: {
+        type: "memory.changed",
+        payload: { memoryId: "old", action: "added", text: "Likes tea", by: "human" },
+      },
+    });
+    const [e] = await memory.entries("me");
+    expect(e).toMatchObject({ id: "old", text: "Likes tea" });
+    expect("on" in (e as object)).toBe(false);
+  });
+
+  it("a secret in a dated fact is refused like any other", async () => {
+    const { memory } = await setupAt(() =>
+      ops({ op: "add", text: "Il mio PIN è 1234", on: "2026-12-20" }),
+    );
+    await expect(
+      memory.add("me", "carta 4111 1111 1111 1111", { by: "human" }, { on: "2026-12-20" }),
+    ).rejects.toThrow(/password|key|card/);
+    memory.heard("me", "s1", "a1", "Il mio PIN è 1234, scade il 20");
+    expect(await memory.learn("s1")).toEqual([]);
+  });
+
+  it("finds what mentions a person or a subject, and forgets it all for good", async () => {
+    const { store, memory } = await setupAt(() => ops());
+    const origin = { by: "human" } as const;
+    await memory.add("me", "Marco è il collega che segue il cliente Rossi", origin);
+    await memory.add("me", "La demo per Marco è giovedì", origin, { on: "2026-12-17" });
+    await memory.add("me", "Marcolino è il gatto", origin);
+    await memory.add("me", "Preferisce risposte brevi", origin);
+    const entries = await memory.entries("me");
+    expect(factsAbout(entries, "marco").map((e) => e.text)).toEqual([
+      "Marco è il collega che segue il cliente Rossi",
+      "La demo per Marco è giovedì",
+    ]);
+    expect(factsAbout(entries, "demo giovedì")).toHaveLength(1);
+    expect(factsAbout(entries, "x")).toEqual([]);
+    expect(await memory.forgetAbout("me", "Marco", origin)).toBe(2);
+    expect((await memory.entries("me")).map((e) => e.text)).toEqual([
+      "Marcolino è il gatto",
+      "Preferisce risposte brevi",
+    ]);
+    // The words are gone from every past event, not only hidden.
+    const logged = JSON.stringify(await store.list({ types: ["memory.changed"] }));
+    expect(logged).not.toContain("demo per Marco");
+    expect(logged).toContain("Marcolino");
+  });
+});
+
+describe("dated facts reach the page and respect the person's own words only (p3.17.0)", () => {
+  it("the memory tool still refuses a turn the person did not start, dated or not", async () => {
+    const { memory } = await setup(() => ops());
+    await expect(
+      memory.fromTool("me", "add", "Compleanno di Anna il 3 marzo", undefined, {
+        by: "agent_x",
+        sessionId: "web-page",
+      }),
+    ).rejects.toThrow(/not started by them/);
+    expect(await memory.entries("me")).toEqual([]);
   });
 });

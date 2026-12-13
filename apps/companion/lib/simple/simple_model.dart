@@ -243,6 +243,9 @@ class SimpleModel extends ChangeNotifier {
   /// A generic nudge opened: its words invite the person in «Oggi», until they write.
   String? invite;
 
+  /// The contact of God's whose invitation shows: the first message carries it (p3.17.0).
+  String? inviteAdvice;
+
   /// A topic a nudge opened, for «Oggi» to push once.
   String? openTopicId;
 
@@ -259,13 +262,14 @@ class SimpleModel extends ChangeNotifier {
 
   /// Opens a nudge: its topic, or only «Oggi» with the invitation. Nothing is created: a topic
   /// comes only when the person writes, and the nudge is written into no topic.
-  void openNudge({String? topicId, String? text}) {
+  void openNudge({String? topicId, String? text, String? adviceId}) {
     nudge = null;
     front = StageFront.god;
     if (topicId != null) {
       openTopicId = topicId;
     } else {
       invite = text;
+      inviteAdvice = adviceId;
     }
     notifyListeners();
   }
@@ -274,6 +278,7 @@ class SimpleModel extends ChangeNotifier {
   void wrote() {
     if (invite == null) return;
     invite = null;
+    inviteAdvice = null;
     notifyListeners();
   }
 
@@ -420,13 +425,16 @@ class SimpleModel extends ChangeNotifier {
     String text, {
     String? topicId,
     List<Map<String, Object?>> images = const [],
+    String? adviceId,
   }) async {
     final words = text.trim();
     if (words.isEmpty) return null;
     routing = true;
     if (topicId == null) routingText = words;
     notifyListeners();
-    final r = await _try((c) => c.godMessage(words, topicId: topicId, images: images));
+    final r = await _try(
+      (c) => c.godMessage(words, topicId: topicId, images: images, adviceId: adviceId),
+    );
     routing = false;
     routingText = null;
     if (r != null) lastSent = r.sessionId;

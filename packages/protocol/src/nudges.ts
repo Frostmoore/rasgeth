@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ContactKind } from "./god-advice.js";
 import {
   DEFAULT_NOTICE_SETTINGS,
   inQuietHours,
@@ -47,6 +48,8 @@ export const GodNudge = z.object({
   adviceId: z.string().optional(),
   /** The person asked for this very time (a reminder): it comes even in the quiet hours. */
   explicit: z.boolean().optional(),
+  /** `personal` for a word that is not about work (p3.17.0): its notice answers to its own switch. */
+  contact: ContactKind.optional(),
 });
 export type GodNudge = z.infer<typeof GodNudge>;
 

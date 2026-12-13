@@ -1,4 +1,6 @@
-// G42.10: Settings › Shared memory, native, as the page's `SharedMemory.tsx`: what every agent
+// G42.10 and p3.17.0: Settings › «What I know about you» (the shared memory), native, as the
+// page's `SharedMemory.tsx`: the facts in groups (people, work, tastes, dates, other), a date on a
+// fact («every year» for a birthday), «forget everything about…» a subject; what every agent
 // knows about the person, the two kinds of memory side by side so the difference reads at once,
 // «learns by itself» on our switch, a memory added, changed, deleted (with «Undo» under the list)
 // or forgotten for good (said plainly first), where each came from (its conversation opens), the
@@ -31,6 +33,53 @@ String memByWords(AppLocalizations l, String by, String? agentName) => switch (b
 
 String memCountWords(AppLocalizations l, int n) => n == 1 ? l.knMemCountOne : l.knMemCount('$n');
 
+/// The groups «What I know about you» shows, in order.
+const memGroups = ['people', 'work', 'tastes', 'dates', 'other'];
+
+String memGroupName(AppLocalizations l, String g) => switch (g) {
+  'people' => l.knMemGroupPeople,
+  'work' => l.knMemGroupWork,
+  'tastes' => l.knMemGroupTastes,
+  'dates' => l.knMemGroupDates,
+  _ => l.knMemGroupOther,
+};
+
+/// The facts of each group (pure, as the page's `groupEntries`): dates by their day, the others
+/// newest first; empty groups are left out. A server before dates sends no group: a dated fact is
+/// in «dates», the rest in «other».
+List<(String, List<MemEntry>)> groupMemEntries(List<MemEntry> entries) {
+  final by = {for (final g in memGroups) g: <MemEntry>[]};
+  for (final e in entries) {
+    final g = e.group != null && by.containsKey(e.group)
+        ? e.group!
+        : (e.on != null ? 'dates' : 'other');
+    by[g]!.add(e);
+  }
+  by['dates']!.sort((a, b) => (a.on ?? '').compareTo(b.on ?? ''));
+  for (final g in memGroups) {
+    if (g != 'dates') by[g]!.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  }
+  return [
+    for (final g in memGroups)
+      if (by[g]!.isNotEmpty) (g, by[g]!),
+  ];
+}
+
+/// «3 March», «3 March 2027» when it is not this year; a yearly one has no year and says so.
+String memDateWords(AppLocalizations l, String on, bool yearly, {DateTime? now}) {
+  final d = DateTime.tryParse('${on}T12:00:00');
+  if (d == null) return on;
+  final year = (now ?? DateTime.now()).year;
+  final f = !yearly && d.year != year
+      ? DateFormat.yMMMMd(l.localeName)
+      : DateFormat.MMMMd(l.localeName);
+  final text = f.format(d);
+  return yearly ? '$text · ${l.knMemEveryYear}' : text;
+}
+
+String _isoDay(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
 class SharedMemoryScreen extends StatefulWidget {
   const SharedMemoryScreen({super.key, this.panel = false});
 
@@ -49,6 +98,8 @@ class _SharedMemoryScreenState extends State<SharedMemoryScreen> {
   int? _removed;
   bool _all = false;
   final _add = TextEditingController();
+  String? _addOn;
+  bool _addYearly = false;
 
   @override
   void initState() {
@@ -95,10 +146,14 @@ class _SharedMemoryScreenState extends State<SharedMemoryScreen> {
     final text = _add.text;
     if (c == null || text.trim().isEmpty) return;
     var duplicate = false;
-    final ok = await _run(() async => duplicate = await c.addMemory(text));
+    final ok = await _run(
+      () async => duplicate = await c.addMemory(text, on: _addOn, yearly: _addYearly),
+    );
     if (ok && mounted) {
       _add.clear();
       setState(() {
+        _addOn = null;
+        _addYearly = false;
         _removed = null;
         if (duplicate) _note = AppLocalizations.of(context).knMemAlready;
       });
@@ -125,6 +180,26 @@ class _SharedMemoryScreenState extends State<SharedMemoryScreen> {
       body: (ctx, close) => _EditMemory(entry: e, onDone: close),
     );
     if (saved == true && mounted) await _load();
+  }
+
+  Future<void> _about() async {
+    final l = AppLocalizations.of(context);
+    final forgot = await kbWindow<bool>(
+      context,
+      key: const Key('mem-about-window'),
+      title: l.knMemAboutTitle,
+      body: (ctx, close) => _AboutBody(onDone: close),
+    );
+    if (forgot == true && mounted) {
+      setState(() => _removed = null);
+      await _load();
+    }
+  }
+
+  Future<void> _pickAddDate() async {
+    final d = await _pickDay(context, _addOn);
+    if (d == null || !mounted) return;
+    setState(() => _addOn = d.isEmpty ? null : d);
   }
 
   Future<void> _forget(String id, String text) async {
@@ -211,6 +286,13 @@ class _SharedMemoryScreenState extends State<SharedMemoryScreen> {
                   ),
                 ],
               ),
+              _DateRow(
+                keyPrefix: 'mem-add',
+                on: _addOn,
+                yearly: _addYearly,
+                onPick: _pickAddDate,
+                onYearly: (v) => setState(() => _addYearly = v),
+              ),
               if (_error != null) KbLine(_error!, error: true, key: const Key('mem-error')),
               if (_note != null)
                 Padding(
@@ -254,15 +336,39 @@ class _SharedMemoryScreenState extends State<SharedMemoryScreen> {
               if (v.entries.isEmpty)
                 KbLine(l.knMemEmpty, dim: true)
               else
-                for (final e in v.entries.reversed)
-                  _Entry(
-                    key: Key('mem-entry-${e.id}'),
-                    e: e,
-                    onEdit: () => _edit(e),
-                    onRemove: () => _remove(e),
-                    onForget: () => _forget(e.id, e.text),
-                    onFrom: e.sessionId != null && e.agentId != null ? () => _openFrom(e) : null,
+                for (final (g, list) in groupMemEntries(v.entries)) ...[
+                  Padding(
+                    key: Key('mem-group-$g'),
+                    padding: const EdgeInsets.only(top: 14, bottom: 2),
+                    child: Text(
+                      '${memGroupName(l, g)} · ${list.length}'.toUpperCase(),
+                      style: TextStyle(
+                        color: c.dim,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: .5,
+                      ),
+                    ),
                   ),
+                  for (final e in list)
+                    _Entry(
+                      key: Key('mem-entry-${e.id}'),
+                      e: e,
+                      onEdit: () => _edit(e),
+                      onRemove: () => _remove(e),
+                      onForget: () => _forget(e.id, e.text),
+                      onFrom: e.sessionId != null && e.agentId != null ? () => _openFrom(e) : null,
+                    ),
+                ],
+              if (v.entries.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    key: const Key('mem-about'),
+                    onPressed: _about,
+                    child: Text(l.knMemAboutOpen, style: TextStyle(color: c.err)),
+                  ),
+                ),
               _Used(used: v.used, limit: v.limit),
             ],
           ),
@@ -385,6 +491,12 @@ class _Entry extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(e.text, style: TextStyle(color: c.text, fontSize: 14.5, height: 1.4)),
+          if (e.on != null)
+            Text(
+              memDateWords(l, e.on!, e.yearly),
+              key: Key('mem-date-${e.id}'),
+              style: TextStyle(color: c.accent, fontSize: 13),
+            ),
           const SizedBox(height: 4),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -539,6 +651,11 @@ class _Change extends StatelessWidget {
                               ),
                             ),
                           TextSpan(text: c.text),
+                          if (c.on != null)
+                            TextSpan(
+                              text: ' · ${memDateWords(l, c.on!, c.yearly)}',
+                              style: TextStyle(color: col.accent),
+                            ),
                         ],
                       ),
                       style: TextStyle(color: col.text, fontSize: 13.5, height: 1.35),
@@ -598,6 +715,8 @@ class _EditMemory extends StatefulWidget {
 
 class _EditMemoryState extends State<_EditMemory> {
   late final _text = TextEditingController(text: widget.entry.text);
+  late String? _on = widget.entry.on;
+  late bool _yearly = widget.entry.yearly;
   bool _busy = false;
   String? _error;
 
@@ -616,7 +735,9 @@ class _EditMemoryState extends State<_EditMemory> {
       _error = null;
     });
     try {
-      await c.editMemory(widget.entry.id, _text.text);
+      // The date goes only when it changed (an untouched fact keeps whatever it had).
+      final moved = _on != widget.entry.on || (_on != null && _yearly != widget.entry.yearly);
+      await c.editMemory(widget.entry.id, _text.text, dateChanged: moved, on: _on, yearly: _yearly);
       widget.onDone(true);
     } on Exception catch (e) {
       if (mounted) setState(() => _error = memWhy(l, e));
@@ -641,6 +762,16 @@ class _EditMemoryState extends State<_EditMemory> {
           decoration: InputDecoration(
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           ),
+        ),
+        _DateRow(
+          keyPrefix: 'mem-edit',
+          on: _on,
+          yearly: _yearly,
+          onPick: () async {
+            final d = await _pickDay(context, _on);
+            if (d != null && mounted) setState(() => _on = d.isEmpty ? null : d);
+          },
+          onYearly: (v) => setState(() => _yearly = v),
         ),
         if (_error != null) KbLine(_error!, error: true, key: const Key('mem-edit-error')),
         KbActs(
@@ -693,6 +824,187 @@ class _ForgetBody extends StatelessWidget {
               onPressed: () => onDone(true),
               child: Text(l.knMemForget),
             ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Asks for a day: its ISO text, an empty string to take the date away, null when cancelled.
+Future<String?> _pickDay(BuildContext context, String? current) async {
+  final l = AppLocalizations.of(context);
+  final now = DateTime.now();
+  final initial = (current == null ? null : DateTime.tryParse(current)) ?? now;
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: initial,
+    firstDate: DateTime(2000),
+    lastDate: DateTime(2100),
+    helpText: l.knMemDateLabel,
+  );
+  return picked == null ? null : _isoDay(picked);
+}
+
+/// A fact's date, optional: a day, a way to take it away, and «every year» once there is one.
+class _DateRow extends StatelessWidget {
+  const _DateRow({
+    required this.keyPrefix,
+    required this.on,
+    required this.yearly,
+    required this.onPick,
+    required this.onYearly,
+  });
+
+  final String keyPrefix;
+  final String? on;
+  final bool yearly;
+  final VoidCallback onPick;
+  final ValueChanged<bool> onYearly;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton(
+                key: Key('$keyPrefix-date'),
+                onPressed: onPick,
+                child: Text(on == null ? l.knMemDateLabel : memDateWords(l, on!, yearly)),
+              ),
+            ],
+          ),
+          if (on != null)
+            KbSwitchRow(
+              key: Key('$keyPrefix-yearly'),
+              title: l.knMemEveryYear,
+              on: yearly,
+              onChanged: onYearly,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «Forget everything about…»: the person says whom or what, sees the facts, confirms.
+class _AboutBody extends StatefulWidget {
+  const _AboutBody({required this.onDone});
+
+  final void Function([bool?]) onDone;
+
+  @override
+  State<_AboutBody> createState() => _AboutBodyState();
+}
+
+class _AboutBodyState extends State<_AboutBody> {
+  final _subject = TextEditingController();
+  List<MemEntry>? _found;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _subject.dispose();
+    super.dispose();
+  }
+
+  Future<void> _look() async {
+    final l = AppLocalizations.of(context);
+    final c = AppScope.read(context).client;
+    if (c == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final f = await c.memoryAbout(_subject.text.trim());
+      if (mounted) setState(() => _found = f);
+    } on Exception catch (e) {
+      if (mounted) setState(() => _error = memWhy(l, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _forget() async {
+    final l = AppLocalizations.of(context);
+    final c = AppScope.read(context).client;
+    if (c == null) return;
+    setState(() => _busy = true);
+    try {
+      await c.forgetAbout(_subject.text.trim());
+      widget.onDone(true);
+    } on Exception catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = memWhy(l, e);
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final found = _found;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KbLine(l.knMemAboutLead, dim: true),
+        TextField(
+          key: const Key('mem-about-field'),
+          controller: _subject,
+          maxLength: 80,
+          onChanged: (_) => setState(() => _found = null),
+          decoration: InputDecoration(
+            hintText: l.knMemAboutPlaceholder,
+            counterText: '',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        if (found != null) ...[
+          KbLine(
+            found.isEmpty
+                ? l.knMemAboutNone
+                : found.length == 1
+                ? l.knMemAboutOne
+                : l.knMemAboutMany('${found.length}'),
+            key: const Key('mem-about-count'),
+          ),
+          for (final e in found)
+            Padding(
+              padding: const EdgeInsets.only(left: 8, bottom: 2),
+              child: Text('• ${e.text}', style: TextStyle(color: c.text, fontSize: 13.5)),
+            ),
+          if (found.isNotEmpty) KbLine(l.knMemForgetText, dim: true),
+        ],
+        if (_error != null) KbLine(_error!, error: true, key: const Key('mem-about-error')),
+        KbActs(
+          children: [
+            OutlinedButton(onPressed: () => widget.onDone(false), child: Text(l.cancel)),
+            if (found != null && found.isNotEmpty)
+              FilledButton(
+                key: const Key('mem-about-forget'),
+                style: FilledButton.styleFrom(backgroundColor: c.critical),
+                onPressed: _busy ? null : _forget,
+                child: Text(l.knMemAboutForget('${found.length}')),
+              )
+            else
+              FilledButton(
+                key: const Key('mem-about-look'),
+                onPressed: _busy || _subject.text.trim().length < 2 ? null : _look,
+                child: Text(l.knMemAboutLook),
+              ),
           ],
         ),
       ],

@@ -40,6 +40,8 @@ export interface GodInputs {
     kind: "approval" | "question";
     what: string;
     agentName: string;
+    /** A truly dangerous request (`criticalOf`): nothing personal may come before it. */
+    critical?: boolean;
   }[];
   /** Automation runs that failed or timed out since yesterday. */
   failedRuns: readonly { runId: string; automationId: string; name: string; at: number }[];
@@ -69,7 +71,13 @@ export interface GodFacts {
     openTasks: number;
   }[];
   failedTurns: { agent: string; why: string }[];
-  requests: { id: string; kind: "approval" | "question"; what: string; agent: string }[];
+  requests: {
+    id: string;
+    kind: "approval" | "question";
+    what: string;
+    agent: string;
+    critical?: boolean;
+  }[];
   failedRuns: { id: string; name: string }[];
   doneTasks: { title: string; agent: string }[];
   calendar: { id: string; summary: string; at: string }[] | null;
@@ -226,6 +234,7 @@ export function gatherFacts(
             kind: x.kind,
             what: clean(x.what, 140),
             agent: clean(x.agentName, 60),
+            ...(x.critical && { critical: true }),
           }))
       : [],
     failedRuns: follow.automations
@@ -271,7 +280,13 @@ export function gatherFacts(
  * The morning summary (pure, never the model's): what finished and what broke since yesterday,
  * what waits today, and what God did by itself during the round.
  */
-export function morningSummary(f: GodFacts, alone: readonly string[], lang = "en"): MorningSummary {
+export function morningSummary(
+  f: GodFacts,
+  alone: readonly string[],
+  lang = "en",
+  /** Dated facts falling today (from the memory). */
+  dated: readonly string[] = [],
+): MorningSummary {
   const inbox = mailSummaryLine(f.mail, lang);
   return {
     done: f.doneTasks.map((x) => `${x.agent}: ${x.title}`),
@@ -288,6 +303,7 @@ export function morningSummary(f: GodFacts, alone: readonly string[], lang = "en
       ),
       ...f.reminders.map((x) => x.text),
       ...(inbox ? [inbox] : []),
+      ...dated,
     ],
     alone: [...alone],
   };

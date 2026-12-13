@@ -3,13 +3,18 @@
 // agent knows about the person, learned by itself from the conversations (a switch turns it off),
 // each memory with where it came from, changed or deleted here, every change undoable. The two
 // kinds of memory are drawn side by side at the top so the difference reads at a glance.
-import type { SharedMemoryChange, SharedMemoryEntry, SharedMemoryView } from "@redgiant/protocol";
+import type {
+  MemoryGroup,
+  SharedMemoryChange,
+  SharedMemoryEntry,
+  SharedMemoryView,
+} from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
 import { ApiError } from "../api.js";
 import { lang, t, tOptional } from "../i18n.js";
 import { IconPencil, IconPlus, IconTrash, IconUser, IconUsers } from "../icons.js";
 import { getApi, openSession } from "../state.js";
-import { Acts, Head, SCard, Sub, SwitchRow, WzPage } from "./SettingsKit.js";
+import { Acts, Head, SCard, Sub, Switch, SwitchRow, WzPage } from "./SettingsKit.js";
 import { Modal } from "./ui.js";
 
 /** The server's reason in plain words, or its message when it has no code. */
@@ -22,6 +27,33 @@ const day = (iso: string) =>
     month: "short",
     year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : "numeric",
   });
+
+/** «3 March», or «3 March 2027» when it is not this year; a yearly one has no year. */
+export function dateWords(on: string, yearly: boolean | undefined, now = new Date()): string {
+  const d = new Date(`${on}T12:00:00`);
+  const loc = lang.value === "it" ? "it-IT" : "en-US";
+  const text = d.toLocaleDateString(loc, {
+    day: "numeric",
+    month: "long",
+    ...(!yearly && d.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
+  return yearly ? `${text} · ${t("memEveryYear")}` : text;
+}
+
+/** The groups of «What I know about you», in the order they are shown. */
+export const MEMORY_GROUPS: MemoryGroup[] = ["people", "work", "tastes", "dates", "other"];
+
+/** The facts of each group (pure): dates by their day, the others newest first. */
+export function groupEntries(entries: readonly SharedMemoryEntry[]) {
+  const by = new Map<MemoryGroup, SharedMemoryEntry[]>(MEMORY_GROUPS.map((g) => [g, []]));
+  for (const e of entries) by.get(e.group ?? (e.on ? "dates" : "other"))?.push(e);
+  by.get("dates")?.sort((a, b) => (a.on ?? "").localeCompare(b.on ?? ""));
+  for (const g of MEMORY_GROUPS)
+    if (g !== "dates") by.get(g)?.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return MEMORY_GROUPS.map((g) => ({ group: g, entries: by.get(g) ?? [] })).filter(
+    (x) => x.entries.length > 0,
+  );
+}
 
 /** Who wrote a memory first, in words. */
 function byWords(by: string, agentName: string | null | undefined): string {
@@ -45,6 +77,7 @@ function Entry({
   return (
     <li class="mem-item">
       <p class="mem-text">{e.text}</p>
+      {e.on && <p class="mem-date">{dateWords(e.on, e.yearly)}</p>}
       <div class="mem-meta">
         <span>
           {byWords(e.by, e.agentName)} · {day(e.createdAt)}
@@ -86,6 +119,129 @@ function Entry({
   );
 }
 
+/** A fact's date, optional: a day, and whether it comes back every year (a birthday). */
+function DateFields({
+  on,
+  yearly,
+  onOn,
+  onYearly,
+}: {
+  on: string;
+  yearly: boolean;
+  onOn: (v: string) => void;
+  onYearly: (v: boolean) => void;
+}) {
+  return (
+    <div class="mem-datefields">
+      <label class="mem-datelabel">
+        <span>{t("memDateLabel")}</span>
+        <input
+          class="wz-field"
+          type="date"
+          value={on}
+          aria-label={t("memDateLabel")}
+          onInput={(e) => onOn((e.target as HTMLInputElement).value)}
+        />
+      </label>
+      {on && (
+        <span class="mem-yearly">
+          <Switch on={yearly} label={t("memEveryYear")} onChange={onYearly} small />
+          <span>{t("memEveryYear")}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** «Forget everything about…»: the person says whom or what, sees how many facts, confirms. */
+function AboutWindow({ onClose }: { onClose: (forgot: boolean) => void }) {
+  const [subject, setSubject] = useState("");
+  const [found, setFound] = useState<SharedMemoryEntry[]>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const look = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      setFound((await getApi().memoryAbout(subject.trim())).entries);
+    } catch (err) {
+      setError(memoryError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const forget = async () => {
+    setBusy(true);
+    try {
+      await getApi().forgetAbout(subject.trim());
+      onClose(true);
+    } catch (err) {
+      setError(memoryError(err));
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title={t("memAboutTitle")} onClose={() => onClose(false)}>
+      <div class="wz-panel-in mem-edit">
+        <p class="wz-lead2">{t("memAboutLead")}</p>
+        <input
+          class="wz-field"
+          maxLength={80}
+          aria-label={t("memAboutPlaceholder")}
+          placeholder={t("memAboutPlaceholder")}
+          value={subject}
+          onInput={(e) => {
+            setSubject((e.target as HTMLInputElement).value);
+            setFound(undefined);
+          }}
+        />
+        {found && (
+          <>
+            <p class="mem-note">
+              {found.length === 0
+                ? t("memAboutNone")
+                : found.length === 1
+                  ? t("memAboutOne")
+                  : t("memAboutMany", { n: String(found.length) })}
+            </p>
+            <ul class="mem-about-list">
+              {found.map((e) => (
+                <li key={e.id}>{e.text}</li>
+              ))}
+            </ul>
+            {found.length > 0 && <p class="wz-lead2">{t("memForgetText")}</p>}
+          </>
+        )}
+        {error && <p class="mem-error">{error}</p>}
+      </div>
+      <Acts>
+        <button type="button" class="wz-btn" onClick={() => onClose(false)}>
+          {t("cancel")}
+        </button>
+        {found && found.length > 0 ? (
+          <button
+            type="button"
+            class="wz-btn primary"
+            disabled={busy}
+            onClick={() => void forget()}
+          >
+            {t("memAboutForget", { n: String(found.length) })}
+          </button>
+        ) : (
+          <button
+            type="button"
+            class="wz-btn primary"
+            disabled={busy || subject.trim().length < 2}
+            onClick={() => void look()}
+          >
+            {t("memAboutLook")}
+          </button>
+        )}
+      </Acts>
+    </Modal>
+  );
+}
+
 function EditWindow({
   entry,
   onClose,
@@ -94,13 +250,21 @@ function EditWindow({
   onClose: (saved: boolean) => void;
 }) {
   const [text, setText] = useState(entry.text);
+  const [on, setOn] = useState(entry.on ?? "");
+  const [yearly, setYearly] = useState(entry.yearly === true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const save = async () => {
     setBusy(true);
     setError(undefined);
     try {
-      await getApi().editMemory(entry.id, text);
+      // The date goes only when it changed (an untouched fact keeps whatever it had).
+      const moved = on !== (entry.on ?? "") || (on !== "" && yearly !== (entry.yearly === true));
+      await getApi().editMemory(
+        entry.id,
+        text,
+        moved ? { on: on || null, yearly: on !== "" && yearly } : undefined,
+      );
       onClose(true);
     } catch (err) {
       setError(memoryError(err));
@@ -119,6 +283,7 @@ function EditWindow({
           value={text}
           onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
         />
+        <DateFields on={on} yearly={yearly} onOn={setOn} onYearly={setYearly} />
         {error && <p class="mem-error">{error}</p>}
       </div>
       <Acts>
@@ -189,6 +354,7 @@ function Change({
             </>
           )}
           {c.text}
+          {c.on && <em class="mem-change-date"> · {dateWords(c.on, c.yearly)}</em>}
         </span>
         <small>
           {byWords(c.by, null)} · {day(c.ts)}{" "}
@@ -220,6 +386,9 @@ function Change({
 export function SharedMemoryPage() {
   const [v, setV] = useState<SharedMemoryView>();
   const [text, setText] = useState("");
+  const [newOn, setNewOn] = useState("");
+  const [newYearly, setNewYearly] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [note, setNote] = useState<string>();
   const [error, setError] = useState<string>();
   const [editing, setEditing] = useState<SharedMemoryEntry | null>(null);
@@ -252,10 +421,14 @@ export function SharedMemoryPage() {
     if (!text.trim()) return;
     let duplicate = false;
     const ok = await run(async () => {
-      duplicate = (await getApi().addMemory(text)).duplicate;
+      duplicate = (
+        await getApi().addMemory(text, newOn ? { on: newOn, yearly: newYearly } : undefined)
+      ).duplicate;
     });
     if (ok) {
       setText("");
+      setNewOn("");
+      setNewYearly(false);
       if (duplicate) setNote(t("memAlready"));
     }
   };
@@ -288,6 +461,17 @@ export function SharedMemoryPage() {
               onClose={(saved) => {
                 setEditing(null);
                 if (saved) void load();
+              }}
+            />
+          )}
+          {aboutOpen && (
+            <AboutWindow
+              onClose={(forgot) => {
+                setAboutOpen(false);
+                if (forgot) {
+                  setRemoved(null);
+                  void load();
+                }
               }}
             />
           )}
@@ -358,6 +542,7 @@ export function SharedMemoryPage() {
             {t("memAdd")}
           </button>
         </form>
+        <DateFields on={newOn} yearly={newYearly} onOn={setNewOn} onYearly={setNewYearly} />
         {error && <p class="mem-error">{error}</p>}
         {note && <p class="mem-note">{note}</p>}
         {removed !== null && (
@@ -379,17 +564,35 @@ export function SharedMemoryPage() {
         {v.entries.length === 0 ? (
           <p class="mem-empty">{t("memEmpty")}</p>
         ) : (
-          <ul class="mem-list">
-            {[...v.entries].reverse().map((e) => (
-              <Entry
-                key={e.id}
-                e={e}
-                onEdit={() => setEditing(e)}
-                onRemove={() => void remove(e)}
-                onForget={() => setForgetting({ id: e.id, text: e.text })}
-              />
-            ))}
-          </ul>
+          groupEntries(v.entries).map((g) => (
+            <section key={g.group} class="mem-group" aria-label={t(`memGroup_${g.group}`)}>
+              <h3 class="mem-group-h">
+                {t(`memGroup_${g.group}`)} · {g.entries.length}
+              </h3>
+              <ul class="mem-list">
+                {g.entries.map((e) => (
+                  <Entry
+                    key={e.id}
+                    e={e}
+                    onEdit={() => setEditing(e)}
+                    onRemove={() => void remove(e)}
+                    onForget={() => setForgetting({ id: e.id, text: e.text })}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))
+        )}
+        {v.entries.length > 0 && (
+          <p class="mem-about">
+            <button
+              type="button"
+              class="wz-btn small quiet mem-forget"
+              onClick={() => setAboutOpen(true)}
+            >
+              {t("memAboutOpen")}
+            </button>
+          </p>
         )}
         <div class="mem-used">
           <span class="sb-meter" aria-hidden="true">

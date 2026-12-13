@@ -2,7 +2,13 @@
 // person's day (read-only), one cheap model request, delivery, and the few small things God may do
 // by itself. Kept out of the core's file; the core only builds it.
 import { budgetKeys } from "@redgiant/hierarchy";
-import { type GodAdvice, type GodNudge, type ModelSpec, weeklyMargin } from "@redgiant/protocol";
+import {
+  type GodAdvice,
+  type GodNudge,
+  isCriticalRequest,
+  type ModelSpec,
+  weeklyMargin,
+} from "@redgiant/protocol";
 import { complete, costUsd, type Pricing, streamWithFallback } from "@redgiant/providers";
 import type { RedGiantCore } from "./core.js";
 import type { GodInputs, RawAgent } from "./god-facts.js";
@@ -120,6 +126,7 @@ export async function godInputs(
       kind: "approval" as const,
       what: `${r.tool}${r.reasons[0] ? `: ${r.reasons[0]}` : ""}`,
       agentName: r.agentName,
+      critical: isCriticalRequest(r),
     })),
     ...core.questions.list(ownerId).map((r) => ({
       id: r.requestId,
@@ -183,6 +190,7 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
     language: (ownerId) => core.language(ownerId),
     quiet: async (ownerId) => (await core.push.noticeSettings(ownerId)).quiet,
     inputs: (ownerId, now, since) => godInputs(core, ownerId, now, since),
+    memory: (ownerId) => core.sharedMemory.entries(ownerId),
     mail: {
       view: (ownerId, mailId) => core.mail.view(ownerId, mailId),
       samples: (ownerId, mailId) =>
@@ -260,6 +268,7 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
         at: advice.at,
         adviceId: advice.id,
         ...(o?.explicit && { explicit: true }),
+        ...(advice.kind === "personal" && { contact: "personal" as const }),
       };
       core.announce(ownerId, nudge, godName);
       core.tellOwner(ownerId, { type: "god.advice", advice });

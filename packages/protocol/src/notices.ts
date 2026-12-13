@@ -7,7 +7,7 @@ import { z } from "zod";
 import { PushNotice } from "./push.js";
 
 /** What the person switches on or off: the kinds of notice are grouped in four. */
-export const NoticeGroup = z.enum(["requests", "tasks", "messages", "advice"]);
+export const NoticeGroup = z.enum(["requests", "tasks", "messages", "advice", "personal"]);
 export type NoticeGroup = z.infer<typeof NoticeGroup>;
 
 const Clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
@@ -21,6 +21,8 @@ export const NoticeSettings = z.object({
   messages: z.boolean(),
   /** God's advice and nudges. */
   advice: z.boolean(),
+  /** God's words that are not about work (p3.17.0, P.8). */
+  personal: z.boolean().default(true),
   /** Quiet hours (local clock of the device, from inclusive to exclusive; may cross midnight). */
   quiet: z.object({ on: z.boolean(), from: Clock, to: Clock }),
 });
@@ -31,11 +33,16 @@ export const DEFAULT_NOTICE_SETTINGS: NoticeSettings = {
   tasks: true,
   messages: true,
   advice: true,
+  personal: true,
   quiet: { on: true, from: "21:00", to: "09:00" },
 };
 
 /** Which switch a kind of notice belongs to (a test always goes: null). */
-export function noticeGroup(kind: PushNotice["kind"]): NoticeGroup | null {
+export function noticeGroup(
+  kind: PushNotice["kind"],
+  contact?: PushNotice["contact"],
+): NoticeGroup | null {
+  if (kind === "nudge" && contact === "personal") return "personal";
   switch (kind) {
     case "request":
     case "question":
@@ -89,12 +96,13 @@ export type NoticeVerdict = "send" | "hold" | "drop";
  * hours, and anything else that falls in the quiet hours is held until they end.
  */
 export function noticeVerdict(
-  n: Pick<PushNotice, "kind" | "critical" | "closed" | "explicit">,
+  n: Pick<PushNotice, "kind" | "critical" | "closed" | "explicit"> &
+    Pick<Partial<PushNotice>, "contact">,
   s: NoticeSettings,
   minuteOfDay: number,
 ): NoticeVerdict {
   if (n.closed) return "send";
-  const group = noticeGroup(n.kind);
+  const group = noticeGroup(n.kind, n.contact);
   if (group === null) return "send";
   if (!s[group]) return "drop";
   // A truly dangerous request, or the very time the person asked for, breaks the quiet hours.
@@ -104,7 +112,8 @@ export function noticeVerdict(
 
 /** Whether a notice may be shown right now (pure): `noticeVerdict` is «send». */
 export function noticeAllowed(
-  n: Pick<PushNotice, "kind" | "critical" | "closed" | "explicit">,
+  n: Pick<PushNotice, "kind" | "critical" | "closed" | "explicit"> &
+    Pick<Partial<PushNotice>, "contact">,
   s: NoticeSettings,
   minuteOfDay: number,
 ): boolean {

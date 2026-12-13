@@ -175,6 +175,13 @@ class _NoticesSettingsCardState extends State<NoticesSettingsCard> {
                 s.advice,
                 (v) => _save(s.copyWith(advice: v)),
               ),
+              _switchRow(
+                'personal',
+                l.noticesPersonal,
+                l.noticesPersonalHelp,
+                s.personal,
+                (v) => _save(s.copyWith(personal: v)),
+              ),
             ],
           ),
           SettingsCard(
