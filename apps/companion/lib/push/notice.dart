@@ -30,31 +30,35 @@ class PushNotice {
   /// a missing field): nothing is shown for it.
   static PushNotice? tryParse(List<int> bytes) {
     try {
-      final j = jsonDecode(utf8.decode(bytes));
-      if (j is! Map<String, dynamic> || j['v'] != 1) return null;
-      final kind = NoticeKind.values.where((k) => k.name == j['kind']).firstOrNull;
-      final id = j['id'];
-      if (kind == null || id is! String || id.isEmpty) return null;
-      final closed = j['closed'];
-      return PushNotice(
-        id: id,
-        kind: kind,
-        server: j['server'] is String ? j['server'] as String : kProductName,
-        title: j['title'] is String ? j['title'] as String : '',
-        body: j['body'] is String ? j['body'] as String : '',
-        sessionId: j['sessionId'] is String ? j['sessionId'] as String : null,
-        requestId: j['requestId'] is String ? j['requestId'] as String : null,
-        actions: [
-          for (final a in j['actions'] is List ? j['actions'] as List : const [])
-            if (a == 'allow' || a == 'deny') a as String,
-        ],
-        critical: j['critical'] == true,
-        closed: closed is Map,
-        closedVia: closed is Map && closed['via'] is String ? closed['via'] as String : null,
-      );
+      return fromJson(jsonDecode(utf8.decode(bytes)));
     } on FormatException {
       return null;
     }
+  }
+
+  /// A notice from its decoded JSON (a push's content, or an entry of the inbox), or null.
+  static PushNotice? fromJson(Object? j) {
+    if (j is! Map || j['v'] != 1) return null;
+    final kind = NoticeKind.values.where((k) => k.name == j['kind']).firstOrNull;
+    final id = j['id'];
+    if (kind == null || id is! String || id.isEmpty) return null;
+    final closed = j['closed'];
+    return PushNotice(
+      id: id,
+      kind: kind,
+      server: j['server'] is String ? j['server'] as String : kProductName,
+      title: j['title'] is String ? j['title'] as String : '',
+      body: j['body'] is String ? j['body'] as String : '',
+      sessionId: j['sessionId'] is String ? j['sessionId'] as String : null,
+      requestId: j['requestId'] is String ? j['requestId'] as String : null,
+      actions: [
+        for (final a in j['actions'] is List ? j['actions'] as List : const [])
+          if (a == 'allow' || a == 'deny') a as String,
+      ],
+      critical: j['critical'] == true,
+      closed: closed is Map,
+      closedVia: closed is Map && closed['via'] is String ? closed['via'] as String : null,
+    );
   }
 
   final String id;
@@ -139,6 +143,7 @@ class NoticeTap {
     this.requestId,
     this.sessionId,
     this.critical = false,
+    this.text,
   });
 
   static NoticeTap? fromPayload(String? payload) {
@@ -155,6 +160,7 @@ class NoticeTap {
         requestId: j['r'] is String ? j['r'] as String : null,
         sessionId: j['c'] is String ? j['c'] as String : null,
         critical: j['x'] == true,
+        text: j['t'] is String ? j['t'] as String : null,
       );
     } on FormatException {
       return null;
@@ -168,6 +174,9 @@ class NoticeTap {
   final String? sessionId;
   final bool critical;
 
+  /// A nudge's sentence (its notice's body): shown as the invitation when it opens «Oggi».
+  final String? text;
+
   int get notificationId => notificationIdOf(serverId, noticeId);
 
   String toPayload() => jsonEncode({
@@ -177,6 +186,7 @@ class NoticeTap {
     'r': ?requestId,
     'c': ?sessionId,
     if (critical) 'x': true,
+    't': ?text,
   });
 }
 
@@ -206,6 +216,7 @@ NotificationPlan planFor(PushNotice n, String serverId) {
       requestId: n.requestId,
       sessionId: n.sessionId,
       critical: n.critical,
+      text: n.kind == NoticeKind.nudge ? n.body : null,
     ).toPayload(),
   );
 }

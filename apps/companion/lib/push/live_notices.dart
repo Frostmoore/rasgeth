@@ -4,6 +4,7 @@
 // only for an ordinary request, never for a truly dangerous one nor for a canvas capability
 // (its limit is chosen on its own screen).
 import '../api/conversation.dart';
+import '../api/topics.dart' show GodNudge;
 import '../l10n/app_localizations.dart';
 import '../screens/inbox_screen.dart' show requestSummary;
 import '../settings/automations/automation_types.dart';
@@ -51,4 +52,15 @@ PushNotice automationNoticeFor(AutomationNotice n, String server, AppLocalizatio
   title: _clip(n.status == 'ok' ? n.name : l.auOwnNoticeFailed(n.name), 80),
   body: _clip(n.text, 180),
   sessionId: n.sessionId,
+);
+
+/// The notice for God's friendly nudge (3.12.1) as the server's `pushFor` words it: God's name,
+/// the sentence, the topic it is about (none for a greeting).
+PushNotice nudgeNoticeFor(GodNudge n, String godName, String server) => PushNotice(
+  id: 'nudge:${n.id}',
+  kind: NoticeKind.nudge,
+  server: server,
+  title: _clip(godName, 80),
+  body: _clip(n.text, 180),
+  sessionId: n.topicId,
 );

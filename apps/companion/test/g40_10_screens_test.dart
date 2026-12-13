@@ -127,7 +127,7 @@ void main() {
       expect(find.byKey(const Key('push-no-distributor')), findsOneWidget);
       expect(find.text('Su questo telefono non c\'è un distributore UnifiedPush.'), findsOneWidget);
       expect(find.textContaining('installa ntfy'), findsOneWidget);
-      expect(find.textContaining('Spente su questo dispositivo'), findsOneWidget);
+      expect(find.textContaining('Niente notifiche istantanee'), findsOneWidget);
       expect(find.byKey(const Key('push-on')), findsNothing);
       // Installed meanwhile: «Look again» finds it.
       dist.installed.add('io.heckel.ntfy');
@@ -173,6 +173,42 @@ void main() {
         await done(tester);
       },
     );
+
+    testWidgets('P.1: the switches and the quiet hours are kept on the server; the test goes', (
+      tester,
+    ) async {
+      final app = await start(tester);
+      await push(tester, const NotificationsScreen());
+      Future<void> tapSeen(Key k) async {
+        await tester.ensureVisible(find.byKey(k));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(k));
+      }
+
+      await tester.ensureVisible(find.byKey(const Key('notices-kinds')));
+      expect(find.byKey(const Key('notices-kinds')), findsOneWidget);
+      expect(find.text('Consigli di God'), findsOneWidget);
+      await tapSeen(const Key('notice-row-advice'));
+      await _settle(tester);
+      expect(server.noticeSettingsNow['advice'], isFalse);
+      expect(server.noticeSettingsNow['requests'], isTrue);
+      await tapSeen(const Key('notice-row-quiet'));
+      await _settle(tester);
+      expect((server.noticeSettingsNow['quiet'] as Map)['on'], isFalse);
+      expect(find.byKey(const Key('notice-quiet-from')), findsNothing);
+      await tapSeen(const Key('notice-row-quiet'));
+      await _settle(tester);
+      expect(find.text('Dalle 21:00'), findsOneWidget);
+      expect(find.text('Alle 09:00'), findsOneWidget);
+      // «Prova una notifica»: the server queues it, this device asks its inbox at once.
+      await tapSeen(const Key('notice-test'));
+      await _settle(tester);
+      expect(find.byKey(const Key('notices-said')), findsOneWidget);
+      expect(server.inbox.single['notice']['kind'], 'test');
+      expect(notes.shown.values.where((n) => n.title == 'Test'), hasLength(1));
+      expect(app.server, isNotNull);
+      await done(tester);
+    });
 
     testWidgets('a computer: on and off, and a test notification', (tester) async {
       final app = await start(tester, platform: DevicePlatform.linux, locale: const Locale('en'));

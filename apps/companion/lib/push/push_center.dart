@@ -4,6 +4,7 @@
 // to `POST /api/app/requests/:id/answer` (a critical request never takes a quick yes: the app
 // opens it on its own screen).
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../api/client.dart';
@@ -11,6 +12,7 @@ import '../api/servers.dart';
 import '../api/token_store.dart';
 import '../api/transport.dart';
 import '../l10n/app_localizations.dart';
+import 'inbox.dart';
 import 'notice.dart';
 import 'registrar.dart';
 import 'system_notifier.dart';
@@ -61,7 +63,64 @@ class PushCenter {
     final n = await registrar.open(serverId, content, decrypted: decrypted);
     if (n == null) return null;
     await notifier.apply(planFor(n, serverId), await words());
+    // The inbox's next ask must not show it again (the instant path came first).
+    if (!n.closed) await markShown(serverId, n);
     return n;
+  }
+
+  // ---- the inbox of notices (P.1) ----
+
+  Future<InboxState> inboxState(String serverId) async {
+    try {
+      return InboxState.fromJson(jsonDecode(await prefs.get('inbox.$serverId') ?? 'null'));
+    } on FormatException {
+      return const InboxState();
+    }
+  }
+
+  Future<void> _saveInbox(String serverId, InboxState s) =>
+      prefs.set('inbox.$serverId', jsonEncode(s.toJson()));
+
+  /// [n] was shown by another way (a push, the live connection): the inbox will not show it again.
+  Future<void> markShown(String serverId, PushNotice n) async =>
+      _saveInbox(serverId, (await inboxState(serverId)).withShown(n));
+
+  /// Asks one RedGiant's inbox and shows what is new; how many notifications were shown.
+  /// Never throws: a server that cannot be reached is asked again at the next wake.
+  Future<int> pollInbox(String serverId, {DateTime? now}) async {
+    final c = await clientOf(serverId);
+    if (c == null) return 0;
+    try {
+      final before = await inboxState(serverId);
+      final page = await c.notices(after: before.cursor);
+      final plan = planInbox(
+        page: page,
+        before: before,
+        serverId: serverId,
+        now: now ?? DateTime.now(),
+      );
+      final l = await words();
+      var shown = 0;
+      for (final p in plan.plans) {
+        await notifier.apply(p, l);
+        if (p is ShowNotification) shown++;
+      }
+      await _saveInbox(serverId, plan.state);
+      return shown;
+    } on Object {
+      return 0;
+    } finally {
+      c.close();
+    }
+  }
+
+  /// The wake of the periodic work: every saved RedGiant with a device token.
+  Future<int> pollAll({DateTime? now}) async {
+    var shown = 0;
+    for (final s in await _book.load()) {
+      shown += await pollInbox(s.id, now: now);
+    }
+    return shown;
   }
 
   /// The distributor gave [endpoint] for [serverId] (the first time, or a new one).

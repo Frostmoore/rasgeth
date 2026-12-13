@@ -32,6 +32,7 @@ import {
   type DocProposal,
   type DocSnapshot,
   docKey,
+  isCriticalRequest,
   PERSON,
   PRODUCT_NAME,
 } from "@redgiant/protocol";
@@ -49,6 +50,7 @@ import {
 import { bridgeResult } from "./artifact-bridge.js";
 import { appCanvasNow, embedded, embedParams, toApp } from "./embed.js";
 import { t, tOptional } from "./i18n.js";
+import { notifyPage, type PageNotice } from "./notify.js";
 import { coversNow } from "./phone.js";
 import { providerName } from "./provider-name.js";
 import {
@@ -299,18 +301,12 @@ const QUESTION_TOOLS = new Set(["ask_user", "propose_plan"]);
 /** Turns a session's events into what the chat shows. Pure: tested without a browser. */
 /**
  * A note from the browser when the page is not in view (2026-11-05, as Zed and Claude Desktop
- * do): an agent finished, or waits for an approval or an answer. Only once allowed in Settings.
+ * do): an agent finished, or waits for an approval or an answer; God's advice. Only once allowed
+ * (Settings › Notifications), by the person's choices there; a click opens the right place (P.1).
  */
-function notifyHidden(body: string, tag?: string): void {
-  if (typeof document === "undefined" || !document.hidden) return;
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-  try {
-    const n = new Notification(PRODUCT_NAME, { body, ...(tag && { tag }) });
-    n.onclick = () => {
-      window.focus();
-      n.close();
-    };
-  } catch {}
+function notifyHidden(n: PageNotice): void {
+  if (!noticeSettings.value) void loadNoticeSettings().catch(() => {});
+  notifyPage(n, noticeSettings.value);
 }
 
 /** Our tools that make things, by what they make (2026-11-19). */
@@ -1233,7 +1229,13 @@ export function applyMessage(m: ServerMessage): void {
     }
     case "session.state":
       if (m.state === "idle" && sessionView(m.sessionId).value.state === "running")
-        notifyHidden(t("notifyDone"), m.sessionId);
+        notifyHidden({
+          kind: "message",
+          title: PRODUCT_NAME,
+          body: t("notifyDone"),
+          tag: m.sessionId,
+          open: () => void openSessionById(m.sessionId),
+        });
       sessionView(m.sessionId).value = {
         ...sessionView(m.sessionId).value,
         state: m.state,
@@ -1297,7 +1299,16 @@ export function applyMessage(m: ServerMessage): void {
     case "permission.request":
       if (!approvals.value.some((r) => r.requestId === m.request.requestId)) {
         approvals.value = [...approvals.value, m.request];
-        notifyHidden(t("notifyApproval", { name: m.request.agentName }));
+        notifyHidden({
+          kind: "request",
+          critical: isCriticalRequest(m.request),
+          title: PRODUCT_NAME,
+          body: t("notifyApproval", { name: m.request.agentName }),
+          tag: `req:${m.request.requestId}`,
+          open: () => {
+            if (m.request.sessionId) void openSessionById(m.request.sessionId);
+          },
+        });
       }
       return;
     case "permission.closed":
@@ -1312,7 +1323,13 @@ export function applyMessage(m: ServerMessage): void {
         questions.value = [...questions.value, m.request];
         // A conversation the list does not have yet (a task just handed over): fetch it.
         if (!sessionRows.value.some((r) => r.id === m.request.sessionId)) refreshSoon();
-        notifyHidden(t("notifyQuestion", { name: m.request.agentName }));
+        notifyHidden({
+          kind: "question",
+          title: PRODUCT_NAME,
+          body: t("notifyQuestion", { name: m.request.agentName }),
+          tag: `req:${m.request.requestId}`,
+          open: () => void openSessionById(m.request.sessionId),
+        });
       }
       return;
     case "question.closed":
@@ -1347,7 +1364,13 @@ export function applyMessage(m: ServerMessage): void {
           },
           ...notices.value,
         ].slice(0, 50);
-        notifyHidden(m.nudge.text, `nudge:${m.nudge.id}`);
+        notifyHidden({
+          kind: "nudge",
+          title: god,
+          body: m.nudge.text,
+          tag: `nudge:${m.nudge.id}`,
+          open: () => openNudge(m.nudge),
+        });
       }
       return;
     case "automation.notice":
@@ -1356,7 +1379,15 @@ export function applyMessage(m: ServerMessage): void {
           { runId: m.runId, name: m.name, status: m.status, sessionId: m.sessionId, text: m.text },
           ...notices.value,
         ].slice(0, 50);
-        notifyHidden(`${m.name}: ${m.text.slice(0, 200)}`, m.runId);
+        notifyHidden({
+          kind: "automation",
+          title: PRODUCT_NAME,
+          body: `${m.name}: ${m.text.slice(0, 200)}`,
+          tag: m.runId,
+          open: () => {
+            if (m.sessionId) void openSessionById(m.sessionId);
+          },
+        });
       }
       return;
     // God's topics changed (3.12): «Oggi» reads them again.
@@ -1749,6 +1780,8 @@ export type SettingsSection =
   | "emulators"
   /** The person's phones and computers with RGCompanion, each with its own token (G40.1). */
   | "devices"
+  /** Which notices reach the person, quiet hours, a test (P.1, 3.16). */
+  | "notices"
   /** Hands-free voice on this device (G38.4). */
   | "voice";
 
@@ -3842,6 +3875,39 @@ export async function openAgentConversation(agentId: string, name: string): Prom
 }
 
 // ---------- God's friendly nudges (3.12.1, `nudges.ts` in the protocol) ----------
+
+// ---------- Settings › Notifications (P.1, `notices.ts` in the protocol) ----------
+
+/** The person's choices: which kinds reach them and the quiet hours (kept on the server). */
+export const noticeSettings = signal<import("@redgiant/protocol").NoticeSettings | null>(null);
+
+export async function loadNoticeSettings(): Promise<void> {
+  noticeSettings.value = await getApi().noticeSettings();
+}
+
+export async function saveNoticeSettings(
+  s: import("@redgiant/protocol").NoticeSettings,
+): Promise<void> {
+  const before = noticeSettings.value;
+  noticeSettings.value = s;
+  const saved = await attempt(() => getApi().setNoticeSettings(s));
+  if (saved === undefined) noticeSettings.value = before;
+}
+
+/**
+ * «Send a test notification»: the server sends it to every device (the apps ask for it at once),
+ * and this page shows its own browser notification, even in view, when they are allowed.
+ */
+export async function sendTestNotice(): Promise<boolean> {
+  const sent = await attempt(() => getApi().sendTestNotice());
+  notifyPage(
+    { kind: "test", title: PRODUCT_NAME, body: t("ntTestBody"), tag: "test" },
+    noticeSettings.value,
+    undefined,
+    true,
+  );
+  return sent !== undefined;
+}
 
 /** The latest nudge that reached this page, until the person opens or closes it. */
 export const godNudge = signal<import("@redgiant/protocol").GodNudge | null>(null);

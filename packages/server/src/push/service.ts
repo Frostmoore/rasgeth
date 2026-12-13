@@ -338,10 +338,13 @@ export class PushService {
   // --- The inbox and the person's choices --------------------------------------------------
 
   async noticeSettings(ownerId: string): Promise<NoticeSettings> {
-    const [r] = await this.o.db.query<{ value: unknown }>(
-      "SELECT value FROM rg_settings WHERE owner_id = $1 AND key = $2",
-      [ownerId, SETTINGS_KEY],
-    );
+    // Unreadable settings never silence the person: the defaults apply.
+    const [r] = await this.o.db
+      .query<{ value: unknown }>("SELECT value FROM rg_settings WHERE owner_id = $1 AND key = $2", [
+        ownerId,
+        SETTINGS_KEY,
+      ])
+      .catch(() => []);
     const s = NoticeSettings.safeParse(r ? settingValue(r.value) : undefined);
     return s.success ? s.data : DEFAULT_NOTICE_SETTINGS;
   }

@@ -1382,6 +1382,12 @@ export class Api {
   setupInterface = (ui: "simple" | "full") => this.call("PUT", "/api/setup/interface", { ui });
   /** What the person likes to be called (3.12, the simple interface's greeting). */
   setupPerson = (name: string | null) => this.call("PUT", "/api/setup/person", { name });
+  // ---- Settings › Notifications (P.1, `notices.ts` in the protocol) ----
+  noticeSettings = () =>
+    this.call<import("@redgiant/protocol").NoticeSettings>("GET", "/api/notices/settings");
+  setNoticeSettings = (s: import("@redgiant/protocol").NoticeSettings) =>
+    this.call<import("@redgiant/protocol").NoticeSettings>("PUT", "/api/notices/settings", s);
+  sendTestNotice = () => this.call<{ ok: true }>("POST", "/api/notices/test", {});
   // ---- God's friendly nudges (3.12.1, `nudges.ts` in the protocol) ----
   nudgeSettings = () =>
     this.call<import("@redgiant/protocol").NudgeSettings>("GET", "/api/god/nudges");

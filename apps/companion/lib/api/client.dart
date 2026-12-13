@@ -12,6 +12,7 @@ import 'budgets.dart';
 import 'code.dart';
 import 'conversation.dart';
 import 'groups.dart';
+import '../push/inbox.dart';
 import 'parallel.dart';
 import 'saved.dart';
 import 'settings_types.dart';
@@ -1437,6 +1438,24 @@ class RedGiantClient {
     } on ApiException catch (e) {
       if (e.status != 404) rethrow;
     }
+  }
+
+  /// `GET /api/devices/me/notices?after=` (P.1): what is new in this device's inbox, with the
+  /// person's choices; only with a device's token.
+  Future<InboxPage> notices({int after = 0}) async =>
+      InboxPage.fromJson(_object(await _get('/api/devices/me/notices', {'after': '$after'})));
+
+  /// `GET /api/notices/settings` (P.1): Settings › Notifications.
+  Future<NoticeSettings> noticeSettings() async =>
+      NoticeSettings.fromJson(_object(await _get('/api/notices/settings')));
+
+  /// `PUT /api/notices/settings`.
+  Future<NoticeSettings> setNoticeSettings(NoticeSettings s) async =>
+      NoticeSettings.fromJson(_object(await _call('PUT', '/api/notices/settings', s.toJson())));
+
+  /// `POST /api/notices/test`: «Send a test notification» to every device.
+  Future<void> sendTestNotice() async {
+    await _post('/api/notices/test', const {});
   }
 
   // ---- voice (the page's own routes) ----

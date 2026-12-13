@@ -1067,7 +1067,7 @@
       }
     }
   },
-  "pushOffHere": "Off on this device: Rasgeth cannot tell you anything while the app is closed.",
+  "pushOffHere": "No instant notifications on this device: with the app closed, Rasgeth asks for news every 15 minutes or so.",
   "pushWaiting": "Waiting for the distributor's address…",
   "pushWaitingEndpoint": "{name} is preparing this phone's address: it takes a few seconds.",
   "@pushWaitingEndpoint": {
@@ -1105,8 +1105,8 @@
   "pushDistributorHead": "Distributor (UnifiedPush)",
   "pushDistributorHint": "The distributor brings Rasgeth's notifications to this phone, encrypted: you choose it (ntfy, your own ntfy, Sunup…), no Google or Rasgeth cloud in between.",
   "pushNoDistributor": "There is no UnifiedPush distributor on this phone.",
-  "pushNoDistributorMeans": "Without one, Rasgeth cannot reach you while the app is closed: you see requests and answers only by opening the app (or in a linked chat, like Telegram).",
-  "pushNoDistributorHow": "To have them: install ntfy (from F-Droid or the Play Store) or another UnifiedPush distributor, then come back here and press «Look again».",
+  "pushNoDistributorMeans": "Without one, Rasgeth asks for news every 15 minutes or so, even with the app closed: requests and answers reach you with a delay. With a distributor they arrive at once.",
+  "pushNoDistributorHow": "To have them at once: install ntfy (from F-Droid or the Play Store) or another UnifiedPush distributor, then come back here and press «Look again».",
   "pushLookAgain": "Look again",
   "pushIosLater": "On iPhone, notifications come with the published app (Apple's push service, prepared and switched off until then).",
   "pushIosMeanwhile": "Meanwhile you see requests with the app open, or in a linked chat (Telegram…).",
@@ -15147,5 +15147,23 @@
   "cvShowAllCut": "Cut here to keep the page light",
   "@cvShowAllCut": {
     "description": "The page's `showAllCut` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
-  }
+  },
+  "noticesHead": "What reaches you",
+  "noticesLead": "Choose which notices come, and when to be left in peace. The choice is kept on the server and applies to every device of yours.",
+  "noticesRequests": "Requests and questions",
+  "noticesRequestsHelp": "An agent waits for your permission or your answer.",
+  "noticesTasks": "Finished tasks",
+  "noticesTasksHelp": "A task or an automation is done (or could not be).",
+  "noticesMessages": "Agents' answers",
+  "noticesMessagesHelp": "An agent answered while you were not looking at the conversation.",
+  "noticesAdvice": "God's advice",
+  "noticesAdviceHelp": "A friendly word from God: a topic that waits, a task that stands still.",
+  "noticesQuiet": "Quiet hours",
+  "noticesQuietHelp": "Nothing is shown in these hours, except a truly dangerous request that needs you.",
+  "noticesFrom": "From",
+  "noticesTo": "To",
+  "noticesTest": "Send a test notification",
+  "noticesTestSent": "Test sent: it comes to every device of yours.",
+  "noticesTestFailed": "The test did not go: try again.",
+  "noticesLoadFailed": "Cannot read your notification choices now."
 }

@@ -20,6 +20,7 @@ import 'desktop/single_instance.dart';
 import 'desktop/tray.dart';
 import 'push/background.dart';
 import 'push/distributors.dart';
+import 'push/inbox_work.dart';
 import 'push/system_notifier.dart';
 import 'share/share_intake.dart';
 
@@ -58,6 +59,7 @@ Future<void> main(List<String> args) async {
     discovery: BonsoirRedGiantDiscovery(),
     notifier: LocalSystemNotifier(background: notificationAnswerInBackground),
     distributors: UnifiedPushDistributors.start,
+    inboxScheduler: WorkInboxScheduler(),
     share: SystemShareIntake.supported ? SystemShareIntake() : null,
     // Windows moved the app's folder with the name (3.9.0): the old one's data, carried once.
     legacy: Platform.isWindows ? WindowsLegacySource() : null,

@@ -34,6 +34,7 @@ import 'mascot/mascot_source.dart';
 import 'push/apns.dart';
 import 'push/background.dart' show quickAnswerOf;
 import 'push/distributors.dart';
+import 'push/inbox_work.dart';
 import 'push/live_notices.dart';
 import 'push/notice.dart';
 import 'push/push_center.dart';
@@ -127,6 +128,8 @@ class AppController extends ChangeNotifier {
     this.liveEnabled = true,
     SystemNotifier? notifier,
     Future<Distributors> Function(PushCenter center)? distributors,
+    InboxScheduler? inboxScheduler,
+    this.inboxEvery = const Duration(minutes: 2),
     ShareIntake? share,
     VoiceRecorder? recorder,
     VoicePlayer? player,
@@ -142,6 +145,7 @@ class AppController extends ChangeNotifier {
        notifier = notifier ?? MemoryNotifier(),
        share = share ?? NoShareIntake(),
        _startDistributors = distributors,
+       _inboxScheduler = inboxScheduler ?? NoInboxScheduler(),
        _recorder = recorder,
        _player = player,
        _mic = mic,
@@ -168,7 +172,9 @@ class AppController extends ChangeNotifier {
     // God's friendly nudge (3.12.1): under him on «Oggi».
     live.nudge.addListener(() {
       final n = live.nudge.value;
-      if (n != null) simple.showNudge(n);
+      if (n == null) return;
+      simple.showNudge(n);
+      _notifyNudge(n);
     });
   }
 
@@ -176,6 +182,14 @@ class AppController extends ChangeNotifier {
   final SystemNotifier notifier;
   final ShareIntake share;
   final Future<Distributors> Function(PushCenter center)? _startDistributors;
+
+  /// P.1: Android's periodic work that asks the inbox of notices with the app closed.
+  final InboxScheduler _inboxScheduler;
+
+  /// How often a computer asks the inbox while its window is behind others or the live
+  /// connection is down (the periodic work of Android needs no timer).
+  final Duration inboxEvery;
+  Timer? _inboxTimer;
   final VoiceRecorder? _recorder;
   final VoicePlayer? _player;
   late final PushCenter pushCenter = PushCenter(
@@ -2154,6 +2168,15 @@ class AppController extends ChangeNotifier {
     } on Object {
       // A system without notifications: the app works without them.
     }
+    try {
+      await _inboxScheduler.ensure();
+    } on Object {
+      // No periodic work here: UnifiedPush and the live connection remain.
+    }
+    if (desktop) {
+      _inboxTimer?.cancel();
+      _inboxTimer = Timer.periodic(inboxEvery, (_) => unawaited(_pollInboxIfHidden()));
+    }
     final start = _startDistributors;
     if (start != null) {
       try {
@@ -2169,10 +2192,54 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  @override
+  void dispose() {
+    _inboxTimer?.cancel();
+    super.dispose();
+  }
+
+  /// A computer's inbox ask (P.1): while the window is behind others, or the live connection is
+  /// down, the notices that did not come over the socket (finished tasks, answers, advice) are
+  /// asked of the server and shown as system notifications, each once.
+  Future<void> _pollInboxIfHidden() async {
+    if (!desktopNotify || (foreground && isLive)) return;
+    await pushCenter.pollAll().catchError((_) => 0);
+  }
+
+  /// God's nudge while the window is behind others (a computer): a system notification as the
+  /// push would be; remembered so the inbox does not show it a second time.
+  void _notifyNudge(GodNudge n) {
+    final s = server;
+    if (s == null || !desktop || !desktopNotify || foreground) return;
+    final god = agents.where((a) => a.kind == AgentKind.god).firstOrNull?.name;
+    final notice = nudgeNoticeFor(n, god ?? kProductName, displayName);
+    unawaited(notifier.apply(planFor(notice, s.id), _words).catchError((_) {}));
+    unawaited(pushCenter.markShown(s.id, notice).catchError((_) {}));
+  }
+
+  /// «Send a test notification» (Settings › Notifications): the server sends it to every device,
+  /// then this device asks its inbox at once (Android's own wake is every 15 minutes).
+  Future<bool> sendTestNotice() async {
+    final c = client;
+    final s = server;
+    if (c == null || s == null) return false;
+    await notifier.askPermission().catchError((_) => false);
+    await c.sendTestNotice();
+    await pushCenter.pollInbox(s.id).catchError((_) => 0);
+    return true;
+  }
+
   /// After [restore]: a tap that started the app, and what another app shared.
   Future<void> takeLaunch() async {
     final tap = await notifier.launchTap().catchError((_) => null);
     if (tap != null) await openTap(tap);
+    // Android 13+ asks once for the right to show notifications (the periodic work needs it).
+    if (platform == DevicePlatform.android &&
+        server != null &&
+        await prefs.get('askedNotifications') == null) {
+      await prefs.set('askedNotifications', '1');
+      unawaited(notifier.askPermission().catchError((_) => false));
+    }
     try {
       final first = await share.initial();
       if (first.isNotEmpty) _shared(first);
@@ -2285,7 +2352,7 @@ class AppController extends ChangeNotifier {
         final live = this.live.nudge.value;
         simple.openNudge(
           topicId: tap.sessionId,
-          text: live != null && tap.noticeId == 'nudge:${live.id}' ? live.text : null,
+          text: live != null && tap.noticeId == 'nudge:${live.id}' ? live.text : tap.text,
         );
       }
       notifyListeners();
@@ -2337,11 +2404,13 @@ class AppController extends ChangeNotifier {
       for (final r in all.where((r) => !_seenRequests.contains(r.requestId))) {
         final n = liveNoticeFor(r, displayName, l);
         unawaited(notifier.apply(planFor(n, sid), l).catchError((_) {}));
+        unawaited(pushCenter.markShown(sid, n).catchError((_) {}));
       }
       // G42.9: an automation's message, as the page's `notifyHidden`.
       for (final n in live.notices.where((n) => !_seenNotices.contains(n.runId))) {
         final p = automationNoticeFor(n, displayName, l);
         unawaited(notifier.apply(planFor(p, sid), l).catchError((_) {}));
+        unawaited(pushCenter.markShown(sid, p).catchError((_) {}));
       }
     }
     _seenRequests = now;

@@ -1791,7 +1791,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushOffHere =>
-      'Off on this device: Rasgeth cannot tell you anything while the app is closed.';
+      'No instant notifications on this device: with the app closed, Rasgeth asks for news every 15 minutes or so.';
 
   @override
   String get pushWaiting => 'Waiting for the distributor\'s address…';
@@ -1855,11 +1855,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushNoDistributorMeans =>
-      'Without one, Rasgeth cannot reach you while the app is closed: you see requests and answers only by opening the app (or in a linked chat, like Telegram).';
+      'Without one, Rasgeth asks for news every 15 minutes or so, even with the app closed: requests and answers reach you with a delay. With a distributor they arrive at once.';
 
   @override
   String get pushNoDistributorHow =>
-      'To have them: install ntfy (from F-Droid or the Play Store) or another UnifiedPush distributor, then come back here and press «Look again».';
+      'To have them at once: install ntfy (from F-Droid or the Play Store) or another UnifiedPush distributor, then come back here and press «Look again».';
 
   @override
   String get pushLookAgain => 'Look again';
@@ -21632,4 +21632,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cvShowAllCut => 'Cut here to keep the page light';
+
+  @override
+  String get noticesHead => 'What reaches you';
+
+  @override
+  String get noticesLead =>
+      'Choose which notices come, and when to be left in peace. The choice is kept on the server and applies to every device of yours.';
+
+  @override
+  String get noticesRequests => 'Requests and questions';
+
+  @override
+  String get noticesRequestsHelp => 'An agent waits for your permission or your answer.';
+
+  @override
+  String get noticesTasks => 'Finished tasks';
+
+  @override
+  String get noticesTasksHelp => 'A task or an automation is done (or could not be).';
+
+  @override
+  String get noticesMessages => 'Agents\' answers';
+
+  @override
+  String get noticesMessagesHelp =>
+      'An agent answered while you were not looking at the conversation.';
+
+  @override
+  String get noticesAdvice => 'God\'s advice';
+
+  @override
+  String get noticesAdviceHelp =>
+      'A friendly word from God: a topic that waits, a task that stands still.';
+
+  @override
+  String get noticesQuiet => 'Quiet hours';
+
+  @override
+  String get noticesQuietHelp =>
+      'Nothing is shown in these hours, except a truly dangerous request that needs you.';
+
+  @override
+  String get noticesFrom => 'From';
+
+  @override
+  String get noticesTo => 'To';
+
+  @override
+  String get noticesTest => 'Send a test notification';
+
+  @override
+  String get noticesTestSent => 'Test sent: it comes to every device of yours.';
+
+  @override
+  String get noticesTestFailed => 'The test did not go: try again.';
+
+  @override
+  String get noticesLoadFailed => 'Cannot read your notification choices now.';
 }

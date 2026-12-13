@@ -894,6 +894,24 @@ class FakeRedGiant {
       '-# Demo\n'
       '+# Demo shop\n';
 
+  // P.1: the device's inbox of notices and the person's choices.
+  final inbox = <Map<String, dynamic>>[];
+  final inboxAsks = <int>[];
+  Map<String, dynamic> noticeSettingsNow = {
+    'requests': true,
+    'tasks': true,
+    'messages': true,
+    'advice': true,
+    'quiet': {'on': true, 'from': '21:00', 'to': '09:00'},
+  };
+
+  /// Queues a notice as the server's `queue` does (the cursor only grows).
+  void queueNotice(Map<String, Object?> notice, {String? at}) => inbox.add({
+    'cursor': inbox.length + 1,
+    'at': at ?? DateTime.now().toUtc().toIso8601String(),
+    'notice': {'v': 1, 'server': 'Casa', 'title': 't', 'body': 'b', ...notice},
+  });
+
   // G40.10: notifications, voice and the files the composer writes.
   String? vapidPublicKey = 'BPvapid-public-key';
   final pushRegistrations = <String, Map<String, dynamic>>{};
@@ -1867,6 +1885,27 @@ class FakeRedGiant {
       return _json(r, 200, {...agents.first, 'id': 'chat', 'kind': 'assistant', 'name': 'Chat'});
     }
     if (r.method == 'GET' && path == '/api/permissions') return _json(r, 200, permissions);
+    if (r.method == 'GET' && path == '/api/devices/me/notices') {
+      final after = int.tryParse(r.uri.queryParameters['after'] ?? '') ?? 0;
+      inboxAsks.add(after);
+      final fresh = inbox.where((n) => (n['cursor'] as int) > after).toList();
+      return _json(r, 200, {
+        'notices': fresh,
+        'cursor': fresh.isEmpty ? after : fresh.last['cursor'],
+        'settings': noticeSettingsNow,
+      });
+    }
+    if (path == '/api/notices/settings') {
+      if (r.method == 'PUT') {
+        noticeSettingsNow = jsonDecode(await utf8.decodeStream(r)) as Map<String, dynamic>;
+      }
+      return _json(r, 200, noticeSettingsNow);
+    }
+    if (r.method == 'POST' && path == '/api/notices/test') {
+      await utf8.decodeStream(r);
+      queueNotice({'id': 'test:${inbox.length}', 'kind': 'test', 'title': 'Test'});
+      return _json(r, 200, {'ok': true});
+    }
     final ans = RegExp(r'^/api/app/requests/([^/]+)/answer$').firstMatch(path);
     if (r.method == 'POST' && ans != null) {
       final b = jsonDecode(await utf8.decodeStream(r)) as Map<String, dynamic>;

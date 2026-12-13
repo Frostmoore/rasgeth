@@ -61,6 +61,7 @@ import { Keychain } from "./Keychain.js";
 import { Knowledge } from "./Knowledge.js";
 import { Machines } from "./Machines.js";
 import { Nodes } from "./Nodes.js";
+import { NoticesPage } from "./NoticesPage.js";
 import { Platform } from "./Platform.js";
 import { PortraitPage } from "./Portrait.js";
 import { ProjectsPage } from "./ProjectArchive.js";
@@ -137,6 +138,7 @@ export const GROUPS: { title: () => string; sections: Section[] }[] = [
       { id: "chats", label: () => t("chats"), icon: <IconChat size={20} /> },
       { id: "secretary", label: () => t("scSection"), icon: <IconMail size={20} /> },
       { id: "devices", label: () => t("dvSection"), icon: <IconPhone size={20} /> },
+      { id: "notices", label: () => t("ntSection"), icon: <IconBell size={20} /> },
     ],
   },
   {
@@ -260,6 +262,7 @@ export function Settings({
         {section === "chats" && <ChatPlatforms />}
         {section === "secretary" && <Secretary />}
         {section === "devices" && <Devices />}
+        {section === "notices" && <NoticesPage />}
         {section === "subscriptions" && <Subscriptions />}
         {section === "code" && <CodeSettings />}
         {section === "remote" && <RemoteSettings />}

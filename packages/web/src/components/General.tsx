@@ -71,30 +71,6 @@ type Open =
   | "news"
   | "debug";
 
-/** The browser's notifications (2026-11-05): when the page is not in view and an agent needs you. */
-function BrowserNotifications() {
-  const supported = typeof Notification !== "undefined";
-  const [state, setState] = useState(supported ? Notification.permission : "denied");
-  if (!supported) return null;
-  return (
-    <Row title={t("notifyTitle")} help={t("notifyHint")}>
-      {state === "granted" ? (
-        <span class="st-on">{t("notifyOn")}</span>
-      ) : state === "denied" ? (
-        <span class="dim st-small">{t("notifyBlocked")}</span>
-      ) : (
-        <button
-          type="button"
-          class="wz-btn small"
-          onClick={() => void Notification.requestPermission().then(setState)}
-        >
-          {t("notifyEnable")}
-        </button>
-      )}
-    </Row>
-  );
-}
-
 /**
  * Instructions for every agent (2026-11-05): the person's general system prompt, added to each
  * agent's own. Each agent's own instructions stay in its card under Agents.
@@ -533,7 +509,6 @@ export function General() {
             }
           />
         </Row>
-        <BrowserNotifications />
       </Box>
 
       <Sub title={t("stGenAgents")} lead={t("stGenAgentsLead")} />

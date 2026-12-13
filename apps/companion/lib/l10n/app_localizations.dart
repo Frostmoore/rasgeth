@@ -3246,7 +3246,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushOffHere.
   ///
   /// In en, this message translates to:
-  /// **'Off on this device: Rasgeth cannot tell you anything while the app is closed.'**
+  /// **'No instant notifications on this device: with the app closed, Rasgeth asks for news every 15 minutes or so.'**
   String get pushOffHere;
 
   /// No description provided for @pushWaiting.
@@ -3348,13 +3348,13 @@ abstract class AppLocalizations {
   /// No description provided for @pushNoDistributorMeans.
   ///
   /// In en, this message translates to:
-  /// **'Without one, Rasgeth cannot reach you while the app is closed: you see requests and answers only by opening the app (or in a linked chat, like Telegram).'**
+  /// **'Without one, Rasgeth asks for news every 15 minutes or so, even with the app closed: requests and answers reach you with a delay. With a distributor they arrive at once.'**
   String get pushNoDistributorMeans;
 
   /// No description provided for @pushNoDistributorHow.
   ///
   /// In en, this message translates to:
-  /// **'To have them: install ntfy (from F-Droid or the Play Store) or another UnifiedPush distributor, then come back here and press «Look again».'**
+  /// **'To have them at once: install ntfy (from F-Droid or the Play Store) or another UnifiedPush distributor, then come back here and press «Look again».'**
   String get pushNoDistributorHow;
 
   /// No description provided for @pushLookAgain.
@@ -37301,6 +37301,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cut here to keep the page light'**
   String get cvShowAllCut;
+
+  /// No description provided for @noticesHead.
+  ///
+  /// In en, this message translates to:
+  /// **'What reaches you'**
+  String get noticesHead;
+
+  /// No description provided for @noticesLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which notices come, and when to be left in peace. The choice is kept on the server and applies to every device of yours.'**
+  String get noticesLead;
+
+  /// No description provided for @noticesRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests and questions'**
+  String get noticesRequests;
+
+  /// No description provided for @noticesRequestsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'An agent waits for your permission or your answer.'**
+  String get noticesRequestsHelp;
+
+  /// No description provided for @noticesTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished tasks'**
+  String get noticesTasks;
+
+  /// No description provided for @noticesTasksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A task or an automation is done (or could not be).'**
+  String get noticesTasksHelp;
+
+  /// No description provided for @noticesMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents\' answers'**
+  String get noticesMessages;
+
+  /// No description provided for @noticesMessagesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'An agent answered while you were not looking at the conversation.'**
+  String get noticesMessagesHelp;
+
+  /// No description provided for @noticesAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'God\'s advice'**
+  String get noticesAdvice;
+
+  /// No description provided for @noticesAdviceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A friendly word from God: a topic that waits, a task that stands still.'**
+  String get noticesAdviceHelp;
+
+  /// No description provided for @noticesQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get noticesQuiet;
+
+  /// No description provided for @noticesQuietHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is shown in these hours, except a truly dangerous request that needs you.'**
+  String get noticesQuietHelp;
+
+  /// No description provided for @noticesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get noticesFrom;
+
+  /// No description provided for @noticesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get noticesTo;
+
+  /// No description provided for @noticesTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a test notification'**
+  String get noticesTest;
+
+  /// No description provided for @noticesTestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test sent: it comes to every device of yours.'**
+  String get noticesTestSent;
+
+  /// No description provided for @noticesTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The test did not go: try again.'**
+  String get noticesTestFailed;
+
+  /// No description provided for @noticesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot read your notification choices now.'**
+  String get noticesLoadFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

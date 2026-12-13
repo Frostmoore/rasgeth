@@ -16,6 +16,7 @@ import '../push/apns.dart';
 import '../push/distributors.dart';
 import '../push/notice.dart';
 import '../push/registrar.dart';
+import '../settings/notices_settings.dart';
 import '../theme/colors.dart';
 import '../ui/icons.dart';
 import '../ui/settings_kit.dart';
@@ -201,6 +202,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             DevicePlatform.windows || DevicePlatform.macos || DevicePlatform.linux => _desktop(l),
             DevicePlatform.other => [NoteLine(icon: RgIcons.bellOff, text: l.pushNotHere)],
           },
+          const NoticesSettingsCard(),
           SectionHead(l.pushAboutHead),
           SettingsCard(
             children: [

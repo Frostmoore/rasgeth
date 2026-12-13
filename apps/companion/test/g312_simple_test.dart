@@ -18,6 +18,7 @@ import 'package:rgcompanion/app.dart';
 import 'package:rgcompanion/app_state.dart';
 import 'package:rgcompanion/api/topics.dart';
 import 'package:rgcompanion/l10n/app_localizations.dart';
+import 'package:rgcompanion/push/notice.dart';
 import 'package:rgcompanion/mascot/mascot_view.dart' show withoutSign;
 import 'package:rgcompanion/screens/conversation_screen.dart' show ChatFileCard;
 import 'package:rgcompanion/simple/simple_giant.dart';
@@ -818,6 +819,41 @@ void main() {
       expect(app.simple.invite, isNull);
       await done(tester);
     });
+
+    testWidgets(
+      'P.1: a tap on a nudge notice from the inbox opens «Oggi» with its words and makes nothing',
+      (tester) async {
+        await open(tester);
+        final before = server.sessions.length;
+        // No live nudge here: the notification alone brings its sentence (the payload's text).
+        final tap1 = NoticeTap.fromPayload(
+          NoticeTap(
+            serverId: app.server!.id,
+            noticeId: 'nudge:d9-greeting',
+            kind: NoticeKind.nudge,
+            text: 'Buongiorno! Su cosa lavoriamo?',
+          ).toPayload(),
+        )!;
+        await tester.runAsync(() => app.openTap(tap1));
+        await _settle(tester);
+        expect(app.simple.invite, 'Buongiorno! Su cosa lavoriamo?');
+        expect(app.simple.openTopicId, isNull);
+        expect(find.text('Buongiorno! Su cosa lavoriamo?'), findsOneWidget);
+        expect(find.byType(TopicScreen), findsNothing);
+        expect(server.sessions.length, before);
+        expect(topics.calls.where((c) => c.startsWith('POST')), isEmpty);
+        // A nudge about a topic opens that topic.
+        final tap2 = NoticeTap(
+          serverId: app.server!.id,
+          noticeId: 'nudge:d9-waiting',
+          kind: NoticeKind.nudge,
+          sessionId: 't1',
+        );
+        await tester.runAsync(() => app.openTap(tap2));
+        expect(app.simple.openTopicId, 't1');
+        await done(tester);
+      },
+    );
 
     testWidgets('3.12.1: a nudge about a topic opens it; the settings switch it off', (
       tester,
