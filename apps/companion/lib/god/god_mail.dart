@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import '../api/client.dart' show ApiException, RedGiantClient;
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
-import '../ui/dialogs.dart' show askConfirm;
+import '../ui/dialogs.dart' show askConfirm, askText;
 import 'god_api.dart';
 import 'god_models.dart';
 
@@ -206,26 +206,12 @@ class _GodRemindersViewState extends State<GodRemindersView> {
     }
   }
 
-  Future<String?> _ask(String title, String value) => showDialog<String>(
-    context: context,
-    builder: (context) {
-      final ctl = TextEditingController(text: value);
-      return AlertDialog(
-        title: Text(title),
-        content: TextField(key: const Key('god-rem-dialog'), controller: ctl, autofocus: true),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            key: const Key('god-rem-dialog-ok'),
-            onPressed: () => Navigator.pop(context, ctl.text),
-            child: const Text('OK'),
-          ),
-        ],
-      );
-    },
+  Future<String?> _ask(String title, String value) => askText(
+    context,
+    title: title,
+    initial: value,
+    yes: 'OK',
+    fieldKey: const Key('god-rem-dialog'),
   );
 
   Future<void> _edit(GodReminder r) async {
