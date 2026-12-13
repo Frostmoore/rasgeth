@@ -89,7 +89,7 @@ export type NoticeVerdict = "send" | "hold" | "drop";
  * hours, and anything else that falls in the quiet hours is held until they end.
  */
 export function noticeVerdict(
-  n: Pick<PushNotice, "kind" | "critical" | "closed">,
+  n: Pick<PushNotice, "kind" | "critical" | "closed" | "explicit">,
   s: NoticeSettings,
   minuteOfDay: number,
 ): NoticeVerdict {
@@ -97,13 +97,14 @@ export function noticeVerdict(
   const group = noticeGroup(n.kind);
   if (group === null) return "send";
   if (!s[group]) return "drop";
-  if (n.critical) return "send";
+  // A truly dangerous request, or the very time the person asked for, breaks the quiet hours.
+  if (n.critical || n.explicit) return "send";
   return inQuietHours(s.quiet, minuteOfDay) ? "hold" : "send";
 }
 
 /** Whether a notice may be shown right now (pure): `noticeVerdict` is «send». */
 export function noticeAllowed(
-  n: Pick<PushNotice, "kind" | "critical" | "closed">,
+  n: Pick<PushNotice, "kind" | "critical" | "closed" | "explicit">,
   s: NoticeSettings,
   minuteOfDay: number,
 ): boolean {

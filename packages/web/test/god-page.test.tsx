@@ -4,7 +4,7 @@
 // topic is made when the person writes), Settings › God with the counter, and the wire message.
 import type { GodAdvice, GodSettings, GodStats, GodToday } from "@redgiant/protocol";
 import { DEFAULT_GOD_SETTINGS } from "@redgiant/protocol";
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { fake } = vi.hoisted(() => ({
@@ -71,7 +71,11 @@ const advice = (o: Partial<GodAdvice> = {}): GodAdvice => ({
   delivered: ["page"],
   ...o,
 });
-const today = (a: GodAdvice[] = [advice()]): GodToday => ({ summary: a[0] ?? null, advices: a });
+const today = (a: GodAdvice[] = [advice()]): GodToday => ({
+  summary: a[0] ?? null,
+  advices: a,
+  reminders: [],
+});
 const stats: GodStats = {
   contactsToday: 1,
   maxPerDay: 3,
@@ -115,11 +119,11 @@ describe("«Oggi» of God's advice", () => {
     expect(r.getByText("15:00 Dentista")).toBeTruthy();
     expect(r.getByText("Ho ricordato a Orc di riprendere.")).toBeTruthy();
     expect(r.container.querySelector(".god-advice-text strong")?.textContent).toBe("preventivo");
-    expect(r.getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Riprendi",
-      "Rimanda a domani",
-      "Non adesso",
-    ]);
+    expect(
+      within(r.container.querySelector(".god-advice") as HTMLElement)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Riprendi", "Rimanda a domani", "Non adesso"]);
   });
 
   it("says so when there is nothing to tell", async () => {

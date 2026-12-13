@@ -380,6 +380,8 @@ export const READ_ONLY_TOOLS = new Set([
   // A timer for the agent itself and the list or cancel of its own wakes (2026-12-07): it only
   // starts a later turn of the same conversation, under the same rules and approvals.
   "wake_me",
+  // A reminder for the person (p3.17.0): it only makes a message to them later; no file, no machine.
+  "remind_me",
   // Opens a file in the person's canvas (G34.1); outside the folders the guardian asks.
   "show_file",
   // Magic automations (G33.3): a proposal the person approves (or the list of links).

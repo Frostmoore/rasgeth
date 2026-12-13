@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ModelSpec } from "./agents.js";
+import { GodReminderView } from "./god-contacts.js";
 
 /**
  * God's advice (p3.16.0, P.2-P.4): God follows the person's day. A few times a day (at most three,
@@ -18,6 +19,10 @@ export const AdviceActionKind = z.enum([
   "snooze",
   "dismiss",
   "open_request",
+  /** A reminder again later (p3.17.0): target «<reminder id>:10m|1h|tomorrow». */
+  "remind_in",
+  /** A reminder done (p3.17.0): target is the reminder id. */
+  "reminder_done",
 ]);
 export type AdviceActionKind = z.infer<typeof AdviceActionKind>;
 
@@ -42,7 +47,7 @@ export const MorningSummary = z.object({
 });
 export type MorningSummary = z.infer<typeof MorningSummary>;
 
-export const AdviceKind = z.enum(["morning", "change", "fallback"]);
+export const AdviceKind = z.enum(["morning", "change", "fallback", "reminder"]);
 export type AdviceKind = z.infer<typeof AdviceKind>;
 
 export const AdviceStatus = z.enum(["open", "accepted", "snoozed", "dismissed", "ignored"]);
@@ -63,7 +68,7 @@ export const GodAdvice = z.object({
   snoozeUntil: z.string().optional(),
   /** Only the day's first contact. */
   summary: MorningSummary.optional(),
-  /** Where it went: «page», «push». */
+  /** Where it went: «page», «push», a chat's name, «email». */
   delivered: z.array(z.string()),
 });
 export type GodAdvice = z.infer<typeof GodAdvice>;
@@ -144,6 +149,8 @@ export const GodToday = z.object({
   /** The day's first contact's summary (today's, or null before it came). */
   summary: GodAdvice.nullable(),
   advices: z.array(GodAdvice),
+  /** The person's own reminders, waiting or come (p3.17.0). */
+  reminders: z.array(GodReminderView),
 });
 export type GodToday = z.infer<typeof GodToday>;
 
@@ -224,3 +231,14 @@ export const GodActedPayload = z.object({
   undoable: z.boolean(),
 });
 export type GodActedPayload = z.infer<typeof GodActedPayload>;
+
+/** What happened to a person's reminder: never its words, only that it did (p3.17.0). */
+export const GodReminderPayload = z.object({
+  reminderId: z.string(),
+  what: z.enum(["set", "fired", "done", "snoozed", "edited", "deleted"]),
+  dueAt: z.string(),
+  /** The person named the hour: it comes inside the quiet hours too. */
+  explicitTime: z.boolean(),
+  via: z.enum(["tool", "page", "god"]),
+});
+export type GodReminderPayload = z.infer<typeof GodReminderPayload>;

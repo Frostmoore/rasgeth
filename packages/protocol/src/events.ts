@@ -9,6 +9,7 @@ import {
   GodActedPayload,
   GodAdvicePayload,
   GodAnsweredPayload,
+  GodReminderPayload,
   GodRoundPayload,
 } from "./god-advice.js";
 import { AssistantPart, ImagePart, NativeContent, StopReason } from "./messages.js";
@@ -1205,6 +1206,7 @@ export const EventBody = z.discriminatedUnion("type", [
   z.object({ type: z.literal("god.advice"), payload: GodAdvicePayload }),
   z.object({ type: z.literal("god.advice_answered"), payload: GodAnsweredPayload }),
   z.object({ type: z.literal("god.acted"), payload: GodActedPayload }),
+  z.object({ type: z.literal("god.reminder"), payload: GodReminderPayload }),
   z.object({
     type: z.literal("redaction"),
     payload: z.object({ targetSeq: z.number().int(), reason: z.string() }),

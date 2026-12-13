@@ -514,7 +514,9 @@ function Today() {
         {/* «Oggi» of God's advice (p3.16.0): the summary and what he suggests, with its buttons. */}
         {!chat &&
           godToday.value &&
-          (godToday.value.summary || godToday.value.advices.length > 0) && (
+          (godToday.value.summary ||
+            godToday.value.advices.length > 0 ||
+            (godToday.value.reminders?.length ?? 0) > 0) && (
             <>
               <div class="smp-lbl">{t("godTodayTitle")}</div>
               <GodTodayView />

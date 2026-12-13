@@ -6,17 +6,23 @@
 //   GET  /api/god/topics/settings                  → { model, defaultModel } (the routing model)
 //   PUT  /api/god/topics/settings { model | null } → { ok: true }
 //   GET  /api/god/today → GodToday; GET|PUT /api/god/round → GodSettings; GET /api/god/stats → GodStats (p3.16.0)
-//   POST /api/god/advice/:id/answer { index } → AdviceAnswerResult; POST /api/god/acted/:id/undo; POST /api/god/reminders
+//   POST /api/god/advice/:id/answer { index } → AdviceAnswerResult; POST /api/god/acted/:id/undo
+//   GET|POST /api/god/reminders, PATCH|DELETE /api/god/reminders/:id, POST …/done, POST …/snooze {how} (P.6)
+//   GET|PUT /api/god/hours (P.6)
 //   GET  /api/god/nudges → NudgeSettings; PUT /api/god/nudges NudgeSettings → { ok: true } (3.12.1)
 // Shapes in `@redgiant/protocol` (`topics.ts`). The old apps' `POST /api/agents/:id/work-session`
 // gives God's latest active topic.
 
 import {
+  GodHours,
   GodMessageRequest,
+  GodReminderEdit,
   GodSettings,
   ModelSpec,
   MoveRequest,
   NudgeSettings,
+  parseWhen,
+  REMIND_IN,
   TopicListQuery,
 } from "@redgiant/protocol";
 import type { Context, Hono } from "hono";
@@ -80,16 +86,82 @@ export function topicRoutes<E extends { Variables: any }>(
       throw err;
     }
   });
-  // The person's own «remind me» (a text and a time); God speaks of it when it is due.
+  // The person's own reminders (p3.17.0, P.6): listed, set (a time, or words for one), changed, done,
+  // snoozed, deleted. They come as God's contacts at their time, outside the day's cap.
+  const offsetAt = (ms: number) => -new Date(ms).getTimezoneOffset();
+  const guard = async (c: Context<E>, run: () => Promise<unknown>) => {
+    try {
+      return c.json((await run()) ?? { ok: true }, 200);
+    } catch (err) {
+      if (err instanceof GodAdviceError) return c.json({ error: err.message }, err.status);
+      throw err;
+    }
+  };
+  app.get("/api/god/reminders", async (c) =>
+    c.json(await core.godRound.reminderViews(owner(c)), 200),
+  );
   app.post("/api/god/reminders", async (c) => {
     const b = z
-      .object({ text: z.string().min(1).max(300), dueAt: z.iso.datetime() })
+      .object({
+        text: z.string().min(1).max(300),
+        dueAt: z.iso.datetime().optional(),
+        when: z.string().min(1).max(120).optional(),
+      })
+      .refine((v) => (v.dueAt === undefined) !== (v.when === undefined), "dueAt or when")
       .safeParse(await c.req.json().catch(() => ({})));
     if (!b.success) return c.json({ error: b.error.message }, 400);
-    return c.json(
-      await core.godRound.addReminder(owner(c), b.data.text, Date.parse(b.data.dueAt)),
-      200,
+    let due = b.data.dueAt ? Date.parse(b.data.dueAt) : 0;
+    let explicit = true;
+    if (b.data.when) {
+      const r = parseWhen(b.data.when, Date.now(), offsetAt);
+      if (!r.ok) return c.json({ error: r.hint, reason: r.reason }, 400);
+      due = r.at;
+      explicit = r.explicitTime;
+    }
+    return guard(c, () =>
+      core.godRound.addReminder(owner(c), b.data.text, due, {
+        explicitTime: explicit,
+        via: "page",
+      }),
     );
+  });
+  app.patch("/api/god/reminders/:id", async (c) => {
+    const b = GodReminderEdit.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    let when: { dueAt: number; explicitTime: boolean } | undefined;
+    if (b.data.when) {
+      const r = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(b.data.when)
+        ? { ok: true as const, at: Date.parse(b.data.when), explicitTime: true }
+        : parseWhen(b.data.when, Date.now(), offsetAt);
+      if (!r.ok) return c.json({ error: r.hint, reason: r.reason }, 400);
+      when = { dueAt: r.at, explicitTime: r.explicitTime };
+    }
+    return guard(c, () =>
+      core.godRound.editReminder(owner(c), c.req.param("id"), {
+        ...(b.data.text !== undefined && { text: b.data.text }),
+        ...when,
+      }),
+    );
+  });
+  app.delete("/api/god/reminders/:id", (c) =>
+    guard(c, () => core.godRound.deleteReminder(owner(c), c.req.param("id"))),
+  );
+  app.post("/api/god/reminders/:id/done", (c) =>
+    guard(c, () => core.godRound.doneReminder(owner(c), c.req.param("id"))),
+  );
+  app.post("/api/god/reminders/:id/snooze", async (c) => {
+    const b = z.object({ how: z.enum(REMIND_IN) }).safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    return guard(c, () => core.godRound.snoozeReminder(owner(c), c.req.param("id"), b.data.how));
+  });
+
+  // The reply hours (P.6).
+  app.get("/api/god/hours", async (c) => c.json(await core.godRound.hoursView(owner(c)), 200));
+  app.put("/api/god/hours", async (c) => {
+    const b = GodHours.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    await core.godRound.setHoursSettings(owner(c), b.data);
+    return c.json({ ok: true }, 200);
   });
 
   app.get("/api/god/topics", async (c) => {

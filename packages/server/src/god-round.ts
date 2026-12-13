@@ -15,10 +15,14 @@ import {
   type AdviceAction,
   type AdviceAnswerResult,
   type AdviceKind,
+  DEFAULT_GOD_HOURS,
   DEFAULT_GOD_SETTINGS,
   type EventBody,
   type GodAdvice,
+  GodHours,
+  type GodHoursView,
   type GodNudge,
+  type GodReminderView,
   GodSettings,
   type GodStats,
   type GodToday,
@@ -26,7 +30,10 @@ import {
   localDay,
   localMinuteOfDay,
   type ModelSpec,
+  morningFor,
   type NoticeSettings,
+  REPLY_WINDOW_DAYS,
+  type RemindIn,
   RoundReply,
   type RoundWhy,
 } from "@redgiant/protocol";
@@ -55,6 +62,9 @@ const KEY_SETTINGS = "god_round";
 const KEY_STATE = "god_state";
 const KEY_ADVICES = "god_advices";
 const KEY_REMINDERS = "god_reminders";
+const KEY_HOURS = "god_hours";
+/** The hour a reminder asked for «tomorrow» comes at (the morning). */
+const TOMORROW_HOUR = 9;
 const ADVICES_KEPT = 80;
 
 export class GodAdviceError extends Error {
@@ -73,6 +83,14 @@ export interface GodReminder {
   /** When a contact first spoke of it. */
   shownAt?: number;
   closedAt?: number;
+  /** The person named the hour (or a length of time): it comes inside the quiet hours too. */
+  explicitTime?: boolean;
+  /** Comes as a contact of its own at its time (P.6); without it, only a fact for the round (3.16). */
+  direct?: boolean;
+  /** When it came as a contact of its own, at its time. */
+  firedAt?: number;
+  /** The contact that carries it now. */
+  adviceId?: string;
 }
 
 interface Act {
@@ -151,6 +169,44 @@ export function contactBlocked(
   if (todays.length >= maxPerDay) return true;
   const last = Math.max(0, ...st.contacts.map((c) => c.at));
   return last > 0 && now - last < MIN_GAP_MS;
+}
+
+/**
+ * What a reminder does now (pure): `wait` before its time, `wait` inside the quiet hours unless
+ * the person named that hour themselves (their explicit choice wins), else `fire`. A reminder
+ * never counts against the day's cap: the person asked for it.
+ */
+export function reminderVerdict(
+  r: Pick<GodReminder, "dueAt" | "explicitTime" | "closedAt" | "firedAt">,
+  now: number,
+  offsetMin: number,
+  quiet: NoticeSettings["quiet"],
+): "fire" | "wait" {
+  if (r.closedAt || r.firedAt || r.dueAt > now) return "wait";
+  if (!r.explicitTime && inQuietHours(quiet, localMinuteOfDay(now, offsetMin))) return "wait";
+  return "fire";
+}
+
+/** When a snooze button brings a reminder back (pure). «tomorrow» is the morning of the next local day. */
+export function snoozeAt(how: RemindIn, now: number, offsetMin: number): number {
+  if (how === "10m") return now + 10 * 60_000;
+  if (how === "1h") return now + HOUR;
+  return Date.parse(localDay(now, offsetMin)) + DAY + TOMORROW_HOUR * HOUR - offsetMin * 60_000;
+}
+
+/** The local minutes of the day the person answered a contact, in the last 30 days (pure). */
+export function answerMinutes(
+  advices: readonly GodAdvice[],
+  now: number,
+  offsetMin: number,
+): number[] {
+  return advices.flatMap((a) =>
+    a.answeredAt &&
+    (a.status === "accepted" || a.status === "dismissed" || a.status === "snoozed") &&
+    now - Date.parse(a.answeredAt) <= REPLY_WINDOW_DAYS * DAY
+      ? [localMinuteOfDay(Date.parse(a.answeredAt), offsetMin)]
+      : [],
+  );
 }
 
 export interface RoundModel {
@@ -398,8 +454,16 @@ export interface RoundHost {
   ): Promise<{ text: string; usd: number; model: string }>;
   /** True when a margin rule of the person would stop the agents now. */
   marginRuleHolds(ownerId: string): Promise<boolean>;
-  /** To the open pages and apps and to the devices; the channels it went to. */
-  deliver(ownerId: string, advice: GodAdvice, godName: string): string[];
+  /**
+   * To the open pages and apps, to the devices and to the channels the person picked; the ones
+   * it went to. `explicit`: the person asked for this very time (a reminder): quiet hours do not hold it.
+   */
+  deliver(
+    ownerId: string,
+    advice: GodAdvice,
+    godName: string,
+    o?: { explicit?: boolean },
+  ): Promise<string[]> | string[];
   /** An advice changed (answered): the open views refresh. */
   changed?(ownerId: string, advice: GodAdvice): void;
   log(ownerId: string, body: EventBody): Promise<void>;
@@ -477,17 +541,291 @@ export class GodRound {
     return Array.isArray(v) ? (v as GodReminder[]) : [];
   }
 
-  /** The person's own «remind me»: a text and a time. */
-  async addReminder(ownerId: string, text: string, dueAt: number): Promise<GodReminder> {
-    const r: GodReminder = {
-      id: `rem_${randomUUID().slice(0, 8)}`,
-      text: text.trim().slice(0, 300),
-      dueAt,
-    };
-    if (!r.text) throw new GodAdviceError("A reminder needs words", 400);
+  /** One change to the reminders at a time per person (the clock and the tool may meet). */
+  private readonly lanes = new Map<string, Promise<unknown>>();
+  private serial<T>(ownerId: string, fn: () => Promise<T>): Promise<T> {
+    const run = (this.lanes.get(ownerId) ?? Promise.resolve()).then(fn, fn);
+    this.lanes.set(
+      ownerId,
+      run.catch(() => {}),
+    );
+    return run;
+  }
+
+  /** The person's own «remind me»: a text and a time (`explicitTime`: they named the hour). */
+  addReminder(
+    ownerId: string,
+    text: string,
+    dueAt: number,
+    o?: { explicitTime?: boolean; via?: "tool" | "page" },
+  ): Promise<GodReminder> {
+    return this.serial(ownerId, async () => {
+      const r: GodReminder = {
+        id: `rem_${randomUUID().slice(0, 8)}`,
+        text: text.trim().slice(0, 300),
+        dueAt,
+        ...(o && { direct: true }),
+        ...(o?.explicitTime && { explicitTime: true }),
+      };
+      if (!r.text) throw new GodAdviceError("A reminder needs words", 400);
+      const list = await this.reminders(ownerId);
+      await this.write(ownerId, KEY_REMINDERS, [...list.filter((x) => !x.closedAt), r].slice(-50));
+      await this.logReminder(ownerId, r, "set", o?.via ?? "page");
+      return r;
+    });
+  }
+
+  private logReminder(
+    ownerId: string,
+    r: GodReminder,
+    what: "set" | "fired" | "done" | "snoozed" | "edited" | "deleted",
+    via: "tool" | "page" | "god" = "god",
+  ) {
+    // Never the words: only that something happened to a reminder, and when it is due.
+    return this.h.log(ownerId, {
+      type: "god.reminder",
+      payload: {
+        reminderId: r.id,
+        what,
+        dueAt: new Date(r.dueAt).toISOString(),
+        explicitTime: r.explicitTime === true,
+        via,
+      },
+    });
+  }
+
+  /** The reminders the person sees: waiting for their time, or come and waiting for «Done». */
+  async reminderViews(ownerId: string): Promise<GodReminderView[]> {
+    return (await this.reminders(ownerId))
+      .filter((r) => !r.closedAt)
+      .sort((a, b) => a.dueAt - b.dueAt)
+      .map((r) => ({
+        id: r.id,
+        text: r.text,
+        dueAt: new Date(r.dueAt).toISOString(),
+        explicitTime: r.explicitTime === true,
+        state: r.firedAt ? ("fired" as const) : ("waiting" as const),
+      }));
+  }
+
+  private async reminderOf(ownerId: string, id: string): Promise<[GodReminder, GodReminder[]]> {
     const list = await this.reminders(ownerId);
-    await this.write(ownerId, KEY_REMINDERS, [...list.filter((x) => !x.closedAt), r].slice(-50));
-    return r;
+    const r = list.find((x) => x.id === id && !x.closedAt);
+    if (!r) throw new GodAdviceError(`Reminder "${id}" not found`, 404);
+    return [r, list];
+  }
+
+  /** Changes the words or the time of a reminder; a new time makes it wait again. */
+  editReminder(
+    ownerId: string,
+    id: string,
+    e: { text?: string; dueAt?: number; explicitTime?: boolean },
+  ): Promise<void> {
+    return this.serial(ownerId, async () => {
+      const [r, list] = await this.reminderOf(ownerId, id);
+      if (e.text !== undefined) {
+        const t = e.text.trim().slice(0, 300);
+        if (!t) throw new GodAdviceError("A reminder needs words", 400);
+        r.text = t;
+      }
+      if (e.dueAt !== undefined) {
+        r.dueAt = e.dueAt;
+        r.explicitTime = e.explicitTime === true;
+        if (!r.explicitTime) delete r.explicitTime;
+        delete r.firedAt;
+        delete r.shownAt;
+        await this.closeAdviceOf(ownerId, r, "snoozed");
+      }
+      await this.write(ownerId, KEY_REMINDERS, list);
+      await this.logReminder(ownerId, r, "edited", "page");
+    });
+  }
+
+  deleteReminder(ownerId: string, id: string): Promise<void> {
+    return this.serial(ownerId, async () => {
+      const [r, list] = await this.reminderOf(ownerId, id);
+      await this.closeAdviceOf(ownerId, r, "dismissed");
+      await this.write(
+        ownerId,
+        KEY_REMINDERS,
+        list.filter((x) => x.id !== id),
+      );
+      await this.logReminder(ownerId, r, "deleted", "page");
+    });
+  }
+
+  /** «Done» or «remind me again» on a reminder (the contact is the caller's to close). */
+  private finishReminder(
+    ownerId: string,
+    id: string,
+    op: "done" | "snooze",
+    how?: RemindIn,
+  ): Promise<GodReminder> {
+    return this.serial(ownerId, async () => {
+      const now = this.now();
+      const [r, list] = await this.reminderOf(ownerId, id);
+      if (op === "done") r.closedAt = now;
+      else {
+        r.dueAt = snoozeAt(how ?? "10m", now, this.offset(now));
+        // 10 minutes and an hour are times the person chose; «tomorrow» is the morning, not an hour they named.
+        if (how === "tomorrow") delete r.explicitTime;
+        else r.explicitTime = true;
+        delete r.firedAt;
+        delete r.shownAt;
+      }
+      await this.write(ownerId, KEY_REMINDERS, list);
+      await this.logReminder(ownerId, r, op === "done" ? "done" : "snoozed", "page");
+      return r;
+    });
+  }
+
+  /** «Done»: the reminder is closed for good. */
+  async doneReminder(ownerId: string, id: string): Promise<void> {
+    const r = await this.finishReminder(ownerId, id, "done");
+    await this.closeAdviceOf(ownerId, r, "accepted");
+  }
+
+  /** «Remind me again»: 10 minutes, an hour, or tomorrow morning. */
+  async snoozeReminder(ownerId: string, id: string, how: RemindIn): Promise<void> {
+    const r = await this.finishReminder(ownerId, id, "snooze", how);
+    await this.closeAdviceOf(ownerId, r, "snoozed");
+  }
+
+  /** The contact carrying a reminder is answered with it (the views refresh). */
+  private async closeAdviceOf(
+    ownerId: string,
+    r: GodReminder,
+    status: "accepted" | "snoozed" | "dismissed",
+  ): Promise<void> {
+    if (!r.adviceId) return;
+    const list = await this.advices(ownerId);
+    const a = list.find((x) => x.id === r.adviceId);
+    if (!a || a.status !== "open") return;
+    a.status = status;
+    a.answeredAt = new Date(this.now()).toISOString();
+    await this.saveAdvices(ownerId, list);
+    await this.h.log(ownerId, {
+      type: "god.advice_answered",
+      payload: {
+        adviceId: a.id,
+        action:
+          status === "accepted" ? "reminder_done" : status === "snoozed" ? "remind_in" : "dismiss",
+        target: r.id,
+      },
+    });
+    this.h.changed?.(ownerId, a);
+  }
+
+  /**
+   * The reminders that are due come as contacts of their own, at their time (pure rule:
+   * `reminderVerdict`): outside the day's cap, never inside the quiet hours unless the person
+   * named that hour, to every channel of the kind «reminder». Never throws.
+   */
+  async deliverReminders(ownerId: string, at?: number): Promise<number> {
+    const now = at ?? this.now();
+    const god = this.h.godName(ownerId);
+    if (!god) return 0;
+    try {
+      return await this.serial(ownerId, async () => {
+        const rems = await this.reminders(ownerId);
+        if (!rems.some((r) => r.direct && !r.closedAt && !r.firedAt && r.dueAt <= now)) return 0;
+        const quiet = await this.h.quiet(ownerId);
+        const offset = this.offset(now);
+        const lang = this.h.language(ownerId);
+        const it = lang.toLowerCase().startsWith("it");
+        const advices = await this.advices(ownerId);
+        const st = await this.state(ownerId);
+        let n = 0;
+        for (const r of rems) {
+          if (!r.direct || reminderVerdict(r, now, offset, quiet) !== "fire") continue;
+          const advice: GodAdvice = {
+            id: `adv_${randomUUID().slice(0, 8)}`,
+            at: new Date(now).toISOString(),
+            kind: "reminder",
+            title: it ? "Promemoria" : "Reminder",
+            text: r.text,
+            actions: [
+              { kind: "reminder_done", label: it ? "Fatto" : "Done", target: r.id },
+              {
+                kind: "remind_in",
+                label: it ? "Tra 10 minuti" : "In 10 minutes",
+                target: `${r.id}:10m`,
+              },
+              { kind: "remind_in", label: it ? "Tra un'ora" : "In an hour", target: `${r.id}:1h` },
+              { kind: "remind_in", label: it ? "Domani" : "Tomorrow", target: `${r.id}:tomorrow` },
+            ],
+            subject: `reminder:${r.id}`,
+            status: "open",
+            delivered: [],
+          };
+          advice.delivered = await this.h.deliver(ownerId, advice, god, {
+            explicit: r.explicitTime === true,
+          });
+          advices.push(advice);
+          r.firedAt = now;
+          r.shownAt = now;
+          r.adviceId = advice.id;
+          n += 1;
+          await this.h.log(ownerId, {
+            type: "god.advice",
+            payload: {
+              adviceId: advice.id,
+              kind: "reminder",
+              title: advice.title,
+              text: "",
+              actions: advice.actions,
+              subject: advice.subject,
+              delivered: advice.delivered,
+            },
+          });
+          await this.logReminder(ownerId, r, "fired");
+        }
+        await this.write(ownerId, KEY_REMINDERS, rems);
+        await this.saveAdvices(ownerId, advices);
+        await this.saveState(ownerId, st);
+        return n;
+      });
+    } catch (err) {
+      console.warn(`god reminders: ${(err as Error).message}`);
+      return 0;
+    }
+  }
+
+  // ---- the reply hours (P.6) -----------------------------------------------------------------
+
+  async hoursSettings(ownerId: string): Promise<GodHours> {
+    const h = GodHours.safeParse(await this.read(ownerId, KEY_HOURS));
+    return h.success ? h.data : DEFAULT_GOD_HOURS;
+  }
+
+  async setHoursSettings(ownerId: string, h: GodHours): Promise<void> {
+    await this.write(ownerId, KEY_HOURS, GodHours.parse(h));
+  }
+
+  private async hours(
+    ownerId: string,
+    s: GodSettings,
+    quiet: NoticeSettings["quiet"],
+    advices: readonly GodAdvice[],
+    now: number,
+  ): Promise<GodHoursView> {
+    return morningFor(
+      s.morningAt,
+      answerMinutes(advices, now, this.offset(now)),
+      await this.hoursSettings(ownerId),
+      quiet,
+    );
+  }
+
+  /** For Settings › God: when God writes in the morning, and why. */
+  async hoursView(ownerId: string): Promise<GodHoursView> {
+    return this.hours(
+      ownerId,
+      await this.settings(ownerId),
+      await this.h.quiet(ownerId),
+      await this.advices(ownerId),
+      this.now(),
+    );
   }
 
   /** The model the round would use: the person's choice, else the cheapest they have. */
@@ -519,6 +857,8 @@ export class GodRound {
     const god = this.h.godName(ownerId);
     if (!god) return null;
     try {
+      // The person's reminders first: they asked for them, whatever the round's switches say.
+      await this.deliverReminders(ownerId, now);
       const s = await this.settings(ownerId);
       if (!s.on) return this.legacy(ownerId, now);
       return await this.round(ownerId, god, s, now);
@@ -544,7 +884,8 @@ export class GodRound {
     const st = await this.state(ownerId);
     const advices = await this.advices(ownerId);
     if (await this.markIgnored(ownerId, advices, now)) await this.saveAdvices(ownerId, advices);
-    const why = roundDue(now, offset, s, quiet, st);
+    const hours = await this.hours(ownerId, s, quiet, advices, now);
+    const why = roundDue(now, offset, { ...s, morningAt: hours.effective }, quiet, st);
     if (!why) return null;
     const today = localDay(now, offset);
     const say = async (
@@ -578,8 +919,9 @@ export class GodRound {
     }
 
     const inputs = await this.h.inputs(ownerId, now);
+    // A reminder that comes as a contact of its own is not a fact for the round.
     inputs.reminders = (await this.reminders(ownerId))
-      .filter((r) => !r.closedAt)
+      .filter((r) => !r.closedAt && !r.firedAt && !r.direct)
       .map((r) => ({ id: r.id, text: r.text, dueAt: r.dueAt }));
     const skip = skippedSubjects(advices, now);
     const facts = gatherFacts(inputs, now, offset, s.follow, skip);
@@ -675,7 +1017,7 @@ export class GodRound {
       ...(kind === "morning" && { summary: morningSummary(facts, alone) }),
       delivered: [],
     };
-    advice.delivered = this.h.deliver(ownerId, advice, god);
+    advice.delivered = await this.h.deliver(ownerId, advice, god);
     st.contacts.push({ at: now, adviceId: advice.id });
     advices.push(advice);
     await this.saveAdvices(ownerId, advices);
@@ -803,6 +1145,17 @@ export class GodRound {
         a.status = "accepted";
         open = { kind: "request", requestId: action.target };
         break;
+      case "reminder_done": {
+        a.status = "accepted";
+        await this.finishReminder(ownerId, action.target, "done");
+        break;
+      }
+      case "remind_in": {
+        a.status = "snoozed";
+        const [id, how] = action.target.split(":");
+        await this.finishReminder(ownerId, id ?? "", "snooze", how as RemindIn);
+        break;
+      }
       case "nudge_orchestrator": {
         a.status = "accepted";
         const st = await this.state(ownerId);
@@ -872,7 +1225,11 @@ export class GodRound {
       [...list]
         .reverse()
         .find((a) => a.kind === "morning" && localDay(Date.parse(a.at), off) === today) ?? null;
-    return { summary, advices: list.filter((a) => a.status === "open").reverse() };
+    return {
+      summary,
+      advices: list.filter((a) => a.status === "open").reverse(),
+      reminders: await this.reminderViews(ownerId),
+    };
   }
 
   async stats(ownerId: string): Promise<GodStats> {

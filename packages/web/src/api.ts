@@ -1382,6 +1382,22 @@ export class Api {
   setupInterface = (ui: "simple" | "full") => this.call("PUT", "/api/setup/interface", { ui });
   /** What the person likes to be called (3.12, the simple interface's greeting). */
   setupPerson = (name: string | null) => this.call("PUT", "/api/setup/person", { name });
+  // ---- God's reminders, channels and reply hours (p3.17.0, `god-contacts.ts` in the protocol) ----
+  godReminders = () =>
+    this.call<import("@redgiant/protocol").GodReminderView[]>("GET", "/api/god/reminders");
+  addGodReminder = (text: string, when: string) =>
+    this.call<{ id: string }>("POST", "/api/god/reminders", { text, when });
+  editGodReminder = (id: string, e: import("@redgiant/protocol").GodReminderEdit) =>
+    this.call<{ ok: true }>("PATCH", `/api/god/reminders/${encodeURIComponent(id)}`, e);
+  deleteGodReminder = (id: string) =>
+    this.call<{ ok: true }>("DELETE", `/api/god/reminders/${encodeURIComponent(id)}`);
+  doneGodReminder = (id: string) =>
+    this.call<{ ok: true }>("POST", `/api/god/reminders/${encodeURIComponent(id)}/done`);
+  snoozeGodReminder = (id: string, how: import("@redgiant/protocol").RemindIn) =>
+    this.call<{ ok: true }>("POST", `/api/god/reminders/${encodeURIComponent(id)}/snooze`, { how });
+  godHours = () => this.call<import("@redgiant/protocol").GodHoursView>("GET", "/api/god/hours");
+  setGodHours = (h: import("@redgiant/protocol").GodHours) =>
+    this.call<{ ok: true }>("PUT", "/api/god/hours", h);
   // ---- Settings › Notifications (P.1, `notices.ts` in the protocol) ----
   noticeSettings = () =>
     this.call<import("@redgiant/protocol").NoticeSettings>("GET", "/api/notices/settings");

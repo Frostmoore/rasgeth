@@ -79,6 +79,8 @@ export const PushNotice = z.object({
   /** The quick answers it offers: never «allow» for a truly dangerous request. */
   actions: z.array(z.enum(["allow", "deny"])).optional(),
   critical: z.boolean().optional(),
+  /** The person asked for this very time (a reminder): it breaks the quiet hours, nothing else. */
+  explicit: z.boolean().optional(),
   /** The update that withdraws it: answered (where), or no longer needed. */
   closed: z.object({ via: z.string().optional() }).optional(),
 });
@@ -164,6 +166,7 @@ export function pushFor(t: PushTrigger, lang: string, server: string): PushNotic
         title: clip(t.godName, PUSH_TITLE_MAX),
         body: clip(t.nudge.text, PUSH_BODY_MAX),
         ...(t.nudge.topicId && { sessionId: t.nudge.topicId }),
+        ...(t.nudge.explicit && { explicit: true }),
       };
     case "approval": {
       const critical = isCriticalRequest(t.info);

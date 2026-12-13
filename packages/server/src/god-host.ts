@@ -223,7 +223,7 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
       };
     },
     marginRuleHolds: (ownerId) => core.rules.wouldStop(ownerId).catch(() => false),
-    deliver: (ownerId, advice: GodAdvice, godName) => {
+    deliver: (ownerId, advice: GodAdvice, godName, o) => {
       const nudge: GodNudge = {
         id: `advice-${advice.id}`,
         kind: advice.actions.some((a) => a.kind === "open_topic" && a.target)
@@ -233,6 +233,7 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
         text: `${advice.title}: ${advice.text}`,
         at: advice.at,
         adviceId: advice.id,
+        ...(o?.explicit && { explicit: true }),
       };
       core.announce(ownerId, nudge, godName);
       core.tellOwner(ownerId, { type: "god.advice", advice });

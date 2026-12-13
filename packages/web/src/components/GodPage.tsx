@@ -5,7 +5,7 @@
 // made only when the person writes, never by opening an advice.
 import type { GodAdvice, GodFollow, GodSettings } from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
-import { t } from "../i18n.js";
+import { lang, t } from "../i18n.js";
 import { renderMarkdown } from "../markdown.js";
 import {
   answerAdvice,
@@ -17,6 +17,7 @@ import {
   saveGodSettings,
   undoGodActed,
 } from "../state.js";
+import { GodHoursRow, GodReminders } from "./GodContacts.js";
 import { ModelSelect, type Spec, useModels } from "./ModelSelect.js";
 import { Chips, Head, Row, SwitchRow, WzPage } from "./SettingsKit.js";
 
@@ -67,7 +68,11 @@ function AdviceCard({ a, onActed }: { a: GodAdvice; onActed: (id: string | null)
           <button
             type="button"
             key={`${x.kind}:${x.target}:${x.label}`}
-            class={x.kind === "dismiss" || x.kind === "snooze" ? "ghost" : "primary"}
+            class={
+              x.kind === "dismiss" || x.kind === "snooze" || x.kind === "remind_in"
+                ? "ghost"
+                : "primary"
+            }
             onClick={() => void answerAdvice(a, i).then(onActed)}
           >
             {x.label}
@@ -101,6 +106,7 @@ export function GodTodayView() {
       {today.advices.map((a) => (
         <AdviceCard key={a.id} a={a} onActed={setActed} />
       ))}
+      <GodReminders lang={lang.value} />
       {empty && <p class="dim god-empty">{t("godNothing")}</p>}
       {acted && (
         <button
@@ -156,6 +162,7 @@ export function GodControls() {
               }}
             />
           </Row>
+          <GodHoursRow />
           <Row title={t("godModel")} help={t("godModelHelp")}>
             <ModelSelect
               models={models}

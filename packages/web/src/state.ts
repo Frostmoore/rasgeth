@@ -3967,7 +3967,11 @@ export async function loadGodToday(): Promise<void> {
   const r = await getApi().godToday();
   // A server before p3.16.0 has no advice: an answer that is not one leaves «Oggi» as it was.
   if (r && Array.isArray(r.advices))
-    godToday.value = { summary: r.summary ?? null, advices: r.advices };
+    godToday.value = {
+      summary: r.summary ?? null,
+      advices: r.advices,
+      reminders: r.reminders ?? [],
+    };
 }
 
 export async function loadGodSettings(): Promise<void> {

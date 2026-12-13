@@ -45,6 +45,8 @@ export const GodNudge = z.object({
   at: z.string(),
   /** God's advice it announces (p3.16.0): opening it shows «Oggi». Old clients ignore it. */
   adviceId: z.string().optional(),
+  /** The person asked for this very time (a reminder): it comes even in the quiet hours. */
+  explicit: z.boolean().optional(),
 });
 export type GodNudge = z.infer<typeof GodNudge>;
 

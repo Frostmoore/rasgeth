@@ -27398,3 +27398,54 @@ fieldset.smp-decide {
 .god-undo {
   align-self: flex-start;
 }
+
+/* God's reminders, hours and channels (p3.17.0, P.6 and P.9). */
+.god-reminders,
+.god-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.god-rem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.god-rem-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.god-rem-actions {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.god-rem-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.god-rem-add .wz-field {
+  flex: 1 1 180px;
+}
+.god-rem-err {
+  color: var(--danger, #c0392b);
+  margin: 0;
+}
+.god-hours-note {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+}
+.god-ch-kind {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}

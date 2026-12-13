@@ -381,6 +381,7 @@ import {
 } from "./prompts.js";
 import { migratePush, type PushOptions, PushService } from "./push/service.js";
 import { askHuman, HumanQuestions, questionTools } from "./questions.js";
+import { remindMeTool } from "./remind-tool.js";
 import {
   PERMISSION_SECTION,
   type PermissionAsk,
@@ -2137,6 +2138,9 @@ export class RedGiantCore implements OrchestrationHost {
     // Topics idle for days go to the archive; quiet ones get their one-line summary (3.12).
     this.topicsTimer = setInterval(() => void this.topicsTick().catch(() => {}), 10 * 60_000);
     this.topicsTimer.unref();
+    // The person's reminders come at their minute, not at the next ten-minute check.
+    this.remindersTimer = setInterval(() => void this.remindersTick().catch(() => {}), 60_000);
+    this.remindersTimer.unref();
     // Once after the update (3.12.2): the old work conversation split by work, migrated topics
     // named; in the background, never blocking the start.
     this.modernizeTimer = setTimeout(() => void this.topicsModernize().catch(() => {}), 20_000);
@@ -2165,6 +2169,18 @@ export class RedGiantCore implements OrchestrationHost {
   }
 
   private readonly topicsTimer: ReturnType<typeof setInterval>;
+  private readonly remindersTimer: ReturnType<typeof setInterval>;
+
+  /** The reminders that are due, for every owner with a God (the service's clock in tests). */
+  async remindersTick(now?: number): Promise<void> {
+    const owners = new Set(
+      this.registry
+        .list({ activeOnly: true })
+        .filter((a) => a.kind === "god")
+        .map((a) => a.ownerId),
+    );
+    for (const ownerId of owners) await this.godRound.deliverReminders(ownerId, now);
+  }
 
   /** The topics' periodic check for every owner with a God (the service's clock in tests). */
   async topicsTick(now?: number): Promise<void> {
@@ -3036,6 +3052,14 @@ export class RedGiantCore implements OrchestrationHost {
         // the prompt, so adding a machine moves nothing in a running conversation.
         // The agent wakes itself: a timer, and a list or a cancel of its own wakes (2026-12-07).
         wakeMeTool(this.wakes),
+        // The person's own reminder, at a time they said (p3.17.0, P.6).
+        remindMeTool({
+          now: () => Date.now(),
+          offsetAt: (ms) => -new Date(ms).getTimezoneOffset(),
+          language: (id) => this.language(id),
+          add: (id, text, due, o) => this.godRound.addReminder(id, text, due, o),
+          automationOf: (sid) => this.automationOfSession(sid),
+        }),
         ...sshTools(ws, this.sshHost(agent, assignedTo)),
         // Nodes (G39.4): always offered, like the machines; the list is asked (node_list).
         ...nodeTools(this.nodeHost(agent, assignedTo), ws),
@@ -11037,6 +11061,7 @@ export class RedGiantCore implements OrchestrationHost {
     this.echo.stop();
     clearInterval(this.sweeper);
     clearInterval(this.topicsTimer);
+    clearInterval(this.remindersTimer);
     clearTimeout(this.modernizeTimer);
     this.warmRouter?.close();
     this.inspector.stop();
