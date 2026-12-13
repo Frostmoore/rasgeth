@@ -147,11 +147,19 @@ describe("God's facts", () => {
       mail: [{ id: "m1", from: "Anna <a@x.it>", subject: "Invoice" }],
     });
     expect(f.calendar?.map((e) => e.id)).toEqual(["e1"]);
-    expect(f.mail).toEqual([{ id: "m1", from: "Anna <a@x.it>", subject: "Invoice" }]);
+    expect(f.mail).toEqual([
+      { id: "m1", from: "Anna <a@x.it>", subject: "Invoice", snippet: "", group: "fyi" },
+    ]);
     expect(facts({}).calendar).toBeNull();
     expect(facts({}).mail).toBeNull();
-    // Nothing of the mail's body can be here: the type carries only these three fields.
-    expect(Object.keys(f.mail?.[0] ?? {}).sort()).toEqual(["from", "id", "subject"]);
+    // Only the sorted headers and the first lines (P.9): never a whole body.
+    expect(Object.keys(f.mail?.[0] ?? {}).sort()).toEqual([
+      "from",
+      "group",
+      "id",
+      "snippet",
+      "subject",
+    ]);
   });
 
   it("leaves out what the person does not want followed, and what they turned away", () => {

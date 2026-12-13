@@ -20,4 +20,45 @@ extension GodApi on RedGiantClient {
 
   Future<void> undoGodActed(String id) async =>
       await callJson('POST', '/api/god/acted/${Uri.encodeComponent(id)}/undo');
+
+  // ---- p3.17.0: reminders, reply hours, God and the person's mail (the page's api.ts) ----
+  Future<void> addGodReminder(String text, String when) async =>
+      await callJson('POST', '/api/god/reminders', {'text': text, 'when': when});
+
+  Future<void> editGodReminder(String id, {String? text, String? when}) async => await callJson(
+    'PATCH',
+    '/api/god/reminders/${Uri.encodeComponent(id)}',
+    {'text': ?text, 'when': ?when},
+  );
+
+  Future<void> deleteGodReminder(String id) async =>
+      await callJson('DELETE', '/api/god/reminders/${Uri.encodeComponent(id)}');
+
+  Future<void> doneGodReminder(String id) async =>
+      await callJson('POST', '/api/god/reminders/${Uri.encodeComponent(id)}/done');
+
+  Future<GodHours> godHours() async => GodHours.fromJson(await getJson('/api/god/hours'));
+
+  Future<void> setGodHours(bool follow) async =>
+      await callJson('PUT', '/api/god/hours', {'follow': follow});
+
+  Future<void> updateGodDraft(String adviceId, String body) async => await callJson(
+    'PATCH',
+    '/api/god/advice/${Uri.encodeComponent(adviceId)}/draft',
+    {'body': body},
+  );
+
+  Future<void> sendGodDraft(String adviceId) async =>
+      await callJson('POST', '/api/god/advice/${Uri.encodeComponent(adviceId)}/draft/send');
+
+  Future<GodMail> godMail(String mailId) async =>
+      GodMail.fromJson(await getJson('/api/god/mail/${Uri.encodeComponent(mailId)}'));
+
+  Future<bool> godMailArchive() async {
+    final j = await getJson('/api/god/mail-settings');
+    return j is Map && j['archivePromo'] == true;
+  }
+
+  Future<void> setGodMailArchive(bool on) async =>
+      await callJson('PUT', '/api/god/mail-settings', {'archivePromo': on});
 }

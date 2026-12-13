@@ -9,12 +9,14 @@
 //   POST /api/god/advice/:id/answer { index } → AdviceAnswerResult; POST /api/god/acted/:id/undo
 //   GET|POST /api/god/reminders, PATCH|DELETE /api/god/reminders/:id, POST …/done, POST …/snooze {how} (P.6)
 //   GET|PUT /api/god/hours (P.6)
+//   PATCH /api/god/advice/:id/draft {body}, POST …/draft/send, GET /api/god/mail/:id, GET|PUT /api/god/mail-settings (P.9)
 //   GET  /api/god/nudges → NudgeSettings; PUT /api/god/nudges NudgeSettings → { ok: true } (3.12.1)
 // Shapes in `@redgiant/protocol` (`topics.ts`). The old apps' `POST /api/agents/:id/work-session`
 // gives God's latest active topic.
 
 import {
   GodHours,
+  GodMailSettings,
   GodMessageRequest,
   GodReminderEdit,
   GodSettings,
@@ -156,6 +158,32 @@ export function topicRoutes<E extends { Variables: any }>(
   });
 
   // The reply hours (P.6).
+  // God and the person's mail (P.9): the draft's edit and send, the mail shown, the switch.
+  app.patch("/api/god/advice/:id/draft", async (c) => {
+    const b = z
+      .object({ body: z.string().min(1).max(20_000) })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    return guard(c, () => core.godRound.updateDraft(owner(c), c.req.param("id"), b.data.body));
+  });
+  app.post("/api/god/advice/:id/draft/send", (c) =>
+    guard(c, async () => ({
+      ok: true,
+      said: await core.godRound.sendDraft(owner(c), c.req.param("id")),
+    })),
+  );
+  app.get("/api/god/mail/:id", (c) =>
+    guard(c, () => core.godRound.mailView(owner(c), decodeURIComponent(c.req.param("id")))),
+  );
+  app.get("/api/god/mail-settings", async (c) =>
+    c.json(await core.godRound.mailSettings(owner(c)), 200),
+  );
+  app.put("/api/god/mail-settings", async (c) => {
+    const b = GodMailSettings.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    await core.godRound.setMailSettings(owner(c), b.data);
+    return c.json({ ok: true }, 200);
+  });
   app.get("/api/god/hours", async (c) => c.json(await core.godRound.hoursView(owner(c)), 200));
   app.put("/api/god/hours", async (c) => {
     const b = GodHours.safeParse(await c.req.json().catch(() => ({})));

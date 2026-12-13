@@ -617,11 +617,12 @@
         "lib/settings/god_screen.dart",
         "lib/god/god_models.dart",
         "lib/god/god_api.dart",
-        "lib/god/god_today.dart"
+        "lib/god/god_today.dart",
+        "lib/god/god_mail.dart"
       ],
       "phase": "p3.16.0",
       "rows": [],
-      "note": "Native (p3.16.0, P.3/P.4): God follows the day. «Oggi» (the morning summary and the open advices with their buttons: a topic opens, a request opens, an invitation puts God's words in the box and creates nothing until the person writes; undo of what God did at a tap) and the round's settings: on/off, contacts a day (0-5), morning time, model, daily cap, what to follow (topics, agents, requests, automations, calendar, mail, updates), and the counter (contacts today, accepted, not now, ignored, spend today and this month)."
+      "note": "Native (p3.16.0, P.3/P.4): God follows the day. «Oggi» (the morning summary and the open advices with their buttons: a topic opens, a request opens, an invitation puts God's words in the box and creates nothing until the person writes; undo of what God did at a tap) and the round's settings: on/off, contacts a day (0-5), morning time, model, daily cap, what to follow (topics, agents, requests, automations, calendar, mail, updates), and the counter (contacts today, accepted, not now, ignored, spend today and this month). p3.17.0 (P.6, P.9): the person's reminders in «Oggi» (add in words, edit, delete, «Fatto»), the morning hour moved toward when they answer with its switch, God working on the mailbox (a reply drafted in the person's Drafts, edited and sent only by their own tap after a window of ours; «Apri la mail» as plain text; archiving undoable; the switch for read newsletters, off by default). A reminder at the very hour the person named breaks the quiet hours (`explicit` in the inbox's notice)."
     }
   },
   "viewers": {

@@ -37619,6 +37619,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No model: only the fixed words'**
   String get godStatsNoModel;
+
+  /// No description provided for @godDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A reply God wrote for you: read it, change it, send it yourself.'**
+  String get godDraftTitle;
+
+  /// No description provided for @godDraftTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To:'**
+  String get godDraftTo;
+
+  /// No description provided for @godDraftSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject:'**
+  String get godDraftSubject;
+
+  /// No description provided for @godDraftSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get godDraftSave;
+
+  /// No description provided for @godDraftSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get godDraftSend;
+
+  /// No description provided for @godDraftSendAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this reply to {to}?'**
+  String godDraftSendAsk(String to);
+
+  /// No description provided for @godMailNoSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'(no subject)'**
+  String get godMailNoSubject;
+
+  /// No description provided for @godMailClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get godMailClose;
+
+  /// No description provided for @godMailArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive read newsletters by myself'**
+  String get godMailArchive;
+
+  /// No description provided for @godMailArchiveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'God moves only newsletters and promotions you already read to the Archive, once a day. It is written in the log, you can undo it, and nothing is ever deleted.'**
+  String get godMailArchiveHelp;
+
+  /// No description provided for @godRemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminders'**
+  String get godRemTitle;
+
+  /// No description provided for @godRemNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminders. Tell God «remind me tomorrow at 10», or add one here.'**
+  String get godRemNone;
+
+  /// No description provided for @godRemText.
+  ///
+  /// In en, this message translates to:
+  /// **'What to remind you of'**
+  String get godRemText;
+
+  /// No description provided for @godRemWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When (for example tomorrow at 10)'**
+  String get godRemWhen;
+
+  /// No description provided for @godRemAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get godRemAdd;
+
+  /// No description provided for @godRemCame.
+  ///
+  /// In en, this message translates to:
+  /// **'It came: waiting for «Done»'**
+  String get godRemCame;
+
+  /// No description provided for @godRemDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get godRemDone;
+
+  /// No description provided for @godRemEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the reminder'**
+  String get godRemEdit;
+
+  /// No description provided for @godRemDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get godRemDelete;
+
+  /// No description provided for @godRemDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this reminder?'**
+  String get godRemDeleteAsk;
+
+  /// No description provided for @godRemUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'I could not set that time: {why}'**
+  String godRemUnclear(String why);
+
+  /// No description provided for @godHoursText.
+  ///
+  /// In en, this message translates to:
+  /// **'I write around {time}, when you usually answer.'**
+  String godHoursText(String time);
+
+  /// No description provided for @godHoursKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the exact time'**
+  String get godHoursKeep;
+
+  /// No description provided for @godHoursKeepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: God writes a little earlier or later, near the hour you usually answer.'**
+  String get godHoursKeepHelp;
+
+  /// No description provided for @godHoursFew.
+  ///
+  /// In en, this message translates to:
+  /// **'God learns the hour you answer after five answers ({n} so far).'**
+  String godHoursFew(String n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

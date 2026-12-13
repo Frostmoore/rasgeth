@@ -27449,3 +27449,25 @@ fieldset.smp-decide {
   border-radius: 10px;
   padding: 10px 12px;
 }
+
+/* God and the person's mail (p3.17.0, P.9). */
+.god-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+.god-draft-body {
+  width: 100%;
+  resize: vertical;
+}
+.god-mail-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 280px;
+  overflow: auto;
+  margin: 6px 0;
+}

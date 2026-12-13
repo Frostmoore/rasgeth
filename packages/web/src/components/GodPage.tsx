@@ -17,7 +17,13 @@ import {
   saveGodSettings,
   undoGodActed,
 } from "../state.js";
-import { GodHoursRow, GodReminders } from "./GodContacts.js";
+import {
+  GodHoursRow,
+  GodMailCard,
+  GodMailRow,
+  GodReminders,
+  MailDraftCard,
+} from "./GodContacts.js";
 import { ModelSelect, type Spec, useModels } from "./ModelSelect.js";
 import { Chips, Head, Row, SwitchRow, WzPage } from "./SettingsKit.js";
 
@@ -63,13 +69,18 @@ function AdviceCard({ a, onActed }: { a: GodAdvice; onActed: (id: string | null)
       <b class="god-advice-title">{a.title}</b>
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: renderMarkdown sanitises (DOMPurify) */}
       <div class="god-advice-text" dangerouslySetInnerHTML={{ __html: renderMarkdown(a.text) }} />
+      {a.draft && <MailDraftCard a={a} />}
       <div class="god-advice-actions">
         {a.actions.map((x, i) => (
           <button
             type="button"
             key={`${x.kind}:${x.target}:${x.label}`}
             class={
-              x.kind === "dismiss" || x.kind === "snooze" || x.kind === "remind_in"
+              x.kind === "dismiss" ||
+              x.kind === "snooze" ||
+              x.kind === "remind_in" ||
+              x.kind === "mail_archive" ||
+              x.kind === "mail_open"
                 ? "ghost"
                 : "primary"
             }
@@ -106,6 +117,7 @@ export function GodTodayView() {
       {today.advices.map((a) => (
         <AdviceCard key={a.id} a={a} onActed={setActed} />
       ))}
+      <GodMailCard />
       <GodReminders lang={lang.value} />
       {empty && <p class="dim god-empty">{t("godNothing")}</p>}
       {acted && (
@@ -163,6 +175,7 @@ export function GodControls() {
             />
           </Row>
           <GodHoursRow />
+          <GodMailRow />
           <Row title={t("godModel")} help={t("godModelHelp")}>
             <ModelSelect
               models={models}

@@ -21805,4 +21805,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get godStatsNoModel => 'No model: only the fixed words';
+
+  @override
+  String get godDraftTitle => 'A reply God wrote for you: read it, change it, send it yourself.';
+
+  @override
+  String get godDraftTo => 'To:';
+
+  @override
+  String get godDraftSubject => 'Subject:';
+
+  @override
+  String get godDraftSave => 'Save changes';
+
+  @override
+  String get godDraftSend => 'Send';
+
+  @override
+  String godDraftSendAsk(String to) {
+    return 'Send this reply to $to?';
+  }
+
+  @override
+  String get godMailNoSubject => '(no subject)';
+
+  @override
+  String get godMailClose => 'Close';
+
+  @override
+  String get godMailArchive => 'Archive read newsletters by myself';
+
+  @override
+  String get godMailArchiveHelp =>
+      'God moves only newsletters and promotions you already read to the Archive, once a day. It is written in the log, you can undo it, and nothing is ever deleted.';
+
+  @override
+  String get godRemTitle => 'Your reminders';
+
+  @override
+  String get godRemNone => 'No reminders. Tell God «remind me tomorrow at 10», or add one here.';
+
+  @override
+  String get godRemText => 'What to remind you of';
+
+  @override
+  String get godRemWhen => 'When (for example tomorrow at 10)';
+
+  @override
+  String get godRemAdd => 'Add';
+
+  @override
+  String get godRemCame => 'It came: waiting for «Done»';
+
+  @override
+  String get godRemDone => 'Done';
+
+  @override
+  String get godRemEdit => 'Change the reminder';
+
+  @override
+  String get godRemDelete => 'Delete';
+
+  @override
+  String get godRemDeleteAsk => 'Delete this reminder?';
+
+  @override
+  String godRemUnclear(String why) {
+    return 'I could not set that time: $why';
+  }
+
+  @override
+  String godHoursText(String time) {
+    return 'I write around $time, when you usually answer.';
+  }
+
+  @override
+  String get godHoursKeep => 'Keep the exact time';
+
+  @override
+  String get godHoursKeepHelp =>
+      'Off: God writes a little earlier or later, near the hour you usually answer.';
+
+  @override
+  String godHoursFew(String n) {
+    return 'God learns the hour you answer after five answers ($n so far).';
+  }
 }

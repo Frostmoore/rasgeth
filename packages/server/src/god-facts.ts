@@ -9,12 +9,13 @@ import {
   type NudgeFacts,
   type TopicView,
 } from "@redgiant/protocol";
+import { classifyMail, type MailGroup, mailSummaryLine, snippetOf } from "./god-mail.js";
 import { nudgeFacts } from "./nudges.js";
 
 const DAY = 86_400_000;
 /** An agent with open tasks and no activity for this long is «standing still». */
 export const IDLE_HOURS = 24;
-export const MAIL_MAX = 5;
+export const MAIL_MAX = 15;
 export const CALENDAR_MAX = 8;
 
 export interface RawAgent {
@@ -46,8 +47,8 @@ export interface GodInputs {
   doneTasks: readonly { title: string; agentName: string; at: number }[];
   /** Today's events; null: no calendar connected. */
   calendar: readonly { uid: string; summary: string; start: string; allDay: boolean }[] | null;
-  /** Unread important mail: sender and subject only; null: no mailbox connected. */
-  mail: readonly { id: string; from: string; subject: string }[] | null;
+  /** Unread mail since the last round: sender, subject and the first lines (data); null: no mailbox connected. */
+  mail: readonly { id: string; from: string; subject: string; snippet?: string }[] | null;
   /** The weekly margin in points (negative: ahead of the pace), null unknown. */
   margin: number | null;
   /** The newer version, when one is available. */
@@ -72,12 +73,15 @@ export interface GodFacts {
   failedRuns: { id: string; name: string }[];
   doneTasks: { title: string; agent: string }[];
   calendar: { id: string; summary: string; at: string }[] | null;
-  mail: { id: string; from: string; subject: string }[] | null;
+  /** Triaged: what needs a reply first, then for information, then newsletters and promotions. */
+  mail: { id: string; from: string; subject: string; snippet: string; group: MailGroup }[] | null;
   margin: number | null;
   update: string | null;
   /** Reminders due now (not closed yet). */
   reminders: { id: string; text: string }[];
 }
+
+const GROUP_ORDER: Record<MailGroup, number> = { reply: 0, fyi: 1, promo: 2 };
 
 /** One line, clipped: outside text never carries a line break into the prompt. */
 export function clean(s: string, max = 120): string {
@@ -112,6 +116,7 @@ export function importantKeys(f: GodFacts): string[] {
     ...f.requests.map((x) => `request:${x.id}`),
     ...f.failedRuns.map((x) => `run:${x.id}`),
     ...(f.update ? [`update:${f.update}`] : []),
+    ...(f.mail ?? []).filter((x) => x.group === "reply").map((x) => `mail:${x.id}`),
     ...f.reminders.map((x) => `reminder:${x.id}`),
     ...f.failedTurns.map((x, i) => `turn:${x.agent}:${i}`),
   ];
@@ -236,8 +241,20 @@ export function gatherFacts(
       input.mail === null || !follow.mail
         ? null
         : keep(input.mail, (x) => `mail:${x.id}`)
-            .slice(0, MAIL_MAX)
-            .map((x) => ({ id: x.id, from: clean(x.from, 80), subject: clean(x.subject, 120) })),
+            .map((x) => {
+              const from = clean(x.from, 80);
+              const subject = clean(x.subject, 120);
+              const snippet = clean(snippetOf(x.snippet ?? ""), 200);
+              return {
+                id: x.id,
+                from,
+                subject,
+                snippet,
+                group: classifyMail({ from, subject, snippet }),
+              };
+            })
+            .sort((a, b) => GROUP_ORDER[a.group] - GROUP_ORDER[b.group])
+            .slice(0, MAIL_MAX),
     margin: input.margin,
     update:
       follow.updates && input.update && !skip.has(`update:${input.update}`) ? input.update : null,
@@ -254,7 +271,8 @@ export function gatherFacts(
  * The morning summary (pure, never the model's): what finished and what broke since yesterday,
  * what waits today, and what God did by itself during the round.
  */
-export function morningSummary(f: GodFacts, alone: readonly string[]): MorningSummary {
+export function morningSummary(f: GodFacts, alone: readonly string[], lang = "en"): MorningSummary {
+  const inbox = mailSummaryLine(f.mail, lang);
   return {
     done: f.doneTasks.map((x) => `${x.agent}: ${x.title}`),
     broken: [
@@ -269,6 +287,7 @@ export function morningSummary(f: GodFacts, alone: readonly string[]): MorningSu
         `${x.at === "all day" ? "" : `${x.at.slice(11, 16)} `}${x.summary}`.trim(),
       ),
       ...f.reminders.map((x) => x.text),
+      ...(inbox ? [inbox] : []),
     ],
     alone: [...alone],
   };

@@ -1,10 +1,10 @@
 // God's reminders and reply hours (p3.17.0, P.6): the person's reminders listed in «Oggi» (with
 // edit and delete) and the hour God writes at in the morning.
-import type { GodHoursView, GodReminderView } from "@redgiant/protocol";
+import type { GodAdvice, GodHoursView, GodMailSettings, GodReminderView } from "@redgiant/protocol";
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../i18n.js";
 import { IconCheck, IconPencil, IconTrash } from "../icons.js";
-import { getApi, godToday, loadGodToday } from "../state.js";
+import { getApi, godMailOpen, godToday, loadGodToday } from "../state.js";
 import { askConfirm, askText } from "./dialogs.js";
 import { SwitchRow } from "./SettingsKit.js";
 
@@ -171,5 +171,118 @@ export function GodHoursRow() {
         }}
       />
     </>
+  );
+}
+
+/** The reply God drafted: the person reads it, edits it, and sends it themselves. */
+export function MailDraftCard({ a }: { a: GodAdvice }) {
+  const d = a.draft;
+  const [body, setBody] = useState(d?.body ?? "");
+  const [err, setErr] = useState<string | null>(null);
+  if (!d) return null;
+  const dirty = body !== d.body;
+  const run = async (f: () => Promise<unknown>) => {
+    try {
+      setErr(null);
+      await f();
+      await loadGodToday();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  return (
+    <div class="god-draft">
+      <small class="dim">{t("godDraftTitle")}</small>
+      <div>
+        <b>{t("godDraftTo")}</b> {d.to}
+      </div>
+      <div>
+        <b>{t("godDraftSubject")}</b> {d.subject}
+      </div>
+      <textarea
+        class="wz-field god-draft-body"
+        aria-label={t("godDraftBody")}
+        value={body}
+        rows={6}
+        onInput={(e) => setBody((e.currentTarget as HTMLTextAreaElement).value)}
+      />
+      <div class="god-advice-actions">
+        <button
+          type="button"
+          class="ghost"
+          disabled={!dirty || !body.trim()}
+          onClick={() => void run(() => getApi().updateGodDraft(a.id, body))}
+        >
+          {t("godDraftSave")}
+        </button>
+        <button
+          type="button"
+          class="primary"
+          disabled={!body.trim()}
+          onClick={() =>
+            void (async () => {
+              if (dirty) await run(() => getApi().updateGodDraft(a.id, body));
+              if (
+                await askConfirm(t("godDraftSendAsk", { to: d.to }), {
+                  text: d.subject,
+                  yes: t("godDraftSend"),
+                })
+              )
+                await run(() => getApi().sendGodDraft(a.id));
+            })()
+          }
+        >
+          {t("godDraftSend")}
+        </button>
+      </div>
+      {err && (
+        <p class="god-rem-err" role="alert">
+          {err}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** «Apri la mail»: the mail as it is, plain text (what it says is data written by someone else). */
+export function GodMailCard() {
+  const m = godMailOpen.value;
+  if (!m) return null;
+  return (
+    <div class="god-advice god-mail">
+      <b>{m.subject || t("godMailNoSubject")}</b>
+      <small class="dim">
+        {m.from} · {m.date}
+      </small>
+      <div class="god-mail-text">{m.text}</div>
+      <button type="button" class="ghost" onClick={() => (godMailOpen.value = null)}>
+        {t("godMailClose")}
+      </button>
+    </div>
+  );
+}
+
+/** Settings › God › Mail: the one switch (off by default). */
+export function GodMailRow() {
+  const [m, setM] = useState<GodMailSettings | null>(null);
+  useEffect(() => {
+    void getApi()
+      .godMailSettings()
+      .then(setM)
+      .catch(() => {});
+  }, []);
+  if (!m || typeof m.archivePromo !== "boolean") return null;
+  return (
+    <SwitchRow
+      title={t("godMailArchive")}
+      help={t("godMailArchiveHelp")}
+      on={m.archivePromo}
+      onChange={(on) => {
+        setM({ archivePromo: on });
+        void getApi()
+          .setGodMailSettings({ archivePromo: on })
+          .catch(() => {});
+      }}
+    />
   );
 }

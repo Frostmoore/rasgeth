@@ -58,6 +58,8 @@ class GodControls extends StatefulWidget {
 class _GodControlsState extends State<GodControls> {
   GodSettings? _s;
   GodStats? _st;
+  GodHours? _hours;
+  bool? _archive;
   List<ModelChoice> _models = const [];
 
   @override
@@ -73,11 +75,15 @@ class _GodControlsState extends State<GodControls> {
       final s = await c.godRound();
       final st = await c.godStats();
       final m = await c.models().catchError((_) => <ModelChoice>[]);
+      final hours = await c.godHours().then<GodHours?>((h) => h).catchError((_) => null);
+      final archive = await c.godMailArchive().then<bool?>((v) => v).catchError((_) => null);
       if (mounted) {
         setState(() {
           _s = s;
           _st = st;
           _models = m;
+          _hours = hours;
+          _archive = archive;
         });
       }
     } on ApiException {
@@ -95,6 +101,29 @@ class _GodControlsState extends State<GodControls> {
       if (mounted && st != null) setState(() => _st = st);
     } on ApiException {
       if (mounted) setState(() => _s = before);
+    }
+  }
+
+  Future<void> _setHours(bool follow) async {
+    final c = AppScope.read(context).client;
+    if (c == null) return;
+    try {
+      await c.setGodHours(follow);
+      final h = await c.godHours();
+      if (mounted) setState(() => _hours = h);
+    } on ApiException {
+      // Not saved: the switch stays as it was.
+    }
+  }
+
+  Future<void> _setArchive(bool on) async {
+    final c = AppScope.read(context).client;
+    if (c == null) return;
+    setState(() => _archive = on);
+    try {
+      await c.setGodMailArchive(on);
+    } on ApiException {
+      if (mounted) setState(() => _archive = !on);
     }
   }
 
@@ -183,6 +212,33 @@ class _GodControlsState extends State<GodControls> {
               child: Text(s.morningAt),
             ),
           ),
+          if (_hours?.moved ?? false)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l.godHoursText(_hours!.effective),
+                key: const Key('god-hours-note'),
+                style: TextStyle(color: c.dim, fontSize: 13),
+              ),
+            ),
+          if (_hours != null)
+            KbSwitchRow(
+              key: const Key('god-hours-keep'),
+              title: l.godHoursKeep,
+              help: _hours!.median == null
+                  ? l.godHoursFew('${_hours!.answers}')
+                  : l.godHoursKeepHelp,
+              on: !_hours!.follow,
+              onChanged: (keep) => unawaited(_setHours(!keep)),
+            ),
+          if (_archive != null)
+            KbSwitchRow(
+              key: const Key('god-mail-archive'),
+              title: l.godMailArchive,
+              help: l.godMailArchiveHelp,
+              on: _archive!,
+              onChanged: (on) => unawaited(_setArchive(on)),
+            ),
           heading(l.godModel, l.godModelHelp),
           Align(
             alignment: Alignment.centerLeft,

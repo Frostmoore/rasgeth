@@ -21870,4 +21870,91 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get godStatsNoModel => 'Nessun modello: solo le frasi fisse';
+
+  @override
+  String get godDraftTitle =>
+      'Una risposta che God ha scritto per te: leggila, cambiala, inviala tu.';
+
+  @override
+  String get godDraftTo => 'A:';
+
+  @override
+  String get godDraftSubject => 'Oggetto:';
+
+  @override
+  String get godDraftSave => 'Salva le modifiche';
+
+  @override
+  String get godDraftSend => 'Invia';
+
+  @override
+  String godDraftSendAsk(String to) {
+    return 'Inviare questa risposta a $to?';
+  }
+
+  @override
+  String get godMailNoSubject => '(senza oggetto)';
+
+  @override
+  String get godMailClose => 'Chiudi';
+
+  @override
+  String get godMailArchive => 'Archivia da solo le newsletter già lette';
+
+  @override
+  String get godMailArchiveHelp =>
+      'God sposta nell\'Archivio solo le newsletter e le promozioni che hai già letto, una volta al giorno. Resta scritto nel registro, puoi annullare e non cancella mai niente.';
+
+  @override
+  String get godRemTitle => 'I tuoi promemoria';
+
+  @override
+  String get godRemNone =>
+      'Nessun promemoria. Di\' a God «ricordamelo domani alle 10», oppure aggiungine uno qui.';
+
+  @override
+  String get godRemText => 'Cosa ricordarti';
+
+  @override
+  String get godRemWhen => 'Quando (per esempio domani alle 10)';
+
+  @override
+  String get godRemAdd => 'Aggiungi';
+
+  @override
+  String get godRemCame => 'È arrivato: aspetta «Fatto»';
+
+  @override
+  String get godRemDone => 'Fatto';
+
+  @override
+  String get godRemEdit => 'Cambia il promemoria';
+
+  @override
+  String get godRemDelete => 'Elimina';
+
+  @override
+  String get godRemDeleteAsk => 'Eliminare questo promemoria?';
+
+  @override
+  String godRemUnclear(String why) {
+    return 'Non riesco a fissare quell\'ora: $why';
+  }
+
+  @override
+  String godHoursText(String time) {
+    return 'Ti scrivo verso le $time, quando di solito rispondi.';
+  }
+
+  @override
+  String get godHoursKeep => 'Tieni l\'ora esatta';
+
+  @override
+  String get godHoursKeepHelp =>
+      'Spento: God scrive un po\' prima o dopo, vicino all\'ora in cui di solito rispondi.';
+
+  @override
+  String godHoursFew(String n) {
+    return 'God impara l\'ora in cui rispondi dopo cinque risposte (finora $n).';
+  }
 }

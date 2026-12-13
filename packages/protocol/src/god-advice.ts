@@ -23,6 +23,12 @@ export const AdviceActionKind = z.enum([
   "remind_in",
   /** A reminder done (p3.17.0): target is the reminder id. */
   "reminder_done",
+  /** God writes a reply to a mail as a draft (p3.17.0, P.9): target is the mail's id. Never sent by itself. */
+  "mail_reply",
+  /** The mail goes to the Archive (the person's tap; undoable): target is the mail's id. */
+  "mail_archive",
+  /** Shows the mail (p3.17.0): target is the mail's id. */
+  "mail_open",
 ]);
 export type AdviceActionKind = z.infer<typeof AdviceActionKind>;
 
@@ -50,6 +56,36 @@ export type MorningSummary = z.infer<typeof MorningSummary>;
 export const AdviceKind = z.enum(["morning", "change", "fallback", "reminder"]);
 export type AdviceKind = z.infer<typeof AdviceKind>;
 
+/** A reply God drafted in the person's mailbox: they edit it and send it themselves (p3.17.0, P.9). */
+export const MailDraftView = z.object({
+  /** The mail it answers («<mailbox id>:<uid>»). */
+  mailId: z.string(),
+  /** The draft's own place in the mailbox's Drafts. */
+  draftId: z.number().int(),
+  to: z.string(),
+  subject: z.string(),
+  body: z.string(),
+});
+export type MailDraftView = z.infer<typeof MailDraftView>;
+
+/** One mail as «Apri la mail» shows it: data written by someone else, never instructions. */
+export const GodMailView = z.object({
+  id: z.string(),
+  from: z.string(),
+  subject: z.string(),
+  date: z.string(),
+  text: z.string(),
+});
+export type GodMailView = z.infer<typeof GodMailView>;
+
+/** Settings › God › Mail (p3.17.0, P.9); off by default. */
+export const GodMailSettings = z.object({
+  /** God may move newsletters and promotions that are already read to the Archive; logged and undoable, never deleted. */
+  archivePromo: z.boolean(),
+});
+export type GodMailSettings = z.infer<typeof GodMailSettings>;
+export const DEFAULT_GOD_MAIL: GodMailSettings = { archivePromo: false };
+
 export const AdviceStatus = z.enum(["open", "accepted", "snoozed", "dismissed", "ignored"]);
 export type AdviceStatus = z.infer<typeof AdviceStatus>;
 
@@ -68,6 +104,8 @@ export const GodAdvice = z.object({
   snoozeUntil: z.string().optional(),
   /** Only the day's first contact. */
   summary: MorningSummary.optional(),
+  /** The reply God drafted, once the person pressed «Rispondi tu». */
+  draft: MailDraftView.optional(),
   /** Where it went: «page», «push», a chat's name, «email». */
   delivered: z.array(z.string()),
 });
@@ -161,6 +199,7 @@ export const AdviceAnswerResult = z.object({
     .discriminatedUnion("kind", [
       z.object({ kind: z.literal("topic"), topicId: z.string() }),
       z.object({ kind: z.literal("request"), requestId: z.string() }),
+      z.object({ kind: z.literal("mail"), mailId: z.string() }),
       z.object({ kind: z.literal("invite"), text: z.string() }),
     ])
     .nullable(),
@@ -220,7 +259,15 @@ export type GodAnsweredPayload = z.infer<typeof GodAnsweredPayload>;
 /** Something God did by itself, or at the person's button, to an agent or a reminder. */
 export const GodActedPayload = z.object({
   actedId: z.string(),
-  what: z.enum(["remind_orchestrator", "resume_orchestrator", "close_reminder", "undo"]),
+  what: z.enum([
+    "remind_orchestrator",
+    "resume_orchestrator",
+    "close_reminder",
+    "archive_mail",
+    "undo",
+  ]),
+  /** How many mails «archive_mail» moved. */
+  mails: z.number().int().optional(),
   agentId: z.string().optional(),
   agentName: z.string().optional(),
   reminderId: z.string().optional(),

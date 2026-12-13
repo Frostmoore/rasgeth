@@ -4020,6 +4020,9 @@ export async function answerAdvice(
   } else if (open?.kind === "request") {
     if (simple) simpleScreen.value = { kind: "requests" };
     else openTab({ id: "settings", type: "settings", title: t("settings"), section: "requests" });
+  } else if (open?.kind === "mail") {
+    // «Apri la mail»: shown in «Oggi» as data, never as instructions.
+    godMailOpen.value = (await attempt(() => getApi().godMail(open.mailId))) ?? null;
   } else if (open?.kind === "invite") {
     if (simple) {
       stageFront.value = "god";
@@ -4035,6 +4038,9 @@ export async function undoGodActed(id: string): Promise<void> {
   await attempt(() => getApi().undoGodActed(id));
   await loadGodToday().catch(() => {});
 }
+
+/** The mail «Apri la mail» opened (p3.17.0, P.9). */
+export const godMailOpen = signal<import("@redgiant/protocol").GodMailView | null>(null);
 
 /** A generic nudge opened: its words invite the person in «Oggi»'s box, until they write. */
 export const nudgeInvite = signal<string | null>(null);

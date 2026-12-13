@@ -16,6 +16,7 @@ import {
 } from "@redgiant/protocol";
 import { type AddressObject, simpleParser } from "mailparser";
 import type { EmailAccount } from "../email.js";
+import { parseMailId, snippetOf } from "../god-mail.js";
 import type { MailClient, MailFolder, MailQuery, MailTransport } from "./client.js";
 
 /** The person's mailboxes and their passwords (the routines' `EmailWatcher`). */
@@ -300,21 +301,182 @@ export class MailService {
   }
 
   /**
-   * The newest unread messages of the person's first open mailbox, sender and subject only (p3.16.0:
-   * God's round reads no body, no snippet). Null when no mailbox is open to the agents.
+   * The newest unread messages of the person's first open mailbox since a time (p3.17.0, P.9): who,
+   * what, and the first lines without the quoted text, for God's round, as data. Null when no
+   * mailbox is open to the agents.
    */
   async unreadHeads(
     owner: string,
     limit = 5,
-  ): Promise<{ id: string; from: string; subject: string }[] | null> {
+    since?: Date,
+  ): Promise<{ id: string; from: string; subject: string; snippet: string }[] | null> {
     const boxes = await this.open(owner);
     const first = boxes[0];
     if (!first) return null;
     const { account } = await this.mailbox(owner, first.id);
-    const uids = (await this.o.client.search(account, "INBOX", { unread: true })).slice(0, limit);
+    const uids = (
+      await this.o.client.search(account, "INBOX", { unread: true, ...(since && { since }) })
+    ).slice(0, limit);
     if (uids.length === 0) return [];
-    const hits = await this.o.client.headers(account, "INBOX", uids, 0);
-    return hits.map((h) => ({ id: `${first.id}:${h.uid}`, from: h.from, subject: h.subject }));
+    const hits = await this.o.client.headers(account, "INBOX", uids, SNIPPET_BYTES);
+    const out: { id: string; from: string; subject: string; snippet: string }[] = [];
+    for (const h of hits) {
+      const text = h.head
+        ? await simpleParser(h.head)
+            .then((p) => bodyOf(p))
+            .catch(() => "")
+        : "";
+      out.push({
+        id: `${first.id}:${h.uid}`,
+        from: h.from,
+        subject: h.subject,
+        snippet: snippetOf(text),
+      });
+    }
+    return out;
+  }
+
+  /** Read newsletters and promotions of the last days, for the person's «archive them yourself» switch. */
+  async readHeads(
+    owner: string,
+    since: Date,
+    limit = 30,
+  ): Promise<{ id: string; from: string; subject: string; snippet: string }[]> {
+    const first = (await this.open(owner))[0];
+    if (!first) return [];
+    const { account } = await this.mailbox(owner, first.id);
+    const uids = (await this.o.client.search(account, "INBOX", { unread: false, since })).slice(
+      0,
+      limit,
+    );
+    if (uids.length === 0) return [];
+    const hits = await this.o.client.headers(account, "INBOX", uids, SNIPPET_BYTES);
+    const out: { id: string; from: string; subject: string; snippet: string }[] = [];
+    for (const h of hits) {
+      const text = h.head
+        ? await simpleParser(h.head)
+            .then((p) => bodyOf(p))
+            .catch(() => "")
+        : "";
+      out.push({
+        id: `${first.id}:${h.uid}`,
+        from: h.from,
+        subject: h.subject,
+        snippet: snippetOf(text),
+      });
+    }
+    return out;
+  }
+
+  /** One message as «Apri la mail» shows it, and as God reads it to answer: data, the text cut. */
+  async view(
+    owner: string,
+    mailId: string,
+  ): Promise<{ id: string; from: string; subject: string; date: string; text: string }> {
+    const id = parseMailId(mailId);
+    if (!id) throw new MailError(`"${mailId}" is not a mail id.`);
+    const { account } = await this.mailbox(owner, id.box);
+    const p = await this.parsed(account, "INBOX", id.uid);
+    return {
+      id: mailId,
+      from: addressList(p.from).join(", "),
+      subject: p.subject ?? "",
+      date: when(p.date ?? new Date()),
+      text: bodyOf(p).slice(0, 8000),
+    };
+  }
+
+  /** The person's last sent messages (their words only, no quotes): a model of their tone. */
+  async styleSamples(owner: string, boxRef: string, n = 3): Promise<string[]> {
+    const { account } = await this.mailbox(owner, boxRef);
+    const sent = specialFolder(await this.folders(account), "\\Sent");
+    if (!sent) return [];
+    const uids = (await this.o.client.search(account, sent.path, {})).slice(0, n);
+    if (uids.length === 0) return [];
+    const hits = await this.o.client.headers(account, sent.path, uids, SNIPPET_BYTES);
+    const out: string[] = [];
+    for (const h of hits) {
+      const text = h.head
+        ? await simpleParser(h.head)
+            .then((p) => bodyOf(p))
+            .catch(() => "")
+        : "";
+      const own = snippetOf(text, 600);
+      if (own) out.push(own);
+    }
+    return out;
+  }
+
+  /**
+   * A reply to a mail, saved as a draft in the person's Drafts (never sent): the draft's place and
+   * what it says.
+   */
+  async draftReply(
+    owner: string,
+    mailId: string,
+    body: string,
+  ): Promise<{ draftId: number; to: string; subject: string; body: string }> {
+    const id = parseMailId(mailId);
+    if (!id) throw new MailError(`"${mailId}" is not a mail id.`);
+    const text = await this.draft(owner, { mailbox: id.box, reply_to: id.uid, body });
+    return this.draftOf(text, body);
+  }
+
+  /** Changes the words of a draft (the old one is replaced). */
+  async updateDraft(
+    owner: string,
+    boxId: string,
+    draftId: number,
+    body: string,
+  ): Promise<{ draftId: number; to: string; subject: string; body: string }> {
+    const text = await this.draft(owner, { mailbox: boxId, draft_id: draftId, body });
+    return this.draftOf(text, body);
+  }
+
+  private draftOf(text: string, body: string) {
+    const uid = Number(text.match(/the draft (\d+) in/)?.[1]);
+    if (!Number.isInteger(uid)) throw new MailError("The server did not say where the draft is.");
+    return {
+      draftId: uid,
+      to: text.match(/^To: (.*?)(?: \| |$)/m)?.[1] ?? "",
+      subject: text.match(/^Subject: (.*)$/m)?.[1] ?? "",
+      body,
+    };
+  }
+
+  /**
+   * Sends a draft the person looked at and chose to send: prepared as mail_send prepares it (the
+   * sending limit, an address, not empty) and sent exactly as prepared.
+   */
+  async sendDraft(owner: string, boxId: string, draftId: number): Promise<string> {
+    const input = { mailbox: boxId, draft_id: draftId };
+    return this.send(owner, input, await this.prepare(owner, input));
+  }
+
+  /** To the Archive; what is needed to bring it back. */
+  async archive(
+    owner: string,
+    mailId: string,
+  ): Promise<{ box: string; from: string; subject: string }> {
+    const id = parseMailId(mailId);
+    if (!id) throw new MailError(`"${mailId}" is not a mail id.`);
+    const { account } = await this.mailbox(owner, id.box);
+    const [h] = await this.o.client.headers(account, "INBOX", [id.uid], 0);
+    if (!h) throw new MailError("That mail is not in the inbox any more.");
+    await this.move(owner, { mailbox: id.box, ids: [id.uid], action: "archive" });
+    return { box: id.box, from: h.from, subject: h.subject };
+  }
+
+  /** The Archive's newest mail with this sender and subject goes back to the inbox. */
+  async unarchive(owner: string, a: { box: string; from: string; subject: string }): Promise<void> {
+    const { account } = await this.mailbox(owner, a.box);
+    const folders = await this.folders(account);
+    const archive = specialFolder(folders, "\\Archive")?.path;
+    if (!archive) return;
+    const uids = await this.o.client.search(account, archive, { subject: a.subject });
+    const hits = await this.o.client.headers(account, archive, uids.slice(0, 10), 0);
+    const found = hits.find((h) => h.subject === a.subject && h.from === a.from);
+    if (found) await this.o.client.move(account, archive, [found.uid], "INBOX");
   }
 
   /** A mailbox by id, name or address (the first one open when none is given), with its account. */

@@ -22,6 +22,7 @@ class PushNotice {
     this.requestId,
     this.actions = const [],
     this.critical = false,
+    this.explicit = false,
     this.closed = false,
     this.closedVia,
   });
@@ -56,6 +57,7 @@ class PushNotice {
           if (a == 'allow' || a == 'deny') a as String,
       ],
       critical: j['critical'] == true,
+      explicit: j['explicit'] == true,
       closed: closed is Map,
       closedVia: closed is Map && closed['via'] is String ? closed['via'] as String : null,
     );
@@ -74,6 +76,9 @@ class PushNotice {
   /// What the server offered: `allow`, `deny`.
   final List<String> actions;
   final bool critical;
+
+  /// The person asked for this very time (a reminder): it breaks the quiet hours.
+  final bool explicit;
   final bool closed;
   final String? closedVia;
 }

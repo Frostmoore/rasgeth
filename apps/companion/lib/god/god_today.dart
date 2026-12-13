@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../simple/simple_shell.dart' show SimpleRequestsScreen;
 import '../theme/colors.dart';
 import 'god_api.dart';
+import 'god_mail.dart';
 import 'god_models.dart';
 
 class GodTodayView extends StatefulWidget {
@@ -28,6 +29,7 @@ class GodTodayView extends StatefulWidget {
 class _GodTodayViewState extends State<GodTodayView> {
   GodToday? _today;
   String? _acted;
+  GodMail? _mail;
   AppController? _app;
 
   @override
@@ -67,7 +69,12 @@ class _GodTodayViewState extends State<GodTodayView> {
     if (app == null || c == null) return;
     try {
       final r = await c.answerAdvice(a.id, i);
-      if (r.open != null) app.openAdvice(r.open!, topicId: r.topicId, text: r.text);
+      if (r.open == 'mail' && r.mailId != null) {
+        final m = await c.godMail(r.mailId!);
+        if (mounted) setState(() => _mail = m);
+      } else if (r.open != null) {
+        app.openAdvice(r.open!, topicId: r.topicId, text: r.text);
+      }
       if (r.open == 'request' && app.simpleUi && mounted) {
         unawaited(
           Navigator.of(context)
@@ -101,7 +108,7 @@ class _GodTodayViewState extends State<GodTodayView> {
     final t = _today;
     if (t == null) return const SizedBox.shrink();
     final sum = t.summary?.summary;
-    final empty = (sum == null || sum.isEmpty) && t.advices.isEmpty;
+    final empty = (sum == null || sum.isEmpty) && t.advices.isEmpty && t.reminders.isEmpty;
     if (empty && !widget.showEmpty) return const SizedBox.shrink();
     Widget lines(String title, List<String> items) => items.isEmpty
         ? const SizedBox.shrink()
@@ -156,6 +163,7 @@ class _GodTodayViewState extends State<GodTodayView> {
                 ],
               ),
             ),
+          if (_mail != null) GodMailCard(mail: _mail!, onClose: () => setState(() => _mail = null)),
           for (final a in t.advices)
             Container(
               key: Key('god-advice-${a.id}'),
@@ -176,6 +184,8 @@ class _GodTodayViewState extends State<GodTodayView> {
                   const SizedBox(height: 4),
                   Text(a.text, style: TextStyle(color: c.text, fontSize: 14.5, height: 1.45)),
                   const SizedBox(height: 8),
+                  if (a.draft != null && _app?.client != null)
+                    GodDraftCard(client: _app!.client!, advice: a, onChanged: _reload),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -184,12 +194,27 @@ class _GodTodayViewState extends State<GodTodayView> {
                         _Button(
                           key: Key('god-advice-${a.id}-$i'),
                           label: a.actions[i].label,
-                          primary: a.actions[i].kind != 'dismiss' && a.actions[i].kind != 'snooze',
+                          primary: !const {
+                            'dismiss',
+                            'snooze',
+                            'remind_in',
+                            'mail_archive',
+                            'mail_open',
+                          }.contains(a.actions[i].kind),
                           onTap: () => unawaited(_answer(a, i)),
                         ),
                     ],
                   ),
                 ],
+              ),
+            ),
+          if ((widget.showEmpty || t.reminders.isNotEmpty) && _app?.client != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: GodRemindersView(
+                client: _app!.client!,
+                reminders: t.reminders,
+                onChanged: _reload,
               ),
             ),
           if (empty)

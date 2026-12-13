@@ -65,6 +65,9 @@ void main() {
       expect(s.allows(_n('a'), _noon), isTrue);
       // A truly dangerous request, a test and a withdrawal break the quiet hours.
       expect(s.allows(_n('r', kind: 'request', more: {'critical': true}), night), isTrue);
+      // The very hour a reminder asked for (P.6) breaks the quiet hours; an ordinary nudge does not.
+      expect(s.allows(_n('x', kind: 'nudge', more: {'explicit': true}), night), isTrue);
+      expect(s.allows(_n('y', kind: 'nudge'), night), isFalse);
       expect(s.allows(_n('t', kind: 'test'), night), isTrue);
       expect(s.allows(_n('r', kind: 'request', more: {'closed': {}}), night), isTrue);
       // The switches: each kind has its own; a test has none.

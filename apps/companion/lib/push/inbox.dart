@@ -84,10 +84,10 @@ class NoticeSettings {
   }
 
   /// `noticeAllowed` of the protocol: a withdrawal and a test always go, a truly dangerous
-  /// request breaks the quiet hours, the rest follows the switches and the hours.
+  /// request and the very hour a reminder was asked for break the quiet hours, the rest follows the switches and the hours.
   bool allows(PushNotice n, DateTime local) {
     if (!switchedOn(n)) return false;
-    if (n.closed || n.kind == NoticeKind.test || n.critical) return true;
+    if (n.closed || n.kind == NoticeKind.test || n.critical || n.explicit) return true;
     return !quietAt(local.hour * 60 + local.minute);
   }
 

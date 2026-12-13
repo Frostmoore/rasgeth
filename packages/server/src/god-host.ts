@@ -6,6 +6,7 @@ import { type GodAdvice, type GodNudge, type ModelSpec, weeklyMargin } from "@re
 import { complete, costUsd, type Pricing, streamWithFallback } from "@redgiant/providers";
 import type { RedGiantCore } from "./core.js";
 import type { GodInputs, RawAgent } from "./god-facts.js";
+import { parseMailId } from "./god-mail.js";
 import type { RoundHost, RoundModel } from "./god-round.js";
 
 /**
@@ -40,6 +41,7 @@ export async function godInputs(
   core: RedGiantCore,
   ownerId: string,
   now: number,
+  mailSince = now - DAY,
 ): Promise<GodInputs> {
   const since = new Date(now - DAY).toISOString();
   const agents = core.registry
@@ -146,7 +148,8 @@ export async function godInputs(
   } catch {
     calendar = null;
   }
-  const mail = await core.mail.unreadHeads(ownerId, 5).catch(() => null);
+  // Unread mail since the last round, sorted later; its words are data (P.9).
+  const mail = await core.mail.unreadHeads(ownerId, 15, new Date(mailSince)).catch(() => null);
   const margins = (await core.limits().catch(() => []))
     .flatMap((p) => p.windows.filter((w) => w.id === "7d").map((w) => weeklyMargin(w, now)))
     .filter((m): m is number => m !== null);
@@ -179,7 +182,30 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
     godName: (ownerId) => core.topics.god(ownerId)?.name,
     language: (ownerId) => core.language(ownerId),
     quiet: async (ownerId) => (await core.push.noticeSettings(ownerId)).quiet,
-    inputs: (ownerId, now) => godInputs(core, ownerId, now),
+    inputs: (ownerId, now, since) => godInputs(core, ownerId, now, since),
+    mail: {
+      view: (ownerId, mailId) => core.mail.view(ownerId, mailId),
+      samples: (ownerId, mailId) =>
+        core.mail.styleSamples(ownerId, parseMailId(mailId)?.box ?? "", 3),
+      draft: async (ownerId, mailId, body) => ({
+        mailId,
+        ...(await core.mail.draftReply(ownerId, mailId, body)),
+      }),
+      updateDraft: async (ownerId, d, body) => ({
+        mailId: d.mailId,
+        ...(await core.mail.updateDraft(
+          ownerId,
+          parseMailId(d.mailId)?.box ?? "",
+          d.draftId,
+          body,
+        )),
+      }),
+      sendDraft: (ownerId, d) =>
+        core.mail.sendDraft(ownerId, parseMailId(d.mailId)?.box ?? "", d.draftId),
+      archive: (ownerId, mailId) => core.mail.archive(ownerId, mailId),
+      unarchive: (ownerId, a) => core.mail.unarchive(ownerId, a),
+      promoRead: async (ownerId, since) => core.mail.readHeads(ownerId, new Date(since)),
+    },
     models: async () => {
       const out: RoundModel[] = [];
       for (const m of await core.models()) {

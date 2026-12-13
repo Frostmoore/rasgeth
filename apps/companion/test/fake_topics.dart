@@ -75,6 +75,21 @@ class FakeTopics {
     'model': 'deepseek/chat',
   };
   Json godAnswer = {'open': null, 'actedId': null};
+  Json godHoursBody = {
+    'follow': true,
+    'chosen': '09:00',
+    'effective': '09:00',
+    'median': null,
+    'answers': 0,
+  };
+  Json godMailBody = {
+    'id': 'b:1',
+    'from': 'Marco <marco@x.it>',
+    'subject': 'La demo?',
+    'date': '2026-12-13 18:00 UTC',
+    'text': 'Puoi confermare?',
+  };
+  bool godMailArchive = false;
 
   final active = <Json>[];
   final archived = <Json>[];
@@ -135,6 +150,26 @@ class FakeTopics {
       return ok(m == 'PUT' ? {'ok': true} : godSettings);
     }
     if (m == 'GET' && path == '/api/god/stats') return ok(godStatsBody);
+    // p3.17.0: reminders, reply hours, God and the person's mail.
+    if (path.startsWith('/api/god/reminders')) {
+      calls.add('REM $m $path ${jsonEncode(b)}');
+      return ok({'ok': true});
+    }
+    if (path == '/api/god/hours') {
+      if (m == 'PUT') godHoursBody = {...godHoursBody, 'follow': b['follow']};
+      return ok(m == 'PUT' ? {'ok': true} : godHoursBody);
+    }
+    if (path == '/api/god/mail-settings') {
+      if (m == 'PUT') godMailArchive = b['archivePromo'] == true;
+      return ok(m == 'PUT' ? {'ok': true} : {'archivePromo': godMailArchive});
+    }
+    if (m == 'GET' && path.startsWith('/api/god/mail/')) return ok(godMailBody);
+    if (path.startsWith('/api/god/advice/') && path.contains('/draft')) {
+      calls.add(
+        'DRAFT $m ${path.split('/')[4]} ${path.endsWith('/send') ? 'send' : jsonEncode(b)}',
+      );
+      return ok({'ok': true});
+    }
     if (m == 'POST' && path.startsWith('/api/god/advice/') && path.endsWith('/answer')) {
       calls.add('ANSWER ${path.split('/')[4]} ${b['index']}');
       return ok(godAnswer);

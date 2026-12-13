@@ -1398,6 +1398,24 @@ export class Api {
   godHours = () => this.call<import("@redgiant/protocol").GodHoursView>("GET", "/api/god/hours");
   setGodHours = (h: import("@redgiant/protocol").GodHours) =>
     this.call<{ ok: true }>("PUT", "/api/god/hours", h);
+  // ---- God and the person's mail (p3.17.0, P.9) ----
+  updateGodDraft = (adviceId: string, body: string) =>
+    this.call<import("@redgiant/protocol").GodAdvice>(
+      "PATCH",
+      `/api/god/advice/${encodeURIComponent(adviceId)}/draft`,
+      { body },
+    );
+  sendGodDraft = (adviceId: string) =>
+    this.call<{ ok: true }>("POST", `/api/god/advice/${encodeURIComponent(adviceId)}/draft/send`);
+  godMail = (mailId: string) =>
+    this.call<import("@redgiant/protocol").GodMailView>(
+      "GET",
+      `/api/god/mail/${encodeURIComponent(mailId)}`,
+    );
+  godMailSettings = () =>
+    this.call<import("@redgiant/protocol").GodMailSettings>("GET", "/api/god/mail-settings");
+  setGodMailSettings = (m: import("@redgiant/protocol").GodMailSettings) =>
+    this.call<{ ok: true }>("PUT", "/api/god/mail-settings", m);
   // ---- Settings › Notifications (P.1, `notices.ts` in the protocol) ----
   noticeSettings = () =>
     this.call<import("@redgiant/protocol").NoticeSettings>("GET", "/api/notices/settings");

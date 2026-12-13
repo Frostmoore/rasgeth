@@ -29,6 +29,118 @@ class AdviceAction {
   final String target;
 }
 
+/// A reply God drafted in the person's mailbox (p3.17.0, P.9): they edit it and send it themselves.
+class MailDraft {
+  const MailDraft({
+    required this.mailId,
+    required this.draftId,
+    required this.to,
+    required this.subject,
+    required this.body,
+  });
+
+  static MailDraft? fromJson(Object? o) {
+    final j = _map(o);
+    final mailId = _s(j['mailId']);
+    if (mailId == null) return null;
+    return MailDraft(
+      mailId: mailId,
+      draftId: _i(j['draftId']),
+      to: _s(j['to']) ?? '',
+      subject: _s(j['subject']) ?? '',
+      body: _s(j['body']) ?? '',
+    );
+  }
+
+  final String mailId;
+  final int draftId;
+  final String to;
+  final String subject;
+  final String body;
+}
+
+/// One mail as «Apri la mail» shows it: data written by someone else, plain text.
+class GodMail {
+  const GodMail({
+    required this.subject,
+    required this.from,
+    required this.date,
+    required this.text,
+  });
+
+  factory GodMail.fromJson(Object? o) {
+    final j = _map(o);
+    return GodMail(
+      subject: _s(j['subject']) ?? '',
+      from: _s(j['from']) ?? '',
+      date: _s(j['date']) ?? '',
+      text: _s(j['text']) ?? '',
+    );
+  }
+
+  final String subject;
+  final String from;
+  final String date;
+  final String text;
+}
+
+/// A reminder of the person's, waiting for its time or come and waiting for «Fatto» (p3.17.0, P.6).
+class GodReminder {
+  const GodReminder({
+    required this.id,
+    required this.text,
+    required this.dueAt,
+    required this.fired,
+  });
+
+  static GodReminder? fromJson(Object? o) {
+    final j = _map(o);
+    final id = _s(j['id']);
+    if (id == null) return null;
+    return GodReminder(
+      id: id,
+      text: _s(j['text']) ?? '',
+      dueAt: DateTime.tryParse(_s(j['dueAt']) ?? '')?.toLocal(),
+      fired: j['state'] == 'fired',
+    );
+  }
+
+  final String id;
+  final String text;
+  final DateTime? dueAt;
+  final bool fired;
+}
+
+/// The hour God writes at in the morning, and why (p3.17.0, P.6).
+class GodHours {
+  const GodHours({
+    this.follow = true,
+    this.chosen = '09:00',
+    this.effective = '09:00',
+    this.median,
+    this.answers = 0,
+  });
+
+  factory GodHours.fromJson(Object? o) {
+    final j = _map(o);
+    return GodHours(
+      follow: j['follow'] != false,
+      chosen: _s(j['chosen']) ?? '09:00',
+      effective: _s(j['effective']) ?? '09:00',
+      median: _s(j['median']),
+      answers: _i(j['answers']),
+    );
+  }
+
+  final bool follow;
+  final String chosen;
+  final String effective;
+  final String? median;
+  final int answers;
+
+  bool get moved => follow && median != null && effective != chosen;
+}
+
 /// What happened since yesterday, what waits today, and what God did by itself.
 class MorningSummary {
   const MorningSummary({
@@ -62,6 +174,7 @@ class GodAdvice {
     required this.actions,
     required this.status,
     this.summary,
+    this.draft,
   });
 
   static GodAdvice? fromJson(Object? o) {
@@ -81,6 +194,7 @@ class GodAdvice {
       summary: j['summary'] is Map<String, dynamic>
           ? MorningSummary.fromJson(j['summary'] as Map<String, dynamic>)
           : null,
+      draft: MailDraft.fromJson(j['draft']),
     );
   }
 
@@ -91,11 +205,12 @@ class GodAdvice {
   final List<AdviceAction> actions;
   final String status;
   final MorningSummary? summary;
+  final MailDraft? draft;
 }
 
 /// «Oggi»: the day's summary and the open advices.
 class GodToday {
-  const GodToday({this.summary, this.advices = const []});
+  const GodToday({this.summary, this.advices = const [], this.reminders = const []});
 
   factory GodToday.fromJson(Object? o) {
     final j = _map(o);
@@ -105,16 +220,28 @@ class GodToday {
         for (final a in (j['advices'] is List ? j['advices'] as List : const []))
           ?GodAdvice.fromJson(a),
       ],
+      reminders: [
+        for (final r in (j['reminders'] is List ? j['reminders'] as List : const []))
+          ?GodReminder.fromJson(r),
+      ],
     );
   }
 
   final GodAdvice? summary;
   final List<GodAdvice> advices;
+  final List<GodReminder> reminders;
 }
 
 /// Where answering an advice leads: a `topic`, a `request`, an `invite`, or nowhere.
 class AdviceAnswer {
-  const AdviceAnswer({this.open, this.topicId, this.requestId, this.text, this.actedId});
+  const AdviceAnswer({
+    this.open,
+    this.topicId,
+    this.requestId,
+    this.mailId,
+    this.text,
+    this.actedId,
+  });
 
   factory AdviceAnswer.fromJson(Object? o) {
     final j = _map(o);
@@ -123,6 +250,7 @@ class AdviceAnswer {
       open: _s(open['kind']),
       topicId: _s(open['topicId']),
       requestId: _s(open['requestId']),
+      mailId: _s(open['mailId']),
       text: _s(open['text']),
       actedId: _s(j['actedId']),
     );
@@ -131,6 +259,7 @@ class AdviceAnswer {
   final String? open;
   final String? topicId;
   final String? requestId;
+  final String? mailId;
   final String? text;
   final String? actedId;
 }

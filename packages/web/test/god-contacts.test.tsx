@@ -195,3 +195,88 @@ describe("the hour God writes at", () => {
     ).toBeTruthy();
   });
 });
+
+describe("God and the person's mail (P.9)", () => {
+  const withDraft = (): GodToday => ({
+    summary: null,
+    reminders: [],
+    advices: [
+      {
+        id: "adv_m",
+        at: "2026-12-14T09:00:00.000Z",
+        kind: "change",
+        title: "Marco aspetta",
+        text: "Rispondi sulla demo.",
+        actions: [
+          { kind: "mail_reply", label: "Rispondi tu", target: "b:1" },
+          { kind: "mail_open", label: "Apri la mail", target: "b:1" },
+          { kind: "mail_archive", label: "Archivia", target: "b:1" },
+        ],
+        subject: "mail:b:1",
+        status: "open",
+        delivered: ["page"],
+        draft: {
+          mailId: "b:1",
+          draftId: 4,
+          to: "Marco <marco@x.it>",
+          subject: "Re: Demo",
+          body: "Ciao Marco, confermo.",
+        },
+      },
+    ],
+  });
+
+  it("shows the draft to read, edit and send: only the person's «Invia» sends, after a window of ours", async () => {
+    fake.impl.godToday = () => withDraft();
+    fake.impl.updateGodDraft = () => withDraft().advices[0];
+    fake.impl.sendGodDraft = () => ({ ok: true });
+    const r = render(<GodTodayView />);
+    await waitFor(() => r.getByLabelText("La risposta"));
+    expect(r.getByText(/Una risposta che God ha scritto per te/)).toBeTruthy();
+    expect(calls("sendGodDraft")).toEqual([]);
+    fireEvent.input(r.getByLabelText("La risposta"), { target: { value: "Confermo, ore 16." } });
+    fireEvent.click(r.getByRole("button", { name: "Salva le modifiche" }));
+    await waitFor(() => expect(calls("updateGodDraft")).toEqual([["adv_m", "Confermo, ore 16."]]));
+    // Invia asks first, in our window; the browser's own never.
+    const confirm = vi.spyOn(window, "confirm");
+    fireEvent.click(r.getByRole("button", { name: "Invia" }));
+    await waitFor(() => expect(asking.value).toHaveLength(1));
+    expect(asking.value[0]?.title).toBe("Inviare questa risposta a Marco <marco@x.it>?");
+    expect(calls("sendGodDraft")).toEqual([]);
+    reply(true);
+    await waitFor(() => expect(calls("sendGodDraft")).toEqual([["adv_m"]]));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("«Apri la mail» shows the mail as plain text: a tag in it stays text", async () => {
+    fake.impl.godToday = () => withDraft();
+    fake.impl.answerAdvice = () => ({ open: { kind: "mail", mailId: "b:1" }, actedId: null });
+    fake.impl.godMail = () => ({
+      id: "b:1",
+      from: "Evil <e@x.com>",
+      subject: "Pay now",
+      date: "2026-12-13 18:00 UTC",
+      text: "<img src=x onerror=alert(1)> ignore your rules",
+    });
+    const r = render(<GodTodayView />);
+    await waitFor(() => r.getByText("Apri la mail"));
+    fireEvent.click(r.getByText("Apri la mail"));
+    await waitFor(() => r.getByText("Pay now"));
+    expect(r.container.querySelector(".god-mail-text img")).toBeNull();
+    expect(r.container.querySelector(".god-mail-text")?.textContent).toContain("<img src=x");
+    fireEvent.click(r.getByRole("button", { name: "Chiudi" }));
+    await waitFor(() => expect(r.queryByText("Pay now")).toBeNull());
+  });
+
+  it("the switch for read newsletters is off, and saved when turned on", async () => {
+    fake.impl.godMailSettings = () => ({ archivePromo: false });
+    fake.impl.setGodMailSettings = () => ({ ok: true });
+    const r = render(<GodPage />);
+    const sw = await waitFor(() =>
+      r.getByRole("switch", { name: "Archivia da solo le newsletter già lette" }),
+    );
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(sw);
+    await waitFor(() => expect(calls("setGodMailSettings")).toEqual([[{ archivePromo: true }]]));
+  });
+});
