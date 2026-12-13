@@ -3,10 +3,21 @@
 // by itself. Kept out of the core's file; the core only builds it.
 import { budgetKeys } from "@redgiant/hierarchy";
 import { type GodAdvice, type GodNudge, type ModelSpec, weeklyMargin } from "@redgiant/protocol";
-import { complete, costUsd, streamWithFallback } from "@redgiant/providers";
+import { complete, costUsd, type Pricing, streamWithFallback } from "@redgiant/providers";
 import type { RedGiantCore } from "./core.js";
 import type { GodInputs, RawAgent } from "./god-facts.js";
 import type { RoundHost, RoundModel } from "./god-round.js";
+
+/**
+ * The round's room for an answer (3.16.1): models that reason before answering (DeepSeek Flash,
+ * whose reasoning cannot be switched off) spent the old 700 on reasoning and answered nothing.
+ */
+export const ROUND_MAX_TOKENS = 4000;
+/**
+ * Prices for a model the catalog does not price (3.16.1: DeepSeek Flash counted 0 $, so the daily
+ * cap could never stop the round): on the safe side, USD per million tokens.
+ */
+export const UNPRICED: Pricing = { input: 2, output: 8, cacheRead: 0.5, cacheWrite: 2 };
 
 const DAY = 86_400_000;
 
@@ -189,10 +200,13 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
           system: req.system,
           tools: [],
           messages: [{ role: "user", parts: [{ type: "text", text: req.prompt }] }],
-          maxTokens: 700,
+          maxTokens: ROUND_MAX_TOKENS,
         }),
       );
-      const usd = costUsd(c.usage, core.providers.get(c.provider).modelInfo(c.model).pricing);
+      const usd = costUsd(
+        c.usage,
+        core.providers.get(c.provider).modelInfo(c.model).pricing ?? UNPRICED,
+      );
       const god = core.topics.god(ownerId);
       if (god)
         await core.budget

@@ -649,7 +649,10 @@ export class GodRound {
     const used = { model: asked.model, costUsd: asked.usd };
     const parsed = parseRoundReply(asked.text);
     if (!parsed.ok) {
-      await say("invalid_reply", counts, "silence", { ...used, detail: asked.text.slice(0, 200) });
+      await say("invalid_reply", counts, "silence", {
+        ...used,
+        detail: asked.text.trim() ? asked.text.slice(0, 200) : "(the model answered nothing)",
+      });
       return finish({ kind: "silence", reason: "invalid_reply" });
     }
     const c = parsed.reply.contact;

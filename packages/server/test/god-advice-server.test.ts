@@ -59,6 +59,26 @@ describe("God's advice, on a server", () => {
     expect((await s.api("GET", "/api/god/round")).body).toEqual(mine);
   });
 
+  it("leaves room for a reasoning model's answer and prices a model the catalog does not (3.16.1)", async () => {
+    const asked: number[] = [];
+    s = await startServer(
+      (req) => {
+        asked.push(req.maxTokens ?? 0);
+        return { text: reply, usage: { inputTokens: 3000, outputTokens: 1500 } };
+      },
+      { models: ["m"] },
+    );
+    await s.api("POST", "/api/agents", { kind: "god", parentId: null, name: "God" });
+    await s.core.godRound.addReminder("me", "Chiama Anna", morning() - H);
+    expect((await s.core.godRound.tick("me", morning()))?.kind).toBe("advice");
+    // DeepSeek Flash reasoned through the old 700 tokens and answered nothing.
+    expect(asked).toEqual([4000]);
+    // The fake model has no price: the safe one counts, so the daily cap can stop the round.
+    const [round] = await s.core.store.list({ types: ["god.round"] });
+    // 3000 in and 1500 out at the safe prices (2 and 8 $ per million).
+    expect((round?.payload as { costUsd?: number }).costUsd).toBeCloseTo(0.018, 4);
+  });
+
   it("sends the advice through the nudge path, writes no topic, and an answer opens or invites", async () => {
     s = await setup();
     await s.core.godRound.addReminder("me", "Chiama Anna", morning() - H);
