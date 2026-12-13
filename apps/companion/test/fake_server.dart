@@ -126,6 +126,9 @@ class FakeRedGiant {
   /// 3.12.1: God's friendly nudge on the live connection.
   void nudge(Map<String, dynamic> n) => _toAll({'type': 'god.nudge', 'nudge': n});
 
+  /// p3.16.0: a new or changed advice of God on the live connection.
+  void godAdvice(Map<String, dynamic> a) => _toAll({'type': 'god.advice', 'advice': a});
+
   /// What God or the page did elsewhere (p3.8.9): a project, an agent, a conversation made there.
   Map<String, dynamic> projectMadeElsewhere(String id, String name) {
     final made = {

@@ -15,6 +15,7 @@ import {
 } from "./doc.js";
 import { DeviceInput } from "./emulators.js";
 import { Event } from "./events.js";
+import { GodAdvice } from "./god-advice.js";
 import { ImagePart } from "./messages.js";
 import { GodNudge } from "./nudges.js";
 import { Answers, QuestionRequestInfo } from "./questions.js";
@@ -458,6 +459,8 @@ export const ServerMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("rules.changed") }),
   /** God's friendly nudge (3.12.1): a notification, never a request; nothing waits for it. */
   z.object({ type: z.literal("god.nudge"), nudge: GodNudge }),
+  /** God's advice (p3.16.0): a new one, or one changed; the «Oggi» views show it at once. */
+  z.object({ type: z.literal("god.advice"), advice: GodAdvice }),
   /** An automation's message for the web page (`notify.to: [web]`). */
   z.object({
     type: z.literal("automation.notice"),

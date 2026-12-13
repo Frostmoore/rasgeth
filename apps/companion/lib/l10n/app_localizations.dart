@@ -37409,6 +37409,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cannot read your notification choices now.'**
   String get noticesLoadFailed;
+
+  /// No description provided for @godSection.
+  ///
+  /// In en, this message translates to:
+  /// **'God'**
+  String get godSection;
+
+  /// No description provided for @godLead.
+  ///
+  /// In en, this message translates to:
+  /// **'God follows your day: what waits for you, what broke, what is on today. A few words at a time, when there is something true to say.'**
+  String get godLead;
+
+  /// No description provided for @godTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get godTodayTitle;
+
+  /// No description provided for @godSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How God follows you'**
+  String get godSettingsTitle;
+
+  /// No description provided for @godNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to tell you right now.'**
+  String get godNothing;
+
+  /// No description provided for @godSumDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished since yesterday'**
+  String get godSumDone;
+
+  /// No description provided for @godSumBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a look'**
+  String get godSumBroken;
+
+  /// No description provided for @godSumToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting today'**
+  String get godSumToday;
+
+  /// No description provided for @godSumAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'What God did by itself'**
+  String get godSumAlone;
+
+  /// No description provided for @godUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo what God just did'**
+  String get godUndo;
+
+  /// No description provided for @godOn.
+  ///
+  /// In en, this message translates to:
+  /// **'God follows my day'**
+  String get godOn;
+
+  /// No description provided for @godOnHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched off, only the old good morning is left.'**
+  String get godOnHelp;
+
+  /// No description provided for @godMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts a day, at most'**
+  String get godMax;
+
+  /// No description provided for @godMaxHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The morning summary counts as one; never at night, never two within two hours.'**
+  String get godMaxHelp;
+
+  /// No description provided for @godMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning summary at'**
+  String get godMorning;
+
+  /// No description provided for @godMorningHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The first contact of the day.'**
+  String get godMorningHelp;
+
+  /// No description provided for @godModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model for the rounds'**
+  String get godModel;
+
+  /// No description provided for @godModelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A small model does this, not the one you work with.'**
+  String get godModelHelp;
+
+  /// No description provided for @godModelAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'The cheapest I have'**
+  String get godModelAuto;
+
+  /// No description provided for @godCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily spend, at most'**
+  String get godCap;
+
+  /// No description provided for @godCapHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Past it God goes back to the fixed words until tomorrow.'**
+  String get godCapHelp;
+
+  /// No description provided for @godFollowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should God follow?'**
+  String get godFollowTitle;
+
+  /// No description provided for @godFollowTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Topics and work standing still'**
+  String get godFollowTopics;
+
+  /// No description provided for @godFollowAgents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents and orchestrators'**
+  String get godFollowAgents;
+
+  /// No description provided for @godFollowRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests and questions'**
+  String get godFollowRequests;
+
+  /// No description provided for @godFollowAutomations.
+  ///
+  /// In en, this message translates to:
+  /// **'Automations that failed'**
+  String get godFollowAutomations;
+
+  /// No description provided for @godFollowCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get godFollowCalendar;
+
+  /// No description provided for @godFollowMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail (only who wrote and the subject)'**
+  String get godFollowMail;
+
+  /// No description provided for @godFollowUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get godFollowUpdates;
+
+  /// No description provided for @godStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'So far'**
+  String get godStatsTitle;
+
+  /// No description provided for @godStatsContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts today: {n} of {max}'**
+  String godStatsContacts(String n, String max);
+
+  /// No description provided for @godStatsAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted {a}, not now {d}, ignored {i} (30 days)'**
+  String godStatsAnswers(String a, String d, String i);
+
+  /// No description provided for @godStatsSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent: {today} today, {month} this month'**
+  String godStatsSpend(String today, String month);
+
+  /// No description provided for @godStatsModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model: {model}'**
+  String godStatsModel(String model);
+
+  /// No description provided for @godStatsNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'No model: only the fixed words'**
+  String get godStatsNoModel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

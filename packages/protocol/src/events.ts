@@ -5,6 +5,12 @@ import { CanvasDo, CanvasTargetSchema } from "./canvas.js";
 import { MAX_NOTES, MAX_QUOTES, MessageQuote } from "./chat-tools.js";
 import { DocDecidedPayload, DocOpsPayload, DocProposedPayload, DocReplacedPayload } from "./doc.js";
 import { FoundWidget } from "./found.js";
+import {
+  GodActedPayload,
+  GodAdvicePayload,
+  GodAnsweredPayload,
+  GodRoundPayload,
+} from "./god-advice.js";
 import { AssistantPart, ImagePart, NativeContent, StopReason } from "./messages.js";
 import { MessageMetrics } from "./metrics.js";
 import { PortraitAgents, PortraitTraitPayload } from "./portrait.js";
@@ -1189,6 +1195,16 @@ export const EventBody = z.discriminatedUnion("type", [
   z.object({ type: z.literal("message.moved"), payload: MessageMovedPayload }),
   /** A task handed over in a moved exchange: its report goes to the new topic. */
   z.object({ type: z.literal("task.redirected"), payload: TaskRedirectedPayload }),
+  /**
+   * God's rounds and advice (p3.16.0, `god-round.ts`): owner-level events, no session. A round says
+   * what it saw, what it decided and why (silence has a reason too); an advice is a contact; an
+   * answer says what the person pressed; `god.acted` is what God did by itself (or at a tap) to an
+   * agent or a reminder, undoable when it makes sense. Never written into a topic.
+   */
+  z.object({ type: z.literal("god.round"), payload: GodRoundPayload }),
+  z.object({ type: z.literal("god.advice"), payload: GodAdvicePayload }),
+  z.object({ type: z.literal("god.advice_answered"), payload: GodAnsweredPayload }),
+  z.object({ type: z.literal("god.acted"), payload: GodActedPayload }),
   z.object({
     type: z.literal("redaction"),
     payload: z.object({ targetSeq: z.number().int(), reason: z.string() }),

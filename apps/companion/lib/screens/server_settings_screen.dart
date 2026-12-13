@@ -15,6 +15,7 @@ import '../api/web_settings.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
+import '../settings/god_screen.dart';
 import '../settings/code_settings.dart';
 import '../settings/projects_settings.dart';
 import '../api/types.dart' show AgentModel;
@@ -659,6 +660,15 @@ class _ServerSettingsScreenState extends State<ServerSettingsScreen> {
                       l.knMemEyebrow,
                       l.knHubMemory,
                       () => openSharedMemory(context),
+                    ),
+                    // p3.16.0: God who follows the day («Oggi» and how often), native.
+                    _hub(
+                      c,
+                      'god',
+                      RgIcons.spark,
+                      l.godSection,
+                      l.godLead,
+                      () => openGodSettings(context),
                     ),
                     // 3.9.4: the person's portrait («Mirror»), native.
                     _hub(

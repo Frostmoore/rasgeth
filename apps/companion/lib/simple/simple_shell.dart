@@ -51,6 +51,8 @@ import '../ui/rg_menu.dart';
 import '../screens/new_agent_screen.dart' show RgSwitch;
 import '../mascot/mascot_view.dart';
 import '../ui/words.dart' as words;
+import '../god/god_today.dart';
+import '../settings/god_screen.dart' show GodControls;
 import 'nudge_controls.dart';
 import 'simple_giant.dart';
 import 'simple_strip.dart';
@@ -529,7 +531,9 @@ class _NudgeBalloon extends StatelessWidget {
                 child: InkWell(
                   key: const Key('simple-nudge-open'),
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => app.simple.openNudge(topicId: nudge.topicId, text: nudge.text),
+                  onTap: () => nudge.adviceId != null
+                      ? app.simple.openNudge()
+                      : app.simple.openNudge(topicId: nudge.topicId, text: nudge.text),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
                     child: Text(
@@ -950,6 +954,8 @@ class _TodayScreenState extends State<TodayScreen> {
                               ),
                             // The ready-made assistants (3.12, still to be defined): none, nothing shown.
                             if (!chat && s.assistants.isNotEmpty) _Assistants(list: s.assistants),
+                            // «Oggi» of God's advice (p3.16.0): the summary and what he suggests.
+                            if (!chat) const GodTodayView(),
                             if (!chat)
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
@@ -2522,6 +2528,14 @@ class _SimpleSettingsScreenState extends State<SimpleSettingsScreen> {
                               help: l.nudgeHelp,
                               wide: true,
                               trailing: const NudgeControls(),
+                            ),
+                            // God who follows the day (p3.16.0): what to follow, how often, the counter.
+                            _Row(
+                              key: const Key('simple-god'),
+                              title: l.godSection,
+                              help: l.godLead,
+                              wide: true,
+                              trailing: const GodControls(),
                             ),
                             _Row(
                               title: l.smpSpend,

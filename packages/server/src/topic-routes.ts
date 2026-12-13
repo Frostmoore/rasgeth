@@ -5,12 +5,15 @@
 //   POST /api/god/topics/:id/archive | /restore | /read → { ok: true } (404: not a topic of God)
 //   GET  /api/god/topics/settings                  → { model, defaultModel } (the routing model)
 //   PUT  /api/god/topics/settings { model | null } → { ok: true }
+//   GET  /api/god/today → GodToday; GET|PUT /api/god/round → GodSettings; GET /api/god/stats → GodStats (p3.16.0)
+//   POST /api/god/advice/:id/answer { index } → AdviceAnswerResult; POST /api/god/acted/:id/undo; POST /api/god/reminders
 //   GET  /api/god/nudges → NudgeSettings; PUT /api/god/nudges NudgeSettings → { ok: true } (3.12.1)
 // Shapes in `@redgiant/protocol` (`topics.ts`). The old apps' `POST /api/agents/:id/work-session`
 // gives God's latest active topic.
 
 import {
   GodMessageRequest,
+  GodSettings,
   ModelSpec,
   MoveRequest,
   NudgeSettings,
@@ -19,6 +22,7 @@ import {
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import type { RedGiantCore } from "./core.js";
+import { GodAdviceError } from "./god-round.js";
 import { TopicError } from "./topics.js";
 
 // biome-ignore lint/suspicious/noExplicitAny: the app's own Env, kept private in app.ts
@@ -43,6 +47,49 @@ export function topicRoutes<E extends { Variables: any }>(
     if (!b.success) return c.json({ error: b.error.message }, 400);
     await core.nudges.setSettings(owner(c), b.data);
     return c.json({ ok: true }, 200);
+  });
+
+  // God's advice (p3.16.0): «Oggi», the round's settings and counter, the buttons, the undo.
+  app.get("/api/god/today", async (c) => c.json(await core.godRound.today(owner(c)), 200));
+  app.get("/api/god/round", async (c) => c.json(await core.godRound.settings(owner(c)), 200));
+  app.put("/api/god/round", async (c) => {
+    const b = GodSettings.safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    await core.godRound.setSettings(owner(c), b.data);
+    return c.json({ ok: true }, 200);
+  });
+  app.get("/api/god/stats", async (c) => c.json(await core.godRound.stats(owner(c)), 200));
+  app.post("/api/god/advice/:id/answer", async (c) => {
+    const b = z
+      .object({ index: z.number().int().min(0).max(9) })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    try {
+      return c.json(await core.godRound.answer(owner(c), c.req.param("id"), b.data.index), 200);
+    } catch (err) {
+      if (err instanceof GodAdviceError) return c.json({ error: err.message }, err.status);
+      throw err;
+    }
+  });
+  app.post("/api/god/acted/:id/undo", async (c) => {
+    try {
+      await core.godRound.undo(owner(c), c.req.param("id"));
+      return c.json({ ok: true }, 200);
+    } catch (err) {
+      if (err instanceof GodAdviceError) return c.json({ error: err.message }, err.status);
+      throw err;
+    }
+  });
+  // The person's own «remind me» (a text and a time); God speaks of it when it is due.
+  app.post("/api/god/reminders", async (c) => {
+    const b = z
+      .object({ text: z.string().min(1).max(300), dueAt: z.iso.datetime() })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: b.error.message }, 400);
+    return c.json(
+      await core.godRound.addReminder(owner(c), b.data.text, Date.parse(b.data.dueAt)),
+      200,
+    );
   });
 
   app.get("/api/god/topics", async (c) => {

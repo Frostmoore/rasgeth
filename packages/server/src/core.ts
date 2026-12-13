@@ -279,6 +279,8 @@ import { ffmpegOnPath, locateFfmpeg } from "./ffmpeg.js";
 import { FileTriggers } from "./file-triggers.js";
 import { FOUND_GUIDANCE, type FoundToolHost, showResultsTool } from "./found-widgets.js";
 import type { GitHosts } from "./git-hosts.js";
+import { godRoundHost } from "./god-host.js";
+import { GodRound } from "./god-round.js";
 import { type GodotAsk, GodotTemplates, type GodotToolDeps, godotTool } from "./godot.js";
 import { grantPermission } from "./grant-permission.js";
 import { HISTORY_BUDGET, indexBefore, pageBefore, pictureOf, slimEvent } from "./history-page.js";
@@ -1117,7 +1119,15 @@ export class RedGiantCore implements OrchestrationHost {
     | undefined;
   /** God's friendly nudges (3.12.1): a notification, never a request. */
   readonly nudges: NudgeService;
+  /** God's round (p3.16.0): advice from the facts of the person's day. */
+  readonly godRound: GodRound;
   private readonly nudgeListeners = new Set<(ownerId: string, nudge: GodNudge) => void>();
+  /** A nudge to the open pages and apps and, by push, to the devices. */
+  announce(ownerId: string, nudge: GodNudge, godName: string): void {
+    for (const f of this.nudgeListeners) f(ownerId, nudge);
+    this.push.nudge(ownerId, nudge, godName);
+  }
+
   /** The open pages and apps hear God's nudges (`god.nudge`). */
   onNudge(listener: (ownerId: string, nudge: GodNudge) => void): () => void {
     this.nudgeListeners.add(listener);
@@ -1377,11 +1387,10 @@ export class RedGiantCore implements OrchestrationHost {
       language: (ownerId) => this.language(ownerId),
       godName: (ownerId) =>
         this.registry.list({ ownerId, activeOnly: true }).find((a) => a.kind === "god")?.name,
-      deliver: (ownerId, nudge, godName) => {
-        for (const f of this.nudgeListeners) f(ownerId, nudge);
-        this.push.nudge(ownerId, nudge, godName);
-      },
+      deliver: (ownerId, nudge, godName) => this.announce(ownerId, nudge, godName),
     });
+    // God's round (p3.16.0): advice from the person's day; the fixed nudge above is its fallback.
+    this.godRound = new GodRound(godRoundHost(this));
     this.browserLinks = new BrowserLinks({ db: o.db, vault: this.vault });
     // Conversions (G34.3): programs in the data folder's tools, LibreOffice with its own profile.
     // Every program found or downloaded goes on the PATH of the agents' commands (p3.3.1).
@@ -2166,8 +2175,8 @@ export class RedGiantCore implements OrchestrationHost {
     );
     for (const ownerId of owners) {
       await this.topics.tick(ownerId, now);
-      // God's friendly nudge, when one is due (3.12.1).
-      await this.nudges.tick(ownerId, now).catch(() => null);
+      // God's round (p3.16.0), whose fallback is the friendly nudge of 3.12.1.
+      await this.godRound.tick(ownerId, now).catch(() => null);
     }
   }
 

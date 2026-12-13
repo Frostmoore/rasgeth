@@ -299,6 +299,24 @@ export class MailService {
     return (await this.o.accounts.boxes(owner).catch(() => [])).filter((b) => b.agents === true);
   }
 
+  /**
+   * The newest unread messages of the person's first open mailbox, sender and subject only (p3.16.0:
+   * God's round reads no body, no snippet). Null when no mailbox is open to the agents.
+   */
+  async unreadHeads(
+    owner: string,
+    limit = 5,
+  ): Promise<{ id: string; from: string; subject: string }[] | null> {
+    const boxes = await this.open(owner);
+    const first = boxes[0];
+    if (!first) return null;
+    const { account } = await this.mailbox(owner, first.id);
+    const uids = (await this.o.client.search(account, "INBOX", { unread: true })).slice(0, limit);
+    if (uids.length === 0) return [];
+    const hits = await this.o.client.headers(account, "INBOX", uids, 0);
+    return hits.map((h) => ({ id: `${first.id}:${h.uid}`, from: h.from, subject: h.subject }));
+  }
+
   /** A mailbox by id, name or address (the first one open when none is given), with its account. */
   async mailbox(
     owner: string,

@@ -25,7 +25,7 @@ for (const [lang, text] of Object.entries(parts))
     words[lang][m[1]] = fillProduct(new Function(`return ${m[2]};`)());
 
 const wanted = Object.keys(words.en).filter(
-  (k) => /^(smp[A-Z]|nudge[A-Z]|wzLook|ui(Title|Help|Simple|Full)$)/.test(k) && k in words.it,
+  (k) => /^(smp[A-Z]|god[A-Z]|nudge[A-Z]|wzLook|ui(Title|Help|Simple|Full)$)/.test(k) && k in words.it,
 );
 if (wanted.length < 60) throw new Error(`only ${wanted.length} words found`);
 

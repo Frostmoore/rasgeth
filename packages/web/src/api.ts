@@ -1393,6 +1393,20 @@ export class Api {
     this.call<import("@redgiant/protocol").NudgeSettings>("GET", "/api/god/nudges");
   setNudgeSettings = (s: import("@redgiant/protocol").NudgeSettings) =>
     this.call<{ ok: true }>("PUT", "/api/god/nudges", s);
+  // ---- God's advice (p3.16.0, `god-advice.ts` in the protocol) ----
+  godToday = () => this.call<import("@redgiant/protocol").GodToday>("GET", "/api/god/today");
+  godRound = () => this.call<import("@redgiant/protocol").GodSettings>("GET", "/api/god/round");
+  setGodRound = (s: import("@redgiant/protocol").GodSettings) =>
+    this.call<{ ok: true }>("PUT", "/api/god/round", s);
+  godStats = () => this.call<import("@redgiant/protocol").GodStats>("GET", "/api/god/stats");
+  answerAdvice = (id: string, index: number) =>
+    this.call<import("@redgiant/protocol").AdviceAnswerResult>(
+      "POST",
+      `/api/god/advice/${encodeURIComponent(id)}/answer`,
+      { index },
+    );
+  undoGodActed = (id: string) =>
+    this.call<{ ok: true }>("POST", `/api/god/acted/${encodeURIComponent(id)}/undo`);
   // ---- God's topics (3.12, `topics.ts` in the protocol) ----
   /** «Oggi»'s topics: the active ones; `archived` the archive, `q` words in titles and summaries. */
   topics = (o: { archived?: boolean; q?: string } = {}) => {

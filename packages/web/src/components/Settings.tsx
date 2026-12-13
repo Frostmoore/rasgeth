@@ -32,6 +32,7 @@ import {
   IconServer,
   IconSettings,
   IconShield,
+  IconSpark,
   IconTelegram,
   IconTerminal,
   IconTool,
@@ -55,6 +56,7 @@ import { Emulators } from "./Emulators.js";
 import { ExternalAgents } from "./ExternalAgents.js";
 import { SystemSettings } from "./FirstBoot.js";
 import { General } from "./General.js";
+import { GodPage } from "./GodPage.js";
 import { Hierarchy } from "./Hierarchy.js";
 import { ImportFrom } from "./ImportFrom.js";
 import { Keychain } from "./Keychain.js";
@@ -102,6 +104,7 @@ export const GROUPS: { title: () => string; sections: Section[] }[] = [
       { id: "setup", label: () => t("setupWizard"), icon: <IconCompass size={20} /> },
       { id: "import", label: () => t("impSection"), icon: <IconUpload size={20} /> },
       { id: "voice", label: () => t("voiceTitle"), icon: <IconMic size={20} /> },
+      { id: "god", label: () => t("godSection"), icon: <IconSpark size={20} /> },
     ],
   },
   {
@@ -242,6 +245,7 @@ export function Settings({
         {section === "setup" && <Setup />}
         {section === "import" && <ImportFrom />}
         {section === "voice" && <VoiceSettingsPage />}
+        {section === "god" && <GodPage />}
         {section === "agents" && <Hierarchy />}
         {section === "projects" && <ProjectsPage />}
         {section === "artifacts" && <Artifacts />}

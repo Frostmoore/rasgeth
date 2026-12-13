@@ -1,0 +1,250 @@
+// How God's round touches the rest of the server (p3.16.0, `god-round.ts`): the raw lists of the
+// person's day (read-only), one cheap model request, delivery, and the few small things God may do
+// by itself. Kept out of the core's file; the core only builds it.
+import { budgetKeys } from "@redgiant/hierarchy";
+import { type GodAdvice, type GodNudge, type ModelSpec, weeklyMargin } from "@redgiant/protocol";
+import { complete, costUsd, streamWithFallback } from "@redgiant/providers";
+import type { RedGiantCore } from "./core.js";
+import type { GodInputs, RawAgent } from "./god-facts.js";
+import type { RoundHost, RoundModel } from "./god-round.js";
+
+const DAY = 86_400_000;
+
+interface Row {
+  agent_id: string | null;
+  ts: string;
+  payload: string | null;
+}
+
+const json = (s: string | null): Record<string, unknown> => {
+  try {
+    return s ? (JSON.parse(s) as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** The raw lists of the person's day. Each source that fails is simply missing. */
+export async function godInputs(
+  core: RedGiantCore,
+  ownerId: string,
+  now: number,
+): Promise<GodInputs> {
+  const since = new Date(now - DAY).toISOString();
+  const agents = core.registry
+    .list({ ownerId, activeOnly: false })
+    .filter((a) => a.kind === "orchestrator" && a.status !== "removed" && !a.archived);
+  const last = agents.length
+    ? await core.db
+        .query<{ agent_id: string; ts: string }>(
+          "SELECT agent_id, max(ts) AS ts FROM rg_events WHERE owner_id = $1 AND agent_id = ANY($2) GROUP BY agent_id",
+          [ownerId, agents.map((a) => a.id)],
+        )
+        .catch(() => [])
+    : [];
+  const lastAt = new Map(last.map((r) => [r.agent_id, Date.parse(r.ts)]));
+  const rawAgents: RawAgent[] = [];
+  for (const a of agents) {
+    const project = a.projectId
+      ? await core.projects.get(ownerId, a.projectId).catch(() => undefined)
+      : undefined;
+    rawAgents.push({
+      id: a.id,
+      name: a.name,
+      kind: a.kind,
+      status: a.status === "stopped" ? "stopped" : "active",
+      projectId: a.projectId,
+      projectName: project?.name,
+      openTasks: core.tasks.stillOpen(a.id).length,
+      lastActivityAt: lastAt.get(a.id) ?? null,
+    });
+  }
+  const failed = await core.db
+    .query<Row>(
+      "SELECT agent_id, ts, payload FROM rg_events WHERE owner_id = $1 AND type = 'turn.failed' AND ts > $2 ORDER BY seq DESC LIMIT 10",
+      [ownerId, since],
+    )
+    .catch(() => []);
+  const failedTurns = failed.map((r) => ({
+    agentName: (r.agent_id && core.registry.get(r.agent_id)?.name) || "an agent",
+    at: Date.parse(r.ts),
+    why: String(json(r.payload).why ?? "error"),
+  }));
+  const done = await core.db
+    .query<{ agent_id: string | null; ts: string; title: string | null }>(
+      `SELECT c.agent_id, c.ts, o.payload::jsonb->>'title' AS title
+         FROM rg_events c JOIN rg_events o
+           ON o.type = 'task.opened' AND o.payload::jsonb->>'taskId' = c.payload::jsonb->>'taskId'
+        WHERE c.owner_id = $1 AND c.type = 'task.closed' AND c.ts > $2
+          AND c.payload::jsonb->>'outcome' <> 'abandoned'
+        ORDER BY c.seq DESC LIMIT 12`,
+      [ownerId, since],
+    )
+    .catch(() => []);
+  const doneTasks = done.flatMap((r) =>
+    r.title
+      ? [
+          {
+            title: r.title,
+            agentName: (r.agent_id && core.registry.get(r.agent_id)?.name) || "an agent",
+            at: Date.parse(r.ts),
+          },
+        ]
+      : [],
+  );
+  const runs = await core.db
+    .query<{ id: string; automation_id: string; name: string; started_at: string | Date }>(
+      `SELECT r.id, r.automation_id, a.name, r.started_at FROM rg_automation_runs r
+         JOIN rg_automations a ON a.id = r.automation_id
+        WHERE r.owner_id = $1 AND r.status IN ('failed', 'timeout') AND r.started_at > $2
+        ORDER BY r.started_at DESC LIMIT 10`,
+      [ownerId, since],
+    )
+    .catch(() => []);
+  const requests = [
+    ...core.approvals.list(ownerId).map((r) => ({
+      id: r.requestId,
+      kind: "approval" as const,
+      what: `${r.tool}${r.reasons[0] ? `: ${r.reasons[0]}` : ""}`,
+      agentName: r.agentName,
+    })),
+    ...core.questions.list(ownerId).map((r) => ({
+      id: r.requestId,
+      kind: "question" as const,
+      what: r.questions[0]?.question ?? "a question",
+      agentName: r.agentName,
+    })),
+  ];
+  // Today's events, when a calendar is connected and open to the agents.
+  let calendar: GodInputs["calendar"] = null;
+  try {
+    if ((await core.calendars.list(ownerId)).some((c) => c.agents === true)) {
+      const day = new Date(now);
+      const from = new Date(
+        Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() - 1),
+      );
+      const to = new Date(from.getTime() + 3 * DAY);
+      const { events } = await core.calendars.events(ownerId, from, to);
+      calendar = events.map((e) => ({
+        uid: e.uid,
+        summary: e.summary,
+        start: e.start,
+        allDay: e.allDay,
+      }));
+    }
+  } catch {
+    calendar = null;
+  }
+  const mail = await core.mail.unreadHeads(ownerId, 5).catch(() => null);
+  const margins = (await core.limits().catch(() => []))
+    .flatMap((p) => p.windows.filter((w) => w.id === "7d").map((w) => weeklyMargin(w, now)))
+    .filter((m): m is number => m !== null);
+  const update = core.updates?.status();
+  return {
+    topics: (await core.topics.list(ownerId)).topics,
+    agents: rawAgents,
+    failedTurns,
+    requests,
+    failedRuns: runs.map((r) => ({
+      runId: r.id,
+      automationId: r.automation_id,
+      name: r.name,
+      at: new Date(r.started_at).getTime(),
+    })),
+    doneTasks,
+    calendar,
+    mail,
+    margin: margins.length ? Math.min(...margins) : null,
+    update: update?.state === "available" ? update.latest : null,
+    reminders: [],
+  };
+}
+
+/** The round's host, built by the core. */
+export function godRoundHost(core: RedGiantCore): RoundHost {
+  const human = (ownerId: string) => ({ type: "human" as const, ownerId });
+  return {
+    db: core.db,
+    godName: (ownerId) => core.topics.god(ownerId)?.name,
+    language: (ownerId) => core.language(ownerId),
+    nudgeSettings: (ownerId) => core.nudges.settings(ownerId),
+    inputs: (ownerId, now) => godInputs(core, ownerId, now),
+    models: async () => {
+      const out: RoundModel[] = [];
+      for (const m of await core.models()) {
+        if (!core.providers.has(m.provider)) continue;
+        const price = core.providers.get(m.provider).modelInfo(m.model).pricing?.output;
+        out.push({
+          provider: m.provider,
+          model: m.model,
+          price,
+          subscription: m.provider.endsWith("-subscription"),
+        });
+      }
+      return out;
+    },
+    ask: async (ownerId, model: ModelSpec, req) => {
+      const c = await complete(
+        streamWithFallback(core.providers, model, {
+          system: req.system,
+          tools: [],
+          messages: [{ role: "user", parts: [{ type: "text", text: req.prompt }] }],
+          maxTokens: 700,
+        }),
+      );
+      const usd = costUsd(c.usage, core.providers.get(c.provider).modelInfo(c.model).pricing);
+      const god = core.topics.god(ownerId);
+      if (god)
+        await core.budget
+          .record(budgetKeys(god, core.registry.resolve), c.usage, usd, {
+            ownerId,
+            projectId: null,
+            agentId: god.id,
+          })
+          .catch(() => {});
+      return {
+        text: c.message.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(""),
+        usd,
+        model: `${c.provider}/${c.model}`,
+      };
+    },
+    marginRuleHolds: (ownerId) => core.rules.wouldStop(ownerId).catch(() => false),
+    deliver: (ownerId, advice: GodAdvice, godName) => {
+      const nudge: GodNudge = {
+        id: `advice-${advice.id}`,
+        kind: advice.actions.some((a) => a.kind === "open_topic" && a.target)
+          ? "waiting"
+          : "greeting",
+        topicId: advice.actions.find((a) => a.kind === "open_topic" && a.target)?.target ?? null,
+        text: `${advice.title}: ${advice.text}`,
+        at: advice.at,
+        adviceId: advice.id,
+      };
+      core.announce(ownerId, nudge, godName);
+      core.tellOwner(ownerId, { type: "god.advice", advice });
+      return ["page", "push"];
+    },
+    changed: (ownerId, advice) => core.tellOwner(ownerId, { type: "god.advice", advice }),
+    log: async (ownerId, body) => {
+      await core.store.append({ ownerId, body });
+    },
+    remindOrchestrator: async (ownerId, agentId, text) => {
+      const task = core.tasks.stillOpen(agentId)[0];
+      if (!task) throw new Error("no open task to remind it of");
+      const { done } = await core.send(ownerId, task.sessionId, text, {
+        from: "redgiant",
+        queue: true,
+      });
+      done.catch(() => {});
+    },
+    resumeOrchestrator: async (ownerId, agentId) => {
+      const a = core.registry.get(agentId);
+      if (a?.ownerId !== ownerId) throw new Error("no such agent");
+      if (a.status === "stopped") await core.resumeAgent(human(ownerId), agentId, "person");
+    },
+    stopOrchestrator: async (ownerId, agentId, reason) => {
+      await core.stopAgent(human(ownerId), agentId, reason);
+    },
+    fallback: (ownerId, at) => core.nudges.tick(ownerId, at),
+  };
+}

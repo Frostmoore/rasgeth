@@ -65,9 +65,11 @@ import {
   getLive,
   godNudge,
   godRoutingText,
+  godToday,
   greetingKey,
   interruptSession,
   lastError,
+  loadGodToday,
   loadNudgeSettings,
   moveExchange,
   nudgeInvite,
@@ -116,6 +118,7 @@ import { type Attachment, packMessage, takeFiles, useDictation } from "./Compose
 import { askText } from "./dialogs.js";
 import { FoundCard } from "./FoundWidgets.js";
 import { useFollow } from "./follow-hook.js";
+import { GodControls, GodTodayView } from "./GodPage.js";
 import { lazy } from "./lazy.js";
 import { Mascot } from "./Mascot.js";
 import { NudgeControls } from "./NudgeControls.js";
@@ -427,6 +430,9 @@ function AskBox({
 
 /** «Oggi»: the greeting, the big box, the topics in progress. */
 function Today() {
+  useEffect(() => {
+    void loadGodToday().catch(() => {});
+  }, []);
   const name = personName.value.trim();
   const key = greetingKey(new Date().getHours());
   const list = topics.value;
@@ -505,6 +511,15 @@ function Today() {
             ))}
           </div>
         )}
+        {/* «Oggi» of God's advice (p3.16.0): the summary and what he suggests, with its buttons. */}
+        {!chat &&
+          godToday.value &&
+          (godToday.value.summary || godToday.value.advices.length > 0) && (
+            <>
+              <div class="smp-lbl">{t("godTodayTitle")}</div>
+              <GodTodayView />
+            </>
+          )}
         {!chat && <div class="smp-lbl">{t("smpInProgress")}</div>}
         {chat ? null : list.length === 0 && topicsTrouble.value ? (
           <TopicsTrouble why={topicsTrouble.value} />
@@ -1541,6 +1556,10 @@ function SettingsScreen() {
             {/* God's friendly nudges (3.12.1): on or off, and how often. */}
             <SetRow title={t("nudgeTitle")} help={t("nudgeHelp")} stack>
               <NudgeControls />
+            </SetRow>
+            {/* God who follows the day (p3.16.0): what to follow, how often, the counter. */}
+            <SetRow title={t("godSection")} help={t("godLead")} stack>
+              <GodControls />
             </SetRow>
             <SetRow title={t("smpSpend")} help={t("smpSpendHelp")}>
               <span class="smp-row-val">{t("smpAlways")}</span>
