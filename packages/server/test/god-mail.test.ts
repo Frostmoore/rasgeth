@@ -48,11 +48,7 @@ describe("sorting the unread mail", () => {
       { from: "Bob <bob@x.com>", subject: "Contract", snippet: "Could you sign it" },
       "reply",
     ],
-    [
-      "information",
-      { from: "Bank <info@bank.it>", subject: "Estratto conto di novembre" },
-      "fyi",
-    ],
+    ["information", { from: "Bank <info@bank.it>", subject: "Estratto conto di novembre" }, "fyi"],
     [
       "plain information",
       { from: "Luca <luca@x.it>", subject: "Foto della gita", snippet: "Eccole" },
