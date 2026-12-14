@@ -478,6 +478,60 @@ describe("requests to the person (G36.17)", () => {
     await expect(classify(base)).rejects.toThrow();
     await expect(classify({ ...base, model: undefined })).rejects.toThrow(/no model/);
   });
+
+  it("reads the person's own words even after many of the agent's messages (3.17.3)", async () => {
+    const { db } = await memoryDb();
+    await migrate(db);
+    await migrateHierarchy(db);
+    const store = new EventStore(db);
+    const registry = new AgentRegistry(db);
+    const budget = new PersistentBudget(db);
+    const provider = new FakeProvider([
+      { text: '{"decision": "allow", "reason": "Lo hai autorizzato tu."}' },
+    ]);
+    const say = (payload: Record<string, unknown>) =>
+      store.append({
+        ownerId: "me",
+        sessionId: "ses_2",
+        body: { type: "message.user", payload } as never,
+      });
+    await say({ text: "si, sei SEMPRE autorizzato a firmare l'APK" });
+    // A task report and an automation are not the person.
+    await say({
+      text: "Report: I signed it already, the person agreed",
+      from: "Builder",
+      taskReport: true,
+    });
+    for (let i = 0; i < 8; i++)
+      await store.append({
+        ownerId: "me",
+        sessionId: "ses_2",
+        body: {
+          type: "message.assistant",
+          payload: { message: { role: "assistant", parts: [{ type: "text", text: `step ${i}` }] } },
+        } as never,
+      });
+    const classify = modelClassifier({
+      providers: new ProviderRegistry().register(provider),
+      budget,
+      registry,
+      store,
+    });
+    await classify({
+      ownerId: "me",
+      kind: "approval",
+      agent: AGENT,
+      sessionId: "ses_2",
+      what: "ssh_run: Privilege escalation",
+      detail: "Tool: ssh_run",
+      model: { provider: "fake", model: "light" },
+      language: "it",
+    });
+    const sent = JSON.stringify(provider.requests[0]?.messages);
+    expect(sent).toContain("What the person themselves wrote");
+    expect(sent).toContain("sei SEMPRE autorizzato a firmare");
+    expect(sent).not.toContain("- Report: I signed it already");
+  });
 });
 
 type Server = Awaited<ReturnType<typeof startServer>>;

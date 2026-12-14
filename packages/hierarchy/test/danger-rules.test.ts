@@ -215,6 +215,17 @@ const TABLE: Case[] = [
   ["sudo after env", "env DEBUG=1 sudo ls /root", ["privilege"]],
   ["chown as a program", "ls; chown www-data:www-data site", ["privilege"]],
   ["chmod 777 as a program", "chmod -R 777 /srv/x", ["privilege"]],
+  // 3.17.3 (seen live: signing an APK stopped on `chmod 700 .` of the agent's own temp folder):
+  // making a file private or executable is not an escalation; world-writable and setuid/setgid are.
+  ["chmod 700 on its own temp folder", "cd /tmp/wv-ota47; chmod 700 .", []],
+  ["chmod 755 on a script", "chmod 755 build.sh && ./build.sh", []],
+  ["chmod 600 on a key file", "chmod 600 ~/.ssh/id_rasgeth", []],
+  ["chmod +x", "chmod +x gradlew", []],
+  ["chmod 4755 (setuid)", "chmod 4755 /usr/local/bin/tool", ["privilege"]],
+  ["chmod u+s", "chmod u+s ./helper", ["privilege"]],
+  ["chmod g+s", "chmod g+s shared", ["privilege"]],
+  ["chmod 666", "chmod 666 /etc/hosts", ["privilege"]],
+  ["chmod o+w", "chmod -R o+w /srv/www", ["privilege"]],
   // What stays a danger: the command really runs.
   ["sudo", "sudo apt-get install -y php", ["privilege"]],
   ["sudo after nohup", "nohup sudo systemctl restart nginx", ["privilege", "disk"]],

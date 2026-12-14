@@ -135,7 +135,10 @@ export const DEFAULT_DANGER_RULES: DangerRule[] = [
     field: "command",
     // The program run, never a word of its arguments (3.9.8: «su» in a commit message): at the start
     // of a command, after a pipe or a separator, or after a wrapper (env, xargs, nohup, timeout…).
-    pattern: `${PROGRAM}(?:sudo|su|doas|chown|chmod\\s+(?:-\\S+\\s+)*[0-7]*7[0-7]{2})\\b`,
+    // chmod only when it escalates (3.17.3: `chmod 700 .` on an agent's own temp folder stopped an
+    // APK signing): setuid/setgid (4xxx, 2xxx, u+s, g+s) or writable by everyone (xx7, xx6, o+w, a+w).
+    // Making a file private (700, 600) or executable (755, +x) is not an escalation.
+    pattern: `${PROGRAM}(?:sudo|su|doas|chown|chmod\\s+(?:-\\S+\\s+)*(?:[0-7]{2,3}[2367]|[2-7][0-7]{3}|[ugoa]*[+=][rwxXt]*s[rwxXst]*|[ugo]*[oa][ugoa]*[+=][rwxXst]*w[rwxXst]*)(?=\\s|$|[;&|)]))\\b`,
   },
   {
     id: "disk",
