@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.17.3';
+const newsVersion = '3.17.4';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.17.4', 'news3174Files', 'news3174FilesText'),
   NewsRow('3.17.3', 'news3173Consent', 'news3173ConsentText'),
   NewsRow('3.17.2', 'news3172Mornings', 'news3172MorningsText'),
   NewsRow('3.17.1', 'news3171Goals', 'news3171GoalsText'),
@@ -593,6 +594,8 @@ const generalWords = <String, Map<String, String>>{
     'news3172MorningsText': 'Ogni mattina God ora ti scrive: il riepilogo quando c\'è lavoro, altrimenti un buongiorno con una proposta concreta per la giornata. Nel pomeriggio Satellite passa una volta al giorno con qualcosa che ricorda di te. Nell\'app per computer i progetti nella colonna a sinistra si chiudono e partono chiusi (un segnalino ti dice quando un agente ti aspetta), «Chiedi all\'Inspector» è nel menu di un agente e si apre in una finestra flottante, e «Intanto» funziona anche con gli abbonamenti.',
     'news3173Consent': 'Il tuo sì conta, le cartelle private non sono un pericolo',
     'news3173ConsentText': 'Quando scegli di non essere interpellato, il classificatore che decide per te ora legge quello che hai scritto tu nella conversazione: un «sì, sei sempre autorizzato» di pochi minuti prima non si perde più dietro ai messaggi dell\'agente. Rendere privato o eseguibile un file o una cartella (chmod 700, 600, 755, +x) non viene più preso per un\'acquisizione di privilegi; lo sono solo setuid/setgid e i file scrivibili da tutti.',
+    'news3174Files': 'Quello che alleghi, l\'agente lo può usare',
+    'news3174FilesText': 'Un file che alleghi ora arriva sempre intero all\'agente, nella sua cartella: lo può aprire, leggere, modificare, spostare. I vocali e i video arrivano con la trascrizione, se in Impostazioni › Voce c\'è un servizio di trascrizione. Le tue parole non vengono mai cambiate di nascosto: se un messaggio sembra contenere una password, ti avvisiamo e scegli tu se toglierla o mandarla comunque, e se l\'avviso arriva dopo puoi ancora toglierla con un tocco.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1055,6 +1058,8 @@ const generalWords = <String, Map<String, String>>{
     'news3172MorningsText': 'Every morning God now writes to you: the summary when there is work, otherwise a good morning with a concrete proposal for the day. In the afternoon Satellite drops by once a day with something it remembers about you. In the computer app the projects in the left column fold and start closed (a badge tells when an agent is waiting for you), «Ask the Inspector» is in an agent\'s menu and opens in a floating window, and «Meanwhile» works with the subscriptions too.',
     'news3173Consent': 'Your yes counts, private folders are not a danger',
     'news3173ConsentText': 'When you choose not to be asked, the classifier that decides for you now reads what you yourself wrote in the conversation: a «yes, you are always allowed» from a few minutes earlier is no longer lost behind the agent\'s messages. Making a file or a folder private or runnable (chmod 700, 600, 755, +x) is no longer taken for a privilege escalation; only setuid/setgid and files writable by everyone are.',
+    'news3174Files': 'What you attach, the agent can use',
+    'news3174FilesText': 'A file you attach now always reaches the agent whole and in its own folder: it can open it, read it, change it, move it. Voice messages and videos arrive with their transcript, when a transcription service is set in Settings › Voice. Your own words are never changed behind your back: if a message seems to hold a password, you are warned and you choose whether to remove it or send it anyway, and if the warning comes later you can still remove it with one tap.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

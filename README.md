@@ -490,6 +490,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   Inspector» in a floating window, «Meanwhile» with the subscriptions.
 - **3.17.3**: the person's classifier reads their own words in the conversation; chmod is a danger only for setuid/setgid
   or world-writable files.
+- **3.17.4**: attachments always reach the agent whole and in its folder, voice messages with their transcript, the
+  person's words never changed behind their back (they choose about secrets).
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
