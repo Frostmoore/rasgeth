@@ -787,7 +787,8 @@ export interface RoundHost {
     req: { system: string; prompt: string },
   ): Promise<{ text: string; usd: number; model: string }>;
   /** True when a margin rule of the person would stop the agents now. */
-  marginRuleHolds(ownerId: string): Promise<boolean>;
+  /** At the round's own time (3.17.2: the person's clock, not the server's «now»). */
+  marginRuleHolds(ownerId: string, now: number): Promise<boolean>;
   /**
    * To the open pages and apps, to the devices and to the channels the person picked; the ones
    * it went to. `explicit`: the person asked for this very time (a reminder): quiet hours do not hold it.
@@ -1266,7 +1267,7 @@ export class GodRound {
     const prevMorningDay = st.morningDay;
 
     // A margin rule that would stop the agents: no round (and no sentence either).
-    if (await this.h.marginRuleHolds(ownerId)) {
+    if (await this.h.marginRuleHolds(ownerId, now)) {
       await this.saveState(ownerId, st);
       await say("margin_rule", {}, "silence");
       return { kind: "silence", reason: "margin_rule" };
@@ -1591,7 +1592,7 @@ export class GodRound {
       await say(reason, counts, "silence", extra);
       return { kind: "silence", reason };
     };
-    if (await this.h.marginRuleHolds(ownerId)) return silent("margin_rule");
+    if (await this.h.marginRuleHolds(ownerId, now)) return silent("margin_rule");
     const model = await this.modelFor(ownerId, s).catch(() => undefined);
     if (!model) return silent("no_model");
     const spentToday = st.spend[today] ?? 0;

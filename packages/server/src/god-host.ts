@@ -258,7 +258,7 @@ export function godRoundHost(core: RedGiantCore): RoundHost {
         model: `${c.provider}/${c.model}`,
       };
     },
-    marginRuleHolds: (ownerId) => core.rules.wouldStop(ownerId).catch(() => false),
+    marginRuleHolds: (ownerId, now) => core.rules.wouldStop(ownerId, now).catch(() => false),
     deliver: (ownerId, advice: GodAdvice, godName, o) => {
       const nudge: GodNudge = {
         id: `advice-${advice.id}`,
