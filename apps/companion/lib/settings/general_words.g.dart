@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.17.0';
+const newsVersion = '3.17.1';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.17.1', 'news3171Goals', 'news3171GoalsText'),
   NewsRow('3.17.0', 'news3170Satellite', 'news3170SatelliteText'),
   NewsRow('3.16.1', 'news3161GodTalks', 'news3161GodTextTalks'),
   NewsRow('3.16.0', 'news3160God', 'news3160GodText'),
@@ -584,6 +585,8 @@ const generalWords = <String, Map<String, String>>{
     'news3161GodTextTalks': 'Il giro del mattino di God non rispondeva nulla con i modelli che ragionano prima di rispondere (come DeepSeek Flash): ora lascia loro lo spazio, quindi i consigli e il riepilogo del mattino arrivano. La spesa del giro si conta anche per i modelli senza prezzo in catalogo, così il tetto giornaliero funziona.',
     'news3170Satellite': 'God ti conosce, Satellite ti fa compagnia',
     'news3170SatelliteText': 'God e Satellite ora condividono quello che sanno di te: in Impostazioni › Cosa so di te vedi ogni cosa, da dove viene, e puoi cambiarla o dire «dimentica». God segue il tuo lavoro: smista la posta non letta e scrive le risposte nel tuo stile quando tocchi «Rispondi tu» (non parte niente senza il tuo tocco), e ti ricorda quello che chiedi («ricordamelo domani alle 10») all\'ora giusta. Satellite ti manda i messaggi non di lavoro: un compleanno, «com\'è andata?», una cosa che avevi detto di voler fare, al massimo una volta al giorno. In Impostazioni › God c\'è «Prova adesso» per tutti e due.',
+    'news3171Goals': 'Obiettivi, «Fallo tu» e una memoria che cresce',
+    'news3171GoalsText': 'Di\' a God «voglio finire X entro fine mese» o «ogni venerdì vediamo a che punto è Y»: segue l\'obiettivo con controlli e avanzamento letto dal lavoro vero, in «Oggi». Sui consigli di God e sui controlli «Fallo tu» fa fare la cosa a God, con le regole di sempre. Nei consigli sulla posta «Sposta in…» mette la mail nella cartella che scegli, e si può annullare. La memoria di quello che God e Satellite sanno di te era piena: ora ne tiene molto di più, ogni conversazione riceve la parte che conta, il resto si cerca quando serve, e i doppioni si riordinano da soli.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1040,6 +1043,8 @@ const generalWords = <String, Map<String, String>>{
     'news3161GodTextTalks': 'God\'s morning round answered nothing with models that reason before answering (such as DeepSeek Flash): it now leaves them room, so the advice and the morning summary arrive. The round\'s spending is also counted for models without a listed price, so the daily cap works.',
     'news3170Satellite': 'God knows you, Satellite keeps you company',
     'news3170SatelliteText': 'God and Satellite now share what they know about you: in Settings › What I know about you you see every fact, where it comes from, and you can change it or say «forget». God follows your work: it sorts your unread mail and writes replies in your style when you tap «Reply for me» (nothing leaves without your tap), and it reminds you of what you ask («remind me tomorrow at 10») at the right time. Satellite sends you the non-work messages: a birthday, «how did it go?», something you said you wanted to do, at most once a day. Settings › God has «Try now» for both.',
+    'news3171Goals': 'Goals, «Do it» and a memory that grows',
+    'news3171GoalsText': 'Tell God «I want to finish X by the end of the month» or «every Friday let\'s see how Y is going»: it follows the goal with check-ins and progress read from the real work, in «Today». On God\'s advice and check-ins «Do it» lets God do the thing, with the usual rules. In the mail advice «Move to…» files a message in the folder you pick, and it can be undone. The memory of what God and Satellite know about you was full: now it holds much more, every conversation gets the part that matters, the rest is looked up when needed, and duplicates are tidied by themselves.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

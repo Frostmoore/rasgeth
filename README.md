@@ -484,6 +484,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.16.1**: God's round answers with models that reason first (DeepSeek Flash), its spending counted for unpriced models.
 - **3.17.0**: «What I know about you» (shared memory with dates, edit and forget), reminders by talking, God working on
   the mailbox (triage, replies in your style on your tap), non-work messages from Satellite, «Try now».
+- **3.17.1**: goals with check-ins, «Do it», «Move to…» for mail, a much larger memory with a slice per conversation,
+  search and tidying.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
