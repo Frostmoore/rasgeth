@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.17.2';
+const newsVersion = '3.17.3';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.17.3', 'news3173Consent', 'news3173ConsentText'),
   NewsRow('3.17.2', 'news3172Mornings', 'news3172MorningsText'),
   NewsRow('3.17.1', 'news3171Goals', 'news3171GoalsText'),
   NewsRow('3.17.0', 'news3170Satellite', 'news3170SatelliteText'),
@@ -590,6 +591,8 @@ const generalWords = <String, Map<String, String>>{
     'news3171GoalsText': 'Di\' a God «voglio finire X entro fine mese» o «ogni venerdì vediamo a che punto è Y»: segue l\'obiettivo con controlli e avanzamento letto dal lavoro vero, in «Oggi». Sui consigli di God e sui controlli «Fallo tu» fa fare la cosa a God, con le regole di sempre. Nei consigli sulla posta «Sposta in…» mette la mail nella cartella che scegli, e si può annullare. La memoria di quello che God e Satellite sanno di te era piena: ora ne tiene molto di più, ogni conversazione riceve la parte che conta, il resto si cerca quando serve, e i doppioni si riordinano da soli.',
     'news3172Mornings': 'Il buongiorno di God, una parola di Satellite',
     'news3172MorningsText': 'Ogni mattina God ora ti scrive: il riepilogo quando c\'è lavoro, altrimenti un buongiorno con una proposta concreta per la giornata. Nel pomeriggio Satellite passa una volta al giorno con qualcosa che ricorda di te. Nell\'app per computer i progetti nella colonna a sinistra si chiudono e partono chiusi (un segnalino ti dice quando un agente ti aspetta), «Chiedi all\'Inspector» è nel menu di un agente e si apre in una finestra flottante, e «Intanto» funziona anche con gli abbonamenti.',
+    'news3173Consent': 'Il tuo sì conta, le cartelle private non sono un pericolo',
+    'news3173ConsentText': 'Quando scegli di non essere interpellato, il classificatore che decide per te ora legge quello che hai scritto tu nella conversazione: un «sì, sei sempre autorizzato» di pochi minuti prima non si perde più dietro ai messaggi dell\'agente. Rendere privato o eseguibile un file o una cartella (chmod 700, 600, 755, +x) non viene più preso per un\'acquisizione di privilegi; lo sono solo setuid/setgid e i file scrivibili da tutti.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1050,6 +1053,8 @@ const generalWords = <String, Map<String, String>>{
     'news3171GoalsText': 'Tell God «I want to finish X by the end of the month» or «every Friday let\'s see how Y is going»: it follows the goal with check-ins and progress read from the real work, in «Today». On God\'s advice and check-ins «Do it» lets God do the thing, with the usual rules. In the mail advice «Move to…» files a message in the folder you pick, and it can be undone. The memory of what God and Satellite know about you was full: now it holds much more, every conversation gets the part that matters, the rest is looked up when needed, and duplicates are tidied by themselves.',
     'news3172Mornings': 'Good morning from God, a word from Satellite',
     'news3172MorningsText': 'Every morning God now writes to you: the summary when there is work, otherwise a good morning with a concrete proposal for the day. In the afternoon Satellite drops by once a day with something it remembers about you. In the computer app the projects in the left column fold and start closed (a badge tells when an agent is waiting for you), «Ask the Inspector» is in an agent\'s menu and opens in a floating window, and «Meanwhile» works with the subscriptions too.',
+    'news3173Consent': 'Your yes counts, private folders are not a danger',
+    'news3173ConsentText': 'When you choose not to be asked, the classifier that decides for you now reads what you yourself wrote in the conversation: a «yes, you are always allowed» from a few minutes earlier is no longer lost behind the agent\'s messages. Making a file or a folder private or runnable (chmod 700, 600, 755, +x) is no longer taken for a privilege escalation; only setuid/setgid and files writable by everyone are.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

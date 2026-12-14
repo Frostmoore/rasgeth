@@ -488,6 +488,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   search and tidying.
 - **3.17.2**: God writes every morning, Satellite once a day, closable project groups in the computer app, «Ask the
   Inspector» in a floating window, «Meanwhile» with the subscriptions.
+- **3.17.3**: the person's classifier reads their own words in the conversation; chmod is a danger only for setuid/setgid
+  or world-writable files.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
