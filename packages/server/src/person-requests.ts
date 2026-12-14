@@ -608,7 +608,11 @@ export function modelClassifier(o: {
       r.detail,
       ...(recent.length ? ["", "The conversation so far (latest last):", ...recent] : []),
       ...(personSaid.length
-        ? ["", "What the person themselves wrote in this conversation (their own words, latest last):", ...personSaid]
+        ? [
+            "",
+            "What the person themselves wrote in this conversation (their own words, latest last):",
+            ...personSaid,
+          ]
         : []),
       "",
       how,
