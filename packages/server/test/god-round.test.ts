@@ -356,14 +356,61 @@ describe("the round (fake clock, fake host)", () => {
     expect((await round.today("me")).advices.map((x) => x.id)).toEqual([a.id]);
   });
 
-  it("keeps silent before the morning time, in quiet hours, and with nothing true to say", async () => {
+  it("keeps silent before the morning time and in quiet hours; with nothing true to say the morning still speaks (3.17.2)", async () => {
     expect(await round.tick("me", at(0, 8))).toBeNull();
     expect(await round.tick("me", at(0, 22))).toBeNull();
     inputs = { ...empty, doneTasks: [{ title: "x", agentName: "o", at: at(0, 1) }] };
+    // The model is asked all the same, for a good morning; here it is down: the fixed greeting.
     const out = await round.tick("me", at(0, 9));
-    expect(out).toEqual({ kind: "silence", reason: "nothing_to_say" });
-    expect(asked).toHaveLength(0);
-    expect(rounds()[0]).toMatchObject({ decision: "silence", reason: "nothing_to_say" });
+    expect(out?.kind).toBe("fallback");
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.prompt).toContain("there is no work fact");
+    expect(fallbacks).toBe(1);
+    expect(rounds()[0]).toMatchObject({
+      why: "morning",
+      decision: "fallback",
+      reason: "morning_hello",
+    });
+  });
+
+  it("a morning with no fact at all asks the model and sends a hello with real buttons; a mute model is still a greeting", async () => {
+    inputs = empty;
+    replies.push(() =>
+      JSON.stringify({
+        contact: {
+          title: "Buongiorno",
+          text: "Buongiorno! Riprendiamo il sito di Marco?",
+          actions: [
+            { kind: "open_topic", label: "Riprendiamo", target: "" },
+            { kind: "open_topic", label: "Fake", target: "t999" },
+          ],
+        },
+      }),
+    );
+    const out = (await round.tick("me", at(0, 9))) as { advice: GodAdvice };
+    expect(out.advice).toMatchObject({ kind: "morning", status: "open" });
+    expect(out.advice.actions.map((a) => `${a.kind}:${a.target}`)).toEqual([
+      "open_topic:",
+      "snooze:",
+      "dismiss:",
+    ]);
+    expect(fallbacks).toBe(0);
+    expect(rounds()[0]).toMatchObject({ decision: "contact", reason: "morning_hello" });
+    // Answering opens an invitation: no topic is born before the person writes.
+    expect((await round.answer("me", out.advice.id, 0)).open).toMatchObject({ kind: "invite" });
+    // Next day: the model answers null, and the morning is still not silent.
+    replies.push(() => '{"contact": null}');
+    expect((await round.tick("me", at(1, 9)))?.kind).toBe("fallback");
+    // Another day: the model answers nonsense, and the nudge declines: our own greeting.
+    (round as unknown as { h: RoundHost }).h.fallback = async () => null;
+    replies.push(() => "no json");
+    const own = (await round.tick("me", at(2, 9))) as { advice: GodAdvice };
+    expect(own.advice.kind).toBe("morning");
+    expect(own.advice.actions.some((a) => a.kind === "open_topic" && a.target === "")).toBe(true);
+    // Never silent even with the cost cap reached.
+    await round.setSettings("me", { ...DEFAULT_GOD_SETTINGS, dailyCapUsd: 0 });
+    expect((await round.tick("me", at(3, 9)))?.kind).toBe("advice");
+    expect(asked).toHaveLength(3);
   });
 
   it("a change round comes only for something new, after the morning, 2 hours apart, 3 a day at most", async () => {
@@ -674,9 +721,11 @@ describe("the round (fake clock, fake host)", () => {
     // After two, for 7 days it is left out of the facts: nothing to say, no model asked.
     const before = asked.length;
     inputs = { ...empty, topics: [waitingTopic("t1", "Preventivo Rossi")] };
-    expect(await round.tick("me", at(3, 9))).toEqual({ kind: "silence", reason: "nothing_to_say" });
-    expect(asked.length).toBe(before);
-    expect(await round.tick("me", at(7, 9))).toEqual({ kind: "silence", reason: "nothing_to_say" });
+    // (The morning still says good morning, as a greeting here: the model is down.)
+    expect((await round.tick("me", at(3, 9)))?.kind).toBe("fallback");
+    expect((await round.tick("me", at(7, 9)))?.kind).toBe("fallback");
+    expect(delivered.filter((a) => a.subject.startsWith("topic:")).length).toBe(2);
+    void before;
     // Seven days after the last one it comes back.
     speak();
     expect((await round.tick("me", at(9, 9)))?.kind).toBe("advice");

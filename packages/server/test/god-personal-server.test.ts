@@ -27,6 +27,9 @@ afterEach(async () => {
 const morning = () =>
   Date.UTC(2026, 11, 14, 10) + new Date(Date.UTC(2026, 11, 14)).getTimezoneOffset() * 60_000;
 
+// Satellite's slot opens by 19:30 at the latest, in the person's zone.
+const afternoon = () => morning() + 9 * 3_600_000 + 40 * 60_000;
+
 const personal = JSON.stringify({
   contact: {
     kind: "personal",
@@ -134,11 +137,13 @@ describe("a personal word from God, on a server", () => {
       { by: "human" },
       { on: "2026-12-15" },
     );
+    // The morning speaks first (God's good morning, here the fixed greeting: the script answers a personal word).
+    await s?.core.godRound.tick("me", morning());
     const nudges: GodNudge[] = [];
     s?.core.onNudge((_o, n) => nudges.push(n));
     const topicsBefore = (await s?.core.topics.list("me"))?.topics.length;
-    // The round's local day is the machine's: use the date of the morning in that zone.
-    const out = await s?.core.godRound.tick("me", morning());
+    // Satellite's own slot in the afternoon.
+    const out = await s?.core.godRound.tick("me", afternoon());
     expect(out?.kind).toBe("advice");
     expect(nudges).toHaveLength(1);
     expect(nudges[0]).toMatchObject({ contact: "personal" });
@@ -159,7 +164,10 @@ describe("a personal word from God, on a server", () => {
     // Nothing was written into a topic.
     expect((await s?.core.topics.list("me"))?.topics).toHaveLength(topicsBefore ?? 0);
     const today = (await s?.api<GodToday>("GET", "/api/god/today"))?.body;
-    expect(today?.advices[0]).toMatchObject({ kind: "personal", subject: "personal" });
+    expect(today?.advices.find((a) => a.kind === "personal")).toMatchObject({
+      kind: "personal",
+      subject: "personal",
+    });
   });
 
   it("the reply goes to a Chat conversation with Satellite's words first, never to a God topic", async () => {
@@ -170,6 +178,7 @@ describe("a personal word from God, on a server", () => {
       { by: "human" },
       { on: "2026-12-15" },
     );
+    await s?.core.godRound.tick("me", morning());
     const pushed: { godName: string; contact?: string; from?: string }[] = [];
     const nudge = s?.core.push.nudge.bind(s.core.push);
     if (s)
@@ -183,11 +192,13 @@ describe("a personal word from God, on a server", () => {
       };
     const heard: GodNudge[] = [];
     s?.core.onNudge((_o, n) => heard.push(n));
-    await s?.core.godRound.tick("me", morning());
+    await s?.core.godRound.tick("me", afternoon());
     // The notification, the live message and the card are Satellite's.
     expect(pushed).toEqual([{ godName: "Satellite", contact: "personal", from: "satellite" }]);
     expect(heard[0]).toMatchObject({ contact: "personal", from: "satellite" });
-    const advice = (await s?.api<GodToday>("GET", "/api/god/today"))?.body.advices[0] as GodAdvice;
+    const advice = (await s?.api<GodToday>("GET", "/api/god/today"))?.body.advices.find(
+      (a) => a.kind === "personal",
+    ) as GodAdvice;
     expect(advice).toMatchObject({ kind: "personal", from: "satellite" });
     const before = (await s?.core.topics.list("me"))?.topics.length;
     // Pressing «Raccontami» only invites: nothing is created.

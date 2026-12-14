@@ -183,3 +183,36 @@ export function urgentWork(f: {
     f.failedTurns.length > 0
   );
 }
+
+// ---- Satellite's daily slot (3.17.2) ------------------------------------------------------------
+
+/** Satellite's window, in local minutes of the day: from 13:00 until 20:00. */
+export const SATELLITE_FROM_MIN = 13 * 60;
+export const SATELLITE_TO_MIN = 20 * 60;
+
+/**
+ * The minute of the local day Satellite speaks at (pure): random-looking but deterministic, from
+ * the owner id and the local day, so it is not the same time every day and tests need no luck.
+ * Always inside the window, with half an hour left before its end.
+ */
+export function satelliteMinute(ownerId: string, day: string): number {
+  let h = 2166136261;
+  for (const ch of `${ownerId}|${day}`) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return SATELLITE_FROM_MIN + (h % (SATELLITE_TO_MIN - SATELLITE_FROM_MIN - 30));
+}
+
+/**
+ * The facts Satellite's daily word may grow from (pure): any real fact of the slice, the dated and
+ * recent ones first (people, then tastes, work last), so the hook is the most alive thing it knows.
+ */
+export function satelliteHooks(sel: MemorySelection): string[] {
+  const strong = strongHooks(sel);
+  const dated = sel.facts.filter((f) => f.on && !strong.includes(f.id)).map((f) => f.id);
+  const rest = sel.facts.filter((f) => !strong.includes(f.id) && !dated.includes(f.id));
+  const rank = (g: string) => (g === "people" ? 0 : g === "tastes" ? 1 : g === "other" ? 2 : 3);
+  rest.sort((a, b) => rank(a.group) - rank(b.group));
+  return [...strong, ...dated, ...rest.map((f) => f.id)];
+}
