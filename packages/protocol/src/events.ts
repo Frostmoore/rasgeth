@@ -154,6 +154,25 @@ export const EventBody = z.discriminatedUnion("type", [
     payload: z.object({ reason: z.string() }),
   }),
   z.object({
+    /**
+     * The person's message looks like it holds a secret and the client did not ask first
+     * (2026-12-14): it was delivered as written; this says where, never what. The page and the app
+     * offer «remove it from the message» (the erase path) or «leave it».
+     */
+    type: z.literal("secret.flagged"),
+    payload: z.object({
+      /** The `message.user` event it is about. */
+      targetSeq: z.number().int(),
+      spans: z.array(
+        z.object({
+          kind: z.enum(["key", "password", "code", "card", "iban", "export"]),
+          start: z.number().int(),
+          end: z.number().int(),
+        }),
+      ),
+    }),
+  }),
+  z.object({
     type: z.literal("hook.blocked"),
     payload: z.object({ hook: z.string(), callId: z.string().optional(), reason: z.string() }),
   }),

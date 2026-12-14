@@ -7,6 +7,7 @@ import {
   criticalChatLines,
   dangerWords,
   findSecrets,
+  hideSecrets,
   type ImagePart,
   type MessageQuote,
   mailRequestLines,
@@ -630,7 +631,7 @@ export class TelegramGateway {
     extra?: RelayExtra,
     /**
      * The person already chose on the secret warning: "anyway" sends it as written (secretOk),
-     * "without" lets the server blank it as it always does.
+     * "without" is blanked here (the server never changes the person's words).
      */
     chosen?: "anyway" | "without",
   ) {
@@ -653,10 +654,19 @@ export class TelegramGateway {
     void api.sendChatAction(chatId, "typing").catch(() => {});
     try {
       const { replyTo, ...rest } = extra ?? {};
+      // «Send without it» is the person's own choice: it is blanked here, never by the server.
+      let quotes = rest.quotes;
+      if (chosen === "without") {
+        text = hideSecrets(text, "[secret removed]").text;
+        quotes = quotes?.map((q) =>
+          q.reply ? { ...q, reply: hideSecrets(q.reply, "[secret removed]").text } : q,
+        );
+      }
       let topic: { topicId: string; title: string } | undefined;
       const answer = await this.o.host.askDemigod(owner, chatId, text, {
         ...rest,
-        ...(chosen === "anyway" && { secretOk: true }),
+        ...(quotes && { quotes }),
+        ...(chosen !== undefined && { secretOk: true }),
         ...(replyTo !== undefined && {
           replyTo: { chat: this.chatKey(chatId), messageId: String(replyTo) },
         }),

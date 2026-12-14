@@ -499,7 +499,7 @@ describe("secrets pasted in a chat (G33.4)", () => {
       expect(blankPastedSecrets(fact)).toBe(fact);
   });
 
-  it("«Send anyway» (2026-11-19): as written, the person's choice in the log", async () => {
+  it("the person's words are delivered as written; a client that did not ask gets a flag after (2026-12-14)", async () => {
     const s = await startServer([{ text: "Ok." }, { text: "Ok." }]);
     try {
       const god = await s.api<{ id: string }>("POST", "/api/agents", {
@@ -509,25 +509,35 @@ describe("secrets pasted in a chat (G33.4)", () => {
       });
       const sid = await s.core.startSession("me", god.body.id);
       const odd = "il codice del pacco è Ab3dE5fG7hJ9kL1mN3pQ5rS7tU";
+      // «Send anyway»: intact, no flag (the client asked).
       await (await s.core.send("me", sid, odd, { watch: true, secretOk: true })).done;
       expect(JSON.stringify(s.provider.requests[0]?.messages)).toContain(
         "Ab3dE5fG7hJ9kL1mN3pQ5rS7tU",
       );
-      expect(JSON.stringify(s.provider.requests[0]?.messages)).not.toContain("[secret removed]");
-      // Without the choice the same words are still blanked.
-      await (await s.core.send("me", sid, odd, { watch: true })).done;
-      const users = (await s.core.history("me", sid)).filter((e) => e.type === "message.user");
-      expect(users.map((e) => (e.payload as { secretOk?: boolean }).secretOk)).toEqual([
-        true,
-        undefined,
-      ]);
-      expect(JSON.stringify(users[1]?.payload)).toContain("[secret removed]");
+      expect(JSON.stringify(s.provider.requests[0]?.messages)).not.toContain("secret");
+      // No client check: delivered intact too, and the log says where, never what.
+      await (await s.core.send("me", sid, "My password is hunter2", { watch: true })).done;
+      expect(JSON.stringify(s.provider.requests[1]?.messages)).toContain("hunter2");
+      expect(JSON.stringify(s.provider.requests[1]?.messages)).not.toContain("removed");
+      const events = await s.core.history("me", sid);
+      const users = events.filter((e) => e.type === "message.user");
+      expect(JSON.stringify(users[1]?.payload)).toContain("hunter2");
+      const flags = events.filter((e) => e.type === "secret.flagged");
+      expect(flags).toHaveLength(1);
+      expect(JSON.stringify(flags[0]?.payload)).not.toContain("hunter2");
+      expect(flags[0]?.payload).toMatchObject({
+        targetSeq: users[1]?.seq,
+        spans: [{ kind: "password", start: 15, end: 22 }],
+      });
+      // «Remove it from the message»: the existing erase path takes it out of the log.
+      await s.core.eraseMessage("me", sid, users[1]?.seq as number);
+      expect(JSON.stringify(await s.core.history("me", sid))).not.toContain("hunter2");
     } finally {
       await s.close();
     }
   });
 
-  it("never reach the model nor the log; agents get use_credential", async () => {
+  it("stay the person's to keep: delivered as written; agents get use_credential", async () => {
     const s = await startServer([{ text: "Ok." }]);
     try {
       const god = await s.api<{ id: string }>("POST", "/api/agents", {
@@ -539,11 +549,11 @@ describe("secrets pasted in a chat (G33.4)", () => {
       const { done } = await s.core.send("me", sid, `the Revolut key is ${KEY}`, { watch: true });
       await done;
       const req = s.provider.requests[0];
-      expect(JSON.stringify(req?.messages)).not.toContain(KEY);
-      expect(JSON.stringify(req?.messages)).toContain("[secret removed]");
+      // The person's own words are never changed behind their back (2026-12-14).
+      expect(JSON.stringify(req?.messages)).toContain(KEY);
       expect(req?.tools?.some((t) => t.name === "use_credential")).toBe(true);
       const events = await s.core.history("me", sid);
-      expect(JSON.stringify(events)).not.toContain(KEY);
+      expect(events.some((e) => e.type === "secret.flagged")).toBe(true);
       // The page's keychain: saved, listed without the value, shown only on request.
       const saved = await s.api<{ id: string }>("POST", "/api/vault", revolut);
       expect(saved.status).toBe(200);

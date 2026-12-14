@@ -66,10 +66,23 @@ export class EventStore {
     return () => this.listeners.delete(listener);
   }
 
+  /**
+   * What the log keeps of a body. The person's own words are kept as they wrote them
+   * (2026-12-14, `secretOk`): the warning before sending and the one after are theirs to answer,
+   * never a silent redaction; everything else an agent or a tool writes is still cleaned.
+   */
+  private redacted(body: AppendInput["body"]): AppendInput["body"] {
+    const redactor = this.options.redactor as Redactor;
+    if (body.type === "message.user" && body.payload.secretOk === true) {
+      const { text, quotes, ...rest } = body.payload;
+      const kept = redactor.redact(rest).value;
+      return { ...body, payload: { ...kept, text, ...(quotes && { quotes }) } } as typeof body;
+    }
+    return redactor.redact(body).value;
+  }
+
   async append(input: AppendInput): Promise<Event> {
-    const body = this.options.redactor
-      ? this.options.redactor.redact(input.body).value
-      : input.body;
+    const body = this.options.redactor ? this.redacted(input.body) : input.body;
     // Round-trip through JSON so the stored text and the hashed text are the same.
     const payload = JSON.parse(JSON.stringify(body.payload)) as unknown;
     const payloadJson = canonicalJson(payload);

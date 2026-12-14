@@ -372,11 +372,11 @@ describe("a message that looks like a secret (2026-11-19)", () => {
     expect(asked).toHaveLength(1);
   });
 
-  it("«Send without it» lets the server blank it (no secretOk), «Leave it» sends nothing", async () => {
+  it("«Send without it» blanks it here (the server never changes the person's words), «Leave it» sends nothing", async () => {
     const { t, send, asked } = await setup();
     await send({ text: `one ${fakeToken()}` });
     await send({ button: t.sent.at(-1)?.buttons?.[1]?.id ?? "" });
-    expect(asked).toEqual([{ chatId: "c1", text: `one ${fakeToken()}` }]);
+    expect(asked).toEqual([{ chatId: "c1", text: "one [secret removed]", secretOk: true }]);
     expect(t.edits.at(-1)?.text).toMatch(/Sent without the secret\.$/);
     await send({ text: `two ${fakeToken()}` });
     await send({ button: t.sent.at(-1)?.buttons?.[2]?.id ?? "" });
@@ -498,8 +498,10 @@ describe("a password manager's export (3.9.8)", () => {
     await send({ button: notice?.buttons?.[0]?.id ?? "" });
     expect(imported).toHaveLength(1);
     expect(t.edits.at(-1)?.text).toMatch(/In the keychain: 3 new, 0 already there/);
-    // The words go on without secretOk: the server blanks the export.
-    expect(asked).toEqual([{ chatId: "c1", text: `here they are\n${exportText(3)}` }]);
+    // The words go on without the export: blanked here, never by the server.
+    expect(asked).toEqual([
+      { chatId: "c1", text: "here they are\n[secret removed]", secretOk: true },
+    ]);
   });
 
   it("«Send anyway» asks a second time, naming how many", async () => {

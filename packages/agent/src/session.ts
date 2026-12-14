@@ -81,6 +81,14 @@ export interface Interjected {
   via?: "artifact" | "voice";
   /** «Send anyway» on the secret warning (2026-11-19). */
   secretOk?: boolean;
+  /** Where it looks like a secret nobody asked about (2026-12-14). */
+  flagged?: SecretFlag[];
+}
+
+export interface SecretFlag {
+  kind: "key" | "password" | "code" | "card" | "iban" | "export";
+  start: number;
+  end: number;
 }
 
 /** Messages claimed for an engine (p3.15.13): settled once, one way or the other. */
@@ -676,6 +684,8 @@ export class AgentSession {
       via?: "artifact" | "voice";
       /** «Send anyway» on the secret warning (2026-11-19): recorded with the message. */
       secretOk?: boolean;
+      /** Where the words look like a secret the client did not ask about: recorded after the message. */
+      flagged?: SecretFlag[];
       /** Moved here from another topic of God (3.12): recorded with the message. */
       movedFrom?: { sessionId: string; seq: number };
     } = {},
@@ -707,6 +717,11 @@ export class AgentSession {
         ...(extra.movedFrom && { movedFrom: extra.movedFrom }),
       },
     });
+    if (extra.flagged?.length)
+      await this.record({
+        type: "secret.flagged",
+        payload: { targetSeq: first.seq, spans: extra.flagged },
+      });
     this.history.push({
       message: { role: "user", parts: [{ type: "text", text: said }, ...images] },
       firstSeq: first.seq,
@@ -1442,8 +1457,8 @@ export class AgentSession {
     return notes;
   }
 
-  private recordInterjection(m: Interjected, notes: string[]) {
-    return this.record({
+  private async recordInterjection(m: Interjected, notes: string[]) {
+    const e = await this.record({
       type: "message.user",
       payload: {
         text: m.text,
@@ -1456,6 +1471,12 @@ export class AgentSession {
         steer: true,
       },
     });
+    if (m.flagged?.length)
+      await this.record({
+        type: "secret.flagged",
+        payload: { targetSeq: e.seq, spans: m.flagged },
+      });
+    return e;
   }
 
   /**

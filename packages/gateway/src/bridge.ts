@@ -15,6 +15,7 @@ import {
   criticalChatLines,
   dangerWords,
   findSecrets,
+  hideSecrets,
   type ImagePart,
   mailRequestLines,
   offersWorkAllow,
@@ -642,7 +643,7 @@ export class ChatBridge {
     extra?: RelayExtra,
     /**
      * The person already chose on the secret warning: "anyway" sends it as written (secretOk),
-     * "without" lets the server blank it as it always does.
+     * "without" is blanked here (the server never changes the person's words).
      */
     chosen?: "anyway" | "without",
   ) {
@@ -660,10 +661,12 @@ export class ChatBridge {
     void this.t.typing?.(chatId).catch(() => {});
     try {
       const { replyTo, ...rest } = extra ?? {};
+      // «Send without it» is the person's own choice: it is blanked here, never by the server.
+      if (chosen === "without") text = hideSecrets(text, "[secret removed]").text;
       let topic: { topicId: string; title: string } | undefined;
       const answer = await this.o.host.askDemigod(owner, chatId, text, {
         ...rest,
-        ...(chosen === "anyway" && { secretOk: true }),
+        ...(chosen !== undefined && { secretOk: true }),
         ...(replyTo && { replyTo: { chat: this.chatKey(chatId), messageId: replyTo } }),
         onRouted: (r) => {
           topic = r;

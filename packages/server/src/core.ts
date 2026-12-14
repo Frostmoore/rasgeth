@@ -14,6 +14,7 @@ import {
   forkPoint,
   type Hooks,
   type NativeMade,
+  type SecretFlag,
   type SendResult,
   sessionLog,
   type Tool,
@@ -90,6 +91,7 @@ import {
   EditorSettings,
   EmulatorSettings,
   type Event,
+  findSecrets,
   type GodNudge,
   hasConnectionKind,
   type ImagePart,
@@ -210,6 +212,7 @@ import {
   keptWidget,
 } from "./artifact-engine.js";
 import { artifactGuidanceFor } from "./artifact-guidance.js";
+import { bringInto, maskOwnTags, mediaType, ownTags, transcriptTag } from "./attachments.js";
 import { type ReapDeps, reapOrphan } from "./background-reap.js";
 import type { BackupDeps } from "./backup.js";
 import { type Browsers, browserTools } from "./browser.js";
@@ -433,7 +436,6 @@ import {
 import { type Seat, TurnSeats } from "./turn-seats.js";
 import { UpdateRequiredError, type UpdateWatcher } from "./updates.js";
 import {
-  blankPastedSecrets,
   type MasterKeyStore,
   shredFile,
   Vault,
@@ -719,6 +721,7 @@ type TurnExtra = {
   taskReport?: boolean;
   via?: "artifact" | "voice";
   secretOk?: boolean;
+  flagged?: SecretFlag[];
 };
 
 /** A turn waiting for a place (3.8.10): started by `TurnSeats` when its place comes. */
@@ -766,6 +769,7 @@ interface Live {
       taskReport?: boolean;
       via?: "artifact" | "voice";
       secretOk?: boolean;
+      flagged?: SecretFlag[];
     };
     /** The running turn that waits for its answer (3.8.10): it lends its place. */
     asker?: string;
@@ -3274,6 +3278,7 @@ export class RedGiantCore implements OrchestrationHost {
           ...(q.extra.taskReport && { taskReport: true }),
           ...(q.extra.via && { via: q.extra.via }),
           ...(q.extra.secretOk && { secretOk: true }),
+          ...(q.extra.flagged?.length && { flagged: q.extra.flagged }),
         })),
       };
     };
@@ -4857,6 +4862,49 @@ export class RedGiantCore implements OrchestrationHost {
     const r = await done;
     const reply = await this.lastReply(sid);
     return reply || (r.stopReason === "budget" ? "The budget is exhausted." : "No answer.");
+  }
+
+  /**
+   * What the person attached is usable by the agent (2026-12-14): each file their message names
+   * (`.attachments/<day>/…`) is made to exist in the folder the agent works in, whichever folder
+   * the composer saved it to (God's, the assistants', the project's), and a recording or a video
+   * comes with its transcript as `<transcript>` data. Nothing here ever fails the message.
+   */
+  private async settleAttachments(ownerId: string, l: Live, text: string): Promise<string> {
+    const tags = ownTags(text);
+    if (tags.length === 0) return text;
+    const agent = this.registry.get(l.agentId);
+    const root = this.agentRoots.get(l.agentId)?.[0];
+    const project =
+      agent?.projectId && agent.kind !== "god" && agent.kind !== "assistant"
+        ? await this.projects.get(ownerId, agent.projectId).catch(() => undefined)
+        : undefined;
+    const elsewhere = [
+      this.platformPath(ownerId),
+      this.assistantsPath(ownerId),
+      ...(project ? [project.path] : []),
+    ];
+    let more = "";
+    for (const t of tags) {
+      const where = root
+        ? await bringInto(root, t.path, elsewhere).catch(() => undefined)
+        : await bringInto(elsewhere[0] as string, t.path, elsewhere.slice(1)).catch(
+            () => undefined,
+          );
+      const type = mediaType(t.name);
+      if (!type || !where) continue;
+      try {
+        const heard = await this.transcribe(await readFile(where), type);
+        more += transcriptTag(
+          t.name,
+          t.path,
+          heard ? { text: heard } : { problem: "nothing could be heard" },
+        );
+      } catch (err) {
+        more += transcriptTag(t.name, t.path, { problem: (err as Error).message });
+      }
+    }
+    return text + more;
   }
 
   /** Telegram's photos and files waiting for Demi-God's next ask_god. */
@@ -8990,22 +9038,23 @@ export class RedGiantCore implements OrchestrationHost {
       requeue?: string;
     } = {},
   ): Promise<{ done: Promise<SendResult>; queued?: boolean; waiting?: boolean }> {
-    // A secret the person pasted (G33.4) never reaches the model nor the log: it is blanked here,
-    // and the agent is told so it can point them to the keychain. The page, the app and the chats
-    // (Telegram and the gateway's) ask first; «Send anyway» there (2026-11-19, a link taken for a
-    // secret) sends it as written.
+    // The person's own words are never changed behind their back (2026-12-14): the page, the app
+    // and the chats ask BEFORE sending (G33.4: «Send anyway»), and what they send is delivered as
+    // written. A client that did not ask (an old one, the REST route) gets its message delivered
+    // too, and the log says where it looked like a secret (`secret.flagged`, never the value) so
+    // the person can take it out afterwards. RedGiant's own tags are not part of their words.
     const person = extra.watch === true || extra.human === true;
-    const blank = person && extra.secretOk !== true;
-    const text = blank ? blankPastedSecrets(raw) : raw;
+    const mask = person ? maskOwnTags(raw) : undefined;
+    const flagged =
+      person && extra.secretOk !== true && mask
+        ? findSecrets(mask.text).map(({ kind, start, end }) => ({ kind, start, end }))
+        : [];
+    if (person) extra = { ...extra, secretOk: true, ...(flagged.length > 0 && { flagged }) };
     this.updateGate();
     const l = await this.open(ownerId, sessionId);
     this.liveGate(l);
+    const text = person ? await this.settleAttachments(ownerId, l, raw) : raw;
     const { queue, waits, requeue, ...rest } = extra;
-    // The replies under quoted passages are the person's words too.
-    if (blank && rest.quotes)
-      rest.quotes = rest.quotes.map((q) =>
-        q.reply ? { ...q, reply: blankPastedSecrets(q.reply) } : q,
-      );
     // Who waits for this answer (3.8.10): a turn of the same person whose tools run now.
     const asking = waits ? this.turnAsker.getStore() : undefined;
     const asker =

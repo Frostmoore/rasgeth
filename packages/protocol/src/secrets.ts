@@ -65,6 +65,17 @@ const RANDOM =
   /\b(?=[A-Za-z0-9+/_-]*\d)(?=[A-Za-z0-9+/_-]*[a-z])(?=[A-Za-z0-9+/_-]*[A-Z])[A-Za-z0-9+/_-]{24,}\b/g;
 
 /**
+ * A path or a file name that only looks random (2026-12-14: `attachments/2026-12-14/mxnrfews-WhatsApp`
+ * was blanked in an attachment's path): it holds a date, or it is a few folders under a plain
+ * lower-case one. Real keys hold neither.
+ */
+export function looksLikePath(token: string): boolean {
+  if (/(?:^|[/_-])\d{4}-\d{2}-\d{2}(?:$|[/_-])/.test(token)) return true;
+  const parts = token.split("/");
+  return parts.length >= 3 && /^[a-z]{3,}$/.test(parts[0] ?? "");
+}
+
+/**
  * A JSON web token's header names its algorithm: `eyJ2IjoiMSJ9.…` ({"v":"1"}, Amazon's `dib`
  * parameter, 2026-11-19) only looks like one.
  */
@@ -168,7 +179,7 @@ export function findSecrets(text: string): SecretSpan[] {
     if (isValue(text, m)) outside("password")(m, m[1] as string);
   for (const m of text.matchAll(CODE)) if (m[1]) outside("code")(m, m[1]);
   for (const m of text.matchAll(KEY)) if (m[1] && /\d/.test(m[1])) outside("key")(m, m[1]);
-  for (const m of text.matchAll(RANDOM)) outside("key")(m);
+  for (const m of text.matchAll(RANDOM)) if (!looksLikePath(m[0])) outside("key")(m);
   for (const m of text.matchAll(/\b\d(?:[ -]?\d){12,18}\b/g))
     if (luhn(m[0].replace(/\D/g, ""))) outside("card")(m);
   for (const m of text.matchAll(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,4})?\b/gi))
