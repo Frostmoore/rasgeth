@@ -317,6 +317,20 @@ class RoutedItem extends ChatItem {
   };
 }
 
+/// The person's message looks like it holds a secret and was sent as written (`secret.flagged`,
+/// 2026-12-14, the page's `flagged` item): they may take it out of the message or leave it.
+class FlaggedItem extends ChatItem {
+  const FlaggedItem({super.key, required this.targetSeq});
+
+  final int targetSeq;
+
+  @override
+  String get kind => 'flagged';
+
+  @override
+  Map<String, Object?> toJson() => {...super.toJson(), 'targetSeq': targetSeq};
+}
+
 /// An exchange moved to another topic (3.12, `message.moved`): «Moved to Title».
 class MovedItem extends ChatItem {
   const MovedItem({
@@ -807,6 +821,8 @@ List<ChatItem> buildItems(
           uncertain: p['uncertain'] == true,
         );
         out.add(routing);
+      case 'secret.flagged':
+        out.add(FlaggedItem(key: key, targetSeq: (p['targetSeq'] as num?)?.toInt() ?? 0));
       case 'message.moved':
         out.add(
           MovedItem(

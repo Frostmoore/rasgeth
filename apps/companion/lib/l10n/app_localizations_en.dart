@@ -11165,6 +11165,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get cvFlaggedText =>
+      'This message looks like it holds a password or a key. It was sent exactly as you wrote it.';
+
+  @override
+  String get cvFlaggedRemove => 'Remove it from the message';
+
+  @override
+  String get cvFlaggedKeep => 'Leave it';
+
+  @override
   String get cvEraseForever => 'Erase for good';
 
   @override

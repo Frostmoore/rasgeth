@@ -1998,6 +1998,12 @@ class ChatItemView extends StatelessWidget {
       CompactionItem() => CompactionMark(item: it, sessionId: a.sessionId ?? ''),
       // God's topics (3.12): the routing line belongs to the simple view; a move is said here too.
       RoutedItem() => const SizedBox.shrink(),
+      FlaggedItem() => _FlaggedLine(
+        key: Key('flagged-${it.key}'),
+        sessionId: a.sessionId ?? '',
+        targetSeq: it.targetSeq,
+        erase: a.erase,
+      ),
       MovedItem() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Text(
@@ -2295,6 +2301,53 @@ class _AttachmentPill extends StatelessWidget {
 }
 
 /// A small action under a message (`.msg-action`): an icon and a word.
+/// After the fact (2026-12-14): the message was sent as written and looks like it holds a secret.
+/// The person takes it out (the erase path) or leaves it; the choice is remembered for this view.
+class _FlaggedLine extends StatefulWidget {
+  const _FlaggedLine({super.key, required this.sessionId, required this.targetSeq, this.erase});
+
+  final String sessionId;
+  final int targetSeq;
+  final void Function(int seq)? erase;
+
+  @override
+  State<_FlaggedLine> createState() => _FlaggedLineState();
+}
+
+class _FlaggedLineState extends State<_FlaggedLine> {
+  static final Set<String> _left = {};
+  String get _id => '${widget.sessionId}:${widget.targetSeq}';
+
+  @override
+  Widget build(BuildContext context) {
+    if (_left.contains(_id)) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Wrap(
+        spacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          RgIcon(RgIcons.alert, size: 13, color: c.dim),
+          Text(l.cvFlaggedText, style: TextStyle(color: c.dim, fontSize: 13)),
+          if (widget.erase != null)
+            TextButton(
+              key: const Key('flagged-remove'),
+              onPressed: () => widget.erase!(widget.targetSeq),
+              child: Text(l.cvFlaggedRemove),
+            ),
+          TextButton(
+            key: const Key('flagged-keep'),
+            onPressed: () => setState(() => _left.add(_id)),
+            child: Text(l.cvFlaggedKeep),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MsgAction extends StatelessWidget {
   const _MsgAction({
     super.key,

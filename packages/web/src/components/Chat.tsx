@@ -84,6 +84,7 @@ import {
   addQuote,
   ContinueHere,
   EraseForever,
+  eraseForGood,
   ForkMark,
   ImportProposal,
   jumpToQuote,
@@ -1049,7 +1050,52 @@ function ItemBody({ item, agentId, sessionId, actions }: ItemProps) {
       return <PermissionGrantedCard {...item} />;
     case "notice":
       return <NoticeLine item={item} />;
+    case "flagged":
+      return <FlaggedLine sessionId={sessionId} targetSeq={item.targetSeq} />;
   }
+}
+
+/**
+ * After the fact (2026-12-14): the person's message was sent as written and looks like it holds a
+ * secret. Their choice: take the message out of everything (the erase path) or leave it.
+ */
+function FlaggedLine({ sessionId, targetSeq }: { sessionId: string; targetSeq: number }) {
+  const mark = `rg-flag-left:${sessionId}:${targetSeq}`;
+  const [gone, setGone] = useState(() => {
+    try {
+      return localStorage.getItem(mark) === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (gone) return null;
+  return (
+    <div class="notice warn" data-testid="secret-flagged">
+      <IconAlert size={13} />
+      {t("flaggedText")}
+      <button
+        type="button"
+        class="link"
+        data-testid="flagged-remove"
+        onClick={() => void eraseForGood(sessionId, targetSeq).then((ok) => ok && setGone(true))}
+      >
+        {t("flaggedRemove")}
+      </button>
+      <button
+        type="button"
+        class="link"
+        data-testid="flagged-keep"
+        onClick={() => {
+          try {
+            localStorage.setItem(mark, "1");
+          } catch {}
+          setGone(true);
+        }}
+      >
+        {t("flaggedKeep")}
+      </button>
+    </div>
+  );
 }
 
 /** A line of the conversation about the conversation itself; a refused key has its button. */
@@ -1764,7 +1810,11 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
         queues
         onSend={async (text, files, opts) => {
           // Other files land in the workspace the agent works in: its project's, or God's.
-          const scope = agent?.projectId ? `project:${agent.projectId}` : "platform";
+          const scope = agent?.projectId
+            ? `project:${agent.projectId}`
+            : agent?.kind === "assistant"
+              ? "assistants"
+              : "platform";
           const msg = await packMessage(text, files, (path, data) =>
             getApi().write(scope, path, data, "base64"),
           );

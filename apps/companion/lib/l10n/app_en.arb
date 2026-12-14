@@ -8479,6 +8479,18 @@
       }
     }
   },
+  "cvFlaggedText": "This message looks like it holds a password or a key. It was sent exactly as you wrote it.",
+  "@cvFlaggedText": {
+    "description": "The page's `flagged*` (packages/web/src/i18n.ts)."
+  },
+  "cvFlaggedRemove": "Remove it from the message",
+  "@cvFlaggedRemove": {
+    "description": "The page's `flagged*` (packages/web/src/i18n.ts)."
+  },
+  "cvFlaggedKeep": "Leave it",
+  "@cvFlaggedKeep": {
+    "description": "The page's `flagged*` (packages/web/src/i18n.ts)."
+  },
   "cvEraseForever": "Erase for good",
   "@cvEraseForever": {
     "description": "The page's `eraseForever` (packages/web/src/i18n.ts, tool/chat_words.mjs)."

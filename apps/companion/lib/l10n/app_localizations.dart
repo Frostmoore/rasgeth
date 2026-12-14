@@ -19233,6 +19233,24 @@ abstract class AppLocalizations {
   /// **'{added} passwords of {file} are in the keychain; the file is destroyed.'**
   String cvPwProposalDone(String added, String file);
 
+  /// The page's `flagged*` (packages/web/src/i18n.ts).
+  ///
+  /// In en, this message translates to:
+  /// **'This message looks like it holds a password or a key. It was sent exactly as you wrote it.'**
+  String get cvFlaggedText;
+
+  /// The page's `flagged*` (packages/web/src/i18n.ts).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove it from the message'**
+  String get cvFlaggedRemove;
+
+  /// The page's `flagged*` (packages/web/src/i18n.ts).
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it'**
+  String get cvFlaggedKeep;
+
   /// The page's `eraseForever` (packages/web/src/i18n.ts, tool/chat_words.mjs).
   ///
   /// In en, this message translates to:

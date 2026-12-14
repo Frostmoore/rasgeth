@@ -8561,6 +8561,10 @@ const en = {
   pwProposalYes: "Import and destroy the file",
   pwProposalDone: "{added} passwords of {file} are in the keychain; the file is destroyed.",
   eraseForever: "Erase for good",
+  flaggedText:
+    "This message looks like it holds a password or a key. It was sent exactly as you wrote it.",
+  flaggedRemove: "Remove it from the message",
+  flaggedKeep: "Leave it",
   eraseTitle: "Erase this message for good?",
   eraseText:
     "It goes from the conversation's log, the search, the portrait and what the agent remembers of it. It cannot be undone.",
@@ -18245,6 +18249,10 @@ const it: Record<Key, string> = {
   pwProposalYes: "Importa e distruggi il file",
   pwProposalDone: "{added} password di {file} sono nel Portachiavi; il file è distrutto.",
   eraseForever: "Cancella per sempre",
+  flaggedText:
+    "Il messaggio sembra contenere una password o una chiave. È stato inviato esattamente come l'hai scritto.",
+  flaggedRemove: "Togli dal messaggio",
+  flaggedKeep: "Lascialo",
   eraseTitle: "Cancellare per sempre questo messaggio?",
   eraseText:
     "Sparisce dal registro della conversazione, dalla ricerca, dal ritratto e da quello che l'agente ne ricorda. Non si può annullare.",

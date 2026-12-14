@@ -11202,6 +11202,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get cvFlaggedText =>
+      'Il messaggio sembra contenere una password o una chiave. È stato inviato esattamente come l\'hai scritto.';
+
+  @override
+  String get cvFlaggedRemove => 'Togli dal messaggio';
+
+  @override
+  String get cvFlaggedKeep => 'Lascialo';
+
+  @override
   String get cvEraseForever => 'Cancella per sempre';
 
   @override

@@ -1255,6 +1255,15 @@
       "phase": "3.12",
       "note": "«Spostato in «Titolo»» where an exchange left (message.moved): the moved messages leave the document, the line opens the topic they went to."
     },
+    "flagged": {
+      "app": "native",
+      "files": [
+        "lib/api/conversation.dart",
+        "lib/screens/conversation_screen.dart"
+      ],
+      "phase": "3.17.4",
+      "note": "After the fact (secret.flagged): the person's message was sent as written and looks like it holds a secret; «Togli dal messaggio» uses the erase path, «Lascialo» keeps it. Shown in the full chat; the simple interface leaves it out, as the page does."
+    },
     "grant": {
       "app": "native",
       "files": [

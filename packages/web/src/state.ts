@@ -162,6 +162,8 @@ export type ChatItem =
       /** undefined: still open; null: nobody answered. */
       answers?: Answers | null;
     }
+  /** The person's message looks like it holds a secret (`secret.flagged`, 2026-12-14). */
+  | { kind: "flagged"; key: string; targetSeq: number }
   | {
       kind: "notice";
       key: string;
@@ -399,6 +401,9 @@ export function buildItems(events: Event[]): ChatItem[] {
         });
         break;
       // God's topics (3.12): how a message got here, and an exchange moved elsewhere.
+      case "secret.flagged":
+        items.push({ kind: "flagged", key, targetSeq: e.payload.targetSeq });
+        break;
       case "topic.routed":
         routing = {
           kind: "routed",

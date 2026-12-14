@@ -474,6 +474,7 @@ function Today() {
         </div>
         <AskBox
           key={chat ? "chat" : "god"}
+          scope={chat ? "assistants" : "platform"}
           big
           listened
           hint={t(chat ? "smpChatHint" : "smpAskHint")}
@@ -945,6 +946,7 @@ function TopicScreen({ id, title, chat = false }: { id: string; title: string; c
         </div>
         <AskBox
           hint={t("smpReplyHint")}
+          scope={chat ? "assistants" : "platform"}
           sessionId={id}
           onSend={async (text, images) => {
             const r = chat
