@@ -357,7 +357,7 @@ function Change({
           {c.on && <em class="mem-change-date"> · {dateWords(c.on, c.yearly)}</em>}
         </span>
         <small>
-          {byWords(c.by, null)} · {day(c.ts)}{" "}
+          {c.tidy ? t("memTidy") : byWords(c.by, null)} · {day(c.ts)}{" "}
           {new Date(c.ts).toLocaleTimeString(lang.value === "it" ? "it-IT" : "en-US", {
             hour: "2-digit",
             minute: "2-digit",
@@ -605,6 +605,29 @@ export function SharedMemoryPage() {
             })}
           </small>
         </div>
+        {v.count !== undefined && v.promptBudget !== undefined && (
+          <p class="wz-note mem-count">
+            <small>
+              {t("memStored", {
+                count: v.count.toLocaleString(lang.value === "it" ? "it-IT" : "en-US"),
+                budget: v.promptBudget.toLocaleString(lang.value === "it" ? "it-IT" : "en-US"),
+              })}
+              {v.tidiedAt && ` ${t("memTidiedAt", { when: day(v.tidiedAt) })}`}
+            </small>
+          </p>
+        )}
+        {v.similar && v.similar.length > 0 && (
+          <div class="mem-similar">
+            <p>
+              <small>{t("memSimilarLead")}</small>
+            </p>
+            <ul>
+              {v.similar.map((g) => (
+                <li key={g.join("|")}>{g.join(" / ")}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       {v.changes.length > 0 && (

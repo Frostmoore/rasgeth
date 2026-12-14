@@ -714,8 +714,16 @@ class FakeKnowledge {
     ],
     'changes': changes.reversed.take(50).toList(),
     'used': _used,
-    'limit': 10000,
+    'limit': 200000,
+    'count': entries.length,
+    'promptBudget': 8000,
+    if (tidiedAt != null) 'tidiedAt': tidiedAt,
+    if (similar.isNotEmpty) 'similar': similar,
   };
+
+  /// The housekeeping pass's last end and the person's facts that look alike (p3.17.1).
+  String? tidiedAt;
+  List<List<String>> similar = [];
 
   Future<bool> _wiki(
     String m,

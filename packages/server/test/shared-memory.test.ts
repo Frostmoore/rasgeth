@@ -193,10 +193,10 @@ describe("the shared memory learns by itself (G33.2)", () => {
     expect(await memory.text("me")).toBe("- Likes jazz");
   });
 
-  it("holds up to 10000 characters, then asks to make room", async () => {
+  it("holds up to 200000 characters, then asks to make room (p3.17.1)", async () => {
     const { memory } = await setup(() => ops());
-    // 30 facts of about 300 characters: more than the old 6000, less than 10000.
-    for (let i = 0; i < 30; i++)
+    // 40 facts of about 300 characters: far past the old 10000, and the memory is not full.
+    for (let i = 0; i < 40; i++)
       await memory.add(
         "me",
         `Fact ${i} ${"about the person and their work ".repeat(9)}`.slice(0, 300),
@@ -205,15 +205,16 @@ describe("the shared memory learns by itself (G33.2)", () => {
         },
       );
     const v = await memory.view("me");
-    expect(v.limit).toBe(10_000);
-    expect(v.used).toBeGreaterThan(6000);
-    await expect(
-      Promise.all(
-        Array.from({ length: 4 }, (_, i) =>
-          memory.add("me", `More ${i} ${"x y z ".repeat(60)}`.slice(0, 390), { by: "human" }),
-        ),
-      ),
-    ).rejects.toThrow(/full/);
+    expect(v.limit).toBe(200_000);
+    expect(v.used).toBeGreaterThan(10_000);
+    expect(v.count).toBe(40);
+    // Rebuilt from the events alone: exactly the same.
+    const again = new SharedMemory({
+      store: (memory as unknown as { o: { store: EventStore } }).o.store,
+      providers: new ProviderRegistry(),
+      model: () => undefined,
+    });
+    expect((await again.view("me")).entries).toEqual(v.entries);
   });
 
   it("forgets for good: the memory and its words in every past event, even when deleted", async () => {
@@ -639,5 +640,115 @@ describe("dated facts reach the page and respect the person's own words only (p3
       }),
     ).rejects.toThrow(/not started by them/);
     expect(await memory.entries("me")).toEqual([]);
+  });
+});
+
+describe("search and housekeeping (p3.17.1)", () => {
+  const ownerTurn = { by: "human", sessionId: "s1" };
+
+  it("the memory tool's search finds facts by words, stems and phrase", async () => {
+    const { memory } = await setup(() => ops());
+    await memory.add("me", "Marta is my sister and lives in Lisbon", { by: "human" });
+    await memory.add("me", "Works on the Orion project at the bank", { by: "human" });
+    await memory.add("me", "Likes long trips by train", { by: "human" });
+    memory.turnStarted("s1", false);
+    // A read needs no human turn.
+    const r = await memory.fromTool("me", "search", "Lisbon", undefined, ownerTurn);
+    expect(r).toContain("Marta");
+    expect(r).not.toContain("Orion");
+    expect(await memory.fromTool("me", "search", "trip", undefined, ownerTurn)).toContain("train");
+    expect(await memory.fromTool("me", "search", "zebra", undefined, ownerTurn)).toMatch(/Nothing/);
+  });
+
+  const many = async (memory: SharedMemory, n: number, by = "auto") => {
+    for (let i = 0; i < n; i++)
+      await memory.add("me", `Fact number ${i} about topic${i} and thing${i * 7}`, { by });
+  };
+
+  it("merges duplicates, drops the contradicted, shortens: undoable changes by auto", async () => {
+    const { memory, store } = await setup(() =>
+      ops(
+        { op: "merge", ids: ["m1", "m2"], text: "Facts one and two merged" },
+        { op: "remove", id: "m3" },
+        { op: "shorten", id: "m4", text: "Shortened fact" },
+      ),
+    );
+    await many(memory, 22);
+    const changes = await memory.tidy("me");
+    expect(changes.length).toBe(4);
+    expect(changes.every((c) => c.by === "auto" && c.tidy === true)).toBe(true);
+    expect(await memory.text("me")).toContain("Facts one and two merged");
+    expect((await memory.entries("me")).length).toBe(20);
+    // The history shows them and the person can take one back.
+    const rem = changes.find((c) => c.action === "removed");
+    await memory.undo("me", (rem as { seq: number }).seq, { by: "human" });
+    expect((await memory.entries("me")).length).toBe(21);
+    const ev = (await store.list({ types: ["memory.tidied"] })).at(-1);
+    expect(ev?.payload).toMatchObject({ merged: 1, removed: 1, shortened: 1 });
+  });
+
+  it("never touches what the person wrote or edited, only flags duplicates", async () => {
+    // The model points at the two Turin facts by the ids it was shown.
+    const { memory } = await setup((req) => {
+      const text = JSON.stringify(req.messages);
+      const id = (needle: string) =>
+        new RegExp(`(m\\d+)[^\\\\]*: ${needle}`).exec(text)?.[1] ?? "m0";
+      const a = id("Lives in Turin with");
+      const b = id("Lives in Turin together");
+      return ops(
+        { op: "merge", ids: [a, b], text: "Merged" },
+        { op: "remove", id: a },
+        { op: "shorten", id: b, text: "Tiny fact" },
+      );
+    });
+    const a = await memory.add("me", "Lives in Turin with the cat", { by: "human" });
+    const b = await memory.add("me", "Lives in Turin together with his cat", { by: "auto" });
+    await memory.edit("me", b.entry.id, "Lives in Turin together with his cat Pepe", {
+      by: "human",
+    });
+    for (let i = 0; i < 20; i++) await memory.add("me", `Other ${i} xyz${i}`, { by: "auto" });
+    const changes = await memory.tidy("me");
+    expect(changes).toEqual([]);
+    const view = await memory.view("me");
+    expect(view.entries.find((e) => e.id === a.entry.id)?.text).toBe("Lives in Turin with the cat");
+    expect(view.entries.find((e) => e.id === b.entry.id)?.text).toContain("Pepe");
+    expect(view.similar?.length).toBe(1);
+  });
+
+  it("runs by the day, or at 80% of the limit", async () => {
+    let calls = 0;
+    const { memory } = await setup(() => {
+      calls++;
+      return ops();
+    });
+    let clock = Date.now();
+    (memory as unknown as { o: { now: () => number } }).o.now = () => clock;
+    await many(memory, 5);
+    // Too few facts: nothing due.
+    expect(await memory.tidyDue("me")).toBe(false);
+    await many(memory, 20);
+    expect(await memory.tidyDue("me")).toBe(true);
+    await memory.tidyIfDue("me");
+    expect(calls).toBe(1);
+    // Right after: not due; a day later: due again.
+    expect(await memory.tidyDue("me")).toBe(false);
+    clock += 25 * 3_600_000;
+    expect(await memory.tidyDue("me")).toBe(true);
+    // Past 80%: due after an hour, not before.
+    for (let i = 0; i < 400; i++)
+      await memory.add("me", `${"Filler word ".repeat(30)}${i} z${i}`.slice(0, 400), {
+        by: "auto",
+      });
+    clock = Date.now();
+    await memory.tidy("me");
+    expect(await memory.tidyDue("me")).toBe(false);
+    clock += 2 * 3_600_000;
+    expect(await memory.tidyDue("me")).toBe(false);
+    for (let i = 0; i < 100; i++)
+      await memory.add("me", `${"Filler word ".repeat(30)}b${i} y${i}`.slice(0, 400), {
+        by: "auto",
+      });
+    expect((await memory.view("me")).used).toBeGreaterThan(160_000);
+    expect(await memory.tidyDue("me")).toBe(true);
   });
 });

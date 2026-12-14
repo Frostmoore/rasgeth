@@ -370,6 +370,32 @@ class _SharedMemoryScreenState extends State<SharedMemoryScreen> {
                   ),
                 ),
               _Used(used: v.used, limit: v.limit),
+              if (v.count != null && v.promptBudget != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    key: const Key('mem-stored'),
+                    '${l.knMemStored(kbNum(l, v.count!), kbNum(l, v.promptBudget!))}'
+                    '${v.tidiedAt != null ? ' ${l.knMemTidiedAt(_day(l, v.tidiedAt!))}' : ''}',
+                    style: TextStyle(color: RgColors.of(context).dim, fontSize: 12.5),
+                  ),
+                ),
+              if (v.similar.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    key: const Key('mem-similar'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.knMemSimilarLead,
+                        style: TextStyle(color: RgColors.of(context).dim, fontSize: 12.5),
+                      ),
+                      for (final g in v.similar)
+                        Text(g.join(' / '), style: const TextStyle(fontSize: 13)),
+                    ],
+                  ),
+                ),
             ],
           ),
           if (v.changes.isNotEmpty) ...[
@@ -662,7 +688,9 @@ class _Change extends StatelessWidget {
                     ),
                   const SizedBox(height: 2),
                   Text(
-                    forgotten ? when : '${memByWords(l, c.by, null)} · $when',
+                    forgotten
+                        ? when
+                        : '${c.tidy ? l.knMemTidy : memByWords(l, c.by, null)} · $when',
                     style: TextStyle(color: col.dim, fontSize: 12),
                   ),
                 ],

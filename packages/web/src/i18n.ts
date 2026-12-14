@@ -4103,6 +4103,12 @@ const en = {
   memFromUntitled: "from a conversation",
   memWith: "with {name}",
   memUsed: "Space used: {used} of {limit} characters",
+  memStored:
+    "{count} facts kept. Each new conversation carries a selection of about {budget} characters; the rest is looked up when it is needed.",
+  memTidy: "Tidied up",
+  memTidiedAt: "Last tidy-up: {when}",
+  memSimilarLead:
+    "These facts of yours look alike. I did not touch them: keep one and delete the other if you want.",
   memHistory: "Recent changes",
   memHistoryLead: "Every change is kept and you can take it back, except forgetting for good.",
   memHistoryMore: "Show all changes",
@@ -13705,6 +13711,12 @@ const it: Record<Key, string> = {
   memFromUntitled: "da una conversazione",
   memWith: "con {name}",
   memUsed: "Spazio usato: {used} caratteri su {limit}",
+  memStored:
+    "{count} fatti ricordati. Ogni nuova conversazione ne porta una selezione di circa {budget} caratteri; il resto si cerca quando serve.",
+  memTidy: "Riordino",
+  memTidiedAt: "Ultimo riordino: {when}",
+  memSimilarLead:
+    "Questi tuoi fatti si assomigliano. Non li ho toccati: tienine uno e cancella l'altro, se vuoi.",
   memHistory: "Ultime modifiche",
   memHistoryLead:
     "Ogni modifica resta segnata e la puoi annullare, tranne quando dimentichi per sempre.",

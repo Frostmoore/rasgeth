@@ -9343,6 +9343,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String knMemStored(String count, String budget) {
+    return '$count facts kept. Each new conversation carries a selection of about $budget characters; the rest is looked up when it is needed.';
+  }
+
+  @override
+  String get knMemTidy => 'Tidied up';
+
+  @override
+  String knMemTidiedAt(String when) {
+    return 'Last tidy-up: $when';
+  }
+
+  @override
+  String get knMemSimilarLead =>
+      'These facts of yours look alike. I did not touch them: keep one and delete the other if you want.';
+
+  @override
   String knMemWith(String name) {
     return 'with $name';
   }

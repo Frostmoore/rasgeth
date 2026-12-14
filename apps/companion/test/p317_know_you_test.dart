@@ -204,6 +204,31 @@ void main() {
       await done(tester);
     });
 
+    testWidgets(
+      'shows the big memory: used of 200,000, no full state, the tidy-up and similar facts',
+      (tester) async {
+        kb.tidiedAt = '2026-12-13T03:00:00.000Z';
+        kb.similar = [
+          ['Vive a Torino con il gatto', 'Vive a Torino insieme al suo gatto'],
+        ];
+        await start(tester);
+        await push(tester, const SharedMemoryScreen());
+        expect(find.textContaining('su 200.000'), findsOneWidget);
+        expect(find.byKey(const Key('mem-stored')), findsOneWidget);
+        expect(find.textContaining('fatti ricordati'), findsOneWidget);
+        expect(
+          tester.widget<Text>(find.byKey(const Key('mem-stored'))).data,
+          startsWith('${kb.entries.length} fatti'),
+        );
+        expect(find.textContaining('Ultimo riordino'), findsOneWidget);
+        expect(find.byKey(const Key('mem-similar')), findsOneWidget);
+        expect(find.textContaining('Vive a Torino con il gatto / '), findsOneWidget);
+        final bar = tester.widget<LinearProgressIndicator>(find.byKey(const Key('mem-used')));
+        expect(bar.value, lessThan(.01));
+        await done(tester);
+      },
+    );
+
     testWidgets('a date goes with the words only when it changed, and the history shows it', (
       tester,
     ) async {

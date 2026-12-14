@@ -1034,6 +1034,23 @@ export const EventBody = z.discriminatedUnion("type", [
       /** "human", "auto" (learned from a conversation), "import" or the agent's id. */
       by: z.string(),
       undoOf: z.number().int().optional(),
+      /** Part of a housekeeping pass (p3.17.1), not of a conversation. */
+      tidy: z.boolean().optional(),
+    }),
+  }),
+  /**
+   * One housekeeping pass over the shared memory (p3.17.1) finished: how many facts it merged, dropped
+   * and shortened (each one is a `memory.changed` with `tidy`), and the pairs of the person's own facts
+   * that look alike (flagged for them, never touched). Its time says when the next pass is due.
+   */
+  z.object({
+    type: z.literal("memory.tidied"),
+    payload: z.object({
+      merged: z.number().int(),
+      removed: z.number().int(),
+      shortened: z.number().int(),
+      flagged: z.array(z.array(z.string())).optional(),
+      by: z.string(),
     }),
   }),
   /**

@@ -75,7 +75,7 @@ const view = (
   entries,
   changes,
   used: 100,
-  limit: 10_000,
+  limit: 200_000,
 });
 
 const FACTS = [
@@ -239,6 +239,32 @@ describe("the page", () => {
     expect(calls("forgetAbout")).toHaveLength(0);
     fireEvent.click(r.getByText(t("memAboutForget", { n: "2" })));
     await waitFor(() => expect(calls("forgetAbout")).toEqual([["Anna"]]));
+  });
+
+  it("shows the big memory: used of 200,000, the selection note, tidy-ups and similar facts", async () => {
+    const tidy: SharedMemoryChange = {
+      seq: 9,
+      ts: "2026-12-12T03:00:00.000Z",
+      memoryId: "a",
+      action: "removed",
+      text: "Vecchio fatto",
+      by: "auto",
+      tidy: true,
+      sessionId: null,
+    };
+    fake.impl.sharedMemory = () => ({
+      ...view(FACTS, [tidy]),
+      count: 84,
+      promptBudget: 8000,
+      tidiedAt: "2026-12-12T03:00:00.000Z",
+      similar: [["Vive a Torino con il gatto", "Vive a Torino insieme al suo gatto"]],
+    });
+    const r = render(<memory.SharedMemoryPage />);
+    await waitFor(() => expect(r.container.querySelector(".mem-count")).toBeTruthy());
+    expect(r.container.querySelector(".mem-used small")?.textContent).toContain("200.000");
+    expect(r.container.querySelector(".mem-count")?.textContent).toContain("84");
+    expect(r.container.querySelector(".mem-similar")?.textContent).toContain("Torino con il gatto");
+    expect(r.getByText(/Riordino/)).toBeTruthy();
   });
 
   it("shows the history with undo, and the learning switch", async () => {

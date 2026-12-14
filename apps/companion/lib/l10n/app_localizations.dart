@@ -16053,6 +16053,30 @@ abstract class AppLocalizations {
   /// **'Space used: {used} of {limit} characters'**
   String knMemUsed(String limit, String used);
 
+  /// No description provided for @knMemStored.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} facts kept. Each new conversation carries a selection of about {budget} characters; the rest is looked up when it is needed.'**
+  String knMemStored(String count, String budget);
+
+  /// No description provided for @knMemTidy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidied up'**
+  String get knMemTidy;
+
+  /// No description provided for @knMemTidiedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last tidy-up: {when}'**
+  String knMemTidiedAt(String when);
+
+  /// No description provided for @knMemSimilarLead.
+  ///
+  /// In en, this message translates to:
+  /// **'These facts of yours look alike. I did not touch them: keep one and delete the other if you want.'**
+  String get knMemSimilarLead;
+
   /// No description provided for @knMemWith.
   ///
   /// In en, this message translates to:

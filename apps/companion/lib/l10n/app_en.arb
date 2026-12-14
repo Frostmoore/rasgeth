@@ -7164,6 +7164,27 @@
       }
     }
   },
+  "knMemStored": "{count} facts kept. Each new conversation carries a selection of about {budget} characters; the rest is looked up when it is needed.",
+  "@knMemStored": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "knMemTidy": "Tidied up",
+  "knMemTidiedAt": "Last tidy-up: {when}",
+  "@knMemTidiedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "knMemSimilarLead": "These facts of yours look alike. I did not touch them: keep one and delete the other if you want.",
   "knMemWith": "with {name}",
   "@knMemWith": {
     "placeholders": {

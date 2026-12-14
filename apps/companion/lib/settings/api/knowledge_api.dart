@@ -555,6 +555,7 @@ class MemChange {
     this.undoOf,
     this.on,
     this.yearly = false,
+    this.tidy = false,
   });
 
   factory MemChange.fromJson(Map<String, dynamic> j) => MemChange(
@@ -569,8 +570,11 @@ class MemChange {
     undoOf: j['undoOf'] is num ? _i(j['undoOf']) : null,
     on: _s(j['on']),
     yearly: j['yearly'] == true,
+    tidy: j['tidy'] == true,
   );
 
+  /// Made by the housekeeping pass (p3.17.1), not learned from a conversation.
+  final bool tidy;
   final int seq;
   final String? on;
   final bool yearly;
@@ -593,6 +597,10 @@ class MemView {
     required this.changes,
     required this.used,
     required this.limit,
+    this.count,
+    this.promptBudget,
+    this.tidiedAt,
+    this.similar = const [],
   });
 
   factory MemView.fromJson(Map<String, dynamic> j) => MemView(
@@ -600,7 +608,15 @@ class MemView {
     entries: [for (final x in _list(j['entries'])) MemEntry.fromJson(x)],
     changes: [for (final x in _list(j['changes'])) MemChange.fromJson(x)],
     used: _i(j['used']),
-    limit: _i(j['limit']) == 0 ? 10000 : _i(j['limit']),
+    limit: _i(j['limit']) == 0 ? 200000 : _i(j['limit']),
+    count: j['count'] is num ? _i(j['count']) : null,
+    promptBudget: j['promptBudget'] is num ? _i(j['promptBudget']) : null,
+    tidiedAt: _s(j['tidiedAt']),
+    similar: [
+      if (j['similar'] is List)
+        for (final g in j['similar'] as List)
+          if (g is List) [for (final t in g) '$t'],
+    ],
   );
 
   final bool auto;
@@ -608,6 +624,14 @@ class MemView {
   final List<MemChange> changes;
   final int used;
   final int limit;
+
+  /// Facts kept and the characters of them each new conversation carries (p3.17.1).
+  final int? count;
+  final int? promptBudget;
+
+  /// When the last housekeeping pass ended, and the person's facts that look alike.
+  final String? tidiedAt;
+  final List<List<String>> similar;
 }
 
 extension KnowledgeApi on RedGiantClient {

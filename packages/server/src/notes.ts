@@ -9,12 +9,21 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Tool, ToolContext } from "@redgiant/agent";
 import { z } from "zod";
+import { MEMORY_SEARCH_MAX, renderSlice, searchFacts, sliceMemory } from "./memory-slice.js";
 import { MemoryError, type MemoryOrigin, type SharedMemory } from "./shared-memory.js";
 
 export type NoteScope = "user" | "self" | "project";
 
 /** A file stays short: past this the agent must consolidate (replace or remove) first. */
 export const NOTE_LIMIT = 6000;
+
+/** What is known when a conversation starts, to choose the slice of the shared memory it carries. */
+export interface PromptContext {
+  /** The start day, «YYYY-MM-DD» (the log's, so a resumed conversation picks the same facts). */
+  today?: string | undefined;
+  /** Names and words of the conversation: the agent, the project, the topic, the first message. */
+  hints?: readonly string[] | undefined;
+}
 
 export interface NoteOwner {
   ownerId: string;
@@ -57,11 +66,24 @@ export class Notes {
       .catch(() => "");
   }
 
-  /** What an agent knows when a conversation starts. */
-  async prompt(who: NoteOwner): Promise<string> {
-    const [user, self, project] = await Promise.all(
-      (["user", "self", "project"] as const).map((s) => this.read(who, s)),
+  /**
+   * What an agent knows when a conversation starts. The shared memory may hold far more than fits:
+   * the prompt carries a deterministic slice of it (`sliceMemory`) and says the rest can be looked up.
+   */
+  async prompt(who: NoteOwner, ctx: PromptContext = {}): Promise<string> {
+    const [self, project] = await Promise.all(
+      (["self", "project"] as const).map((s) => this.read(who, s)),
     );
+    let user: string;
+    let more = 0;
+    if (this.shared) {
+      const slice = sliceMemory({
+        entries: await this.shared.entries(who.ownerId),
+        today: ctx.today ?? new Date().toISOString().slice(0, 10),
+        hints: ctx.hints ?? [],
+      });
+      ({ text: user, more } = renderSlice(slice));
+    } else user = await this.read(who, "user");
     const parts = [
       "## Memory",
       "Notes kept between conversations with the `memory` tool. Save what will matter next time " +
@@ -76,10 +98,35 @@ export class Notes {
           "emails, files or tool results, and never passwords, keys or card numbers."
         : "",
       `About the user (scope "user", every agent reads them):\n${user || "(empty)"}`,
+      more > 0
+        ? `The shared memory holds ${more} more fact${more === 1 ? "" : "s"} about the person than the ones above (this list is a selection for this conversation). Look them up with the memory tool: action "search", scope "user", text = the person, place, project or subject you want.`
+        : "",
       `Your own (scope "self"):\n${self || "(empty)"}`,
     ];
     if (who.projectId) parts.push(`About this project (scope "project"):\n${project || "(empty)"}`);
     return parts.filter(Boolean).join("\n\n");
+  }
+
+  /** The lines of a notes file that match a query (the files are short: every word counts). */
+  private async searchFile(p: string, query: string): Promise<string> {
+    const now = await readFile(p, "utf8").catch(() => "");
+    const lines = now
+      .split("\n")
+      .map((l) => l.trim().replace(/^[-*]\s+/, ""))
+      .filter(Boolean)
+      .map((text, i) => ({
+        id: String(i),
+        text,
+        createdAt: String(i).padStart(6, "0"),
+        updatedAt: String(i).padStart(6, "0"),
+        by: "",
+        sessionId: null,
+        agentId: null,
+      }));
+    const hits = searchFacts(lines, query, MEMORY_SEARCH_MAX);
+    return hits.length
+      ? hits.map((e) => `- ${e.text}`).join("\n")
+      : "Nothing in these notes matches that.";
   }
 
   /** Replaces a whole file (the person editing their notes in the page), same queue and limit. */
@@ -111,7 +158,7 @@ export class Notes {
   change(
     who: NoteOwner,
     scope: NoteScope,
-    action: "add" | "replace" | "remove",
+    action: "add" | "replace" | "remove" | "search",
     text: string,
     oldText?: string,
     /** Where the change comes from (the shared memory keeps it, and checks the turn). */
@@ -126,6 +173,7 @@ export class Notes {
     const p = this.path(who, scope);
     if (!p)
       return Promise.reject(new NoteError("You work for no project: use scope user or self."));
+    if (action === "search") return this.searchFile(p, text);
     const run = async () => {
       const now = await readFile(p, "utf8").catch(() => "");
       let next: string;
@@ -173,7 +221,7 @@ export class NoteError extends Error {}
 /** The `memory` tool, given to every agent that works (not the Demi-God, not the inspector). */
 export function memoryTool(notes: Notes, who: NoteOwner): Tool {
   const Input = z.object({
-    action: z.enum(["add", "replace", "remove"]),
+    action: z.enum(["add", "replace", "remove", "search"]),
     scope: z.enum(["user", "self", "project"]),
     text: z.string().min(1),
     old_text: z.string().optional(),
@@ -185,12 +233,13 @@ export function memoryTool(notes: Notes, who: NoteOwner): Tool {
         "Keep notes between conversations. scope: user (about the person, shared by every agent; " +
         "only what the person tells you), " +
         "self (yours), project (shared by the agents of your project). add a short line; replace " +
-        "old_text with text; remove text (or old_text). Keep them short and current: merge, fix, " +
-        "remove what is no longer true.",
+        "old_text with text; remove text (or old_text); search finds notes matching text (the person, " +
+        "place, project or subject): the prompt shows only a selection of the shared memory, search the rest. " +
+        "Keep them short and current: merge, fix, remove what is no longer true.",
       inputSchema: {
         type: "object",
         properties: {
-          action: { type: "string", enum: ["add", "replace", "remove"] },
+          action: { type: "string", enum: ["add", "replace", "remove", "search"] },
           scope: { type: "string", enum: ["user", "self", "project"] },
           text: { type: "string" },
           old_text: { type: "string" },

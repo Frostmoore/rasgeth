@@ -65,6 +65,8 @@ export const SharedMemoryChange = z.object({
   undoneBy: z.number().int().optional(),
   /** This change takes back another one. */
   undoOf: z.number().int().optional(),
+  /** Made by the housekeeping pass (p3.17.1). */
+  tidy: z.boolean().optional(),
 });
 export type SharedMemoryChange = z.infer<typeof SharedMemoryChange>;
 
@@ -76,6 +78,12 @@ export const SharedMemoryView = z.object({
   /** Characters used and allowed: the whole memory goes into every new conversation. */
   used: z.number().int(),
   limit: z.number().int(),
+  /** How many facts are kept, and how many of them go into each new conversation at most (p3.17.1). */
+  count: z.number().int().optional(),
+  promptBudget: z.number().int().optional(),
+  /** When the last housekeeping pass ended, and the facts of the person's that look alike. */
+  tidiedAt: z.string().optional(),
+  similar: z.array(z.array(z.string())).optional(),
 });
 export type SharedMemoryView = z.infer<typeof SharedMemoryView>;
 

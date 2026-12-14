@@ -338,7 +338,7 @@ import {
 import { nodeHandlers } from "./nodes/serve.js";
 import { Nodes, type NodesOptions } from "./nodes/service.js";
 import { type NodeToolsHost, nodeTools } from "./nodes/tools.js";
-import { memoryTool, type NoteOwner, Notes } from "./notes.js";
+import { memoryTool, type NoteOwner, Notes, type PromptContext } from "./notes.js";
 import { NudgeService } from "./nudges.js";
 import {
   completeTaskTool,
@@ -2567,6 +2567,39 @@ export class RedGiantCore implements OrchestrationHost {
     };
   }
 
+  /**
+   * What is known when a conversation starts, to choose its slice of the shared memory (p3.17.1): the
+   * day it started, the agent's and project's names, the topic and the first message. A resumed
+   * conversation reads them from its log, so it carries the same slice as at its start.
+   */
+  private async memoryContext(
+    agent: AgentRecord,
+    sessionId: string,
+    resume: boolean,
+    assignedTo?: string,
+  ): Promise<PromptContext> {
+    const hints: string[] = [agent.name];
+    const projectId = assignedTo ?? agent.projectId;
+    if (projectId) {
+      const name = (await this.projects.get(agent.ownerId, projectId).catch(() => undefined))?.name;
+      if (name) hints.push(name);
+    }
+    const [row] = await this.o.db
+      .query<{ title: string | null }>("SELECT title FROM rg_sessions WHERE id = $1", [sessionId])
+      .catch(() => []);
+    if (row?.title) hints.push(row.title);
+    let today = new Date().toISOString().slice(0, 10);
+    if (resume) {
+      const log = await sessionLog(this.store, sessionId).catch(() => []);
+      const started = log.find((e) => e.type === "session.started");
+      if (started) today = started.ts.slice(0, 10);
+      const first = log.find((e) => e.type === "message.user");
+      if (first?.type === "message.user" && first.payload?.text)
+        hints.push(first.payload.text.slice(0, 2000));
+    }
+    return { today, hints };
+  }
+
   private async assistantsWorkspace(ownerId: string): Promise<Workspace> {
     const dir = this.assistantsPath(ownerId);
     await mkdir(dir, { recursive: true });
@@ -3299,7 +3332,10 @@ export class RedGiantCore implements OrchestrationHost {
           : "",
         // Every agent that works remembers (G29.3); read once, the prefix stays the same.
         agent.kind !== "demigod" && agent.kind !== "inspector"
-          ? await this.notes.prompt(this.noteOwner(agent, assignedTo))
+          ? await this.notes.prompt(
+              this.noteOwner(agent, assignedTo),
+              await this.memoryContext(agent, sessionId, resume, assignedTo),
+            )
           : "",
         // The person's portrait (3.9.4), for the agents they chose; read once, like the notes.
         await this.portrait
