@@ -486,6 +486,8 @@ Rasgeth is in pre-alpha. What comes next, in order:
   the mailbox (triage, replies in your style on your tap), non-work messages from Satellite, «Try now».
 - **3.17.1**: goals with check-ins, «Do it», «Move to…» for mail, a much larger memory with a slice per conversation,
   search and tidying.
+- **3.17.2**: God writes every morning, Satellite once a day, closable project groups in the computer app, «Ask the
+  Inspector» in a floating window, «Meanwhile» with the subscriptions.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
