@@ -10,6 +10,10 @@ import {
   daysFrom,
   hookIsReal,
   personalGate,
+  SATELLITE_FROM_MIN,
+  SATELLITE_TO_MIN,
+  satelliteHooks,
+  satelliteMinute,
   selectMemory,
   strongHooks,
   urgentWork,
@@ -23,6 +27,7 @@ import {
   personalPaused,
   personalToday,
   type RoundHost,
+  satelliteDue,
 } from "../src/god-round.js";
 import { migratePlatform } from "../src/platform.js";
 import { replyNote } from "../src/topics.js";
@@ -293,6 +298,7 @@ describe("the round with memory (fake clock, fake host)", () => {
   let logged: EventBody[];
   let round: GodRound;
   let fallbacks: number;
+  let quiet = DEFAULT_NOTICE_SETTINGS.quiet;
 
   const empty: GodInputs = {
     topics: [],
@@ -320,6 +326,20 @@ describe("the round with memory (fake clock, fake host)", () => {
   const workReply = JSON.stringify({
     contact: { title: "Richiesta", text: "Una richiesta ti aspetta.", actions: [] },
   });
+  // Since 3.17.2 the morning always speaks (God's good morning); Satellite's word comes in its
+  // own afternoon slot, always open by 19:40 (it is fixed inside 13:00-19:30 by owner and day).
+  const helloReply = JSON.stringify({
+    contact: {
+      title: "Buongiorno",
+      text: "Buongiorno! Oggi che facciamo?",
+      actions: [{ kind: "open_topic", label: "A cosa lavoriamo oggi?", target: "" }],
+    },
+  });
+  const morning = async (day = 0) => {
+    replies.push(() => helloReply);
+    await round.tick("me", at(day, 9));
+  };
+  const PM = (day = 0) => at(day, 19, 40);
   const tomorrowFact = () => fact("f1", "La demo per Marco è giovedì", { on: "2026-12-15" });
   const request = { id: "r1", kind: "approval" as const, what: "preventivo Rossi", agentName: "o" };
 
@@ -335,11 +355,12 @@ describe("the round with memory (fake clock, fake host)", () => {
     explicits = [];
     logged = [];
     fallbacks = 0;
+    quiet = DEFAULT_NOTICE_SETTINGS.quiet;
     const host: RoundHost = {
       db,
       godName: () => "Luna",
       language: () => "it",
-      quiet: async () => DEFAULT_NOTICE_SETTINGS.quiet,
+      quiet: async () => quiet,
       inputs: async () => ({ ...inputs, reminders: [] }),
       memory: async () => memory,
       models: async () => [{ provider: "deepseek", model: "chat", price: 1 }],
@@ -372,10 +393,11 @@ describe("the round with memory (fake clock, fake host)", () => {
   const rounds = () => logged.filter((e) => e.type === "god.round").map((e) => e.payload);
 
   it("a dated fact for tomorrow is a hook of its own: no work fact needed, a personal word comes", async () => {
+    await morning();
     replies.push(() => personalReply());
-    const out = await round.tick("me", at(0, 9));
+    const out = await round.tick("me", PM());
     expect(out?.kind).toBe("advice");
-    const a = delivered[0] as GodAdvice;
+    const a = delivered.at(-1) as GodAdvice;
     expect(a).toMatchObject({ kind: "personal", subject: "personal", status: "open" });
     expect(a.summary).toBeUndefined();
     expect(a.actions.map((x) => [x.kind, x.target])).toEqual([
@@ -384,22 +406,26 @@ describe("the round with memory (fake clock, fake host)", () => {
       ["dismiss", ""],
     ]);
     // The model saw the memory as data, the date, and that a personal word was allowed.
-    expect(asked).toHaveLength(1);
-    expect(asked[0]?.prompt).toContain("La demo per Marco è giovedì");
-    expect(asked[0]?.prompt).toContain('"allowed": true');
-    expect(asked[0]?.prompt).toContain("Your name is Luna.");
+    expect(asked).toHaveLength(2);
+    expect(asked[1]?.prompt).toContain("La demo per Marco è giovedì");
+    expect(asked[1]?.prompt).toContain('"allowed": true');
+    expect(asked[1]?.prompt).toContain("Your name is Luna.");
     // A personal word is Satellite's (13 December): its name goes out as the voice, and the model is told.
     expect(a.from).toBe("satellite");
-    expect(voices).toEqual(["Satellite"]);
-    expect(asked[0]?.prompt).toContain('"satelliteName": "Satellite"');
-    expect(asked[0]?.system).toContain("Satellite");
-    expect(rounds()).toEqual([expect.objectContaining({ decision: "contact", reason: "ok" })]);
+    expect(voices).toEqual(["Luna", "Satellite"]);
+    expect(asked[1]?.prompt).toContain('"satelliteName": "Satellite"');
+    expect(asked[1]?.system).toContain("Satellite");
+    expect(rounds()).toEqual([
+      expect.objectContaining({ why: "morning", decision: "contact", reason: "morning_hello" }),
+      expect.objectContaining({ why: "satellite", decision: "contact", reason: "ok" }),
+    ]);
     expect(fallbacks).toBe(0);
   });
 
   it("answering it invites and creates nothing: a topic is born only when the person writes", async () => {
+    await morning();
     replies.push(() => personalReply());
-    const out = (await round.tick("me", at(0, 9))) as { advice: GodAdvice };
+    const out = (await round.tick("me", PM())) as { advice: GodAdvice };
     const r = await round.answer("me", out.advice.id, 0);
     expect(r).toEqual({
       open: {
@@ -411,39 +437,52 @@ describe("the round with memory (fake clock, fake host)", () => {
     });
   });
 
-  it("with no work fact and no near date there is nothing to say, and the model is never asked", async () => {
+  it("with no work fact and no near date the morning is still a good morning, from God, with the memory in it", async () => {
     memory = [fact("f1", "Ama il tè"), fact("f2", "Esame", { on: "2027-03-01" })];
-    expect(await round.tick("me", at(0, 9))).toEqual({ kind: "silence", reason: "nothing_to_say" });
-    expect(asked).toHaveLength(0);
+    replies.push(() => helloReply);
+    const out = (await round.tick("me", at(0, 9))) as { advice: GodAdvice };
+    expect(out.advice).toMatchObject({ kind: "morning" });
+    expect(out.advice.from).toBeUndefined();
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.prompt).toContain("there is no work fact");
+    expect(asked[0]?.prompt).toContain("Ama il tè");
+    expect(out.advice.actions.some((a) => a.kind === "open_topic" && a.target === "")).toBe(true);
     expect(fallbacks).toBe(0);
   });
 
   it("personal needs a hook that is really one of the facts, else it is a silence", async () => {
+    await morning();
     replies.push(() => personalReply("m7"));
-    expect(await round.tick("me", at(0, 9))).toEqual({ kind: "silence", reason: "suppressed" });
-    expect(delivered).toHaveLength(0);
-    replies.push(() =>
-      JSON.stringify({ contact: { kind: "personal", title: "x", text: "y", actions: [] } }),
-    );
-    // A new date today wakes a round of its own; the model names no hook at all.
+    // A new date today wakes a round of its own; the hook the model names is not there.
     memory = [tomorrowFact(), fact("f2", "Dentista", { on: "2026-12-14" })];
     expect(await round.tick("me", at(0, 11, 30))).toEqual({
       kind: "silence",
       reason: "suppressed",
     });
+    expect(delivered).toHaveLength(1);
+    // Satellite's slot: the model names no hook at all.
+    replies.push(() =>
+      JSON.stringify({ contact: { kind: "personal", title: "x", text: "y", actions: [] } }),
+    );
+    expect(await round.tick("me", PM())).toEqual({ kind: "silence", reason: "suppressed" });
+    expect(delivered).toHaveLength(1);
   });
 
-  it("a work word with nothing true about work is not let through", async () => {
+  it("a work word with nothing true about work is the morning's good morning, but never Satellite's afternoon", async () => {
     replies.push(() => workReply);
-    expect(await round.tick("me", at(0, 9))).toEqual({ kind: "silence", reason: "suppressed" });
+    expect((await round.tick("me", at(0, 9)))?.kind).toBe("advice");
+    replies.push(() => workReply);
+    expect(await round.tick("me", PM())).toEqual({ kind: "silence", reason: "suppressed" });
+    expect(delivered).toHaveLength(1);
   });
 
   it("at most one a day, even three hours later with a new hook", async () => {
+    await morning();
     replies.push(() => personalReply());
-    expect((await round.tick("me", at(0, 9)))?.kind).toBe("advice");
+    expect((await round.tick("me", PM()))?.kind).toBe("advice");
     memory = [tomorrowFact(), fact("f2", "Dentista", { on: "2026-12-14" })];
     const before = asked.length;
-    const out = await round.tick("me", at(0, 12));
+    const out = await round.tick("me", at(0, 19, 59));
     expect(out === null || (out.kind === "silence" && out.reason === "nothing_to_say")).toBe(true);
     expect(asked.length).toBe(before);
     expect(delivered.filter((a) => a.kind === "personal")).toHaveLength(1);
@@ -491,6 +530,111 @@ describe("the round with memory (fake clock, fake host)", () => {
     // Work is God's: its own name, no `from`.
     expect(voices).toEqual(["Luna"]);
     expect(delivered[0]?.from).toBeUndefined();
+  });
+
+  describe("Satellite's daily slot (3.17.2)", () => {
+    it("speaks once a day, in its window, with a real fact of the memory as hook, not tied to work", async () => {
+      memory = [fact("f1", "Ama il tè"), fact("f2", "Marco è il collega", { cat: "people" })];
+      await morning();
+      const n = asked.length;
+      // Before 13:00 nothing; at the slot's minute (13:00-19:30) it speaks; never twice.
+      expect(await round.tick("me", at(0, 12, 30))).toBeNull();
+      expect(asked.length).toBe(n);
+      const slot = satelliteMinute("me", "2026-12-14");
+      replies.push(() => personalReply("m2"));
+      expect(await round.tick("me", at(0, 0, slot - 1))).toBeNull();
+      const out = await round.tick("me", at(0, 0, slot));
+      expect(out?.kind).toBe("advice");
+      expect(delivered.at(-1)).toMatchObject({ kind: "personal", from: "satellite" });
+      expect(voices.at(-1)).toBe("Satellite");
+      expect(asked.at(-1)?.prompt).toContain("Satellite's daily word");
+      expect(rounds().at(-1)).toMatchObject({
+        why: "satellite",
+        reason: "ok",
+        decision: "contact",
+      });
+      replies.push(() => personalReply("m1"));
+      expect(await round.tick("me", at(0, 19, 50))).toBeNull();
+      expect(delivered.filter((a) => a.kind === "personal")).toHaveLength(1);
+      replies.length = 0;
+      // Next day, a new slot.
+      await morning(1);
+      replies.push(() => personalReply("m1"));
+      expect((await round.tick("me", PM(1)))?.kind).toBe("advice");
+    });
+
+    it("an empty memory is a warm open question (reason hello), a model's work word is refused", async () => {
+      memory = [];
+      await morning();
+      replies.push(() => workReply);
+      expect(await round.tick("me", PM())).toEqual({ kind: "silence", reason: "suppressed" });
+      await morning(1);
+      replies.push(() =>
+        JSON.stringify({
+          contact: {
+            kind: "personal",
+            title: "Ciao",
+            text: "Sono Satellite: cosa ti piace fare nel tempo libero?",
+            actions: [{ kind: "open_topic", label: "Rispondi", target: "" }],
+          },
+        }),
+      );
+      expect((await round.tick("me", PM(1)))?.kind).toBe("advice");
+      expect(asked.at(-1)?.prompt).toContain("still empty");
+      expect(rounds().at(-1)).toMatchObject({ why: "satellite", reason: "hello" });
+    });
+
+    it("waits two hours after God's morning, keeps to the day's cap and to the quiet hours", async () => {
+      // A late morning at 13:30: nothing before 15:30, then the slot may speak.
+      replies.push(() => helloReply);
+      await round.tick("me", at(0, 13, 30));
+      const n = asked.length;
+      expect(await round.tick("me", at(0, 14, 15))).toBeNull();
+      expect(asked.length).toBe(n);
+      replies.push(() => personalReply());
+      expect((await round.tick("me", PM()))?.kind).toBe("advice");
+      // The cap: one contact a day leaves no room for Satellite.
+      await round.setSettings("me", { ...DEFAULT_GOD_SETTINGS, maxPerDay: 1 });
+      await morning(1);
+      const m = asked.length;
+      replies.push(() => personalReply());
+      expect(await round.tick("me", PM(1))).toBeNull();
+      expect(asked.length).toBe(m);
+      // Quiet hours.
+      await round.setSettings("me", DEFAULT_GOD_SETTINGS);
+      quiet = { on: true, from: "13:00", to: "21:00" };
+      await round.setSettings("me", { ...DEFAULT_GOD_SETTINGS, morningAt: "07:00" });
+      replies.push(() => personalReply());
+      expect(await round.tick("me", PM(2))).toBeNull();
+    });
+
+    it("never takes the place of urgent work, and its switch and the pause hold", async () => {
+      inputs = {
+        ...empty,
+        agents: [
+          {
+            id: "o1",
+            name: "Orc",
+            kind: "orchestrator",
+            status: "stopped",
+            projectId: null,
+            openTasks: 2,
+            lastActivityAt: null,
+          },
+        ],
+      };
+      replies.push(() => workReply);
+      await round.tick("me", at(0, 9));
+      const n = asked.length;
+      replies.push(() => personalReply());
+      expect(await round.tick("me", PM())).toBeNull();
+      expect(asked.length).toBe(n);
+      // Switched off: nothing even without urgent work.
+      inputs = empty;
+      await round.setSettings("me", { ...DEFAULT_GOD_SETTINGS, personal: false });
+      expect(await round.tick("me", PM(0) + 5 * 60_000)).toBeNull();
+      expect(asked.length).toBe(n);
+    });
   });
 
   describe("«Prova adesso»", () => {
@@ -585,8 +729,9 @@ describe("the round with memory (fake clock, fake host)", () => {
         return "sess_chat1";
       },
     };
+    await morning();
     replies.push(() => personalReply());
-    const out = (await round.tick("me", at(0, 9))) as { advice: GodAdvice };
+    const out = (await round.tick("me", PM())) as { advice: GodAdvice };
     const id = out.advice.id;
     expect(talked).toHaveLength(0);
     await round.answer("me", id, 0);
@@ -611,7 +756,7 @@ describe("the round with memory (fake clock, fake host)", () => {
     // A work contact is God's: the reply door is shut.
     inputs = { ...empty, requests: [{ ...request, id: "r9" }] };
     replies.push(() => workReply);
-    const w = (await round.tick("me", at(0, 15))) as { advice: GodAdvice };
+    const w = (await round.tick("me", at(1, 9))) as { advice: GodAdvice };
     await expect(round.replyPersonal("me", w.advice.id, { text: "x" })).rejects.toThrow(
       "Not a word of Satellite",
     );
@@ -619,35 +764,40 @@ describe("the round with memory (fake clock, fake host)", () => {
 
   it("pauses for a week after two «not now», comes back after, and its switch turns it off", async () => {
     const answerNo = async (day: number) => {
-      replies.push(() => personalReply());
       memory = [fact(`f${day}`, "Dentista", { on: dayOf(day) })];
-      const out = (await round.tick("me", at(day, 9))) as { advice: GodAdvice };
+      await morning(day);
+      replies.push(() => personalReply());
+      const out = (await round.tick("me", PM(day))) as { advice: GodAdvice };
       expect(out.advice.kind).toBe("personal");
       const i = out.advice.actions.findIndex((a) => a.kind === "dismiss");
-      (round as unknown as { h: { now: () => number } }).h.now = () => at(day, 10);
+      (round as unknown as { h: { now: () => number } }).h.now = () => PM(day) + 60_000;
       await round.answer("me", out.advice.id, i);
     };
     await answerNo(0);
     await answerNo(1);
     // Paused: no model asked on day 3 nor day 7, though a date is near.
-    const n = asked.length;
     memory = [fact("g", "Viaggio", { on: dayOf(3) })];
-    expect(await round.tick("me", at(3, 9))).toEqual({ kind: "silence", reason: "nothing_to_say" });
+    await morning(3);
+    let n = asked.length;
+    expect(await round.tick("me", PM(3))).toBeNull();
     memory = [fact("g", "Viaggio", { on: dayOf(7) })];
-    expect(await round.tick("me", at(7, 9))).toEqual({ kind: "silence", reason: "nothing_to_say" });
+    await morning(7);
+    n = asked.length;
+    expect(await round.tick("me", PM(7))).toBeNull();
     expect(asked.length).toBe(n);
     // A week after the last «not now» it may come again.
     memory = [fact("h", "Cena", { on: dayOf(9) })];
+    await morning(9);
     replies.push(() => personalReply());
-    expect((await round.tick("me", at(9, 9)))?.kind).toBe("advice");
+    expect((await round.tick("me", PM(9)))?.kind).toBe("advice");
     // The switch: off, nothing comes (day 11, a new date).
     await round.setSettings("me", { ...DEFAULT_GOD_SETTINGS, personal: false });
     memory = [fact("i", "Teatro", { on: dayOf(11) })];
+    await morning(11);
+    n = asked.length;
     replies.push(() => personalReply());
-    expect(await round.tick("me", at(11, 9))).toEqual({
-      kind: "silence",
-      reason: "nothing_to_say",
-    });
+    expect(await round.tick("me", PM(11))).toBeNull();
+    expect(asked.length).toBe(n);
   });
 
   it("memory rides in the work round too, and a date falling today is in the morning summary", async () => {
@@ -661,5 +811,74 @@ describe("the round with memory (fake clock, fake host)", () => {
     expect(out.advice.kind).toBe("morning");
     expect(asked[0]?.prompt).toContain("Marco segue il preventivo Rossi");
     expect(out.advice.summary?.today).toContain("Visita dal medico");
+  });
+});
+
+describe("Satellite's slot and its facts (pure, 3.17.2)", () => {
+  it("the minute is random-looking but fixed by owner and day, always inside 13:00-20:00", () => {
+    const seen = new Set<number>();
+    for (let d = 0; d < 60; d++) {
+      const day = dayOf(d);
+      const m = satelliteMinute("me", day);
+      expect(m).toBeGreaterThanOrEqual(SATELLITE_FROM_MIN);
+      expect(m).toBeLessThan(SATELLITE_TO_MIN - 29);
+      expect(satelliteMinute("me", day)).toBe(m);
+      seen.add(m);
+    }
+    expect(seen.size).toBeGreaterThan(30);
+    expect(satelliteMinute("me", "2026-12-14")).not.toBe(satelliteMinute("you", "2026-12-14"));
+  });
+
+  it("hooks: dated and recent facts first, then people, tastes, the rest; every id is a real one", () => {
+    const sel = selectMemory(
+      [
+        fact("a", "Ama il tè"),
+        fact("b", "Marco è il collega", { cat: "people" }),
+        fact("c", "Dentista", { on: "2026-12-14" }),
+        fact("d", "Esame", { on: "2027-03-01" }),
+        fact("e", "Lavora ai preventivi", { cat: "work" }),
+      ],
+      "2026-12-14",
+    );
+    const hooks = satelliteHooks(sel);
+    expect(hooks).toHaveLength(5);
+    expect(sel.facts.find((f) => f.id === hooks[0])?.text).toBe("Dentista");
+    expect(sel.facts.find((f) => f.id === hooks[1])?.text).toBe("Esame");
+    expect(sel.facts.find((f) => f.id === hooks[2])?.text).toBe("Marco è il collega");
+    expect(sel.facts.find((f) => f.id === hooks.at(-1))?.text).toBe("Lavora ai preventivi");
+    for (const h of hooks) expect(hookIsReal(h, sel)).toBe(true);
+    expect(satelliteHooks(selectMemory([], "2026-12-14"))).toEqual([]);
+  });
+
+  it("the slot is open (table): window, minute, quiet hours, once a day, gap, cap, switch, pause", () => {
+    const q = DEFAULT_NOTICE_SETTINGS.quiet;
+    const slot = satelliteMinute("me", "2026-12-14");
+    const base = {
+      now: at(0, 0, slot),
+      offsetMin: 0,
+      ownerId: "me",
+      settings: DEFAULT_GOD_SETTINGS,
+      quiet: q,
+      contacts: [] as { at: number }[],
+      advices: [] as GodAdvice[],
+      satelliteDay: null as string | null,
+    };
+    expect(satelliteDue(base)).toBe(true);
+    const no = (o: Partial<typeof base>) => satelliteDue({ ...base, ...o });
+    expect(no({ now: at(0, 0, slot - 1) })).toBe(false);
+    expect(no({ now: at(0, 20, 0) })).toBe(false);
+    expect(no({ satelliteDay: "2026-12-14" })).toBe(false);
+    expect(no({ satelliteDay: "2026-12-13" })).toBe(true);
+    expect(no({ contacts: [{ at: base.now - H }] })).toBe(false);
+    expect(no({ contacts: [{ at: base.now - 2 * H }] })).toBe(true);
+    expect(
+      no({ settings: { ...DEFAULT_GOD_SETTINGS, maxPerDay: 1 }, contacts: [{ at: at(0, 9) }] }),
+    ).toBe(false);
+    expect(no({ settings: { ...DEFAULT_GOD_SETTINGS, personal: false } })).toBe(false);
+    expect(no({ settings: { ...DEFAULT_GOD_SETTINGS, on: false } })).toBe(false);
+    expect(no({ quiet: { on: true, from: "13:00", to: "21:00" } })).toBe(false);
+    // The person's clock: UTC+1 moves the window an hour earlier.
+    expect(no({ offsetMin: 60 })).toBe(satelliteDue({ ...base, offsetMin: 60 }));
+    expect(no({ now: at(0, 19, 5), offsetMin: 60, ownerId: "me" })).toBe(false);
   });
 });

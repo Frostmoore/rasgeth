@@ -53,6 +53,7 @@ import {
   type ModelSpec,
   morningFor,
   type NoticeSettings,
+  NUDGE_WORDS,
   nextCheckinAt,
   REPLY_WINDOW_DAYS,
   type RemindIn,
@@ -78,6 +79,9 @@ import {
   hookIsReal,
   type MemorySelection,
   personalGate,
+  SATELLITE_TO_MIN,
+  satelliteHooks,
+  satelliteMinute,
   selectMemory,
   strongHooks,
   todayLines,
@@ -162,6 +166,8 @@ export interface GodState {
   acts: Act[];
   /** The local day newsletters that were read were last put in the Archive (once a day). */
   mailSweepDay?: string | null;
+  /** The local day Satellite's daily slot was used (it is tried once a day, 3.17.2). */
+  satelliteDay?: string | null;
 }
 
 const EMPTY_STATE: GodState = {
@@ -205,6 +211,39 @@ export function roundDue(
   if (st.morningDay !== localDay(now, offsetMin))
     return localMinutes(now, offsetMin) >= minutesOf(s.morningAt) ? "morning" : null;
   return "change";
+}
+
+/**
+ * Satellite's daily slot is open (pure, 3.17.2): the person's switch for non-work messages is on,
+ * today's minute (random-looking but fixed by the owner and the day, between 13:00 and 20:00) has
+ * come and the window is not over, outside the quiet hours, once a day, no personal word yet today
+ * and not paused, inside the day's cap and two hours after the last contact. It is not tied to any
+ * work fact and does not depend on the checks for a change.
+ */
+export function satelliteDue(o: {
+  now: number;
+  offsetMin: number;
+  ownerId: string;
+  settings: GodSettings;
+  quiet: NoticeSettings["quiet"];
+  contacts: readonly { at: number }[];
+  advices: readonly GodAdvice[];
+  satelliteDay: string | null | undefined;
+}): boolean {
+  const { now, offsetMin: off, settings: s } = o;
+  if (!s.on || s.maxPerDay === 0 || !s.personal) return false;
+  const day = localDay(now, off);
+  if (o.satelliteDay === day) return false;
+  const minute = localMinutes(now, off);
+  if (minute < satelliteMinute(o.ownerId, day) || minute >= SATELLITE_TO_MIN) return false;
+  if (inQuietHours(o.quiet, localMinuteOfDay(now, off))) return false;
+  if (personalPaused(o.advices, now) || personalToday(o.advices, now, off)) return false;
+  return !contactBlocked(
+    { contacts: o.contacts as { at: number; adviceId: string }[] },
+    now,
+    off,
+    s.maxPerDay,
+  );
 }
 
 /** Whether a contact would break the day's limits (pure). */
@@ -404,12 +443,18 @@ const TRY_LINES = {
     'The person asked to see a personal word from Satellite right now, to try it. Give a personal contact (kind "personal") written by Satellite, with as `hook` the id of ONE real fact from `whatIKnowAboutThePerson` (the nearest in time if there is one; never invent one). It need not be a date.',
   hello:
     'The person asked to see a word from Satellite right now, and its memory of them is still empty. Give a personal contact (kind "personal", no hook): a short warm hello in which Satellite introduces itself and asks ONE open question to get to know them. Never pushy.',
+  morningHello:
+    'This is the first contact of the day and there is no work fact to speak of. Do NOT answer null: give a short good morning from you (kind "work") with ONE concrete proposal for the day, drawn only from what is true in the data: an open project or topic in `whatIKnowAboutThePerson`, something the person said they wanted to do, their `goals`, a reminder, a date falling today. Never invent. Buttons: open_topic with an EMPTY target (the label is the proposal or an invitation like «What do we work on today?»), snooze, dismiss.',
+  daily:
+    'This is Satellite\'s daily word, not tied to any work: give a personal contact (kind "personal") written by Satellite, with as `hook` the id of ONE real fact from `whatIKnowAboutThePerson`; prefer one with a date, a recent one, a person, a plan or a hobby the person mentioned. Never invent a fact; never mention work unless the fact is about it. Do NOT answer null.',
+  dailyHello:
+    'This is Satellite\'s daily word and its memory of the person is still empty. Give a personal contact (kind "personal", no hook): a short warm hello in which Satellite asks ONE open question to get to know them. Never pushy. Do NOT answer null.',
 } as const;
 
 /** The prompt: the facts as a JSON data block (pure). */
 export function buildRoundPrompt(
   facts: GodFacts,
-  why: "morning" | "change",
+  why: "morning" | "change" | "satellite",
   o: {
     lang: string;
     localTime: string;
@@ -421,7 +466,9 @@ export function buildRoundPrompt(
     /** Whether a personal contact may go out in this round, and the facts it may grow from. */
     personal?: { allowed: boolean; why?: string; hooks: string[] };
     /** «Prova adesso»: the person asked to see one now (a work advice, a word of Satellite, or its hello). */
-    tryNow?: "work" | "personal" | "hello";
+    tryNow?: keyof typeof TRY_LINES;
+    /** The person's open goals (titles), for a morning without work facts. */
+    goals?: string[];
   },
 ): string {
   const data = JSON.stringify(
@@ -452,6 +499,7 @@ export function buildRoundPrompt(
           ...(f.on && { date: f.on, ...(f.yearly && { yearly: true }), inDays: f.inDays }),
         })),
       }),
+      ...(o.goals && o.goals.length > 0 && { goals: o.goals }),
       personal: {
         allowed: o.personal?.allowed ?? false,
         satelliteName: SATELLITE_NAME,
@@ -471,7 +519,9 @@ export function buildRoundPrompt(
     ...(o.tryNow ? [TRY_LINES[o.tryNow]] : []),
     why === "morning"
       ? "This is the day's first contact: if you speak, make it a short morning summary of what matters today and the main advice."
-      : "Something important changed since the last check: speak only if it is worth interrupting the person.",
+      : why === "satellite"
+        ? "This is Satellite's daily slot: no work is waiting that cannot wait; only a personal word may go out."
+        : "Something important changed since the last check: speak only if it is worth interrupting the person.",
     `Write the title, the text and the button labels in ${lang}.`,
     "",
     "<facts>",
@@ -597,6 +647,27 @@ export function personalActions(actions: readonly AdviceAction[], lang: string):
     },
     lang,
   );
+}
+
+/**
+ * The buttons of a morning without work facts (pure): the model's, kept by `checkActions`, and
+ * always one that opens a talk with an empty target (a topic is born only at the person's reply).
+ */
+export function helloActions(
+  actions: readonly AdviceAction[],
+  facts: GodFacts,
+  lang: string,
+): AdviceAction[] {
+  const out = checkActions(actions, facts, lang);
+  if (!out.some((a) => a.kind === "open_topic"))
+    out.unshift({
+      kind: "open_topic",
+      label: lang.toLowerCase().startsWith("it")
+        ? "A cosa lavoriamo oggi?"
+        : "What do we work on today?",
+      target: "",
+    });
+  return out;
 }
 
 /** Counters for Settings › God (pure). */
@@ -1151,8 +1222,22 @@ export class GodRound {
     const advices = await this.advices(ownerId);
     if (await this.markIgnored(ownerId, advices, now)) await this.saveAdvices(ownerId, advices);
     const hours = await this.hours(ownerId, s, quiet, advices, now);
-    const why = roundDue(now, offset, { ...s, morningAt: hours.effective }, quiet, st);
-    if (!why) return null;
+    const due = roundDue(now, offset, { ...s, morningAt: hours.effective }, quiet, st);
+    // Satellite's own slot of the day (3.17.2): open when its minute has come, whatever the checks say.
+    const slotOpen = satelliteDue({
+      now,
+      offsetMin: offset,
+      ownerId,
+      settings: s,
+      quiet,
+      contacts: st.contacts,
+      advices,
+      satelliteDay: st.satelliteDay,
+    });
+    let why: "morning" | "change" | "satellite";
+    if (due) why = due;
+    else if (slotOpen) why = "satellite";
+    else return null;
     const today = localDay(now, offset);
     const say = async (
       reason: RoundWhy,
@@ -1174,9 +1259,11 @@ export class GodRound {
       });
     };
     const prevCheck = st.lastCheckAt;
-    st.lastCheckAt = now;
+    // Only a round of the clock moves the clock of the checks, not Satellite's slot.
+    if (due) st.lastCheckAt = now;
     st.contacts = st.contacts.filter((c) => now - c.at < 10 * DAY);
     st.spend = Object.fromEntries(Object.entries(st.spend).slice(-45));
+    const prevMorningDay = st.morningDay;
 
     // A margin rule that would stop the agents: no round (and no sentence either).
     if (await this.h.marginRuleHolds(ownerId)) {
@@ -1203,7 +1290,7 @@ export class GodRound {
     const entries = (await this.h.memory?.(ownerId).catch(() => [])) ?? [];
     const sel = selectMemory(entries, today, hintsOf(facts));
     const hooks = strongHooks(sel);
-    const gate = personalGate({
+    let gate = personalGate({
       enabled: s.personal,
       paused: personalPaused(advices, now),
       doneToday: personalToday(advices, now, offset),
@@ -1222,16 +1309,87 @@ export class GodRound {
       await this.saveState(ownerId, st);
       return out;
     };
-    if (why === "change" && fresh.length === 0) return finish(null);
-    const personalOnly = gate.ok && hooks.length > 0;
-    if (nothingToSay(facts) && !personalOnly) {
+    if (why === "change" && fresh.length === 0) {
+      if (!slotOpen) return finish(null);
+      why = "satellite";
+    }
+    // The slot of Satellite: never over work that cannot wait (the work round comes first), and
+    // tried once a day; an empty memory is a warm open question, any real fact is a hook.
+    const sat = why === "satellite";
+    if (sat) {
+      if (urgentWork(facts)) return finish(null);
+      st.satelliteDay = today;
+      gate = personalGate({
+        enabled: s.personal,
+        paused: false,
+        doneToday: false,
+        urgent: false,
+        hasMemory: true,
+      });
+    }
+    const hello = sat && sel.facts.length === 0;
+    // The morning always speaks: with no work fact the model is still asked, for a good morning.
+    const morningHello = why === "morning" && nothingToSay(facts);
+    const offered = sat ? satelliteHooks(sel) : hooks;
+    const personalOnly = gate.ok && offered.length > 0;
+    if (nothingToSay(facts) && !personalOnly && !sat && !morningHello) {
       await say("nothing_to_say", counts, "silence");
       return finish({ kind: "silence", reason: "nothing_to_say" });
     }
     if (contactBlocked(st, now, offset, s.maxPerDay)) {
+      // A blocked morning is tried again at the next check, never lost.
+      if (morningHello) st.morningDay = prevMorningDay;
       await say("limit", counts, "silence");
       return finish({ kind: "silence", reason: "limit" });
     }
+    const lang = this.h.language(ownerId);
+    // The fixed greeting (nudges.ts): the morning's way out when the model cannot speak.
+    const greet = async (extra: {
+      model?: string | null;
+      costUsd?: number;
+      detail: string;
+    }): Promise<RoundOutcome> => {
+      const nudge = await this.h.fallback(ownerId, now).catch(() => null);
+      if (nudge) {
+        st.contacts.push({ at: now, adviceId: nudge.id });
+        st.fallbackDay = today;
+        await say("morning_hello", counts, "fallback", extra);
+        return finish({ kind: "fallback", nudge });
+      }
+      // The nudge's own rhythm said no: the morning still speaks, in a sentence of the same list.
+      const list = NUDGE_WORDS[lang.toLowerCase().startsWith("it") ? "it" : "en"].greeting;
+      const text = list[Math.round(Date.parse(today) / DAY) % list.length] as string;
+      const actions = helloActions([], facts, lang);
+      const advice: GodAdvice = {
+        id: `adv_${randomUUID().slice(0, 8)}`,
+        at: new Date(now).toISOString(),
+        kind: "morning",
+        title: god,
+        text,
+        actions,
+        subject: adviceSubject(god, actions, "morning"),
+        status: "open",
+        delivered: [],
+      };
+      advice.delivered = await this.h.deliver(ownerId, advice, god);
+      st.contacts.push({ at: now, adviceId: advice.id });
+      advices.push(advice);
+      await this.saveAdvices(ownerId, advices);
+      await say("morning_hello", counts, "contact", extra);
+      await this.h.log(ownerId, {
+        type: "god.advice",
+        payload: {
+          adviceId: advice.id,
+          kind: "morning",
+          title: advice.title,
+          text: advice.text,
+          actions: advice.actions,
+          subject: advice.subject,
+          delivered: advice.delivered,
+        },
+      });
+      return finish({ kind: "advice", advice });
+    };
 
     const model = await this.modelFor(ownerId, s).catch(() => undefined);
     const spentToday = st.spend[today] ?? 0;
@@ -1239,8 +1397,9 @@ export class GodRound {
     const capped = !noModel && spentToday >= s.dailyCapUsd;
     if (noModel || capped) {
       const reason: RoundWhy = noModel ? "no_model" : "cap";
+      if (morningHello) return greet({ detail: reason });
       // The fixed sentence speaks of work only: with nothing true about work, silence.
-      if (nothingToSay(facts)) {
+      if (nothingToSay(facts) || sat) {
         await say(reason, counts, "silence");
         return finish({ kind: "silence", reason });
       }
@@ -1262,7 +1421,11 @@ export class GodRound {
     }
 
     // One request, once. Any failure is a silence with its reason; never a retry.
-    const lang = this.h.language(ownerId);
+    const goals = morningHello
+      ? (await this.goalRecords(ownerId).catch(() => []))
+          .filter((g) => !g.closedAt)
+          .map((g) => g.title)
+      : [];
     const local = new Date(now + offset * 60_000).toISOString();
     const prompt = buildRoundPrompt(facts, why, {
       lang,
@@ -1270,12 +1433,23 @@ export class GodRound {
       habits: habitsOf(advices),
       godName: god,
       memory: sel,
-      personal: { allowed: gate.ok, ...(gate.ok ? {} : { why: gate.why }), hooks },
+      personal: {
+        allowed: gate.ok && !morningHello,
+        ...(gate.ok ? {} : { why: gate.why }),
+        hooks: morningHello ? [] : offered,
+      },
+      ...(morningHello && { tryNow: "morningHello" as const, goals }),
+      ...(sat && { tryNow: hello ? ("dailyHello" as const) : ("daily" as const) }),
     });
     let asked: Awaited<ReturnType<RoundHost["ask"]>>;
     try {
       asked = await this.h.ask(ownerId, model, { system: ROUND_SYSTEM, prompt });
     } catch (err) {
+      if (morningHello)
+        return greet({
+          model: `${model.provider}/${model.model}`,
+          detail: `model_error: ${(err as Error).message}`,
+        });
       await say("model_error", counts, "silence", {
         model: `${model.provider}/${model.model}`,
         detail: (err as Error).message,
@@ -1286,6 +1460,7 @@ export class GodRound {
     const used = { model: asked.model, costUsd: asked.usd };
     const parsed = parseRoundReply(asked.text);
     if (!parsed.ok) {
+      if (morningHello) return greet({ ...used, detail: "invalid_reply" });
       await say("invalid_reply", counts, "silence", {
         ...used,
         detail: asked.text.trim() ? asked.text.slice(0, 200) : "(the model answered nothing)",
@@ -1294,28 +1469,38 @@ export class GodRound {
     }
     const c = parsed.reply.contact;
     if (!c) {
+      if (morningHello) return greet({ ...used, detail: "model_said_nothing" });
       await say("model_said_nothing", counts, "silence", used);
       return finish({ kind: "silence", reason: "model_said_nothing" });
     }
 
     // One contact, work or personal: a personal one needs the gate open and a hook that is real.
     const personal = c.kind === "personal";
-    if (personal && (!gate.ok || !hookIsReal(c.hook, sel))) {
+    if (
+      (personal && (!gate.ok || morningHello || (!hello && !hookIsReal(c.hook, sel)))) ||
+      (sat && !personal)
+    ) {
       await say("suppressed", counts, "silence", {
         ...used,
-        detail: !gate.ok ? `personal not allowed: ${gate.why}` : "personal without a real hook",
+        detail: !gate.ok
+          ? `personal not allowed: ${gate.why}`
+          : sat && !personal
+            ? "Satellite's slot gave work"
+            : "personal without a real hook",
       });
       return finish({ kind: "silence", reason: "suppressed" });
     }
-    if (!personal && nothingToSay(facts)) {
+    if (!personal && nothingToSay(facts) && !morningHello) {
       await say("suppressed", counts, "silence", { ...used, detail: "no work fact to speak of" });
       return finish({ kind: "silence", reason: "suppressed" });
     }
     const actions = personal
       ? personalActions(c.actions, lang)
-      : checkActions(c.actions, facts, lang, {
-          doIt: why === "morning" ? "morning" : "change",
-        });
+      : morningHello
+        ? helloActions(c.actions, facts, lang)
+        : checkActions(c.actions, facts, lang, {
+            doIt: why === "morning" ? "morning" : "change",
+          });
     const kind: AdviceKind = personal ? "personal" : why === "morning" ? "morning" : "change";
     const advice: GodAdvice = {
       id: `adv_${randomUUID().slice(0, 8)}`,
@@ -1344,7 +1529,7 @@ export class GodRound {
       for (const r of rems) if (shown.has(r.id) && !r.shownAt) r.shownAt = now;
       await this.write(ownerId, KEY_REMINDERS, rems);
     }
-    await say("ok", counts, "contact", used);
+    await say(morningHello ? "morning_hello" : hello ? "hello" : "ok", counts, "contact", used);
     await this.h.log(ownerId, {
       type: "god.advice",
       payload: {

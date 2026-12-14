@@ -299,13 +299,17 @@ export const RoundWhy = z.enum([
   "margin_rule",
   "limit",
   "suppressed",
+  /** The morning with no work fact: God's good morning with a proposal for the day (3.17.2). */
+  "morning_hello",
+  /** Satellite's daily word with an empty memory: a warm open question (3.17.2). */
+  "hello",
   /** A contact the person asked for by hand («Prova adesso»). */
   "try",
 ]);
 export type RoundWhy = z.infer<typeof RoundWhy>;
 
 export const GodRoundPayload = z.object({
-  why: z.enum(["morning", "change", "try"]),
+  why: z.enum(["morning", "change", "satellite", "try"]),
   /** How many of each fact the round saw. */
   facts: z.record(z.string(), z.number().int()),
   decision: z.enum(["contact", "silence", "fallback"]),
