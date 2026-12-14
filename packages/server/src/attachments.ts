@@ -2,8 +2,8 @@
 // message are never scanned for secrets, the file is where the agent works, and a recording comes
 // with its transcript.
 
-import { copyFile, mkdir, stat } from "node:fs/promises";
-import { dirname, resolve, sep } from "node:path";
+import { copyFile, mkdir, stat, writeFile } from "node:fs/promises";
+import { dirname, join, resolve, sep } from "node:path";
 
 /** The opening tag the composers write for a file saved in `.attachments/<day>/`. */
 const OWN_TAG =
@@ -107,16 +107,33 @@ export async function bringInto(
   if (!safeRelative(rel)) return undefined;
   const target = resolve(root, rel);
   if (!target.startsWith(resolve(root) + sep)) return undefined;
-  if (await isFile(target)) return target;
+  if (await isFile(target)) {
+    await keepOutOfGit(root, rel);
+    return target;
+  }
   for (const dir of elsewhere) {
     const from = resolve(dir, rel);
     if (!from.startsWith(resolve(dir) + sep) || from === target) continue;
     if (!(await isFile(from))) continue;
     await mkdir(dirname(target), { recursive: true });
     await copyFile(from, target);
+    await keepOutOfGit(root, rel);
     return target;
   }
   return undefined;
+}
+
+/**
+ * The person's attachments never go into a project's git (3.17.4: copied into an agent's worktree,
+ * an agent could commit them with the code): `.attachments/.gitignore` ignores everything in the
+ * folder, itself included, in any repository or worktree, without touching git's own settings.
+ */
+export async function keepOutOfGit(root: string, rel: string): Promise<void> {
+  const top = rel.split(/[\\/]/)[0];
+  if (top !== ".attachments") return;
+  const ignore = join(resolve(root, top), ".gitignore");
+  if (await isFile(ignore)) return;
+  await writeFile(ignore, "*\n").catch(() => {});
 }
 
 async function isFile(p: string): Promise<boolean> {

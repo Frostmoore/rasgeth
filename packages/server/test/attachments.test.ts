@@ -1,9 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CompletionRequest } from "@redgiant/providers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { maskOwnTags, ownTags, safeRelative } from "../src/attachments.js";
+import { bringInto, maskOwnTags, ownTags, safeRelative } from "../src/attachments.js";
 import { startServer } from "./helpers.js";
 
 type Server = Awaited<ReturnType<typeof startServer>>;
@@ -35,6 +37,25 @@ describe("attachment tags", () => {
     expect(m.restore(m.text)).toBe(`ascolta\n\n${TAG}`);
     expect(safeRelative(".attachments/../x")).toBe(false);
     expect(safeRelative("/etc/passwd")).toBe(false);
+  });
+});
+
+describe("attachments stay out of the project's git (3.17.4)", () => {
+  it("a copied attachment is ignored by git, the folder's .gitignore too", async () => {
+    const repo = await mkdtemp(join(tmpdir(), "rg-att-git-"));
+    const from = await mkdtemp(join(tmpdir(), "rg-att-src-"));
+    execFileSync("git", ["init", "-q", repo]);
+    await writeFile(join(repo, "app.js"), "x");
+    const rel = ".attachments/2026-12-14/abc-vocale.ogg";
+    await mkdir(join(from, ".attachments/2026-12-14"), { recursive: true });
+    await writeFile(join(from, rel), "ogg");
+    expect(await bringInto(repo, rel, [from])).toBe(join(repo, rel));
+    const seen = execFileSync("git", ["status", "--porcelain", "--untracked-files=all"], {
+      cwd: repo,
+      encoding: "utf8",
+    });
+    expect(seen).toContain("app.js");
+    expect(seen).not.toContain(".attachments");
   });
 });
 
