@@ -114,11 +114,21 @@ List<RailGroup> railTree(AppController app, {required String noProject}) {
   return out;
 }
 
+/// A project's inspector agent, if it has been made (it is made on first use).
+Agent? inspectorOf(AppController app, String projectId) => app.agents
+    .where(
+      (a) => a.kind == AgentKind.inspector && a.projectId == projectId && a.status != 'archived',
+    )
+    .firstOrNull;
+
 class MascotRail extends StatefulWidget {
   const MascotRail({super.key});
 
-  /// Where the closed groups are kept (their ids, comma separated).
+  /// Where the closed nodes are kept (agent ids, comma separated).
   static const closedPref = 'deskRailClosed';
+
+  /// Where the OPEN project groups are kept (project ids, comma separated): every group starts closed.
+  static const openGroupsPref = 'deskRailOpenGroups';
 
   @override
   State<MascotRail> createState() => _MascotRailState();
@@ -128,13 +138,27 @@ class _MascotRailState extends State<MascotRail> {
   /// The nodes closed (agent ids): a lead or any agent with others under it.
   Set<String> _closed = {};
 
+  /// The project groups opened (their ids): all closed until the person opens one.
+  Set<String> _openGroups = {};
+
   @override
   void initState() {
     super.initState();
-    AppScope.read(context).prefs.get(MascotRail.closedPref).then((v) {
+    final prefs = AppScope.read(context).prefs;
+    prefs.get(MascotRail.closedPref).then((v) {
       if (!mounted || v == null || v.isEmpty) return;
       setState(() => _closed = v.split(',').toSet());
     });
+    prefs.get(MascotRail.openGroupsPref).then((v) {
+      if (!mounted || v == null || v.isEmpty) return;
+      setState(() => _openGroups = v.split(',').toSet());
+    });
+  }
+
+  void _toggleGroup(String id) {
+    setState(() => _openGroups = {..._openGroups}..toggle(id));
+    final v = (_openGroups.toList()..sort()).join(',');
+    AppScope.read(context).prefs.set(MascotRail.openGroupsPref, v.isEmpty ? null : v);
   }
 
   void _toggle(String id) {
@@ -195,22 +219,12 @@ class _MascotRailState extends State<MascotRail> {
                   if (god != null) _RailAgent(agent: god),
                   if (chat != null) _RailAgent(agent: chat),
                   for (final g in groups) ...[
-                    Padding(
-                      key: Key('rail-group-${g.id}'),
-                      padding: const EdgeInsets.fromLTRB(14, 12, 10, 3),
-                      child: Text(
-                        g.title.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10,
-                          letterSpacing: .6,
-                          fontWeight: FontWeight.w700,
-                          color: c.dim,
-                        ),
-                      ),
+                    _RailGroupHeader(
+                      group: g,
+                      open: _openGroups.contains(g.id),
+                      onToggle: () => _toggleGroup(g.id),
                     ),
-                    for (final n in g.nodes) ..._rows(n, 0),
+                    if (_openGroups.contains(g.id)) ...[for (final n in g.nodes) ..._rows(n, 0)],
                   ],
                 ],
               ),
@@ -225,6 +239,117 @@ class _MascotRailState extends State<MascotRail> {
             ),
             const SizedBox(height: 8),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A project group's header: chevron, name, and what hides inside while it is closed (the agents
+/// at work, and the requests waiting for the person, always visible).
+class _RailGroupHeader extends StatelessWidget {
+  const _RailGroupHeader({required this.group, required this.open, required this.onToggle});
+
+  final RailGroup group;
+  final bool open;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final g = group;
+    final ids = {
+      for (final n in g.nodes)
+        for (final a in n.all) a.id,
+    };
+    final insp = g.projectId == null ? null : inspectorOf(app, g.projectId!);
+    if (insp != null) ids.add(insp.id);
+    final asks = app.live.requests.where((r) => ids.contains(r.agentId)).length;
+    final running = ids.where((id) {
+      final s = app.live.mascotStateOf(id);
+      return s == MascotState.work || s == MascotState.think;
+    }).length;
+    final tip = [
+      g.title,
+      if (running > 0) l.deskRailRunning(running),
+      if (asks > 0) l.deskRailWaiting(asks),
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      expanded: open,
+      label: tip,
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('rail-group-${g.id}'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: onToggle,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+          child: Row(
+            children: [
+              RgIcon(open ? RgIcons.chevronDown : RgIcons.chevronRight, size: 13, color: c.dim),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  g.title.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    letterSpacing: .6,
+                    fontWeight: FontWeight.w700,
+                    color: c.dim,
+                  ),
+                ),
+              ),
+              if (running > 0)
+                Container(
+                  key: Key('rail-group-run-${g.id}'),
+                  constraints: const BoxConstraints(minWidth: 18),
+                  height: 18,
+                  margin: const EdgeInsets.only(left: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: c.ok),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '$running',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: c.ok,
+                      height: 1,
+                    ),
+                  ),
+                ),
+              if (asks > 0)
+                Container(
+                  key: Key('rail-group-asks-${g.id}'),
+                  constraints: const BoxConstraints(minWidth: 18),
+                  height: 18,
+                  margin: const EdgeInsets.only(left: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  decoration: BoxDecoration(
+                    color: c.accent,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '$asks',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      height: 1,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

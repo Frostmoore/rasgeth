@@ -75,6 +75,7 @@ beforeEach(() => {
   lang.value = "it";
   localStorage.setItem("rg.remoteNotice", "hidden");
   localStorage.setItem("rg.barSection", "projects");
+  localStorage.removeItem("rg.openProjects");
   sent.length = 0;
   tabs.value = [];
   activeTab.value = null;

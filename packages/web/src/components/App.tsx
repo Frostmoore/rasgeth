@@ -59,6 +59,7 @@ import {
   uiMode,
 } from "../state.js";
 import { useSwipeAway } from "../swipe.js";
+import { AgentMenuLayer } from "./AgentMenu.js";
 import { Bell } from "./Bell.js";
 import { Chat } from "./Chat.js";
 import { DailyChat } from "./DailyChat.js";
@@ -558,6 +559,7 @@ export function App() {
         {explorerOpen.value && <Explorer />}
         <SideArea />
       </div>
+      <AgentMenuLayer />
       <Downloads />
     </div>
   );

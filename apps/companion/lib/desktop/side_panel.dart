@@ -13,6 +13,7 @@ import '../screens/echo_search.dart';
 import '../screens/project_overview_screen.dart';
 import '../ui/agent_menu.dart';
 import '../screens/chat_screen.dart';
+import '../screens/daily_chat_screen.dart';
 import '../screens/conversation_screen.dart';
 import '../screens/inbox_screen.dart';
 import '../screens/saved_screen.dart';
@@ -260,6 +261,12 @@ class FloatingLayer extends StatelessWidget {
                 rect: f.rect,
                 child: _Floating(panel: f, window: size),
               ),
+            for (final f in desk.inspectors)
+              Positioned.fromRect(
+                key: ObjectKey(f),
+                rect: f.rect,
+                child: _FloatingInspector(panel: f, window: size),
+              ),
           ],
         );
       },
@@ -387,6 +394,94 @@ class _FloatingState extends State<_Floating> {
                             f.rect.height + d.delta.dy,
                           ),
                           widget.window,
+                        ),
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CustomPaint(painter: _Grip(c.dim)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A project's inspector chat floating over the window: moved by its title, resized from its
+/// corner, closed from its header.
+class _FloatingInspector extends StatelessWidget {
+  const _FloatingInspector({required this.panel, required this.window});
+
+  final InspectorPanel panel;
+  final Size window;
+
+  @override
+  Widget build(BuildContext context) {
+    final desk = DeskScope.of(context);
+    final c = RgColors.of(context);
+    final f = panel;
+    final id = f.projectId;
+    return Listener(
+      onPointerDown: (_) => desk.raiseInspector(f),
+      child: Material(
+        key: Key('floating-inspector-$id'),
+        elevation: 16,
+        shadowColor: Colors.black54,
+        color: c.bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: c.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            GestureDetector(
+              key: Key('floating-inspector-title-$id'),
+              onPanUpdate: (d) => desk.moveInspector(f, f.rect.shift(d.delta), window),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.move,
+                child: Container(height: 14, color: c.panel2),
+              ),
+            ),
+            Expanded(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Navigator(
+                      key: ValueKey('floating-inspector:$id'),
+                      onGenerateRoute: (_) => PageRouteBuilder<void>(
+                        pageBuilder: (_, _, _) => PanelSurface(
+                          child: DailyChatScreen(
+                            projectId: id,
+                            projectName: f.name,
+                            onClose: () => desk.closeInspector(f),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.resizeDownRight,
+                      child: GestureDetector(
+                        key: Key('floating-inspector-resize-$id'),
+                        onPanUpdate: (d) => desk.moveInspector(
+                          f,
+                          Rect.fromLTWH(
+                            f.rect.left,
+                            f.rect.top,
+                            f.rect.width + d.delta.dx,
+                            f.rect.height + d.delta.dy,
+                          ),
+                          window,
                         ),
                         child: SizedBox(
                           width: 18,

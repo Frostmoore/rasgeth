@@ -9,6 +9,7 @@ import '../desktop/desk_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/agent_conversations_screen.dart';
 import '../screens/agent_settings_screen.dart';
+import '../screens/daily_chat_screen.dart' show askInspector;
 import '../screens/instructions_screen.dart';
 import '../screens/team_screen.dart';
 import '../theme/colors.dart';
@@ -55,6 +56,7 @@ enum _Act {
   open,
   list,
   fresh,
+  inspector,
   model,
   instructions,
   mascot,
@@ -65,6 +67,9 @@ enum _Act {
   remove,
   settings,
 }
+
+/// «Ask the Inspector» is for the agents of a project (it opens THAT project's inspector).
+bool canAskInspector(Agent a) => a.projectId != null && a.kind != AgentKind.inspector;
 
 /// The computer's context menu for [a], at [at] (global coordinates).
 Future<void> showAgentMenu(BuildContext context, Agent a, Offset at, {VoidCallback? opened}) async {
@@ -106,6 +111,7 @@ Future<void> showAgentMenu(BuildContext context, Agent a, Offset at, {VoidCallba
       item(_Act.open, RgIcons.chat, l.agentOpenChat),
       item(_Act.list, RgIcons.list, l.cmConversationsOf(a.name)),
       item(_Act.fresh, RgIcons.plus, l.asMenuNew),
+      if (canAskInspector(a)) item(_Act.inspector, RgIcons.search, l.cvAskInspector),
       const PopupMenuDivider(height: 8),
       item(_Act.model, RgIcons.zap, l.asMenuModel),
       item(_Act.instructions, RgIcons.edit, l.asMenuInstructions),
@@ -140,6 +146,8 @@ Future<void> _run(BuildContext context, Agent a, _Act act) async {
       } else {
         await openAgentConversation(context, a, fresh: fresh);
       }
+    case _Act.inspector:
+      await askInspector(context, a);
     case _Act.list:
       await openAgentList(context, a);
     case _Act.model:

@@ -4290,6 +4290,10 @@ const en = {
   wzLocalModel: "Local model",
   wzRunAgain: "You can run this setup again from the menu at any time.",
   wzFinish: "Start using {product}",
+  askInspectorMenu: "Ask the Inspector",
+  resizeWindow: "Resize",
+  barWaitingN: "{n} waiting for you",
+  barRunningN: "{n} at work",
   inspector: "Inspector",
   inspectorAlerts:
     "Tell me on Telegram when something goes wrong (abandoned task, budget exceeded, blocker, failed automation)",
@@ -13903,6 +13907,10 @@ const it: Record<Key, string> = {
   wzLocalModel: "Modello locale",
   wzRunAgain: "Puoi rifare questa configurazione dal menu quando vuoi.",
   wzFinish: "Inizia a usare {product}",
+  askInspectorMenu: "Chiedi all'Inspector",
+  resizeWindow: "Ridimensiona",
+  barWaitingN: "{n} in attesa di te",
+  barRunningN: "{n} al lavoro",
   inspector: "Inspector",
   inspectorAlerts:
     "Avvisami su Telegram quando qualcosa va storto (task abbandonato, budget superato, blocco, automazione fallita)",

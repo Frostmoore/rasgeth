@@ -3704,6 +3704,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deskBackToRoom => 'Back to the room';
 
   @override
+  String deskRailRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count working',
+      one: '1 working',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get deskRailLabel => 'Agents';
 
   @override
@@ -5975,6 +5986,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cvAgentModelDefault => 'The default model';
+
+  @override
+  String get cvAskInspector => 'Ask the Inspector';
 
   @override
   String get cvInspector => 'Inspector';

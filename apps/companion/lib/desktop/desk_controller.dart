@@ -86,6 +86,16 @@ class FloatingPanel {
   Rect rect;
 }
 
+/// A project's inspector asked from an agent's menu: its chat floats over the window, without
+/// leaving the conversation behind it.
+class InspectorPanel {
+  InspectorPanel(this.projectId, this.name, this.rect);
+
+  final String projectId;
+  final String name;
+  Rect rect;
+}
+
 /// A command the terminals view runs in the person's own shell (the palette's «!»).
 class PendingCommand {
   const PendingCommand(this.projectId, this.command);
@@ -148,6 +158,54 @@ class DeskController extends ChangeNotifier {
   PanelContent? panel;
   double panelWidth = 440;
   final floating = <FloatingPanel>[];
+
+  /// The inspectors floating over the window (one per project).
+  final inspectors = <InspectorPanel>[];
+
+  /// «Ask the Inspector» (agent menu): the project's inspector chat in a floating panel, or the
+  /// one already open brought to the front.
+  void showInspector(String projectId, String name, Size window) {
+    final open = inspectors.where((x) => x.projectId == projectId).firstOrNull;
+    if (open != null) {
+      inspectors
+        ..remove(open)
+        ..add(open);
+      notifyListeners();
+      return;
+    }
+    final n = inspectors.length;
+    final w = (window.width * .34).clamp(340.0, 520.0);
+    final h = (window.height * .72).clamp(340.0, 760.0);
+    final left = (window.width - w - 60 - n * 28).clamp(0.0, window.width - w);
+    inspectors.add(InspectorPanel(projectId, name, Rect.fromLTWH(left, 80.0 + n * 28, w, h)));
+    notifyListeners();
+  }
+
+  void moveInspector(InspectorPanel f, Rect r, Size window) {
+    final w = r.width.clamp(300.0, window.width);
+    final h = r.height.clamp(260.0, window.height);
+    f.rect = Rect.fromLTWH(
+      r.left.clamp(0.0, (window.width - 120).clamp(0.0, double.infinity)),
+      r.top.clamp(0.0, (window.height - 48).clamp(0.0, double.infinity)),
+      w,
+      h,
+    );
+    notifyListeners();
+  }
+
+  void raiseInspector(InspectorPanel f) {
+    if (inspectors.last == f) return;
+    inspectors
+      ..remove(f)
+      ..add(f);
+    notifyListeners();
+  }
+
+  void closeInspector(InspectorPanel f) {
+    inspectors.remove(f);
+    notifyListeners();
+  }
+
   WallFilter wallFilter = WallFilter.all;
 
   /// The wall grouped by project (true) or by state.

@@ -136,16 +136,22 @@ void main() {
       expect(find.text('Compito: Add the --json flag'), findsOneWidget);
       expect(find.text('Builds the web front-end'), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const Key('agent-stop')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('agent-stop')));
       await tester.pumpAndSettle();
       expect(find.text('Interrotto: Coder Web'), findsOneWidget);
 
       // The favourite: first in the grid, with its star, kept for this Rasgeth.
+      await tester.ensureVisible(find.byKey(const Key('agent-favourite')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('agent-favourite')));
       await tester.pumpAndSettle();
       expect(app.isFavourite('coder'), isTrue);
       expect(prefs.values['favourites:-'], 'coder');
 
+      await tester.ensureVisible(find.byKey(const Key('agent-open-task')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('agent-open-task')));
       await tester.pumpAndSettle();
       expect(find.byType(ConversationScreen), findsOneWidget);

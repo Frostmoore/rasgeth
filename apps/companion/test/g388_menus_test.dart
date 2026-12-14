@@ -17,6 +17,7 @@ import 'package:rgcompanion/api/types.dart';
 import 'package:rgcompanion/app.dart';
 import 'package:rgcompanion/app_state.dart';
 import 'package:rgcompanion/desktop/mascot_rail.dart';
+import 'package:rgcompanion/screens/daily_chat_screen.dart';
 import 'package:rgcompanion/screens/conversation_screen.dart';
 import 'package:rgcompanion/ui/conversation_menu.dart';
 
@@ -190,6 +191,31 @@ void main() {
       await tap(tester, 'team-god');
       expect(find.byKey(const Key('agent-convs-screen-a0')), findsOneWidget);
       expect(find.byKey(const Key('conv-s1')), findsOneWidget);
+      await done(tester);
+    });
+  });
+
+  group('Ask the Inspector', () {
+    testWidgets('phone: the sheet of a project agent has it, God\'s has not; a bottom sheet', (
+      tester,
+    ) async {
+      await start(tester, size: phone, platform: DevicePlatform.android);
+      await tester.longPress(find.byKey(const Key('team-god')));
+      await _settle(tester);
+      expect(find.byKey(const Key('agent-sheet-a0')), findsOneWidget);
+      expect(find.byKey(const Key('agent-inspector')), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await _settle(tester);
+      await tester.ensureVisible(find.byKey(const Key('team-card-a3')));
+      await tester.pump();
+      await tester.longPress(find.byKey(const Key('team-card-a3')));
+      await _settle(tester);
+      expect(find.byKey(const Key('agent-sheet-a3')), findsOneWidget);
+      await tap(tester, 'agent-inspector');
+      expect(find.byKey(const Key('inspector-sheet')), findsOneWidget);
+      expect(find.byType(DailyChatScreen), findsOneWidget);
+      await tap(tester, 'daily-back');
+      expect(find.byKey(const Key('inspector-sheet')), findsNothing);
       await done(tester);
     });
   });
@@ -491,6 +517,21 @@ void main() {
       await start(tester, prefs: prefs);
       await full();
       expect(find.byKey(const Key('desk-rail')), findsOneWidget);
+      // Every project group starts closed; God stays on top, and the request waiting inside the
+      // project shows on its header.
+      expect(find.byKey(const Key('rail-a0')), findsOneWidget);
+      expect(find.byKey(const Key('rail-a2')), findsNothing);
+      expect(find.byKey(const Key('rail-a4')), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('rail-group-asks-demo')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      await tap(tester, 'rail-group-demo');
+      await tap(tester, 'rail-group--');
+      expect(prefs.values[MascotRail.openGroupsPref], '-,demo');
       // God on top; the project's lead, under it Coder Web, under that its subagent.
       for (final id in ['a0', 'a2', 'a3', 'a7', 'a4']) {
         expect(find.byKey(Key('rail-$id')), findsOneWidget, reason: id);
@@ -526,11 +567,26 @@ void main() {
       // Its menu, as everywhere.
       await right(tester, find.byKey(const Key('rail-a2')));
       expect(find.byKey(const Key('agent-menu-settings')), findsOneWidget);
+      // «Ask the Inspector»: in the menu of a project's agent, floating over the window with
+      // THAT project's inspector chat; the conversation behind stays.
+      expect(find.byKey(const Key('agent-menu-inspector')), findsOneWidget);
+      await tap(tester, 'agent-menu-inspector');
+      expect(find.byKey(const Key('floating-inspector-demo')), findsOneWidget);
+      expect(find.byType(DailyChatScreen), findsOneWidget);
+      expect(find.byKey(const Key('desk-rail')), findsOneWidget);
+      expect(find.textContaining('Inspector · '), findsOneWidget);
+      await tap(tester, 'daily-back');
+      expect(find.byKey(const Key('floating-inspector-demo')), findsNothing);
+      // An agent without a project has no such entry.
+      await right(tester, find.byKey(const Key('rail-a4')));
+      expect(find.byKey(const Key('agent-menu-settings')), findsOneWidget);
+      expect(find.byKey(const Key('agent-menu-inspector')), findsNothing);
       await away(tester);
       await done(tester);
       // Remembered at the next opening.
       await start(tester, prefs: prefs);
       await full();
+      // The open groups are remembered too.
       expect(find.byKey(const Key('rail-a2')), findsOneWidget);
       expect(find.byKey(const Key('rail-a3')), findsNothing);
       await tap(tester, 'rail-fold-a2');

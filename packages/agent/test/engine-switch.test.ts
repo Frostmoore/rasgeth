@@ -376,3 +376,98 @@ describe("engineLost", () => {
     expect(engineLost(new Error("rate limited"))).toBe(false);
   });
 });
+
+describe("«Intanto» on a subscription's engine (p3.17.2)", () => {
+  /** A session whose turns run on the engine; the provider answers the engine's one-shot requests. */
+  async function onEngine(
+    script: ConstructorParameters<typeof FakeProvider>[0],
+    extra: Partial<AgentSessionOptions> = {},
+  ) {
+    const seen: Seen[] = [];
+    const fake = new FakeProvider(script);
+    const providers = new ProviderRegistry().register(fake);
+    const options = setup({ providers, engine: fakeEngine("claude-sub", seen), ...extra });
+    const s = await AgentSession.start(options);
+    await s.send("first question");
+    await s.send("second question");
+    return { s, seen, fake, providers };
+  }
+
+  it("answers with the conversation as text, without tools and without touching the engine", async () => {
+    const { s, seen, fake } = await onEngine([{ text: "You asked two things." }]);
+    const before = {
+      events: await typesOf(),
+      messages: JSON.stringify(s.messages),
+      resumes: seen.map((x) => x.resume),
+    };
+    const a = await s.aside("what did I ask?");
+    expect(a.error).toBeUndefined();
+    expect(a.answer).toBe("You asked two things.");
+    // One request, no tools, the transcript and the question in one message.
+    expect(fake.requests).toHaveLength(1);
+    const req = fake.requests[0];
+    expect(req?.tools).toEqual([]);
+    const text = JSON.stringify(req?.messages);
+    expect(text).toContain("Person: first question");
+    expect(text).toContain("Assistant: claude-sub answers 1");
+    expect(text).toContain("Person: second question");
+    expect(text).toContain("what did I ask?");
+    // The engine was not asked, the conversation did not move, only an `aside` event was added.
+    expect(seen).toHaveLength(2);
+    expect(seen.map((x) => x.resume)).toEqual(before.resumes);
+    expect(JSON.stringify(s.messages)).toBe(before.messages);
+    const after = await typesOf();
+    expect(after.slice(0, before.events.length)).toEqual(before.events);
+    expect(after.slice(before.events.length)).toEqual(["aside"]);
+    expect(after).not.toContain("engine.catch_up");
+    const e = (await store.list({ sessionId: "s1" })).filter((x) => x.type === "aside");
+    expect(e[0]?.payload).toMatchObject({ question: "what did I ask?", provider: "fake" });
+    // The engine's next turn goes on in its own conversation, as if nothing was asked.
+    await s.send("third question");
+    expect(seen[2]?.resume).toBe("claude-sub-conv-1");
+    expect(seen[2]?.text).toBe("third question");
+  });
+
+  it("caps the transcript", async () => {
+    const { s, fake } = await onEngine([{ text: "ok" }], { catchUpChars: 60 });
+    await s.aside("and now?");
+    const text = JSON.stringify(fake.requests[0]?.messages);
+    expect(text).toContain("left out");
+    expect(text).not.toContain("first question");
+  });
+
+  it("falls back to the cheapest API model when the engine cannot answer", async () => {
+    const api = new FakeProvider([{ text: "From the API." }], { id: "api" });
+    const { s, providers } = await onEngine([{ text: "unused" }, { text: "unused" }]);
+    // The engine's one-shot path fails; the API provider is there.
+    providers.remove("fake");
+    providers.register(
+      new FakeProvider(() => {
+        throw new Error("engine is not signed in");
+      }),
+    );
+    providers.register(api);
+    const fallback = { provider: "api", model: "cheap" };
+    (s as unknown as { o: AgentSessionOptions }).o.asideFallback = () => fallback;
+    const a = await s.aside("what now?");
+    expect(a.error).toBeUndefined();
+    expect(a.answer).toBe("From the API.");
+    expect(a.provider).toBe("api");
+    expect(api.requests[0]?.tools).toEqual([]);
+  });
+
+  it("says clearly that it cannot answer when there is no other model", async () => {
+    const { s, providers } = await onEngine([{ text: "x" }, { text: "x" }]);
+    providers.remove("fake");
+    providers.register(
+      new FakeProvider(() => {
+        throw new Error("engine is not signed in");
+      }),
+    );
+    const a = await s.aside("what now?");
+    expect(a.answer).toBe("");
+    expect(a.error).toContain("could not answer a side question");
+    expect(a.error).toContain("engine is not signed in");
+    expect((await typesOf()).filter((t) => t === "aside")).toHaveLength(1);
+  });
+});

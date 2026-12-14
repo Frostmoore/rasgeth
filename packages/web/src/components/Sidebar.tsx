@@ -18,9 +18,11 @@ import {
   IconTree,
   IconUser,
 } from "../icons.js";
+import { loadOpenProjects, projectBadge, saveOpenProjects } from "../project-bar.js";
 import {
   activeTab,
   agents,
+  approvals,
   archivedProjects,
   attempt,
   chatAgentId,
@@ -32,6 +34,7 @@ import {
   openTab,
   projectLead,
   projects,
+  questions,
   refresh,
   refreshConversations,
   refreshSubprojects,
@@ -39,6 +42,7 @@ import {
   sessionRows,
   subprojects,
 } from "../state.js";
+import { agentContext } from "./AgentMenu.js";
 import { askConfirm } from "./dialogs.js";
 import { EchoSearch } from "./EchoSearch.js";
 import { FolderMenu } from "./FolderMenu.js";
@@ -93,7 +97,11 @@ function SessionLine({
   const update = (change: { pinned?: boolean; archived?: boolean; folder?: string | null }) =>
     void attempt(() => getApi().updateSession(row.id, change)).then(refreshConversations);
   return (
-    <div class={`session-row ${active ? "active" : ""}${row.task ? " task" : ""}`}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the right click is a shortcut to the agent's menu
+    <div
+      class={`session-row ${active ? "active" : ""}${row.task ? " task" : ""}`}
+      onContextMenu={who ? agentContext(who) : undefined}
+    >
       <button type="button" class="open" onClick={() => openSession(row)}>
         {row.running && !queued && (
           <span
@@ -573,7 +581,14 @@ function RemoteNotice() {
 }
 
 export function Sidebar() {
-  const [open, setOpen] = useState<Set<string>>(new Set(["god"]));
+  // The project groups start closed; the ones the person opened are remembered on this device.
+  const [open, setOpenState] = useState<Set<string>>(
+    new Set(["god", ...[...loadOpenProjects()].map((id) => `p:${id}`)]),
+  );
+  const setOpen = (next: Set<string>) => {
+    saveOpenProjects(next);
+    setOpenState(next);
+  };
   const [adding, setAdding] = useState(false);
   /** The project whose «Archive» window is open (2026-11-09), and the archived ones shown. */
   const [archiving, setArchiving] = useState<Project>();
@@ -694,7 +709,13 @@ export function Sidebar() {
               {projects.value.map((p) => {
                 const key = `p:${p.id}`;
                 const orchestrator = projectLead(p.id);
-                const running = sessionRows.value.some((r) => r.projectId === p.id && r.running);
+                const badge = projectBadge(
+                  p.id,
+                  agents.value,
+                  [...approvals.value, ...questions.value],
+                  sessionRows.value,
+                );
+                const running = badge.running > 0;
                 // The name opens the orchestrator's chat and shows the conversations (p3.5.4);
                 // the arrow only folds and unfolds.
                 const openProject = () => {
@@ -719,6 +740,7 @@ export function Sidebar() {
                         class="bar-item project-name"
                         title={orchestrator ? t("barOpenOrchestrator", { name: p.name }) : p.name}
                         onClick={openProject}
+                        onContextMenu={orchestrator ? agentContext(orchestrator) : undefined}
                       >
                         {orchestrator && <Mascot agent={orchestrator} size={20} />}
                         <span class="name">{p.name}</span>
@@ -727,8 +749,28 @@ export function Sidebar() {
                             class="dot running"
                             role="img"
                             aria-label={t("barWorking")}
-                            title={t("barWorking")}
+                            title={t("barRunningN", { n: String(badge.running) })}
                           />
+                        )}
+                        {badge.waiting > 0 && (
+                          <span
+                            class="bar-badge waiting"
+                            data-testid={`project-waiting-${p.id}`}
+                            role="img"
+                            aria-label={t("barWaitingN", { n: String(badge.waiting) })}
+                            title={t("barWaitingN", { n: String(badge.waiting) })}
+                          >
+                            {badge.waiting}
+                          </span>
+                        )}
+                        {!open.has(key) && badge.running > 0 && (
+                          <span
+                            class="bar-badge"
+                            data-testid={`project-running-${p.id}`}
+                            title={t("barRunningN", { n: String(badge.running) })}
+                          >
+                            {badge.running}
+                          </span>
                         )}
                       </button>
                       <span class="project-actions">

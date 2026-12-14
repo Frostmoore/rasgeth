@@ -31,6 +31,7 @@ import 'agent_conversations_screen.dart';
 import 'agent_settings_screen.dart';
 import 'code/project_screen.dart';
 import 'conversation_screen.dart';
+import 'daily_chat_screen.dart' show askInspector;
 import 'echo_search.dart';
 import 'first_start_screen.dart';
 import 'instructions_screen.dart';
@@ -257,6 +258,7 @@ class TeamScreen extends StatelessWidget {
                                   agent: team[i],
                                   longPress: false,
                                   child: AgentCard(
+                                    key: Key('team-card-${team[i].id}'),
                                     agent: team[i],
                                     state: app.live.mascotStateOf(team[i].id),
                                     favourite: app.isFavourite(team[i].id),
@@ -726,6 +728,19 @@ class AgentSheet extends StatelessWidget {
                 const SizedBox(height: 10),
                 AgentModelRow(agent: a, parent: parent),
                 const SizedBox(height: 8),
+                if (canAskInspector(a)) ...[
+                  _SheetRow(
+                    key: const Key('agent-inspector'),
+                    icon: RgIcons.search,
+                    title: l.cvAskInspector,
+                    subtitle: l.cvInspectorHint,
+                    onTap: () {
+                      close();
+                      askInspector(parent, a);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 _SheetRow(
                   key: const Key('agent-instructions'),
                   icon: RgIcons.edit,

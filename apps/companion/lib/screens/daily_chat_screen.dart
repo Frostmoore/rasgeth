@@ -10,7 +10,9 @@ import 'package:flutter/material.dart';
 
 import '../api/client.dart';
 import '../api/groups.dart';
+import '../api/types.dart' show Agent;
 import '../app_state.dart';
+import '../desktop/desk_controller.dart' show DeskScope;
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
 import '../ui/chat/simple_composer.dart';
@@ -35,7 +37,10 @@ Future<void> openDailyChat(
 );
 
 class DailyChatScreen extends StatefulWidget {
-  const DailyChatScreen({super.key, this.chat, this.projectId, this.projectName});
+  const DailyChatScreen({super.key, this.chat, this.projectId, this.projectName, this.onClose});
+
+  /// Floating or in a sheet: the header's first button closes it instead of going back.
+  final VoidCallback? onClose;
 
   /// The chat opened (null: a new one, made with the first message).
   final ChatSummary? chat;
@@ -242,9 +247,9 @@ class _DailyChatScreenState extends State<DailyChatScreen> {
       appBar: AppBar(
         leading: IconButton(
           key: const Key('daily-back'),
-          tooltip: l.back,
-          onPressed: () => Navigator.of(context).pop(),
-          icon: RgIcon(RgIcons.arrowLeft, color: c.text),
+          tooltip: widget.onClose != null ? l.deskPanelClose : l.back,
+          onPressed: widget.onClose ?? () => Navigator.of(context).pop(),
+          icon: RgIcon(widget.onClose != null ? RgIcons.x : RgIcons.arrowLeft, color: c.text),
         ),
         titleSpacing: 0,
         title: Row(
@@ -466,4 +471,33 @@ class _AnswerState extends State<_Answer> {
       ),
     );
   }
+}
+
+/// «Ask the Inspector» from an agent's menu: the project's inspector chat floats over the
+/// window on a computer, in a sheet from below on a phone; the conversation behind stays.
+Future<void> askInspector(BuildContext context, Agent a) async {
+  final pid = a.projectId;
+  if (pid == null) return;
+  final app = AppScope.read(context);
+  final name = app.projects.where((p) => p.id == pid).firstOrNull?.name ?? pid;
+  final desk = DeskScope.maybeRead(context);
+  if (desk != null) {
+    desk.showInspector(pid, name, MediaQuery.sizeOf(context));
+    return;
+  }
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (sheet) => SizedBox(
+      key: const Key('inspector-sheet'),
+      height: MediaQuery.sizeOf(sheet).height * .85,
+      child: DailyChatScreen(
+        projectId: pid,
+        projectName: name,
+        onClose: () => Navigator.of(sheet).pop(),
+      ),
+    ),
+  );
 }

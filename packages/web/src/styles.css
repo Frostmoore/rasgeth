@@ -27669,3 +27669,83 @@ fieldset.smp-decide {
 .god-doing-card.interrupted .god-doing-state {
   color: var(--danger, #c0392b);
 }
+
+/* p3.17.2: the badge of a project group (what hides in it while it is closed) */
+.bar-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  border: 1px solid var(--ok, var(--accent));
+  color: var(--ok, var(--accent));
+  font-size: calc(10.5px * var(--text-scale, 1));
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  margin-left: 4px;
+}
+.bar-badge.waiting {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+/* «Ask the Inspector»: its chat floats over the page */
+.float-inspector {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 35%);
+  overflow: hidden;
+}
+.float-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  background: var(--panel-2);
+  color: var(--dim);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.float-title .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(12.5px * var(--text-scale, 1));
+}
+.float-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.float-resize {
+  border: 0;
+  padding: 0;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(
+    135deg,
+    transparent 55%,
+    var(--dim) 55%,
+    var(--dim) 62%,
+    transparent 62%,
+    transparent 72%,
+    var(--dim) 72%,
+    var(--dim) 79%,
+    transparent 79%
+  );
+}

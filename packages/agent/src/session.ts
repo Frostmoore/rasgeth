@@ -19,6 +19,7 @@ import {
 } from "@redgiant/protocol";
 import {
   type Completion,
+  type CompletionRequest,
   complete,
   costUsd,
   ENGINE_STALL,
@@ -145,6 +146,11 @@ export interface AgentSessionOptions {
   maxResultChars?: number;
   /** The most an engine joining the conversation is told of it, in characters (p3.15.12; default 40 000). */
   catchUpChars?: number | undefined;
+  /**
+   * «Intanto» on a subscription's engine (p3.17.2): the model to ask instead when the engine
+   * cannot answer a one-shot question (the person's cheapest API model, if they have one).
+   */
+  asideFallback?: (() => Promise<ModelSpec | undefined> | ModelSpec | undefined) | undefined;
   /** Reading back one's own conversation (default on; Demi-God only relays, RD8). */
   historyTool?: boolean;
   /**
@@ -1811,30 +1817,62 @@ export class AgentSession {
         costUsd: 0,
         error,
       });
-    if (this.onEngine)
-      return failed("A subscription's engine keeps its own conversation: ask in the chat.");
-    const base = {
-      ...this.request(),
-      messages: asideMessages(this.messages, question),
-      // Its own key: a turn running now keeps its local engine slot.
-      cacheKey: `${this.ctx.sessionId}:aside`,
-    };
+    const onEngine = this.onEngine;
+    // An engine keeps its own conversation, which a side question must not touch (no resume id,
+    // no `engine.session`): it gets a one-shot request without tools, the conversation so far
+    // as plain text and the question. Everything else is as for an API model.
+    const base: Omit<CompletionRequest, "model"> = onEngine
+      ? {
+          system: this.o.system,
+          tools: [],
+          messages: this.engineAsideMessages(question),
+          ...(this.o.maxTokens !== undefined && { maxTokens: this.o.maxTokens }),
+          cacheKey: `${this.ctx.sessionId}:aside`,
+        }
+      : {
+          ...this.request(),
+          messages: asideMessages(this.messages, question),
+          // Its own key: a turn running now keeps its local engine slot.
+          cacheKey: `${this.ctx.sessionId}:aside`,
+        };
     let usd = 0;
     let last: Completion | undefined;
-    try {
-      for (const req of [base, { ...base, toolChoice: "none" as const }]) {
+    const ask = async (spec: ModelSpec, requests: readonly Omit<CompletionRequest, "model">[]) => {
+      for (const req of requests) {
         const gate = await this.o.beforeModelCall?.();
-        if (gate && !gate.allow) return failed(gate.reason ?? "budget");
+        if (gate && !gate.allow) return gate.reason ?? "budget";
         let c: Completion | undefined;
-        for await (const e of streamWithFallback(this.o.providers, this.o.model, req, signal))
+        for await (const e of streamWithFallback(this.o.providers, spec, req, signal))
           if (e.type === "done") c = e.completion;
         if (!c) throw new Error("Model stream ended without a completion");
         usd += await this.priced(c);
         last = c;
         if (answerOf(c) || !c.message.parts.some((p) => p.type === "tool_call")) break;
       }
+      return undefined;
+    };
+    try {
+      const refused = await ask(
+        this.o.model,
+        onEngine ? [base] : [base, { ...base, toolChoice: "none" as const }],
+      );
+      if (refused) return failed(refused);
     } catch (err) {
-      return failed(err instanceof Error ? err.message : String(err));
+      const why = err instanceof Error ? err.message : String(err);
+      if (!onEngine || signal?.aborted) return failed(why);
+      // The engine could not answer: the person's cheapest API model, if they have one.
+      const spec = await this.o.asideFallback?.();
+      if (!spec || !this.o.providers.has(spec.provider))
+        return failed(
+          `The subscription's engine could not answer a side question (${why}), and there is no other model to ask. Ask in the chat.`,
+        );
+      try {
+        usd = 0;
+        const refused = await ask(spec, [base]);
+        if (refused) return failed(refused);
+      } catch (err2) {
+        return failed(err2 instanceof Error ? err2.message : String(err2));
+      }
     }
     const c = last as Completion;
     return done({
@@ -1846,6 +1884,20 @@ export class AgentSession {
       metrics: c.metrics,
       costUsd: usd,
     });
+  }
+
+  /**
+   * The side question for an engine (p3.17.2): one message with the conversation so far as plain
+   * text (the catch-up block an engine joining gets, capped) and the question.
+   */
+  private engineAsideMessages(question: string): ChatMessage[] {
+    const block = catchUpBlock(this.history, { fresh: true, cap: this.o.catchUpChars });
+    return [
+      {
+        role: "user",
+        parts: [{ type: "text", text: `${block?.text ?? ""}${ASIDE_NOTE}\n\n${question}` }],
+      },
+    ];
   }
 
   /**

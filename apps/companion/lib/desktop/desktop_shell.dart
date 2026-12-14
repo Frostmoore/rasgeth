@@ -766,7 +766,8 @@ class _DesktopShellState extends State<DesktopShell> {
                   child: Stack(
                     children: [
                       Positioned.fill(child: body),
-                      if (_desk.floating.isNotEmpty) const Positioned.fill(child: FloatingLayer()),
+                      if (_desk.floating.isNotEmpty || _desk.inspectors.isNotEmpty)
+                        const Positioned.fill(child: FloatingLayer()),
                     ],
                   ),
                 ),

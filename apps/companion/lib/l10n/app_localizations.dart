@@ -6501,6 +6501,12 @@ abstract class AppLocalizations {
   /// **'Back to the room'**
   String get deskBackToRoom;
 
+  /// No description provided for @deskRailRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 working} other{{count} working}}'**
+  String deskRailRunning(int count);
+
   /// No description provided for @deskRailLabel.
   ///
   /// In en, this message translates to:
@@ -10244,6 +10250,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The default model'**
   String get cvAgentModelDefault;
+
+  /// No description provided for @cvAskInspector.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the Inspector'**
+  String get cvAskInspector;
 
   /// The page's `inspector` (packages/web/src/i18n.ts, tool/chat_words.mjs).
   ///

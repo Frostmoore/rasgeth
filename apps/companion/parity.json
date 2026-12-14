@@ -90,6 +90,8 @@
         "lib/ui/conversation_menu.dart",
         "lib/ui/rg_menu.dart",
         "lib/desktop/mascot_rail.dart",
+        "lib/desktop/side_panel.dart",
+        "lib/screens/daily_chat_screen.dart",
         "lib/ui/pause_agent.dart",
         "lib/ui/remove_agent.dart",
         "lib/screens/removed_agents_screen.dart",
@@ -109,7 +111,7 @@
         197,
         198
       ],
-      "note": "Native (G42.4): the tree at every level (open and close, projects, assigned, stopped, «Agent under»), the new agent with every step of the page's wizards and God's instructions and tools, assistants' services, routines and skills, the whole agent's settings (read only for an archived project); pause, resume, remove, «Removed agents» (3.8.9). A new routine opens the whole automation editor with the assistant chosen (G42.9); adding a service goes to Extensions (G42.11)."
+      "note": "Native (G42.4; p3.17.2: the bar's project groups closed by default with a badge of what is at work or waiting, and «Ask the Inspector» in an agent's menu, floating over the window on a computer and a sheet on a phone, as the page's floating panel): the tree at every level (open and close, projects, assigned, stopped, «Agent under»), the new agent with every step of the page's wizards and God's instructions and tools, assistants' services, routines and skills, the whole agent's settings (read only for an archived project); pause, resume, remove, «Removed agents» (3.8.9). A new routine opens the whole automation editor with the assistant chosen (G42.9); adding a service goes to Extensions (G42.11)."
     },
     "memory": {
       "app": "native",

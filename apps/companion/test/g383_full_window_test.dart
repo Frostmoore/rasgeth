@@ -13,6 +13,7 @@ import 'package:rgcompanion/api/types.dart';
 import 'package:rgcompanion/app.dart';
 import 'package:rgcompanion/app_state.dart';
 import 'package:rgcompanion/desktop/desk_controller.dart';
+import 'package:rgcompanion/desktop/mascot_rail.dart';
 import 'package:rgcompanion/screens/conversation_screen.dart';
 
 import 'fake_server.dart';
@@ -74,7 +75,7 @@ void main() {
   testWidgets('in from the panel, the bar changes agent, Esc and Ctrl+Shift+F, kept', (
     tester,
   ) async {
-    final prefs = MemoryAppPrefs();
+    final prefs = MemoryAppPrefs()..values[MascotRail.openGroupsPref] = 'demo';
     await start(tester, prefs);
     // 3.8.8: the tile shows the agent's conversations; a new one is the panel's conversation.
     await tester.tap(find.byKey(const Key('tile-a3')));

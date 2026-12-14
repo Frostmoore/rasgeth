@@ -3292,6 +3292,7 @@ export class RedGiantCore implements OrchestrationHost {
       providers: this.o.providers,
       model,
       ...(engine && { engine: engineOf }),
+      ...(subscription && { asideFallback: () => this.cheapestApiModel() }),
       ...(subscription && {
         engineOnly: {
           name: `${model.provider.replace("-subscription", "")} subscription`,
@@ -8013,6 +8014,21 @@ export class RedGiantCore implements OrchestrationHost {
     const l = await this.open(ownerId, sessionId);
     l.usedAt = Date.now();
     return l.session.aside(question);
+  }
+
+  /**
+   * The cheapest model the person has that is not a subscription's engine (p3.17.2): what a side
+   * question falls back to when the engine cannot answer it. Models with no known price come last.
+   */
+  private async cheapestApiModel(): Promise<ModelSpec | undefined> {
+    const list = (await this.models())
+      .filter((m) => !m.provider.endsWith("-subscription") && this.o.providers.has(m.provider))
+      .map((m) => ({
+        spec: { provider: m.provider, model: m.model },
+        price: this.o.providers.get(m.provider).modelInfo(m.model).pricing?.output ?? 1e9,
+      }))
+      .sort((a, b) => a.price - b.price);
+    return list[0]?.spec;
   }
 
   /** «Porta nella chat»: the aside becomes a normal exchange at the end (only between turns). */
