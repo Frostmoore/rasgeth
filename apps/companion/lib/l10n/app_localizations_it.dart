@@ -22260,6 +22260,30 @@ class AppLocalizationsIt extends AppLocalizations {
       'Le notifiche arrivano subito, anche con l\'app chiusa. Android mostra una piccola icona fissa nella barra e il telefono usa un filo di batteria in più. Se lo spegni, il telefono controlla ogni 15 minuti circa.';
 
   @override
+  String get instantBlocked =>
+      'Le notifiche di Rasgeth sono spente su questo telefono, quindi il collegamento non può partire e non ti arriva niente. Tocca qui per attivarle.';
+
+  @override
+  String get instantBlockedSystem =>
+      'Android tiene spente le notifiche di Rasgeth: attivale in Impostazioni di Android › App › Rasgeth › Notifiche, poi torna qui.';
+
+  @override
+  String get instantPermTitle => 'Le notifiche sono spente';
+
+  @override
+  String get instantPermBody =>
+      'Rasgeth non può mostrare notifiche su questo telefono, quindi i messaggi di God, di Satellite e le richieste non ti arrivano finché non apri l\'app. Vuoi attivarle?';
+
+  @override
+  String get instantPermYes => 'Attiva';
+
+  @override
+  String get instantPermLater => 'Non ora';
+
+  @override
+  String get instantPermNever => 'Non chiedere più';
+
+  @override
   String get instantBatteryTitle => 'Lasciare l\'app in funzione?';
 
   @override

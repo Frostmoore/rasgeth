@@ -38286,6 +38286,48 @@ abstract class AppLocalizations {
   /// **'Notifications arrive at once, even with the app closed. Android shows a small permanent icon in the bar and the phone uses a little more battery. Switched off, the phone checks about every 15 minutes.'**
   String get instantSwitchHelp;
 
+  /// No description provided for @instantBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Rasgeth\'s notifications are off on this phone, so the link can\'t start and nothing reaches you. Tap here to switch them on.'**
+  String get instantBlocked;
+
+  /// No description provided for @instantBlockedSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Android keeps Rasgeth\'s notifications off: switch them on in Android\'s Settings › Apps › Rasgeth › Notifications, then come back.'**
+  String get instantBlockedSystem;
+
+  /// No description provided for @instantPermTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off'**
+  String get instantPermTitle;
+
+  /// No description provided for @instantPermBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Rasgeth can\'t show notifications on this phone, so God\'s and Satellite\'s messages and the requests don\'t reach you until you open the app. Switch them on?'**
+  String get instantPermBody;
+
+  /// No description provided for @instantPermYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on'**
+  String get instantPermYes;
+
+  /// No description provided for @instantPermLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get instantPermLater;
+
+  /// No description provided for @instantPermNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t ask again'**
+  String get instantPermNever;
+
   /// No description provided for @instantBatteryTitle.
   ///
   /// In en, this message translates to:

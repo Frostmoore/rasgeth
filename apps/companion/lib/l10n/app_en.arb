@@ -15418,6 +15418,13 @@
   },
   "instantSwitch": "Instant notifications (always-open link)",
   "instantSwitchHelp": "Notifications arrive at once, even with the app closed. Android shows a small permanent icon in the bar and the phone uses a little more battery. Switched off, the phone checks about every 15 minutes.",
+  "instantBlocked": "Rasgeth's notifications are off on this phone, so the link can't start and nothing reaches you. Tap here to switch them on.",
+  "instantBlockedSystem": "Android keeps Rasgeth's notifications off: switch them on in Android's Settings › Apps › Rasgeth › Notifications, then come back.",
+  "instantPermTitle": "Notifications are off",
+  "instantPermBody": "Rasgeth can't show notifications on this phone, so God's and Satellite's messages and the requests don't reach you until you open the app. Switch them on?",
+  "instantPermYes": "Switch on",
+  "instantPermLater": "Not now",
+  "instantPermNever": "Don't ask again",
   "instantBatteryTitle": "Keep the app running?",
   "instantBatteryBody": "To keep the link open, Android has to leave Rasgeth out of battery saving. Android will ask you to confirm right after. You can change it any time in the phone's settings.",
   "instantBatteryYes": "Continue"

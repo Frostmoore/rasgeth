@@ -6521,6 +6521,13 @@
   },
   "instantSwitch": "Notifiche istantanee (collegamento sempre aperto)",
   "instantSwitchHelp": "Le notifiche arrivano subito, anche con l'app chiusa. Android mostra una piccola icona fissa nella barra e il telefono usa un filo di batteria in più. Se lo spegni, il telefono controlla ogni 15 minuti circa.",
+  "instantBlocked": "Le notifiche di Rasgeth sono spente su questo telefono, quindi il collegamento non può partire e non ti arriva niente. Tocca qui per attivarle.",
+  "instantBlockedSystem": "Android tiene spente le notifiche di Rasgeth: attivale in Impostazioni di Android › App › Rasgeth › Notifiche, poi torna qui.",
+  "instantPermTitle": "Le notifiche sono spente",
+  "instantPermBody": "Rasgeth non può mostrare notifiche su questo telefono, quindi i messaggi di God, di Satellite e le richieste non ti arrivano finché non apri l'app. Vuoi attivarle?",
+  "instantPermYes": "Attiva",
+  "instantPermLater": "Non ora",
+  "instantPermNever": "Non chiedere più",
   "instantBatteryTitle": "Lasciare l'app in funzione?",
   "instantBatteryBody": "Per tenere il collegamento aperto, Android deve lasciare Rasgeth fuori dal risparmio batteria. Subito dopo Android ti chiederà conferma. Puoi cambiarlo quando vuoi dalle impostazioni del telefono.",
   "instantBatteryYes": "Continua"

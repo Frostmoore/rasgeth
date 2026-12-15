@@ -151,6 +151,18 @@ class _NoticesSettingsCardState extends State<NoticesSettingsCard> {
                   app.instantNotices,
                   (v) => unawaited(app.setInstantNotices(v)),
                 ),
+                // 3.17.7: wanted but Android keeps the app's notifications off: said, with the fix.
+                if (app.instantNotices && app.instantBlocked)
+                  InkWell(
+                    key: const Key('notices-instant-blocked'),
+                    onTap: app.instantRefused ? null : () => unawaited(app.fixInstantPermission()),
+                    child: NoteLine(
+                      icon: RgIcons.alert,
+                      color: c.warn,
+                      strong: true,
+                      text: app.instantRefused ? l.instantBlockedSystem : l.instantBlocked,
+                    ),
+                  ),
               ],
             ),
           ),

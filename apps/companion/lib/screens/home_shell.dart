@@ -40,6 +40,7 @@ class _HomeShellState extends State<HomeShell> {
   late final AppController _app;
   bool _sharing = false;
   bool _askingBattery = false;
+  bool _askingPermission = false;
 
   @override
   void initState() {
@@ -78,6 +79,7 @@ class _HomeShellState extends State<HomeShell> {
     final gate = _app.takeUpdateGate();
     if (gate != null && !updateScreenOpen) unawaited(openUpdateGate(context, gate));
     if (!_askingBattery && _app.takeBatteryAsk()) unawaited(_askBattery());
+    if (!_askingPermission && _app.takePermissionAsk()) unawaited(_askPermission());
     if (_app.takePendingGodToday()) unawaited(openGodSettings(context));
     final sid = _app.takePendingSession();
     if (sid != null) {
@@ -86,6 +88,25 @@ class _HomeShellState extends State<HomeShell> {
             .push(MaterialPageRoute<void>(builder: (_) => ConversationScreen(sessionId: sid))),
       );
     }
+  }
+
+  /// 3.17.7: notifications off while the link is wanted: our window first, with «Non chiedere più».
+  Future<void> _askPermission() async {
+    _askingPermission = true;
+    final l = AppLocalizations.of(context);
+    final pick = await askChoice<String>(
+      context,
+      title: l.instantPermTitle,
+      body: l.instantPermBody,
+      choices: [
+        RgWindowChoice('yes', l.instantPermYes, key: const Key('perm-yes'), main: true),
+        RgWindowChoice('later', l.instantPermLater, key: const Key('perm-later')),
+        RgWindowChoice('never', l.instantPermNever, key: const Key('perm-never')),
+      ],
+    );
+    _askingPermission = false;
+    if (pick == 'yes') await _app.fixInstantPermission();
+    if (pick == 'never') await _app.neverAskPermission();
   }
 
   /// 3.17.6: asked once, in our own window, before the system's one (never nagging).

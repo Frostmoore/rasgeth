@@ -198,6 +198,15 @@ class AppController extends ChangeNotifier {
   /// Settings › Notifications › «Instant notifications» (on unless the person switched it off).
   bool instantNotices = true;
 
+  static const instantNeverAskPref = 'instantNeverAskPermission';
+
+  /// 3.17.7: the link is wanted but Android doesn't let the app show notifications, so it can't
+  /// start (the person saw nothing: no icon, no battery question). The settings say so.
+  bool instantBlocked = false;
+
+  /// The system was asked again and still refuses: only Android's own settings can switch them on.
+  bool instantRefused = false;
+
   /// The link exists on this system (Android).
   bool get instantSupported => _instant.supported;
 
@@ -2272,7 +2281,13 @@ class AppController extends ChangeNotifier {
         for (final s in servers)
           if (await tokens.read(s.id) != null) s,
       ];
-      if (!instantNotices || usable.isEmpty || !await notifier.permitted()) {
+      final allowed = await notifier.permitted();
+      final blocked = instantNotices && usable.isNotEmpty && !allowed;
+      if (blocked != instantBlocked) {
+        instantBlocked = blocked;
+        notifyListeners();
+      }
+      if (!instantNotices || usable.isEmpty || !allowed) {
         await _instant.stop();
         return;
       }
@@ -2303,6 +2318,27 @@ class AppController extends ChangeNotifier {
     await syncInstantLink();
   }
 
+  bool _permissionAskDue = false;
+
+  /// True once per start when the notifications' explanation is due (the caller shows our window).
+  bool takePermissionAsk() {
+    if (!_permissionAskDue) return false;
+    _permissionAskDue = false;
+    return true;
+  }
+
+  /// «Non chiedere più»: no window at the start any more; the settings keep saying it.
+  Future<void> neverAskPermission() => prefs.set(instantNeverAskPref, '1');
+
+  /// The settings' «switch them on» (3.17.7): asks the system again; if it still refuses, says to
+  /// use Android's own settings.
+  Future<void> fixInstantPermission() async {
+    final ok = await notifier.askPermission().catchError((_) => false);
+    instantRefused = !ok && !await notifier.permitted().catchError((_) => false);
+    await syncInstantLink();
+    notifyListeners();
+  }
+
   /// True once when the battery's explanation is due (the caller shows it and calls
   /// [askBatteryExemption] on a yes); it is never due again.
   bool takeBatteryAsk() {
@@ -2319,12 +2355,21 @@ class AppController extends ChangeNotifier {
   Future<void> takeLaunch() async {
     final tap = await notifier.launchTap().catchError((_) => null);
     if (tap != null) await openTap(tap);
-    // Android 13+ asks once for the right to show notifications (the periodic work needs it).
-    if (platform == DevicePlatform.android &&
-        server != null &&
-        await prefs.get('askedNotifications') == null) {
-      await prefs.set('askedNotifications', '1');
-      await notifier.askPermission().catchError((_) => false);
+    // Android 13+: the right to show notifications. Asked at the first start with a server, and
+    // again at each start while the always-open link is wanted and the right is missing (3.17.7:
+    // asked once and skipped, it was never asked again and the link silently never started).
+    // Android itself stops showing the question after the person refuses it twice.
+    if (platform == DevicePlatform.android && server != null) {
+      if (await prefs.get('askedNotifications') == null) {
+        await prefs.set('askedNotifications', '1');
+        await notifier.askPermission().catchError((_) => false);
+      } else if (instantNotices &&
+          await prefs.get(instantNeverAskPref) == null &&
+          !await notifier.permitted().catchError((_) => true)) {
+        // Later starts: our own window first, with «Non chiedere più» (the person, 3.17.7).
+        _permissionAskDue = true;
+        notifyListeners();
+      }
     }
     // 3.17.6: the always-open link, once the person has a server and may be notified.
     if (platform == DevicePlatform.android && server != null) await syncInstantLink();

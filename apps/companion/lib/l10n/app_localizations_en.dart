@@ -22194,6 +22194,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notifications arrive at once, even with the app closed. Android shows a small permanent icon in the bar and the phone uses a little more battery. Switched off, the phone checks about every 15 minutes.';
 
   @override
+  String get instantBlocked =>
+      'Rasgeth\'s notifications are off on this phone, so the link can\'t start and nothing reaches you. Tap here to switch them on.';
+
+  @override
+  String get instantBlockedSystem =>
+      'Android keeps Rasgeth\'s notifications off: switch them on in Android\'s Settings › Apps › Rasgeth › Notifications, then come back.';
+
+  @override
+  String get instantPermTitle => 'Notifications are off';
+
+  @override
+  String get instantPermBody =>
+      'Rasgeth can\'t show notifications on this phone, so God\'s and Satellite\'s messages and the requests don\'t reach you until you open the app. Switch them on?';
+
+  @override
+  String get instantPermYes => 'Switch on';
+
+  @override
+  String get instantPermLater => 'Not now';
+
+  @override
+  String get instantPermNever => 'Don\'t ask again';
+
+  @override
   String get instantBatteryTitle => 'Keep the app running?';
 
   @override

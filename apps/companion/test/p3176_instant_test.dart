@@ -419,6 +419,42 @@ void main() {
       expect(link.running, isFalse);
     });
 
+    testWidgets('without the right it says so, and «switch them on» asks again (3.17.7)', (
+      tester,
+    ) async {
+      notes.permission = false;
+      final app = await start(tester);
+      expect(app.instantBlocked, isTrue);
+      // Still refused: only Android's settings can do it, and the line says that.
+      await tester.runAsync(app.fixInstantPermission);
+      expect(app.instantRefused, isTrue);
+      expect(link.running, isFalse);
+      // The person allows it: the link starts and the warning goes.
+      notes.permission = true;
+      await tester.runAsync(app.fixInstantPermission);
+      expect(app.instantBlocked, isFalse);
+      expect(app.instantRefused, isFalse);
+      expect(link.running, isTrue);
+    });
+
+    testWidgets('later starts show our window, and «Non chiedere più» stops it (3.17.7)', (
+      tester,
+    ) async {
+      notes.permission = false;
+      final app = await start(tester);
+      // The first start asked the system itself: no window of ours yet.
+      expect(app.takePermissionAsk(), isFalse);
+      // Next start, still off: our window is due, once.
+      await tester.runAsync(app.takeLaunch);
+      expect(app.takePermissionAsk(), isTrue);
+      expect(app.takePermissionAsk(), isFalse);
+      // «Non chiedere più»: never again, the settings keep saying it.
+      await tester.runAsync(app.neverAskPermission);
+      await tester.runAsync(app.takeLaunch);
+      expect(app.takePermissionAsk(), isFalse);
+      expect(app.instantBlocked, isTrue);
+    });
+
     testWidgets('the switch on Tu › Notifiche stops and starts it, and is kept', (tester) async {
       final app = await start(tester);
       tester.view.physicalSize = const Size(1290, 2700);
