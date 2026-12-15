@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -21,6 +22,7 @@ import 'desktop/tray.dart';
 import 'push/background.dart';
 import 'push/distributors.dart';
 import 'push/inbox_work.dart';
+import 'push/instant_service.dart';
 import 'push/system_notifier.dart';
 import 'share/share_intake.dart';
 
@@ -28,6 +30,8 @@ Future<void> main(List<String> args) async {
   // Android starts the app's code without its window for a UnifiedPush message (G40.10).
   if (args.contains('--unifiedpush-bg')) return runPushInBackground();
   WidgetsFlutterBinding.ensureInitialized();
+  // The foreground service's channel with its own isolate (flutter_foreground_task), before runApp.
+  if (Platform.isAndroid) FlutterForegroundTask.initCommunicationPort();
   final computer = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
   // One copy per person (3.10.2): another one running comes to the front, and this one ends
   // before it touches the keystore (its launcher's handoff file is still taken and deleted).
@@ -60,6 +64,9 @@ Future<void> main(List<String> args) async {
     notifier: LocalSystemNotifier(background: notificationAnswerInBackground),
     distributors: UnifiedPushDistributors.start,
     inboxScheduler: WorkInboxScheduler(),
+    // 3.17.7: the phone's always-open link (3.17.6 shipped without it wired: the app always had the
+    // computers' «not here» link, so no switch, no service, no battery question on any phone).
+    instantLink: ForegroundInstantLink(),
     share: SystemShareIntake.supported ? SystemShareIntake() : null,
     // Windows moved the app's folder with the name (3.9.0): the old one's data, carried once.
     legacy: Platform.isWindows ? WindowsLegacySource() : null,
