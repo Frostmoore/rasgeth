@@ -22231,4 +22231,41 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get godMoveNone => 'Questa casella non ha altre cartelle.';
+
+  @override
+  String get instantChannelName => 'Collegamento con Rasgeth';
+
+  @override
+  String get instantChannelHelp =>
+      'La piccola notifica fissa che tiene aperto il collegamento col tuo Rasgeth.';
+
+  @override
+  String get instantTitle => 'Collegamento con Rasgeth';
+
+  @override
+  String instantText(String server) {
+    return 'Collegato a $server';
+  }
+
+  @override
+  String instantServers(int count) {
+    return '$count server';
+  }
+
+  @override
+  String get instantSwitch => 'Notifiche istantanee (collegamento sempre aperto)';
+
+  @override
+  String get instantSwitchHelp =>
+      'Le notifiche arrivano subito, anche con l\'app chiusa. Android mostra una piccola icona fissa nella barra e il telefono usa un filo di batteria in più. Se lo spegni, il telefono controlla ogni 15 minuti circa.';
+
+  @override
+  String get instantBatteryTitle => 'Lasciare l\'app in funzione?';
+
+  @override
+  String get instantBatteryBody =>
+      'Per tenere il collegamento aperto, Android deve lasciare Rasgeth fuori dal risparmio batteria. Subito dopo Android ti chiederà conferma. Puoi cambiarlo quando vuoi dalle impostazioni del telefono.';
+
+  @override
+  String get instantBatteryYes => 'Continua';
 }

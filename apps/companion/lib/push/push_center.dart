@@ -23,6 +23,20 @@ typedef PushClientFactory = RedGiantClient Function(SavedServer server, String t
 /// What a quick answer from a notification came to.
 enum AnswerOutcome { done, openApp, gone, failed }
 
+/// What one ask of the inbox came to.
+class InboxPoll {
+  const InboxPoll({required this.ok, this.shown = 0, this.items = 0});
+
+  /// The server answered (an empty answer is ok); false: no token, no network, an error.
+  final bool ok;
+
+  /// Notifications shown.
+  final int shown;
+
+  /// Notices the server brought (shown, withdrawn or already known).
+  final int items;
+}
+
 class PushCenter {
   PushCenter({
     required this.prefs,
@@ -87,12 +101,18 @@ class PushCenter {
 
   /// Asks one RedGiant's inbox and shows what is new; how many notifications were shown.
   /// Never throws: a server that cannot be reached is asked again at the next wake.
-  Future<int> pollInbox(String serverId, {DateTime? now}) async {
+  Future<int> pollInbox(String serverId, {DateTime? now}) async =>
+      (await pollInboxWait(serverId, now: now)).shown;
+
+  /// The same ask, told apart: whether the server answered ([InboxPoll.ok]) and what it brought.
+  /// With [waitSeconds] the server holds the request until something is queued (the phone's
+  /// always-open link). Never throws.
+  Future<InboxPoll> pollInboxWait(String serverId, {DateTime? now, int waitSeconds = 0}) async {
     final c = await clientOf(serverId);
-    if (c == null) return 0;
+    if (c == null) return const InboxPoll(ok: false);
     try {
       final before = await inboxState(serverId);
-      final page = await c.notices(after: before.cursor);
+      final page = await c.notices(after: before.cursor, waitSeconds: waitSeconds);
       final plan = planInbox(
         page: page,
         before: before,
@@ -106,9 +126,9 @@ class PushCenter {
         if (p is ShowNotification) shown++;
       }
       await _saveInbox(serverId, plan.state);
-      return shown;
+      return InboxPoll(ok: true, shown: shown, items: page.items.length);
     } on Object {
-      return 0;
+      return const InboxPoll(ok: false);
     } finally {
       c.close();
     }

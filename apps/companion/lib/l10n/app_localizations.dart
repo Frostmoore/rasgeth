@@ -38243,6 +38243,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This mailbox has no other folder.'**
   String get godMoveNone;
+
+  /// No description provided for @instantChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Link with Rasgeth'**
+  String get instantChannelName;
+
+  /// No description provided for @instantChannelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The small permanent notification that keeps the link with your Rasgeth open.'**
+  String get instantChannelHelp;
+
+  /// No description provided for @instantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link with Rasgeth'**
+  String get instantTitle;
+
+  /// No description provided for @instantText.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {server}'**
+  String instantText(String server);
+
+  /// No description provided for @instantServers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} servers'**
+  String instantServers(int count);
+
+  /// No description provided for @instantSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant notifications (always-open link)'**
+  String get instantSwitch;
+
+  /// No description provided for @instantSwitchHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications arrive at once, even with the app closed. Android shows a small permanent icon in the bar and the phone uses a little more battery. Switched off, the phone checks about every 15 minutes.'**
+  String get instantSwitchHelp;
+
+  /// No description provided for @instantBatteryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app running?'**
+  String get instantBatteryTitle;
+
+  /// No description provided for @instantBatteryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep the link open, Android has to leave Rasgeth out of battery saving. Android will ask you to confirm right after. You can change it any time in the phone\'s settings.'**
+  String get instantBatteryBody;
+
+  /// No description provided for @instantBatteryYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get instantBatteryYes;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -10,6 +10,7 @@ import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/system/update_gate.dart';
 import '../theme/colors.dart';
+import '../ui/dialogs.dart';
 import '../ui/icons.dart';
 import '../ui/no_internet_notice.dart';
 import '../ui/rename_notice.dart';
@@ -38,6 +39,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   late final AppController _app;
   bool _sharing = false;
+  bool _askingBattery = false;
 
   @override
   void initState() {
@@ -75,6 +77,7 @@ class _HomeShellState extends State<HomeShell> {
     // G42.14: a mandatory or breaking update, as the page's UpdateGate.
     final gate = _app.takeUpdateGate();
     if (gate != null && !updateScreenOpen) unawaited(openUpdateGate(context, gate));
+    if (!_askingBattery && _app.takeBatteryAsk()) unawaited(_askBattery());
     if (_app.takePendingGodToday()) unawaited(openGodSettings(context));
     final sid = _app.takePendingSession();
     if (sid != null) {
@@ -83,6 +86,20 @@ class _HomeShellState extends State<HomeShell> {
             .push(MaterialPageRoute<void>(builder: (_) => ConversationScreen(sessionId: sid))),
       );
     }
+  }
+
+  /// 3.17.6: asked once, in our own window, before the system's one (never nagging).
+  Future<void> _askBattery() async {
+    _askingBattery = true;
+    final l = AppLocalizations.of(context);
+    final yes = await askConfirm(
+      context,
+      title: l.instantBatteryTitle,
+      body: l.instantBatteryBody,
+      yes: l.instantBatteryYes,
+    );
+    _askingBattery = false;
+    if (yes) await _app.askBatteryExemption();
   }
 
   @override

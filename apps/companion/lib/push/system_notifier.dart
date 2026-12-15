@@ -25,6 +25,9 @@ abstract class SystemNotifier {
   /// Android 13+ and the Apple systems ask once; true when notifications may be shown.
   Future<bool> askPermission();
 
+  /// Whether notifications may be shown now, without asking anything.
+  Future<bool> permitted();
+
   /// A tap that started the app (Android, iOS, macOS).
   Future<NoticeTap?> launchTap();
 }
@@ -57,6 +60,9 @@ class MemoryNotifier implements SystemNotifier {
 
   @override
   Future<bool> askPermission() async => permission;
+
+  @override
+  Future<bool> permitted() async => permission;
 
   @override
   Future<NoticeTap?> launchTap() async => null;
@@ -129,6 +135,18 @@ class LocalSystemNotifier implements SystemNotifier {
       );
     }
     _ready = true;
+  }
+
+  @override
+  Future<bool> permitted() async {
+    if (kIsWeb) return false;
+    if (Platform.isAndroid) {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+              ?.areNotificationsEnabled() ??
+          false;
+    }
+    return true;
   }
 
   @override

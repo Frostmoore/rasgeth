@@ -608,10 +608,12 @@
       "files": [
         "lib/settings/notices_settings.dart",
         "lib/push/inbox.dart",
-        "lib/push/inbox_work.dart"
+        "lib/push/inbox_work.dart",
+        "lib/push/inbox_loop.dart",
+        "lib/push/instant_service.dart"
       ],
       "phase": "G42.4",
-      "note": "Native (P.1, 3.16): Tu › Notifiche has the page's Settings › Notifications on top: the four switches (requests and questions, finished tasks, agents' answers, God's advice), the quiet hours (default 21:00-09:00, kept on the server and applied again by the device when it shows), «Send a test notification» (to every device, the app then asks its inbox at once). With the app closed: Android's periodic work (WorkManager, every 15 minutes) and a computer's tray (every 2 minutes) ask GET /api/devices/me/notices and show local notifications, each once (also with UnifiedPush, which stays the instant path); a tap opens the right place, a nudge without a topic only God's «Oggi» with the invitation (nothing is made until the person writes)."
+      "note": "Native (P.1, 3.16): Tu › Notifiche has the page's Settings › Notifications on top: the four switches (requests and questions, finished tasks, agents' answers, God's advice), the quiet hours (default 21:00-09:00, kept on the server and applied again by the device when it shows), «Send a test notification» (to every device, the app then asks its inbox at once). With the app closed: Android's periodic work (WorkManager, every 15 minutes) and a computer's tray (every 2 minutes) ask GET /api/devices/me/notices and show local notifications, each once (also with UnifiedPush, which stays the instant path); a tap opens the right place, a nudge without a topic only God's «Oggi» with the invitation (nothing is made until the person writes). App only (3.17.6): the switch «Instant notifications (always-open link)», on by default on Android: a foreground service (type remoteMessaging) keeps one long ask open on every saved server (GET /api/devices/me/notices?wait=55, answered the moment a notice is queued), with a small permanent notification; restarts after a reboot and an update; WorkManager stays as the fallback when it is off; a computer's tray uses the same long ask instead of the two-minute one. The page has no equivalent (a browser tab has its own live connection)."
     },
     "god": {
       "app": "native",

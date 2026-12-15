@@ -95,17 +95,18 @@ class RedGiantClient {
     Object? json,
     String accept = 'application/json',
     List<int>? raw,
+    Duration? timeout,
   }) async {
     try {
-      return await transport.send(
-        method,
-        _path(path, query),
-        headers: {
-          ..._headers(json: json != null, accept: accept),
-          if (raw != null) 'content-type': 'application/octet-stream',
-        },
-        body: raw ?? (json == null ? null : utf8.encode(jsonEncode(json))),
-      );
+      final headers = {
+        ..._headers(json: json != null, accept: accept),
+        if (raw != null) 'content-type': 'application/octet-stream',
+      };
+      final body = raw ?? (json == null ? null : utf8.encode(jsonEncode(json)));
+      final target = _path(path, query);
+      return timeout == null
+          ? await transport.send(method, target, headers: headers, body: body)
+          : await transport.send(method, target, headers: headers, body: body, timeout: timeout);
     } on TransportException catch (e) {
       throw ApiException(0, e.message, certificate: e.certificate);
     } on Exception catch (e) {
@@ -147,8 +148,8 @@ class RedGiantClient {
     throw const ApiException(0, 'Not a $kProductName answer');
   }
 
-  Future<Object?> _get(String path, [Map<String, String>? query]) async =>
-      _decode(await _send('GET', path, query: query));
+  Future<Object?> _get(String path, [Map<String, String>? query, Duration? timeout]) async =>
+      _decode(await _send('GET', path, query: query, timeout: timeout));
 
   Future<Object?> _post(String path, Object body) async =>
       _decode(await _send('POST', path, json: body));
@@ -1442,8 +1443,17 @@ class RedGiantClient {
 
   /// `GET /api/devices/me/notices?after=` (P.1): what is new in this device's inbox, with the
   /// person's choices; only with a device's token.
-  Future<InboxPage> notices({int after = 0}) async =>
-      InboxPage.fromJson(_object(await _get('/api/devices/me/notices', {'after': '$after'})));
+  ///
+  /// With [waitSeconds] the server holds the request until a notice is queued (up to 60 s): the
+  /// always-open link of the phone's foreground service. The request may then take that long.
+  Future<InboxPage> notices({int after = 0, int waitSeconds = 0}) async => InboxPage.fromJson(
+    _object(
+      await _get('/api/devices/me/notices', {
+        'after': '$after',
+        if (waitSeconds > 0) 'wait': '$waitSeconds',
+      }, waitSeconds > 0 ? Duration(seconds: waitSeconds + 15) : null),
+    ),
+  );
 
   /// `GET /api/notices/settings` (P.1): Settings › Notifications.
   Future<NoticeSettings> noticeSettings() async =>

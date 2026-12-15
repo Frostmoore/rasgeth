@@ -30,6 +30,16 @@
          its notification always shown while it runs. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <!-- 3.17.6: instant notifications. A foreground service (flutter_foreground_task) keeps one
+         long request open to the person's own Rasgeth server, so a notice shows the moment the
+         server queues it, with the app closed. Type remoteMessaging: messages are delivered to
+         the person from their own server (not a data sync, which Android 15 limits to 6 hours a
+         day and forbids at boot). It restarts after a reboot and an update (the plugin's
+         receiver). The battery exemption is asked once, in the app's own window first. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <application
         android:label="Rasgeth"
         android:name="${applicationName}"
@@ -41,6 +51,15 @@
             android:exported="false"
             android:stopWithTask="true"
             android:foregroundServiceType="microphone"/>
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="remoteMessaging"/>
+        <!-- The small drawn icon of the link's notification (the white silhouette). -->
+        <meta-data
+            android:name="rg.link_icon"
+            android:resource="@drawable/ic_notification"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

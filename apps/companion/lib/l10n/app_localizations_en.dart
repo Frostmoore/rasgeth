@@ -22165,4 +22165,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get godMoveNone => 'This mailbox has no other folder.';
+
+  @override
+  String get instantChannelName => 'Link with Rasgeth';
+
+  @override
+  String get instantChannelHelp =>
+      'The small permanent notification that keeps the link with your Rasgeth open.';
+
+  @override
+  String get instantTitle => 'Link with Rasgeth';
+
+  @override
+  String instantText(String server) {
+    return 'Connected to $server';
+  }
+
+  @override
+  String instantServers(int count) {
+    return '$count servers';
+  }
+
+  @override
+  String get instantSwitch => 'Instant notifications (always-open link)';
+
+  @override
+  String get instantSwitchHelp =>
+      'Notifications arrive at once, even with the app closed. Android shows a small permanent icon in the bar and the phone uses a little more battery. Switched off, the phone checks about every 15 minutes.';
+
+  @override
+  String get instantBatteryTitle => 'Keep the app running?';
+
+  @override
+  String get instantBatteryBody =>
+      'To keep the link open, Android has to leave Rasgeth out of battery saving. Android will ask you to confirm right after. You can change it any time in the phone\'s settings.';
+
+  @override
+  String get instantBatteryYes => 'Continue';
 }

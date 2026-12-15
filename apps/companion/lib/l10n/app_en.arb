@@ -15396,5 +15396,29 @@
   "godDoingInterrupted": "It was interrupted",
   "godDoingOpen": "Open the topic",
   "godMoveTo": "Move the mail to",
-  "godMoveNone": "This mailbox has no other folder."
+  "godMoveNone": "This mailbox has no other folder.",
+  "instantChannelName": "Link with Rasgeth",
+  "instantChannelHelp": "The small permanent notification that keeps the link with your Rasgeth open.",
+  "instantTitle": "Link with Rasgeth",
+  "instantText": "Connected to {server}",
+  "@instantText": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "instantServers": "{count} servers",
+  "@instantServers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "instantSwitch": "Instant notifications (always-open link)",
+  "instantSwitchHelp": "Notifications arrive at once, even with the app closed. Android shows a small permanent icon in the bar and the phone uses a little more battery. Switched off, the phone checks about every 15 minutes.",
+  "instantBatteryTitle": "Keep the app running?",
+  "instantBatteryBody": "To keep the link open, Android has to leave Rasgeth out of battery saving. Android will ask you to confirm right after. You can change it any time in the phone's settings.",
+  "instantBatteryYes": "Continue"
 }

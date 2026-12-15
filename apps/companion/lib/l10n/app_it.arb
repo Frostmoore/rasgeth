@@ -6499,5 +6499,29 @@
   "godDoingInterrupted": "Si è interrotto",
   "godDoingOpen": "Apri l'argomento",
   "godMoveTo": "Sposta la mail in",
-  "godMoveNone": "Questa casella non ha altre cartelle."
+  "godMoveNone": "Questa casella non ha altre cartelle.",
+  "instantChannelName": "Collegamento con Rasgeth",
+  "instantChannelHelp": "La piccola notifica fissa che tiene aperto il collegamento col tuo Rasgeth.",
+  "instantTitle": "Collegamento con Rasgeth",
+  "instantText": "Collegato a {server}",
+  "@instantText": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "instantServers": "{count} server",
+  "@instantServers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "instantSwitch": "Notifiche istantanee (collegamento sempre aperto)",
+  "instantSwitchHelp": "Le notifiche arrivano subito, anche con l'app chiusa. Android mostra una piccola icona fissa nella barra e il telefono usa un filo di batteria in più. Se lo spegni, il telefono controlla ogni 15 minuti circa.",
+  "instantBatteryTitle": "Lasciare l'app in funzione?",
+  "instantBatteryBody": "Per tenere il collegamento aperto, Android deve lasciare Rasgeth fuori dal risparmio batteria. Subito dopo Android ti chiederà conferma. Puoi cambiarlo quando vuoi dalle impostazioni del telefono.",
+  "instantBatteryYes": "Continua"
 }

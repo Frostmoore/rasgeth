@@ -137,6 +137,23 @@ class _NoticesSettingsCardState extends State<NoticesSettingsCard> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(l.noticesLead, style: TextStyle(color: c.dim, fontSize: 12.5)),
         ),
+        // 3.17.6: this phone's always-open link (a foreground service); only on Android.
+        if (app.instantSupported)
+          ListenableBuilder(
+            listenable: app,
+            builder: (context, _) => SettingsCard(
+              key: const Key('notices-instant'),
+              children: [
+                _switchRow(
+                  'instant',
+                  l.instantSwitch,
+                  l.instantSwitchHelp,
+                  app.instantNotices,
+                  (v) => unawaited(app.setInstantNotices(v)),
+                ),
+              ],
+            ),
+          ),
         if (s == null)
           NoteLine(
             key: const Key('notices-loading'),

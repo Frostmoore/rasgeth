@@ -35,7 +35,9 @@ import 'mascot/mascot_source.dart';
 import 'push/apns.dart';
 import 'push/background.dart' show quickAnswerOf;
 import 'push/distributors.dart';
+import 'push/inbox_loop.dart';
 import 'push/inbox_work.dart';
+import 'push/instant_service.dart';
 import 'push/live_notices.dart';
 import 'push/notice.dart';
 import 'push/push_center.dart';
@@ -130,6 +132,7 @@ class AppController extends ChangeNotifier {
     SystemNotifier? notifier,
     Future<Distributors> Function(PushCenter center)? distributors,
     InboxScheduler? inboxScheduler,
+    InstantLink? instantLink,
     this.inboxEvery = const Duration(minutes: 2),
     ShareIntake? share,
     VoiceRecorder? recorder,
@@ -147,6 +150,7 @@ class AppController extends ChangeNotifier {
        share = share ?? NoShareIntake(),
        _startDistributors = distributors,
        _inboxScheduler = inboxScheduler ?? NoInboxScheduler(),
+       _instant = instantLink ?? NoInstantLink(),
        _recorder = recorder,
        _player = player,
        _mic = mic,
@@ -187,10 +191,24 @@ class AppController extends ChangeNotifier {
   /// P.1: Android's periodic work that asks the inbox of notices with the app closed.
   final InboxScheduler _inboxScheduler;
 
+  /// 3.17.6: the phone's always-open link (an Android foreground service) that shows notices the
+  /// moment the server queues them, with the app closed.
+  final InstantLink _instant;
+
+  /// Settings › Notifications › «Instant notifications» (on unless the person switched it off).
+  bool instantNotices = true;
+
+  /// The link exists on this system (Android).
+  bool get instantSupported => _instant.supported;
+
+  /// The battery's optimization was not asked about yet and it would stop the link: the screen
+  /// explains it in our own window and then opens the system's one (see [takeBatteryAsk]).
+  bool _batteryAskDue = false;
+
   /// How often a computer asks the inbox while its window is behind others or the live
   /// connection is down (the periodic work of Android needs no timer).
   final Duration inboxEvery;
-  Timer? _inboxTimer;
+  InboxLoop? _desktopInbox;
   final VoiceRecorder? _recorder;
   final VoicePlayer? _player;
   late final PushCenter pushCenter = PushCenter(
@@ -619,6 +637,7 @@ class AppController extends ChangeNotifier {
       subSeen = {};
     }
     desktopNotify = await prefs.get('desktopNotify') != '0';
+    instantNotices = await prefs.get(instantPref) != '0';
     stayInTray = await prefs.get('stayInTray') != '0';
     desktopFrom = int.tryParse(await prefs.get('desktopFrom') ?? '') ?? kDesktopFrom;
     try {
@@ -666,6 +685,10 @@ class AppController extends ChangeNotifier {
     notifyListeners();
     try {
       await _use(_clientFor(s, token));
+      // A server paired after the first start joins the always-open link too.
+      if (connected && platform == DevicePlatform.android && _instant.supported) {
+        unawaited(syncInstantLink());
+      }
       return connected;
     } on ApiException catch (e) {
       return _fail(_errorOf(e), e.message);
@@ -2174,10 +2197,7 @@ class AppController extends ChangeNotifier {
     } on Object {
       // No periodic work here: UnifiedPush and the live connection remain.
     }
-    if (desktop) {
-      _inboxTimer?.cancel();
-      _inboxTimer = Timer.periodic(inboxEvery, (_) => unawaited(_pollInboxIfHidden()));
-    }
+    if (desktop) _startDesktopInbox();
     final start = _startDistributors;
     if (start != null) {
       try {
@@ -2195,16 +2215,29 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _inboxTimer?.cancel();
+    _desktopInbox?.stop();
     super.dispose();
   }
 
-  /// A computer's inbox ask (P.1): while the window is behind others, or the live connection is
-  /// down, the notices that did not come over the socket (finished tasks, answers, advice) are
-  /// asked of the server and shown as system notifications, each once.
-  Future<void> _pollInboxIfHidden() async {
-    if (!desktopNotify || (foreground && isLive)) return;
-    await pushCenter.pollAll().catchError((_) => 0);
+  /// A computer's inbox (P.1, 3.17.6): the tray keeps one long ask open on every saved RedGiant
+  /// (`wait=55`: the server answers the moment a notice is queued), instead of asking every two
+  /// minutes. While the window is in front and the live connection is up, the notices that did
+  /// not come over the socket are not shown as system notifications (the window shows them);
+  /// the ask resumes when the window goes behind others or the connection drops.
+  void _startDesktopInbox() {
+    _desktopInbox?.stop();
+    final loop = InboxLoop(
+      servers: () async => desktopNotify ? [for (final s in await book.load()) s.id] : const [],
+      poll: (id, wait) async {
+        if (!desktopNotify || (foreground && isLive)) {
+          await Future<void>.delayed(inboxEvery);
+          return const InboxPoll(ok: true, items: 1);
+        }
+        return pushCenter.pollInboxWait(id, waitSeconds: wait);
+      },
+    );
+    _desktopInbox = loop;
+    unawaited(loop.run());
   }
 
   /// God's nudge while the window is behind others (a computer): a system notification as the
@@ -2230,6 +2263,58 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  /// Starts or stops the always-open link to match the person's choice, the saved servers and the
+  /// right to show notifications; the words of its notification follow the language.
+  Future<void> syncInstantLink() async {
+    if (!_instant.supported) return;
+    try {
+      final usable = [
+        for (final s in servers)
+          if (await tokens.read(s.id) != null) s,
+      ];
+      if (!instantNotices || usable.isEmpty || !await notifier.permitted()) {
+        await _instant.stop();
+        return;
+      }
+      final l = _words;
+      final names = usable.map((s) => s.label).toSet().toList();
+      await _instant.start(
+        text: l.instantText(names.length > 2 ? l.instantServers(names.length) : names.join(', ')),
+        l: l,
+      );
+      if (await prefs.get(instantBatteryPref) == null && await _instant.batteryRestricted()) {
+        _batteryAskDue = true;
+        notifyListeners();
+      }
+    } on Object {
+      // No link: the periodic work and the live connection remain.
+    }
+  }
+
+  /// The person switched the always-open link on or off.
+  Future<void> setInstantNotices(bool on) async {
+    instantNotices = on;
+    await prefs.set(instantPref, on ? '1' : '0');
+    notifyListeners();
+    if (on && await prefs.get('askedNotifications') != null) {
+      // The right was asked before; if it was refused the link stays off, the switch says so.
+      if (!await notifier.permitted()) unawaited(notifier.askPermission().catchError((_) => false));
+    }
+    await syncInstantLink();
+  }
+
+  /// True once when the battery's explanation is due (the caller shows it and calls
+  /// [askBatteryExemption] on a yes); it is never due again.
+  bool takeBatteryAsk() {
+    if (!_batteryAskDue) return false;
+    _batteryAskDue = false;
+    unawaited(prefs.set(instantBatteryPref, '1'));
+    return true;
+  }
+
+  /// The system's window «let this app run in the background» (after our own explanation).
+  Future<void> askBatteryExemption() => _instant.askBatteryExemption();
+
   /// After [restore]: a tap that started the app, and what another app shared.
   Future<void> takeLaunch() async {
     final tap = await notifier.launchTap().catchError((_) => null);
@@ -2239,8 +2324,10 @@ class AppController extends ChangeNotifier {
         server != null &&
         await prefs.get('askedNotifications') == null) {
       await prefs.set('askedNotifications', '1');
-      unawaited(notifier.askPermission().catchError((_) => false));
+      await notifier.askPermission().catchError((_) => false);
     }
+    // 3.17.6: the always-open link, once the person has a server and may be notified.
+    if (platform == DevicePlatform.android && server != null) await syncInstantLink();
     try {
       final first = await share.initial();
       if (first.isNotEmpty) _shared(first);
