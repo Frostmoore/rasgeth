@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.17.5';
+const newsVersion = '3.17.6';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.17.6', 'news3176Instant', 'news3176InstantText'),
   NewsRow('3.17.5', 'news3175Voice', 'news3175VoiceText'),
   NewsRow('3.17.4', 'news3174Files', 'news3174FilesText'),
   NewsRow('3.17.3', 'news3173Consent', 'news3173ConsentText'),
@@ -599,6 +600,8 @@ const generalWords = <String, Map<String, String>>{
     'news3174FilesText': 'Un file che alleghi ora arriva sempre intero all\'agente, nella sua cartella: lo può aprire, leggere, modificare, spostare. I vocali e i video arrivano con la trascrizione, se in Impostazioni › Voce c\'è un servizio di trascrizione. Le tue parole non vengono mai cambiate di nascosto: se un messaggio sembra contenere una password, ti avvisiamo e scegli tu se toglierla o mandarla comunque, e se l\'avviso arriva dopo puoi ancora toglierla con un tocco.',
     'news3175Voice': 'I vocali si sentono con la chiave che hai già',
     'news3175VoiceText': 'Se in Impostazioni › Voce c\'è una chiave OpenAI, ora trascrive anche i vocali che alleghi e quello che dici al microfono, senza un servizio di trascrizione da impostare a parte.',
+    'news3176Instant': 'Notifiche subito, anche ad app chiusa',
+    'news3176InstantText': 'Su Android l\'app ora tiene un collegamento leggero sempre aperto con il tuo Rasgeth, come fa ntfy: i consigli di God, i messaggi di Satellite, le richieste e i lavori finiti arrivano nel momento in cui succedono, anche con l\'app chiusa e dopo il riavvio del telefono. Android vuole per questo una piccola icona fissa («Collegato a …»). La prima volta l\'app chiede di essere esclusa dal risparmio batteria. Puoi spegnerlo in Impostazioni › Notifiche: allora l\'app controlla ogni 15 minuti, come prima.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1065,6 +1068,8 @@ const generalWords = <String, Map<String, String>>{
     'news3174FilesText': 'A file you attach now always reaches the agent whole and in its own folder: it can open it, read it, change it, move it. Voice messages and videos arrive with their transcript, when a transcription service is set in Settings › Voice. Your own words are never changed behind your back: if a message seems to hold a password, you are warned and you choose whether to remove it or send it anyway, and if the warning comes later you can still remove it with one tap.',
     'news3175Voice': 'Voice messages heard with the key you already have',
     'news3175VoiceText': 'If Settings › Voice has an OpenAI key, it now also transcribes the voice messages you attach and what you say into the microphone, with no transcription service to set apart.',
+    'news3176Instant': 'Notifications at once, with the app closed',
+    'news3176InstantText': 'On Android the app now keeps a light connection always open with your Rasgeth, like ntfy: God\'s advice, Satellite\'s messages, requests and finished tasks arrive the moment they happen, even with the app closed and after a restart of the phone. Android wants a small fixed icon for it («Connected to …»). The first time the app asks to be left out of battery saving. You can switch it off in Settings › Notifications: then the app checks every 15 minutes, as before.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',
