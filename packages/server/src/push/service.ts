@@ -155,6 +155,8 @@ export class PushService {
   private readonly lastWords = new Map<string, string>();
   /** Notifications being sent: tests and shutdown wait for them. */
   private readonly inFlight = new Set<Promise<unknown>>();
+  /** The long-poll of each device (one at a time): calling it ends the wait at once. */
+  private readonly waiters = new Map<string, () => void>();
 
   constructor(private readonly o: PushOptions) {
     // A revoked device's channel goes with it.
@@ -399,7 +401,56 @@ export class PushService {
            OR seq NOT IN (SELECT seq FROM rg_app_notices WHERE device_id = $1 ORDER BY seq DESC LIMIT $3))`,
         [d.id, new Date(this.now() - INBOX_TTL_MS).toISOString(), INBOX_CAP],
       );
+      if (notBefore === undefined) this.wake(d.id);
     }
+  }
+
+  /** Ends the device's long-poll, if one is waiting: something new is in its inbox. */
+  private wake(deviceId: string): void {
+    this.waiters.get(deviceId)?.();
+  }
+
+  /**
+   * The inbox, held open (long-poll): answers at once when something is there, else waits up to
+   * `waitMs` for a notice or a withdrawal queued for this device (or released from the quiet
+   * hours), and answers with whatever is there then (an empty list at the end of the wait). One
+   * wait per device: a new one ends the old one, which answers empty. `signal` is the request
+   * going away.
+   */
+  async inboxWait(
+    ownerId: string,
+    deviceId: string,
+    after: number,
+    waitMs: number,
+    signal?: AbortSignal,
+  ): Promise<{ notices: InboxNotice[]; cursor: number; settings: NoticeSettings }> {
+    if (waitMs <= 0 || signal?.aborted) return this.inbox(ownerId, deviceId, after);
+    // The wait is registered before the first look, so a notice queued in between wakes it.
+    let end = () => {};
+    const ended = new Promise<void>((resolve) => {
+      const timer = setTimeout(() => end(), waitMs);
+      let done = false;
+      end = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", end);
+        if (this.waiters.get(deviceId) === end) this.waiters.delete(deviceId);
+        resolve();
+      };
+      signal?.addEventListener("abort", end, { once: true });
+      // A new wait of the same device ends the old one.
+      this.waiters.get(deviceId)?.();
+      this.waiters.set(deviceId, end);
+    });
+    try {
+      const first = await this.inbox(ownerId, deviceId, after);
+      if (first.notices.length) return first;
+      await ended;
+    } finally {
+      end();
+    }
+    return this.inbox(ownerId, deviceId, after);
   }
 
   /** What this device has not seen: the notices after `after`, oldest first (never another's). */
@@ -535,6 +586,7 @@ export class PushService {
               held === null ? null : new Date(held).toISOString(),
             ],
           );
+          if (held === null) this.wake(device);
           if (held === null && !pushed.has(JSON.stringify(n))) {
             pushed.add(JSON.stringify(n));
             await this.push(owner, n).catch(() => {});

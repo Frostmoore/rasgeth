@@ -12,7 +12,7 @@
 //   PUT    /api/devices/:id/push            where a device's notifications go (a device: only its own)
 //   DELETE /api/devices/:id/push
 //   POST   /api/devices/:id/push/test       «Send a test» (Settings › Devices)
-//   GET    /api/devices/me/notices?after=<cursor>   the device's inbox (P.1): what is new for it, and
+//   GET    /api/devices/me/notices?after=<cursor>[&wait=<s≤60>]   the device's inbox (P.1): what is new for it, and
 //                                           the person's choices; only with a device's token
 //   GET|PUT /api/notices/settings            Settings › Notifications (kinds, quiet hours)
 //   POST   /api/notices/test                 «Send a test notification» to every device
@@ -216,12 +216,12 @@ export function deviceRoutes<E extends { Variables: { principal: Principal } }>(
     const device = c.get("principal").device;
     if (!device) return c.json({ error: "Only a device has an inbox" }, 403);
     const after = Number(c.req.query("after") ?? 0);
+    const cursor = Number.isSafeInteger(after) && after > 0 ? after : 0;
+    // `wait=<seconds>` holds the request until something is queued (the app's always-open link).
+    const wait = Number(c.req.query("wait") ?? 0);
+    const waitMs = Number.isFinite(wait) && wait > 0 ? Math.min(wait, 60) * 1000 : 0;
     return c.json(
-      await core.push.inbox(
-        o.owner(c),
-        device.id,
-        Number.isSafeInteger(after) && after > 0 ? after : 0,
-      ),
+      await core.push.inboxWait(o.owner(c), device.id, cursor, waitMs, c.req.raw.signal),
       200,
     );
   });

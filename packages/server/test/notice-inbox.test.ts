@@ -252,3 +252,94 @@ describe("a device's inbox of notices", () => {
     expect(rows.notices).toEqual([]);
   });
 });
+
+describe("the inbox held open (long-poll)", () => {
+  it("answers at once when something is there, and without wait does not hold", async () => {
+    const { srv, phone } = await boot();
+    srv.core.push.nudge("me", nudge("now"), "God");
+    await srv.core.push.idle();
+    const t0 = Date.now();
+    const r = await srv.api<InboxResponse>(
+      "GET",
+      "/api/devices/me/notices?after=0&wait=30",
+      undefined,
+      phone.token,
+    );
+    expect(r.body.notices).toHaveLength(1);
+    expect(Date.now() - t0).toBeLessThan(5000);
+    const empty = await srv.api<InboxResponse>(
+      "GET",
+      `/api/devices/me/notices?after=${r.body.cursor}`,
+      undefined,
+      phone.token,
+    );
+    expect(empty.body.notices).toEqual([]);
+  });
+
+  it("wakes when a notice is queued, and a withdrawal wakes it too", async () => {
+    const { srv, phone } = await boot();
+    const ask = srv.core.push;
+    const waiting = ask.inboxWait("me", phone.device.id, 0, 50_000);
+    await new Promise((r) => setTimeout(r, 20));
+    void srv.core.approvals.ask(request("w1"), new AbortController().signal);
+    const got = await waiting;
+    expect(got.notices.map((n) => n.notice.id)).toEqual(["req:w1"]);
+    const next = ask.inboxWait("me", phone.device.id, got.cursor, 50_000);
+    await new Promise((r) => setTimeout(r, 20));
+    srv.core.approvals.decide("me", "w1", "deny", undefined, "the page");
+    const closed = await next;
+    expect(closed.notices).toHaveLength(1);
+    expect(closed.notices[0]?.notice.closed).toBeTruthy();
+  });
+
+  it("times out with an empty list at the end of the wait (fake clock)", async () => {
+    const { srv, phone } = await boot();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const waiting = srv.core.push.inboxWait("me", phone.device.id, 0, 55_000);
+      let done = false;
+      void waiting.then(() => {
+        done = true;
+      });
+      await vi.advanceTimersByTimeAsync(54_000);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(2_000);
+      const r = await waiting;
+      expect(r.notices).toEqual([]);
+      expect(r.cursor).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps one wait per device: a new one ends the old one, which answers empty", async () => {
+    const { srv, phone, tablet } = await boot();
+    const old = srv.core.push.inboxWait("me", phone.device.id, 0, 50_000);
+    const other = srv.core.push.inboxWait("me", tablet.device.id, 0, 50_000);
+    await new Promise((r) => setTimeout(r, 20));
+    const fresh = srv.core.push.inboxWait("me", phone.device.id, 0, 50_000);
+    expect((await old).notices).toEqual([]);
+    srv.core.push.nudge("me", nudge("both"), "God");
+    expect((await fresh).notices).toHaveLength(1);
+    expect((await other).notices).toHaveLength(1);
+  });
+
+  it("ends when the request goes away, and a held notice wakes it once released", async () => {
+    let now = Date.parse("2026-12-13T20:00:00Z");
+    let minute = 22 * 60;
+    const { srv, phone } = await boot({ now: () => now, minuteOfDay: () => minute });
+    const gone = new AbortController();
+    const w = srv.core.push.inboxWait("me", phone.device.id, 0, 50_000, gone.signal);
+    gone.abort();
+    expect((await w).notices).toEqual([]);
+    // Held for the quiet hours: nothing yet; the morning's release wakes the waiting device.
+    srv.core.push.nudge("me", nudge("held"), "God");
+    await srv.core.push.idle();
+    const waiting = srv.core.push.inboxWait("me", phone.device.id, 0, 50_000);
+    await new Promise((r) => setTimeout(r, 20));
+    minute = 9 * 60 + 1;
+    now += 13 * 3600_000;
+    await srv.core.push.releaseHeld();
+    expect((await waiting).notices.map((n) => n.notice.id)).toEqual(["nudge:held"]);
+  });
+});
