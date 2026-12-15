@@ -492,6 +492,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
   or world-writable files.
 - **3.17.4**: attachments always reach the agent whole and in its folder, voice messages with their transcript, the
   person's words never changed behind their back (they choose about secrets).
+- **3.17.5**: voice messages and the microphone transcribed with the voice's OpenAI key when no service is set.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

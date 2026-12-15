@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.17.4';
+const newsVersion = '3.17.5';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.17.5', 'news3175Voice', 'news3175VoiceText'),
   NewsRow('3.17.4', 'news3174Files', 'news3174FilesText'),
   NewsRow('3.17.3', 'news3173Consent', 'news3173ConsentText'),
   NewsRow('3.17.2', 'news3172Mornings', 'news3172MorningsText'),
@@ -596,6 +597,8 @@ const generalWords = <String, Map<String, String>>{
     'news3173ConsentText': 'Quando scegli di non essere interpellato, il classificatore che decide per te ora legge quello che hai scritto tu nella conversazione: un «sì, sei sempre autorizzato» di pochi minuti prima non si perde più dietro ai messaggi dell\'agente. Rendere privato o eseguibile un file o una cartella (chmod 700, 600, 755, +x) non viene più preso per un\'acquisizione di privilegi; lo sono solo setuid/setgid e i file scrivibili da tutti.',
     'news3174Files': 'Quello che alleghi, l\'agente lo può usare',
     'news3174FilesText': 'Un file che alleghi ora arriva sempre intero all\'agente, nella sua cartella: lo può aprire, leggere, modificare, spostare. I vocali e i video arrivano con la trascrizione, se in Impostazioni › Voce c\'è un servizio di trascrizione. Le tue parole non vengono mai cambiate di nascosto: se un messaggio sembra contenere una password, ti avvisiamo e scegli tu se toglierla o mandarla comunque, e se l\'avviso arriva dopo puoi ancora toglierla con un tocco.',
+    'news3175Voice': 'I vocali si sentono con la chiave che hai già',
+    'news3175VoiceText': 'Se in Impostazioni › Voce c\'è una chiave OpenAI, ora trascrive anche i vocali che alleghi e quello che dici al microfono, senza un servizio di trascrizione da impostare a parte.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1060,6 +1063,8 @@ const generalWords = <String, Map<String, String>>{
     'news3173ConsentText': 'When you choose not to be asked, the classifier that decides for you now reads what you yourself wrote in the conversation: a «yes, you are always allowed» from a few minutes earlier is no longer lost behind the agent\'s messages. Making a file or a folder private or runnable (chmod 700, 600, 755, +x) is no longer taken for a privilege escalation; only setuid/setgid and files writable by everyone are.',
     'news3174Files': 'What you attach, the agent can use',
     'news3174FilesText': 'A file you attach now always reaches the agent whole and in its own folder: it can open it, read it, change it, move it. Voice messages and videos arrive with their transcript, when a transcription service is set in Settings › Voice. Your own words are never changed behind your back: if a message seems to hold a password, you are warned and you choose whether to remove it or send it anyway, and if the warning comes later you can still remove it with one tap.',
+    'news3175Voice': 'Voice messages heard with the key you already have',
+    'news3175VoiceText': 'If Settings › Voice has an OpenAI key, it now also transcribes the voice messages you attach and what you say into the microphone, with no transcription service to set apart.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

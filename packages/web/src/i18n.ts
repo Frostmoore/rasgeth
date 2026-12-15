@@ -2852,6 +2852,9 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3175Voice: "Voice messages heard with the key you already have",
+  news3175VoiceText:
+    "If Settings › Voice has an OpenAI key, it now also transcribes the voice messages you attach and what you say into the microphone, with no transcription service to set apart.",
   news3174Files: "What you attach, the agent can use",
   news3174FilesText:
     "A file you attach now always reaches the agent whole and in its own folder: it can open it, read it, change it, move it. Voice messages and videos arrive with their transcript, when a transcription service is set in Settings › Voice. Your own words are never changed behind your back: if a message seems to hold a password, you are warned and you choose whether to remove it or send it anyway, and if the warning comes later you can still remove it with one tap.",
@@ -12478,6 +12481,9 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3175Voice: "I vocali si sentono con la chiave che hai già",
+  news3175VoiceText:
+    "Se in Impostazioni › Voce c'è una chiave OpenAI, ora trascrive anche i vocali che alleghi e quello che dici al microfono, senza un servizio di trascrizione da impostare a parte.",
   news3174Files: "Quello che alleghi, l'agente lo può usare",
   news3174FilesText:
     "Un file che alleghi ora arriva sempre intero all'agente, nella sua cartella: lo può aprire, leggere, modificare, spostare. I vocali e i video arrivano con la trascrizione, se in Impostazioni › Voce c'è un servizio di trascrizione. Le tue parole non vengono mai cambiate di nascosto: se un messaggio sembra contenere una password, ti avvisiamo e scegli tu se toglierla o mandarla comunque, e se l'avviso arriva dopo puoi ancora toglierla con un tocco.",
