@@ -212,5 +212,28 @@ describe("attachments reach the agent whole (2026-12-14)", () => {
     expect(again[0]).toContain('<transcript of="');
     expect(again[0]).toContain("ciao, sono un vocale");
     expect(again[0]).not.toContain('available="false"');
+    await s.close();
+    // No service of its own, but the voice's OpenAI key (3.17.5): it transcribes with that.
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =>
+      String(input).startsWith("https://api.openai.com/v1/audio/transcriptions")
+        ? new Response("ciao dalla chiave della voce", { status: 200 })
+        : real(input, init),
+    );
+    const third: string[] = [];
+    s = await startServer(((req: CompletionRequest) => {
+      third.push(lastText(req));
+      return { text: "ok" };
+    }) as never);
+    s.core.setVoiceKeys({ openai: "sk-voice-test" });
+    expect(s.core.transcription).toMatchObject({ api: "openai", model: "whisper-1" });
+    const g3 = await s.api<{ id: string }>("POST", "/api/agents", {
+      kind: "god",
+      parentId: null,
+      name: "God",
+    });
+    await upload("platform");
+    const sid3 = await open(g3.body.id);
+    await (await s.core.send("me", sid3, `ascolta\n\n${TAG}`, { watch: true })).done;
+    expect(third[0]).toContain("ciao dalla chiave della voce");
   });
 });

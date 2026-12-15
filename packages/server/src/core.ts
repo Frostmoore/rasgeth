@@ -7252,7 +7252,7 @@ export class RedGiantCore implements OrchestrationHost {
   }
 
   get transcription(): TranscriptionConfig | undefined {
-    return this.o.transcription;
+    return this.o.transcription ?? this.voiceTranscription();
   }
 
   setTranscription(t: TranscriptionConfig | undefined): void {
@@ -7278,7 +7278,7 @@ export class RedGiantCore implements OrchestrationHost {
       tools: (owner, into) => this.videoProgramsFor(owner, into),
       ...(this.o.videoMedia?.run && { run: this.o.videoMedia.run }),
       transcriber: async () => {
-        const cfg = this.o.transcription;
+        const cfg = this.transcription;
         if (!cfg) return undefined;
         if (cfg.api === "local") {
           const cli = await new LocalWhisper(dirname(this.o.workspacesDir)).cli();
@@ -7516,7 +7516,8 @@ export class RedGiantCore implements OrchestrationHost {
   private wakeModelsCache: WakeModels | undefined;
 
   async transcribe(audio: Uint8Array, mime: string, language?: string): Promise<string> {
-    if (!this.o.transcription)
+    const service = this.transcription;
+    if (!service)
       throw new TranscriptionError(
         "No transcription service: set one in Settings, Voice",
         "voice_no_service",
@@ -7524,10 +7525,22 @@ export class RedGiantCore implements OrchestrationHost {
         400,
       );
     const spoken = this.agentLang?.split("-")[0] ?? language;
-    return transcribe(audio, mime, this.o.transcription, {
+    return transcribe(audio, mime, service, {
       ...(spoken && { language: spoken }),
       ...(this.ffmpeg && { ffmpeg: this.ffmpeg }),
     });
+  }
+
+  /**
+   * Without a transcription service of its own, the OpenAI key of the voice transcribes (3.17.5: on
+   * the person's server a voice message attached to the Chat got «no transcription service» while
+   * Settings › Voice had an OpenAI key that can do it).
+   */
+  private voiceTranscription(): TranscriptionConfig | undefined {
+    const key = this.voiceKeys.openai;
+    return key
+      ? { api: "openai", url: "https://api.openai.com/v1", model: "whisper-1", key }
+      : undefined;
   }
 
   /** The keys of the voice in the cloud (3.7.3), set by the setup; never sent to the page. */
@@ -7606,7 +7619,7 @@ export class RedGiantCore implements OrchestrationHost {
       metal: this.o.metal === true,
       codeChanges: this.code !== undefined,
       supervised: this.code?.supervised ?? false,
-      voice: this.o.transcription !== undefined,
+      voice: this.transcription !== undefined,
       images: this.o.images !== undefined || this.media.choices.image !== undefined,
       keyProblems: [...this.keyProblems].map(([provider, p]) => ({ provider, ...p })),
       waitingNetwork: this.waitingNetwork,
