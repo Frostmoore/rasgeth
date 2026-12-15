@@ -10,11 +10,20 @@ import type {
   GodToday,
 } from "@redgiant/protocol";
 import { DEFAULT_GOD_SETTINGS, type PersonRule, type ServerMessage } from "@redgiant/protocol";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startServer } from "./helpers.js";
 
 type Server = Awaited<ReturnType<typeof startServer>>;
 let s: Server | undefined;
+// The real clock stands on the tests' fake morning (3.17.6): the round takes the tests' time, but a few
+// paths read the real one (a reminder's age, the stats' day), and once the real date passed the fake
+// one (15/12) a reminder «from yesterday» was closed as old. Only Date is faked: timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 14, 8) });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterEach(async () => {
   await s?.close();
   s = undefined;

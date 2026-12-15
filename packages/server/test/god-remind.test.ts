@@ -4,13 +4,22 @@
 // email carrying on in the right topic (a topic is born only at the reply); a foreign email is
 // ignored. Fakes: the chat's `notify`, the mailbox and the sender; the model is the fake provider.
 import type { GodAdvice, GodHoursView, GodReminderView, GodToday } from "@redgiant/protocol";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mail, Mailbox } from "../src/email.js";
 import { remindMeTool } from "../src/remind-tool.js";
 import { startServer } from "./helpers.js";
 
 type Server = Awaited<ReturnType<typeof startServer>>;
 let s: Server | undefined;
+// The real clock stands on the tests' fake morning (3.17.6): the round takes the tests' time, but a few
+// paths read the real one (a reminder's age, the stats' day), and once the real date passed the fake
+// one (15/12) a reminder «from yesterday» was closed as old. Only Date is faked: timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 14, 8) });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterEach(async () => {
   await s?.close();
   s = undefined;
