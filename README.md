@@ -494,6 +494,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
   person's words never changed behind their back (they choose about secrets).
 - **3.17.5**: voice messages and the microphone transcribed with the voice's OpenAI key when no service is set.
 - **3.17.6**: instant notifications on Android with the app closed (an always-open connection to the person's server).
+- **3.17.7**: the app says when Android keeps its notifications off, with «Don't ask again».
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

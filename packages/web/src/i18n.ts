@@ -2852,6 +2852,9 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3177Perm: "Notifications off? The app tells you",
+  news3177PermText:
+    "If Android keeps Rasgeth's notifications off, the instant link can't start: the app now tells you when it opens, with «Switch on», «Not now» and «Don't ask again», and Settings › Notifications says it too, with a tap to fix it.",
   news3176Instant: "Notifications at once, with the app closed",
   news3176InstantText:
     "On Android the app now keeps a light connection always open with your Rasgeth, like ntfy: God's advice, Satellite's messages, requests and finished tasks arrive the moment they happen, even with the app closed and after a restart of the phone. Android wants a small fixed icon for it («Connected to …»). The first time the app asks to be left out of battery saving. You can switch it off in Settings › Notifications: then the app checks every 15 minutes, as before.",
@@ -12484,6 +12487,9 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3177Perm: "Notifiche spente? L'app te lo dice",
+  news3177PermText:
+    "Se Android tiene spente le notifiche di Rasgeth, il collegamento istantaneo non può partire: ora l'app te lo dice quando la apri, con «Attiva», «Non ora» e «Non chiedere più», e lo dice anche in Impostazioni › Notifiche, con un tocco per sistemarlo.",
   news3176Instant: "Notifiche subito, anche ad app chiusa",
   news3176InstantText:
     "Su Android l'app ora tiene un collegamento leggero sempre aperto con il tuo Rasgeth, come fa ntfy: i consigli di God, i messaggi di Satellite, le richieste e i lavori finiti arrivano nel momento in cui succedono, anche con l'app chiusa e dopo il riavvio del telefono. Android vuole per questo una piccola icona fissa («Collegato a …»). La prima volta l'app chiede di essere esclusa dal risparmio batteria. Puoi spegnerlo in Impostazioni › Notifiche: allora l'app controlla ogni 15 minuti, come prima.",
