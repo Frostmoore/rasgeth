@@ -13,11 +13,18 @@ import type {
 } from "@redgiant/protocol";
 import { DEFAULT_NOTICE_SETTINGS, noticeVerdict, pushFor } from "@redgiant/protocol";
 import type { CompletionRequest } from "@redgiant/providers";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startServer } from "./helpers.js";
 
 type Server = Awaited<ReturnType<typeof startServer>>;
 let s: Server | undefined;
+// The real clock stands on the tests' fake morning (3.17.7: the memory's dates became past days).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 14, 8) });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 afterEach(async () => {
   await s?.close();
   s = undefined;

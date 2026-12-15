@@ -2,7 +2,7 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { EngineTurn } from "@redgiant/agent";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   type ClaudeSdk,
   ClaudeSubscriptionProvider,
@@ -519,6 +519,9 @@ describe("Claude on a subscription", () => {
   });
 
   it("a turn's truncated window never pulls the full reading back (3.15.12)", async () => {
+    // Before the windows' resets (3.17.7: past them, a window shows 0% and the test read nothing).
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 14, 8) });
+    onTestFinished(() => vi.useRealTimers());
     const dir = await mkdtemp(join(tmpdir(), "rg-coarse-"));
     const p = new ClaudeSubscriptionProvider({ token: "t", configDir: dir, cwd: dir });
     const reset = "2026-12-15T17:59:59.770136+00:00";
