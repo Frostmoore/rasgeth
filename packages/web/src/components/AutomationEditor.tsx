@@ -10,6 +10,7 @@ import { useEffect, useState } from "preact/hooks";
 import { t } from "../i18n.js";
 import {
   IconBell,
+  IconCalendar,
   IconChat,
   IconClock,
   IconFolder,
@@ -24,6 +25,7 @@ import {
 } from "../icons.js";
 import { agents, getApi, projects } from "../state.js";
 import { explain } from "./Brain.js";
+import { useCalendars } from "./CalendarSettings.js";
 import { MailboxNeed, useMailboxes } from "./EmailSettings.js";
 import { Acts, Chips, Seg, SwitchRow } from "./SettingsKit.js";
 import { Advanced, DropChoice, Field } from "./ui.js";
@@ -147,6 +149,7 @@ export const STARTS = [
   "repo",
   "after",
   "task",
+  "calendar",
   "startup",
   "webhook",
 ] as const;
@@ -193,6 +196,8 @@ export interface Draft {
   repo: { project: string; events: string[] };
   after: { automation: string; status: string[] };
   task: { project: string; outcome: string[] };
+  /** Before an appointment (p3.18.0): minutes before, which calendars (none: all), whole days. */
+  calendar: { minutes: number; calendars: string[]; allDay: boolean };
   only: {
     hours: boolean;
     from: string;
@@ -254,6 +259,7 @@ export function blankDraft(over: Partial<Draft> = {}): Draft {
     repo: { project: projects.value[0]?.id ?? "", events: ["pull_request"] },
     after: { automation: "", status: [] },
     task: { project: "", outcome: [] },
+    calendar: { minutes: 30, calendars: [], allDay: false },
     only: {
       hours: false,
       from: "09:00",
@@ -348,6 +354,7 @@ export function fromRecipe(r: Recipe): Draft {
   if (on.events) starts.push("repo");
   if (on.after) starts.push("after");
   if (on.task) starts.push("task");
+  if (on.calendar) starts.push("calendar");
   if (on.startup) starts.push("startup");
   if (on.webhook && !on.events) starts.push("webhook");
   const only = r.only;
@@ -380,6 +387,11 @@ export function fromRecipe(r: Recipe): Draft {
     repo: { project: r.project ?? b.repo.project, events: on.events ?? b.repo.events },
     after: { automation: on.after?.automation ?? "", status: on.after?.status ?? [] },
     task: { project: on.task?.project ?? "", outcome: on.task?.outcome ?? [] },
+    calendar: {
+      minutes: on.calendar?.minutes ?? 30,
+      calendars: on.calendar?.calendars ?? [],
+      allDay: on.calendar?.allDay ?? false,
+    },
     only: {
       hours: !!only?.hours,
       from: only?.hours?.from ?? "09:00",
@@ -485,6 +497,13 @@ export function toYaml(d: Draft, name: string): string {
     ...(has("task") && {
       task: { project: d.task.project || undefined, outcome: some(d.task.outcome) },
     }),
+    ...(has("calendar") && {
+      calendar: {
+        minutes: Math.max(0, Math.min(10080, Math.round(d.calendar.minutes) || 0)),
+        calendars: some(d.calendar.calendars),
+        allDay: d.calendar.allDay || undefined,
+      },
+    }),
     ...(has("startup") && { startup: true }),
   };
   const o = d.only;
@@ -583,6 +602,7 @@ export function sentence(d: Draft, others: Automation[] = []): string[] {
         }),
       );
     if (s === "task") parts.push(t("axSayTask"));
+    if (s === "calendar") parts.push(t("axSayCalendar", { minutes: String(d.calendar.minutes) }));
     if (s === "startup") parts.push(t("axSayStartup"));
     if (s === "webhook") parts.push(t("whenWebhook"));
   }
@@ -884,6 +904,8 @@ export function Editor({
   const { d, up, tpl, pickTemplate, name } = useDraft(current, seed, preset);
   const who = whoOptions();
   const mail = useMailboxes();
+  // Before an appointment (p3.18.0): the calendars open to the agents, by name.
+  const calendars = useCalendars().calendars.filter((c) => c.agents === true);
   const [others, setOthers] = useState<Automation[]>([]);
   useEffect(() => {
     void getApi()
@@ -1231,6 +1253,43 @@ export function Editor({
               }))}
               value={d.task.outcome}
               onChange={(outcome) => up({ task: { ...d.task, outcome } })}
+            />
+          </div>
+        )}
+        {has("calendar") && (
+          <div class="ax-detail">
+            <span class="ax-detail-t">
+              <IconCalendar size={16} /> {t("axStart_calendar")}
+            </span>
+            <Field label={t("axCalendarMinutes")} help={t("axCalendarMinutesHelp")}>
+              <input
+                class="wz-field"
+                type="number"
+                min={0}
+                max={10080}
+                value={d.calendar.minutes}
+                onInput={(e) => up({ calendar: { ...d.calendar, minutes: Number(value(e)) || 0 } })}
+              />
+            </Field>
+            {calendars.length > 0 ? (
+              <>
+                <span class="wz-lb">{t("axCalendarWhich")}</span>
+                <Chips<string>
+                  multiple
+                  options={calendars.map((c) => ({ id: c.name, label: c.name }))}
+                  value={d.calendar.calendars}
+                  onChange={(cals) => up({ calendar: { ...d.calendar, calendars: cals } })}
+                />
+                <p class="ui-help">{t("axCalendarWhichHelp")}</p>
+              </>
+            ) : (
+              <p class="ui-help">{t("axCalendarNone")}</p>
+            )}
+            <SwitchRow
+              title={t("axCalendarAllDay")}
+              help={t("axCalendarAllDayHelp")}
+              on={d.calendar.allDay}
+              onChange={(allDay) => up({ calendar: { ...d.calendar, allDay } })}
             />
           </div>
         )}
