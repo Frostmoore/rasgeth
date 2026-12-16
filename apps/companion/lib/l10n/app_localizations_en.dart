@@ -22246,7 +22246,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sxCalGoogleStep1 =>
-      'Open console.cloud.google.com and create a project (for example «Rasgeth»).';
+      'Open console.cloud.google.com and create a project (for example «Calendars»).';
 
   @override
   String get sxCalGoogleStep2 =>

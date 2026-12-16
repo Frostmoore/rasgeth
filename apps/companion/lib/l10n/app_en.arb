@@ -15433,7 +15433,7 @@
   "sxCalState_google_ro": "Google · read only",
   "sxCalGoogleLead": "Sign in with your Google account: the agents read and write every calendar of the account you open to them. It goes through your own Google app, so no one else stands in between.",
   "sxCalGoogleSetup": "First, your Google app (once, about 10 minutes)",
-  "sxCalGoogleStep1": "Open console.cloud.google.com and create a project (for example «Rasgeth»).",
+  "sxCalGoogleStep1": "Open console.cloud.google.com and create a project (for example «Calendars»).",
   "sxCalGoogleStep2": "In APIs & Services > Library, search «Google Calendar API» and press Enable.",
   "sxCalGoogleStep3": "In Google Auth Platform (the OAuth consent screen): audience External, an app name and your email. In Audience press «Publish app» (In production): otherwise Google ends the access after 7 days.",
   "sxCalGoogleStep4": "In Clients, create an OAuth client of type «Desktop app».",

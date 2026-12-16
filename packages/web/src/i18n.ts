@@ -9336,7 +9336,7 @@ const en = {
   calGoogleLead:
     "Sign in with your Google account: the agents read and write every calendar of the account you open to them. It goes through your own Google app, so no one else stands in between.",
   calGoogleSetup: "First, your Google app (once, about 10 minutes)",
-  calGoogleStep1: "Open console.cloud.google.com and create a project (for example «Rasgeth»).",
+  calGoogleStep1: "Open console.cloud.google.com and create a project (for example «Calendars»).",
   calGoogleStep2: "In APIs & Services > Library, search «Google Calendar API» and press Enable.",
   calGoogleStep3:
     "In Google Auth Platform (the OAuth consent screen): audience External, an app name and your email. In Audience press «Publish app» (In production): otherwise Google ends the access after 7 days.",
@@ -18841,7 +18841,7 @@ const it: Record<Key, string> = {
   calGoogleLead:
     "Entra con il tuo account Google: gli agenti leggono e scrivono tutti i calendari dell'account che apri a loro. Passa dalla tua app Google, così in mezzo non c'è nessun altro.",
   calGoogleSetup: "Prima la tua app Google (una volta sola, circa 10 minuti)",
-  calGoogleStep1: "Apri console.cloud.google.com e crea un progetto (per esempio «Rasgeth»).",
+  calGoogleStep1: "Apri console.cloud.google.com e crea un progetto (per esempio «Calendari»).",
   calGoogleStep2: "In API e servizi > Libreria cerca «Google Calendar API» e premi Abilita.",
   calGoogleStep3:
     "In Google Auth Platform (la schermata di consenso OAuth): pubblico Esterno, un nome per l'app e la tua email. In Pubblico premi «Pubblica app» (In produzione): se no Google chiude l'accesso dopo 7 giorni.",

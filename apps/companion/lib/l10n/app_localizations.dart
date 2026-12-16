@@ -38379,7 +38379,7 @@ abstract class AppLocalizations {
   /// No description provided for @sxCalGoogleStep1.
   ///
   /// In en, this message translates to:
-  /// **'Open console.cloud.google.com and create a project (for example «Rasgeth»).'**
+  /// **'Open console.cloud.google.com and create a project (for example «Calendars»).'**
   String get sxCalGoogleStep1;
 
   /// No description provided for @sxCalGoogleStep2.
