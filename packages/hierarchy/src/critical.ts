@@ -1309,8 +1309,9 @@ const OUTBOUND = (name: string) =>
     // Email (G38.1): what is sent, and a draft kept on the mail server.
     "mail_send",
     "mail_draft",
-    // A calendar event written and a message to the person's chats (3.12.3).
+    // A calendar event written or changed (3.12.3, p3.18.0) and a message to the person's chats.
     "calendar_create_event",
+    "calendar_update_event",
     "chat_send",
   ].includes(name);
 

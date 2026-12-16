@@ -27,10 +27,16 @@ export const OUTSIDE_PROJECT = "outside-project";
 export const OUTGOING_MAIL = "outgoing-mail";
 
 /**
- * An event written to a person's calendar (3.12.3): an ordinary request, always asked, whatever
- * the rules and modes say (only a rule that denies the tool wins).
+ * An event written, moved or deleted in a person's calendar (3.12.3, p3.18.0): an ordinary request
+ * in every mode, answered as the person chose (their classifier included); their own rules about
+ * the tool decide first, like for every other tool.
  */
 export const CALENDAR_WRITE = "calendar-write";
+const CALENDAR_WRITES = new Map([
+  ["calendar_create_event", "adds an event to a calendar"],
+  ["calendar_update_event", "moves or changes an event in a calendar"],
+  ["calendar_delete_event", "deletes an event from a calendar"],
+]);
 
 /** Installing an app on an emulator (3.11): an ordinary request, as the person's choices say. */
 export const DEVICE_INSTALL = "device-install";
@@ -740,11 +746,12 @@ function evaluateRules(mode: PermissionMode, call: ToolCallInfo, s: PolicySettin
       danger: [...danger, OUTGOING_MAIL],
       critical: [],
     };
-  // A calendar event (3.12.3) always asks the person.
-  if (call.name === "calendar_create_event" && !rules.some((r) => r.decision === "deny"))
+  // A calendar event written, moved or deleted (3.12.3, p3.18.0): a request unless a rule decides.
+  const calendarWrite = CALENDAR_WRITES.get(call.name);
+  if (calendarWrite && rules.length === 0)
     return {
       decision: "ask",
-      reasons: ["adds an event to a calendar"],
+      reasons: [calendarWrite],
       danger: [...danger, CALENDAR_WRITE],
       critical: [],
     };

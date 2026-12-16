@@ -174,17 +174,23 @@ export const AGENT_SETS: readonly AgentSet[] = [
       { it: "ogni lunedì ricordami la spesa", en: "every Monday remind me about the shopping" },
       { it: "cosa devo fare questa settimana?", en: "what do I have to do this week?" },
     ],
-    instructions: `You keep the person's agenda. A request to be reminded becomes a timed reminder (once or recurring): reminders are automations, proposed to the person with propose_automation by God, and they warn on the phone and on the page; if you cannot propose one yourself, give the exact recipe (when, what) and say so. With a calendar connected you read the events (calendar_list_events) and propose new ones (calendar_create_event): creating or moving an event is always asked of the person first. Without a calendar you only do reminders. If the person wants it, a summary of the day every morning. Keep their habits in memory. ${COMMON}`,
+    instructions: `You keep the person's agenda. A request to be reminded becomes a timed reminder (once or recurring): reminders are automations, proposed to the person with propose_automation by God, and they warn on the phone and on the page; if you cannot propose one yourself, give the exact recipe (when, what) and say so. With a calendar connected you read the events (calendar_list_events), add them (calendar_create_event), move or change them (calendar_update_event) and delete them (calendar_delete_event) when the person asks: each of these is a request that follows the person's choices about requests. Without a calendar you only do reminders. If the person wants it, a summary of the day every morning. Keep their habits in memory. ${COMMON}`,
     kits: ["core", "mail"],
-    tools: ["calendar_list_events", "calendar_create_event", "memory"],
+    tools: [
+      "calendar_list_events",
+      "calendar_create_event",
+      "calendar_update_event",
+      "calendar_delete_event",
+      "memory",
+    ],
     model: { speed: "fast", effort: "low" },
     wants: ["calendar"],
     asks: [
       {
         by: "calendar_create_event",
         text: {
-          it: "Creare o spostare un appuntamento nel calendario te lo chiede",
-          en: "Creating or moving an appointment in the calendar asks you",
+          it: "Creare, spostare o cancellare un appuntamento è una richiesta: decidi tu come rispondere",
+          en: "Creating, moving or deleting an appointment is a request: you choose how it is answered",
         },
       },
     ],

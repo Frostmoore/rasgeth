@@ -1,13 +1,39 @@
-// The person's calendars (3.12.3): CalDAV accounts (read and write) and read-only iCal addresses.
+// The person's calendars (3.12.3): CalDAV accounts (read and write), read-only iCal addresses
+// and (p3.18.0) Google accounts signed in with the person's own OAuth app (read and write, see
+// google.ts; the app's ID and secret are in the keychain as `google:calendar-app`).
 // What identifies a calendar (its name, kind, the CalDAV address and user) is kept in the settings;
-// the secret (a CalDAV password, or a whole iCal address, which is itself a secret for Google's
-// «secret address») lives only in the keychain as `calendar:<id>`, never in a file, a log or an
+// the secret (a CalDAV password, a Google refresh token, or a whole iCal address, which is itself a
+// secret for Google's «secret address») lives only in the keychain as `calendar:<id>`, never in a file, a log or an
 // answer. Without an open keychain a calendar cannot be added. Plain HTTP only: PROPFIND to try a
 // CalDAV account, REPORT to list, PUT to write; the fetch is a parameter, so tests use a fake.
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { SqlClient } from "@redgiant/events";
-import { type CalendarEvent, type CalendarInfo, PRODUCT_NAME } from "@redgiant/protocol";
+import {
+  type CalendarEvent,
+  type CalendarInfo,
+  type GoogleCalendarApp,
+  type GoogleSignedIn,
+  type GoogleSignIn,
+  PRODUCT_NAME,
+} from "@redgiant/protocol";
 import type { Vault } from "../vault.js";
+import {
+  authUrl,
+  codeOf,
+  deleteEvent,
+  type EventFields,
+  exchangeCode,
+  GOOGLE_PASTE_REDIRECT,
+  type GoogleClient,
+  GoogleError,
+  getEvent,
+  insertEvent,
+  listCalendars,
+  listEvents,
+  patchEvent,
+  pkce,
+  refreshAccess,
+} from "./google.js";
 import { buildIcs, eventsBetween, parseIcs, type RawEvent } from "./ics.js";
 
 export class CalendarError extends Error {}
@@ -17,6 +43,7 @@ export type CalendarFetch = (url: string, init: RequestInit) => Promise<Response
 
 export interface CalendarInput {
   name: string;
+  /** A Google account is signed in (`startGoogle`), never added with an address. */
   kind: "caldav" | "ics";
   /** CalDAV: the calendar's collection address. iCal: the iCal address (https:// or webcal://). */
   url: string;
@@ -32,6 +59,10 @@ const TIMEOUT_MS = 20_000;
 const MAX_BYTES = 8 * 1024 * 1024;
 
 const keyOf = (id: string) => `calendar:${id}`;
+const GOOGLE_APP = "google:calendar-app";
+const SIGNIN_TTL_MS = 15 * 60_000;
+const LOOPBACK = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+
 const httpUrl = (u: string) => u.trim().replace(/^webcal:\/\//i, "https://");
 
 /** An iCal address as it may be shown: the host only, the rest is a secret. */
@@ -54,6 +85,50 @@ const decodeXml = (s: string) =>
     .replace(/&#10;/g, "\n")
     .replace(/&amp;/g, "&");
 
+/** Each object of a CalDAV multistatus answer: its address, its version and its iCalendar text. */
+export function calendarObjects(xml: string): { href: string; etag?: string; data: string }[] {
+  const out: { href: string; etag?: string; data: string }[] = [];
+  const re = /<([\w-]+:)?response\b[^>]*>([\s\S]*?)<\/([\w-]+:)?response>/gi;
+  for (let m = re.exec(xml); m; m = re.exec(xml)) {
+    const part = m[2] ?? "";
+    const href = /<([\w-]+:)?href\b[^>]*>([\s\S]*?)<\//i.exec(part)?.[2]?.trim();
+    const etag = /<([\w-]+:)?getetag\b[^>]*>([\s\S]*?)<\//i.exec(part)?.[2]?.trim();
+    const data = calendarData(part)[0];
+    if (href && data)
+      out.push({ href: decodeXml(href), ...(etag && { etag: decodeXml(etag) }), data });
+  }
+  return out;
+}
+
+const escapeXml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** An event's new fields over its current ones: moving the start keeps its length. */
+export function mergeEvent(
+  old: { summary: string; start: string; end?: string | undefined; allDay: boolean },
+  p: EventFields,
+): EventFields & { summary: string; start: string; allDay: boolean } {
+  const allDay = p.allDay ?? old.allDay;
+  const start = p.start ?? old.start;
+  let end = p.end;
+  if (end === undefined && p.start === undefined) end = old.end;
+  else if (end === undefined && old.end && allDay === old.allDay) {
+    const length = new Date(old.end).getTime() - new Date(old.start).getTime();
+    const e = new Date(
+      new Date(allDay ? `${start.slice(0, 10)}T00:00:00Z` : start).getTime() + length,
+    );
+    end = allDay ? e.toISOString().slice(0, 10) : e.toISOString();
+  }
+  return {
+    summary: p.summary ?? old.summary,
+    start,
+    ...(end !== undefined && { end }),
+    allDay,
+    ...(p.location !== undefined && { location: p.location }),
+    ...(p.description !== undefined && { description: p.description }),
+  };
+}
+
 /** The calendar objects of a CalDAV multistatus answer. */
 export function calendarData(xml: string): string[] {
   const out: string[] = [];
@@ -70,6 +145,13 @@ const rangeStamp = (d: Date) =>
 
 export class CalendarService {
   private readonly fetcher: CalendarFetch;
+  /** Google sign-ins in progress, by state. */
+  private readonly signins = new Map<
+    string,
+    { owner: string; redirectUri: string; verifier: string; until: number; agents: boolean }
+  >();
+  /** Google access tokens, by a hash of their refresh token (never the token itself). */
+  private readonly access = new Map<string, { token: string; until: number }>();
 
   constructor(
     private readonly o: {
@@ -273,7 +355,19 @@ export class CalendarService {
     const problems: string[] = [];
     for (const c of mine) {
       try {
-        events.push(...eventsBetween(await this.rawEvents(owner, c, from, to), from, to, c.name));
+        if (c.kind === "google")
+          events.push(
+            ...(await listEvents(
+              this.fetcher,
+              await this.token(owner, c),
+              c.url,
+              from,
+              to,
+              c.name,
+            )),
+          );
+        else
+          events.push(...eventsBetween(await this.rawEvents(owner, c, from, to), from, to, c.name));
       } catch (err) {
         problems.push(`${c.name}: ${(err as Error).message}`);
       }
@@ -281,7 +375,27 @@ export class CalendarService {
     return { events: events.sort((a, b) => a.start.localeCompare(b.start)), problems };
   }
 
-  /** Writes one event to a CalDAV calendar (the person has already said yes). */
+  /** A calendar the agents may write to, or why not. */
+  private async writable(owner: string, id: string): Promise<Stored> {
+    const c = (await this.stored(owner)).find((x) => x.id === id);
+    if (!c) throw new CalendarNotFoundError(`Calendar "${id}" not found`);
+    if (c.agents !== true)
+      throw new CalendarError(`"${c.name}" is not open to the agents: only the person opens it`);
+    if (c.kind === "ics" || !c.writable)
+      throw new CalendarError(
+        `"${c.name}" is read only${c.kind === "ics" ? " (an iCal address)" : ""}: its events cannot be changed`,
+      );
+    return c;
+  }
+
+  /** The CalDAV password, or why it is missing. */
+  private password(owner: string, c: Stored): string {
+    const secret = this.secret(owner, c.id);
+    if (secret === undefined) throw new CalendarError(`The password of "${c.name}" is missing`);
+    return secret;
+  }
+
+  /** Writes one event (the person's choices have already let it through). */
   async create(
     owner: string,
     id: string,
@@ -294,16 +408,14 @@ export class CalendarService {
       description?: string | undefined;
     },
   ): Promise<{ uid: string; url: string }> {
-    const c = (await this.stored(owner)).find((x) => x.id === id);
-    if (!c) throw new CalendarNotFoundError(`Calendar "${id}" not found`);
-    if (c.agents !== true)
-      throw new CalendarError(`"${c.name}" is not open to the agents: only the person opens it`);
-    if (c.kind !== "caldav")
-      throw new CalendarError(
-        `"${c.name}" is read only (an iCal address): events can only be added to a CalDAV calendar`,
+    const c = await this.writable(owner, id);
+    if (c.kind === "google") {
+      const uid = await insertEvent(this.fetcher, await this.token(owner, c), c.url, ev).catch(
+        rethrow,
       );
-    const secret = this.secret(owner, c.id);
-    if (secret === undefined) throw new CalendarError(`The password of "${c.name}" is missing`);
+      return { uid, url: "" };
+    }
+    const secret = this.password(owner, c);
     const uid = `${randomUUID()}@${PRODUCT_NAME.toLowerCase()}`;
     const url = `${c.url.replace(/\/+$/, "")}/${uid}.ics`;
     const res = await this.request(url, {
@@ -329,4 +441,299 @@ export class CalendarService {
     if (!res.ok) throw new CalendarError(`"${c.name}" refused the event (${res.status})`);
     return { uid, url };
   }
+
+  /** One CalDAV event by its UID: where it is, its version and what it says. */
+  private async caldavFind(
+    owner: string,
+    c: Stored,
+    uid: string,
+  ): Promise<{ href: string; etag?: string; event: RawEvent }> {
+    const body = `<?xml version="1.0" encoding="utf-8"?>
+<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${escapeXml(uid)}</c:text-match></c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
+    const res = await this.request(c.url, {
+      method: "REPORT",
+      headers: {
+        ...this.auth(c.user, this.password(owner, c)),
+        depth: "1",
+        "content-type": "application/xml; charset=utf-8",
+      },
+      body,
+    });
+    if (res.status !== 207 && !res.ok)
+      throw new CalendarError(`"${c.name}" answered ${res.status}`);
+    for (const o of calendarObjects(await this.text(res))) {
+      const event = parseIcs(o.data).find((e) => e.uid === uid);
+      if (event)
+        return { href: new URL(o.href, c.url).toString(), ...(o.etag && { etag: o.etag }), event };
+    }
+    throw new CalendarError(`There is no event "${uid}" in "${c.name}"`);
+  }
+
+  /** Moves or changes one event: what is not given stays, a new start keeps its length. */
+  async changeEvent(
+    owner: string,
+    id: string,
+    uid: string,
+    patch: EventFields,
+    title?: string,
+  ): Promise<{ summary: string; start: string }> {
+    const c = await this.writable(owner, id);
+    if (c.kind === "google") {
+      const token = await this.token(owner, c);
+      const old = await getEvent(this.fetcher, token, c.url, uid).catch(rethrow);
+      if (!old) throw new CalendarError(`There is no event "${uid}" in "${c.name}"`);
+      sameTitle(old.summary, title);
+      const next = mergeEvent(old, patch);
+      await patchEvent(this.fetcher, token, c.url, uid, next).catch(rethrow);
+      return { summary: next.summary, start: next.start };
+    }
+    const found = await this.caldavFind(owner, c, uid);
+    sameTitle(found.event.summary, title);
+    if (found.event.rrule)
+      throw new CalendarError(
+        `"${found.event.summary}" repeats: on this calendar the person changes repeating events`,
+      );
+    const e = found.event;
+    const old = {
+      summary: e.summary,
+      start: e.allDay ? e.start.toISOString().slice(0, 10) : e.start.toISOString(),
+      ...(e.end && {
+        end: e.allDay
+          ? new Date(e.end.getTime() - 86_400_000).toISOString().slice(0, 10)
+          : e.end.toISOString(),
+      }),
+      allDay: e.allDay,
+    };
+    const next = mergeEvent(old, patch);
+    const location = patch.location ?? e.location;
+    const description = patch.description ?? e.description;
+    const res = await this.request(found.href, {
+      method: "PUT",
+      headers: {
+        ...this.auth(c.user, this.password(owner, c)),
+        "content-type": "text/calendar; charset=utf-8",
+        ...(found.etag && { "if-match": found.etag }),
+      },
+      body: buildIcs(
+        {
+          uid,
+          summary: next.summary,
+          start: next.start,
+          allDay: next.allDay,
+          ...(next.end && { end: next.end }),
+          ...(location && { location }),
+          ...(description && { description }),
+        },
+        this.o.now?.() ?? new Date(),
+      ),
+    });
+    if (!res.ok) throw new CalendarError(`"${c.name}" refused the change (${res.status})`);
+    return { summary: next.summary, start: next.start };
+  }
+
+  /** Deletes one event (on Google it stays in the calendar's bin for 30 days). */
+  async removeEvent(
+    owner: string,
+    id: string,
+    uid: string,
+    title?: string,
+  ): Promise<{ summary: string }> {
+    const c = await this.writable(owner, id);
+    if (c.kind === "google") {
+      const token = await this.token(owner, c);
+      const old = await getEvent(this.fetcher, token, c.url, uid).catch(rethrow);
+      if (!old) throw new CalendarError(`There is no event "${uid}" in "${c.name}"`);
+      sameTitle(old.summary, title);
+      await deleteEvent(this.fetcher, token, c.url, uid).catch(rethrow);
+      return { summary: old.summary };
+    }
+    const found = await this.caldavFind(owner, c, uid);
+    sameTitle(found.event.summary, title);
+    if (found.event.rrule)
+      throw new CalendarError(
+        `"${found.event.summary}" repeats: on this calendar the person deletes repeating events`,
+      );
+    const res = await this.request(found.href, {
+      method: "DELETE",
+      headers: {
+        ...this.auth(c.user, this.password(owner, c)),
+        ...(found.etag && { "if-match": found.etag }),
+      },
+    });
+    if (!res.ok && res.status !== 404)
+      throw new CalendarError(`"${c.name}" refused to delete it (${res.status})`);
+    return { summary: found.event.summary };
+  }
+
+  // Google (p3.18.0): the person's own app, a sign-in, and the calendars of the account.
+
+  private googleApp(owner: string): GoogleClient | undefined {
+    const raw = this.o.vault?.systemValue(owner, GOOGLE_APP);
+    if (!raw) return undefined;
+    try {
+      const j = JSON.parse(raw) as GoogleClient;
+      return j.clientId && j.clientSecret ? j : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  googleStatus(owner: string): GoogleCalendarApp {
+    const app = this.googleApp(owner);
+    return app ? { configured: true, clientId: app.clientId } : { configured: false };
+  }
+
+  /** Keeps (or, with null, forgets) the person's Google app: its secret only in the keychain. */
+  async setGoogleApp(owner: string, app: GoogleClient | null): Promise<GoogleCalendarApp> {
+    const vault = this.o.vault;
+    if (!vault?.ready)
+      throw new CalendarError(
+        "The keychain is closed: open it first, the app's secret is kept there",
+      );
+    if (app === null) {
+      await vault.setSystem(owner, GOOGLE_APP, null);
+      return { configured: false };
+    }
+    const clientId = app.clientId.trim();
+    const clientSecret = app.clientSecret.trim();
+    if (!/\.apps\.googleusercontent\.com$/.test(clientId))
+      throw new CalendarError(
+        "That is not a Google client ID (it ends with .apps.googleusercontent.com)",
+      );
+    if (clientSecret.length < 8) throw new CalendarError("The client secret is missing");
+    await vault.setSystem(owner, GOOGLE_APP, JSON.stringify({ clientId, clientSecret }), {
+      name: "google-calendar-app",
+      service: "Google Calendar",
+      brand: "google",
+      category: "other",
+      username: clientId,
+      hosts: ["oauth2.googleapis.com", "www.googleapis.com"],
+      inject: { header: "", format: "{value}" },
+      section: "calendars",
+      kind: "other",
+      what: "Google Calendar",
+    });
+    return { configured: true, clientId };
+  }
+
+  /**
+   * Starts a Google sign-in. With the page on the server's machine (`origin` a loopback address)
+   * Google comes straight back to it; otherwise the person pastes the address Google lands on.
+   */
+  startGoogle(owner: string, origin?: string, agents = true): GoogleSignIn {
+    const app = this.googleApp(owner);
+    if (!app)
+      throw new CalendarError(
+        "First add your Google app (its client ID and secret) in the settings",
+      );
+    const now = Date.now();
+    for (const [k, v] of this.signins) if (v.until < now) this.signins.delete(k);
+    const base = origin?.replace(/\/+$/, "");
+    const direct = !!base && LOOPBACK.test(base);
+    const redirectUri = direct ? `${base}/api/calendars/google/callback` : GOOGLE_PASTE_REDIRECT;
+    const state = randomBytes(18).toString("hex");
+    const { verifier, challenge } = pkce();
+    this.signins.set(state, { owner, redirectUri, verifier, until: now + SIGNIN_TTL_MS, agents });
+    return { url: authUrl(app, redirectUri, state, challenge), paste: !direct };
+  }
+
+  /** The address the person pasted (or Google's callback): the sign-in finished. */
+  async finishGooglePasted(owner: string, pasted: string): Promise<GoogleSignedIn> {
+    const got = codeOf(pasted);
+    if (!got)
+      throw new CalendarError(
+        "That address has no code: paste the whole address of the page that did not open",
+      );
+    return this.finishGoogle(got.state, got.code, owner);
+  }
+
+  async finishGoogle(state: string, code: string, owner?: string): Promise<GoogleSignedIn> {
+    const s = this.signins.get(state);
+    if (!s || s.until < Date.now() || (owner !== undefined && s.owner !== owner))
+      throw new CalendarError("This sign-in has expired or is not yours: start it again");
+    this.signins.delete(state);
+    const vault = this.o.vault;
+    if (!vault?.ready) throw new CalendarError("The keychain is closed: open it first");
+    const app = this.googleApp(s.owner);
+    if (!app) throw new CalendarError("The Google app is no longer in the settings");
+    const t = await exchangeCode(this.fetcher, app, code, s.redirectUri, s.verifier).catch(rethrow);
+    this.access.set(hashOf(t.refreshToken), { token: t.accessToken, until: t.expiresAt - 60_000 });
+    const found = await listCalendars(this.fetcher, t.accessToken).catch(rethrow);
+    const account = found.find((c) => c.primary)?.id ?? found[0]?.id ?? "Google";
+    const list = await this.stored(s.owner);
+    const added: CalendarInfo[] = [];
+    let renewed = 0;
+    for (const g of found) {
+      const had = list.find((c) => c.kind === "google" && c.user === account && c.url === g.id);
+      const id = had?.id ?? `cal_${randomUUID().slice(0, 8)}`;
+      await vault.setSystem(s.owner, keyOf(id), t.refreshToken, {
+        name: `calendar-${id}`,
+        service: `Google Calendar: ${g.summary}`,
+        brand: "google",
+        category: "other",
+        username: account,
+        hosts: ["www.googleapis.com"],
+        inject: { header: "", format: "{value}" },
+        section: "calendars",
+        kind: "other",
+        what: account,
+      });
+      if (had) {
+        had.writable = g.writable;
+        renewed++;
+        continue;
+      }
+      const box: Stored = {
+        id,
+        name: g.primary ? `Google ${account}` : g.summary,
+        kind: "google",
+        url: g.id,
+        user: account,
+        writable: g.writable,
+        // The account's own calendars are opened to the agents when the person asked so.
+        ...(s.agents && (g.primary || g.writable) && { agents: true }),
+        createdAt: (this.o.now?.() ?? new Date()).toISOString(),
+      };
+      list.push(box);
+      added.push({ ...box });
+    }
+    await this.save(s.owner, list);
+    return { account, added, renewed };
+  }
+
+  /** A fresh access token for a Google calendar. */
+  private async token(owner: string, c: Stored): Promise<string> {
+    const refresh = this.secret(owner, c.id);
+    if (refresh === undefined)
+      throw new CalendarError(`The sign-in of "${c.name}" is missing: sign in with Google again`);
+    const key = hashOf(refresh);
+    const have = this.access.get(key);
+    if (have && have.until > Date.now()) return have.token;
+    const app = this.googleApp(owner);
+    if (!app) throw new CalendarError("The Google app is no longer in the settings: add it again");
+    const t = await refreshAccess(this.fetcher, app, refresh).catch(rethrow);
+    this.access.set(key, { token: t.accessToken, until: t.expiresAt - 60_000 });
+    return t.accessToken;
+  }
+}
+
+/**
+ * The title the person was shown in the request is the event's own: a wrong one changes nothing
+ * (an agent cannot ask about one event and touch another).
+ */
+function sameTitle(actual: string, shown: string | undefined): void {
+  if (shown === undefined) return;
+  const norm = (t: string) => t.trim().replace(/\s+/g, " ").toLowerCase();
+  if (norm(actual) !== norm(shown))
+    throw new CalendarError(
+      `That id is the event "${actual}", not "${shown}": nothing was changed. List the events again.`,
+    );
+}
+
+const hashOf = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/** Google's errors as calendar errors (the tools and the page say them as they are). */
+function rethrow(err: unknown): never {
+  if (err instanceof GoogleError) throw new CalendarError(err.message);
+  throw err;
 }

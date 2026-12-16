@@ -345,6 +345,24 @@ const TABLE: Row[] = [
     "Adds the event “Dentist” (2026-11-27T15:00:00Z) to the calendar “Home”",
   ],
   [
+    "calendar_update_event",
+    { calendar: "Home", id: "e1", title: "Dentist", start: "2026-11-28T15:00:00Z" },
+    "Sposta o cambia l'evento «Dentist» nel calendario «Home» (ora: 2026-11-28T15:00:00Z)",
+    "Moves or changes the event “Dentist” in the calendar “Home” (now: 2026-11-28T15:00:00Z)",
+  ],
+  [
+    "calendar_update_event",
+    { id: "e1", title: "Dentist", location: "Via Roma 1" },
+    "Sposta o cambia l'evento «Dentist» nel calendario",
+    "Moves or changes the event “Dentist” in the calendar",
+  ],
+  [
+    "calendar_delete_event",
+    { calendar: "Home", id: "e1", title: "Dentist" },
+    "Cancella l'evento «Dentist» dal calendario «Home»",
+    "Deletes the event “Dentist” from the calendar “Home”",
+  ],
+  [
     "chat_send",
     { chat: "telegram", text: "Anna asks" },
     "Scrive a te su telegram: «Anna asks»",
@@ -461,7 +479,11 @@ describe("«Always allow for this job» is offered (3.9.8)", () => {
       false,
     ],
     ["an email leaving", r(["outgoing-mail"], { tool: "mail_send" }), false],
-    ["a calendar event", r(["calendar-write"], { tool: "calendar_create_event" }), false],
+    [
+      "a calendar event (p3.18.0: like every other request)",
+      r(["calendar-write"], { tool: "calendar_create_event" }),
+      true,
+    ],
     ["another agent's model", r(["agent-model"], { tool: "set_agent_model" }), false],
     ["a platform change", r(["platform"], { tool: "platform_project" }), false],
     ["a switched-off tool asked back", r(["containers"], { tool: "request_tool" }), false],

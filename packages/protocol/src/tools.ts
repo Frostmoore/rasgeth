@@ -161,9 +161,12 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("mail_draft", "mail", "mail"),
   one("mail_send", "mail", "mail"),
   one("mail_move", "mail", "mail"),
-  // Calendars (3.12.3): the ones connected to the agent; writing always asks the person.
+  // Calendars (3.12.3): the ones connected to the agent; writing, moving and deleting (p3.18.0)
+  // are requests that follow the person's choices.
   one("calendar_list_events", "mail", "mail"),
   one("calendar_create_event", "mail", "mail"),
+  one("calendar_update_event", "mail", "mail"),
+  one("calendar_delete_event", "mail", "mail"),
   // The person's linked chats (3.12.3): which ones are connected to the agent, and a message to them.
   one("chat_accounts", "mail", "mail"),
   one("chat_send", "mail", "mail"),

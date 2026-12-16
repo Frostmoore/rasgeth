@@ -9322,7 +9322,13 @@ const en = {
     "Lists the events of the calendars connected to the agent, between two dates.",
   tool_calendar_create_event: "Add a calendar event",
   toolDo_calendar_create_event:
-    "Adds an event to a CalDAV calendar connected to the agent; it always asks you first.",
+    "Adds an event to a calendar connected to the agent (Google or CalDAV); a request that follows your choices.",
+  tool_calendar_update_event: "Move a calendar event",
+  toolDo_calendar_update_event:
+    "Moves or changes an event of a calendar connected to the agent; a request that follows your choices.",
+  tool_calendar_delete_event: "Delete a calendar event",
+  toolDo_calendar_delete_event:
+    "Deletes an event of a calendar connected to the agent (on Google it stays in the bin for 30 days); a request that follows your choices.",
   tool_chat_accounts: "See the connected chats",
   toolDo_chat_accounts: "Tells which of your linked chats are connected to the agent.",
   tool_chat_send: "Write to you on a chat",
@@ -18768,7 +18774,13 @@ const it: Record<Key, string> = {
     "Elenca gli eventi dei calendari collegati all'agente, tra due date.",
   tool_calendar_create_event: "Aggiungere un evento",
   toolDo_calendar_create_event:
-    "Aggiunge un evento a un calendario CalDAV collegato all'agente; te lo chiede sempre prima.",
+    "Aggiunge un evento a un calendario collegato all'agente (Google o CalDAV); è una richiesta che segue le tue scelte.",
+  tool_calendar_update_event: "Spostare un evento",
+  toolDo_calendar_update_event:
+    "Sposta o cambia un evento di un calendario collegato all'agente; è una richiesta che segue le tue scelte.",
+  tool_calendar_delete_event: "Cancellare un evento",
+  toolDo_calendar_delete_event:
+    "Cancella un evento di un calendario collegato all'agente (su Google resta nel cestino per 30 giorni); è una richiesta che segue le tue scelte.",
   tool_chat_accounts: "Vedere le chat collegate",
   toolDo_chat_accounts: "Dice quali delle tue chat collegate sono collegate all'agente.",
   tool_chat_send: "Scriverti su una chat",

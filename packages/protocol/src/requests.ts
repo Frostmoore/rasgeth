@@ -602,6 +602,18 @@ const SENTENCES: Record<string, Record<Lang, Sentence>> = {
     en: ({ i, q }) =>
       `Adds the event ${q(str(i.summary) ?? "?")} (${str(i.start) ?? "?"}${i.end ? ` - ${str(i.end)}` : ""}) to the calendar${str(i.calendar) ? ` ${q(str(i.calendar) ?? "")}` : ""}`,
   },
+  calendar_update_event: {
+    it: ({ i, q }) =>
+      `Sposta o cambia l'evento ${q(str(i.title) ?? "?")} nel calendario${str(i.calendar) ? ` ${q(str(i.calendar) ?? "")}` : ""}${str(i.start) ? ` (ora: ${str(i.start)}${i.end ? ` - ${str(i.end)}` : ""})` : ""}`,
+    en: ({ i, q }) =>
+      `Moves or changes the event ${q(str(i.title) ?? "?")} in the calendar${str(i.calendar) ? ` ${q(str(i.calendar) ?? "")}` : ""}${str(i.start) ? ` (now: ${str(i.start)}${i.end ? ` - ${str(i.end)}` : ""})` : ""}`,
+  },
+  calendar_delete_event: {
+    it: ({ i, q }) =>
+      `Cancella l'evento ${q(str(i.title) ?? "?")} dal calendario${str(i.calendar) ? ` ${q(str(i.calendar) ?? "")}` : ""}`,
+    en: ({ i, q }) =>
+      `Deletes the event ${q(str(i.title) ?? "?")} from the calendar${str(i.calendar) ? ` ${q(str(i.calendar) ?? "")}` : ""}`,
+  },
   chat_send: {
     it: ({ i, q }) =>
       `Scrive a te${str(i.chat) ? ` su ${str(i.chat)}` : " sulle tue chat"}: ${q(str(i.text) ?? "?")}`,
@@ -778,8 +790,9 @@ export function requestReasons(lang: string, r: { reasons: readonly string[] }):
 /**
  * Requests the person always answers one by one: an email leaving, another agent's model, and a
  * change to the platform itself (a yes to archiving one project is not a yes to every change).
+ * A calendar event is an ordinary request since p3.18.0.
  */
-const ONE_BY_ONE = ["outgoing-mail", "agent-model", "platform", "calendar-write"];
+const ONE_BY_ONE = ["outgoing-mail", "agent-model", "platform"];
 
 /**
  * Whether a request offers «Always allow for this job» (3.9.8): a danger (the ordinary ones have

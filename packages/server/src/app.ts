@@ -1015,6 +1015,8 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
       "/api/setup-network/here",
       // The service sends the person back here after signing in; the state is the credential.
       "/api/extensions/oauth/callback",
+      // Google, for calendars (p3.18.0): the same, the state is the credential.
+      "/api/calendars/google/callback",
     ];
     // Automation webhooks carry their own secret; the browser extension its device token (G36.21),
     // checked by its own routes: the person's sign-in does not open them.
@@ -4157,6 +4159,83 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
       return c.json(await core.calendars.add(owner(c), b.data), 201);
     } catch (err) {
       return calendarError(c, err);
+    }
+  });
+  // Google (p3.18.0): the person's own app (its secret only in the keychain), then a sign-in that
+  // adds the account's calendars, read and write.
+  app.get("/api/settings/calendars/google/app", (c) =>
+    c.json(core.calendars.googleStatus(owner(c)), 200),
+  );
+  app.put("/api/settings/calendars/google/app", async (c) => {
+    const b = z
+      .object({ clientId: z.string().min(10).max(300), clientSecret: z.string().min(8).max(300) })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: "The client ID and the client secret are needed" }, 400);
+    try {
+      return c.json(await core.calendars.setGoogleApp(owner(c), b.data), 200);
+    } catch (err) {
+      return calendarError(c, err);
+    }
+  });
+  app.delete("/api/settings/calendars/google/app", async (c) => {
+    try {
+      return c.json(await core.calendars.setGoogleApp(owner(c), null), 200);
+    } catch (err) {
+      return calendarError(c, err);
+    }
+  });
+  app.post("/api/settings/calendars/google/start", async (c) => {
+    const b = z
+      .object({ origin: z.url().optional(), agents: z.boolean().optional() })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: "Bad request" }, 400);
+    try {
+      return c.json(
+        core.calendars.startGoogle(owner(c), b.data.origin, b.data.agents ?? true),
+        200,
+      );
+    } catch (err) {
+      return calendarError(c, err);
+    }
+  });
+  app.post("/api/settings/calendars/google/finish", async (c) => {
+    const b = z
+      .object({ address: z.string().min(10).max(4000) })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success)
+      return c.json({ error: "Paste the address of the page that did not open" }, 400);
+    try {
+      return c.json(await core.calendars.finishGooglePasted(owner(c), b.data.address), 200);
+    } catch (err) {
+      return calendarError(c, err);
+    }
+  });
+  app.get("/api/calendars/google/callback", async (c) => {
+    const it = core.uiLanguageOf(LOCAL_OWNER_ID) === "it";
+    const page = (title: string, text: string, ok: boolean) =>
+      c.html(
+        `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${PRODUCT_NAME}</title>` +
+          `<body style="font-family:system-ui;max-width:32rem;margin:4rem auto;padding:0 1rem;line-height:1.5">` +
+          `<h2 style="color:${ok ? "#2e9d5b" : "#d23d3d"}">${title}</h2><p>${text}</p>` +
+          `<script>setTimeout(()=>window.close(),${ok ? 1500 : 60000})</script></body>`,
+        ok ? 200 : 400,
+      );
+    const code = c.req.query("code");
+    const state = c.req.query("state");
+    const failed = it ? "Accesso non riuscito" : "Sign-in failed";
+    if (!code || !state) return page(failed, escapeHtml(c.req.query("error") ?? "No code"), false);
+    try {
+      const r = await core.calendars.finishGoogle(state, code);
+      const n = r.added.length + r.renewed;
+      return page(
+        it ? "Calendari collegati" : "Calendars connected",
+        it
+          ? `${escapeHtml(r.account)}: ${n} calendari collegati a ${PRODUCT_NAME}. Puoi chiudere questa scheda.`
+          : `${escapeHtml(r.account)}: ${n} calendars connected to ${PRODUCT_NAME}. You can close this tab.`,
+        true,
+      );
+    } catch (err) {
+      return page(failed, escapeHtml((err as Error).message), false);
     }
   });
   app.put("/api/settings/calendars/:id", async (c) => {

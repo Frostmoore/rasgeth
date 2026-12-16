@@ -92,7 +92,8 @@ const TABLE: Row[] = [
   ["a draft in manual mode", "manual", "mail_draft", { to: ["a@b.c"] }, "ask", []],
   ["archiving", "auto", "mail_move", { ids: [4], action: "archive" }, "allow", []],
   ["marking as read", "auto", "mail_move", { ids: [4], action: "read" }, "allow", []],
-  // Calendars and chats (3.12.3): writing an event always asks, whatever the mode and the rules.
+  // Calendars (3.12.3, p3.18.0): writing, moving or deleting an event is a request in every mode
+  // (the person's choices then answer it, classifier included); the person's own rules decide.
   ["listing events", "auto", "calendar_list_events", { from: "2026-11-25" }, "allow", []],
   ["listing events in plan mode", "plan", "calendar_list_events", {}, "allow", []],
   [
@@ -104,12 +105,46 @@ const TABLE: Row[] = [
     [CALENDAR_WRITE],
   ],
   [
-    "an event, a rule allows every tool",
+    "an event moved, auto mode",
+    "auto",
+    "calendar_update_event",
+    { id: "abc", start: "2026-11-28T15:00:00Z" },
+    "ask",
+    [CALENDAR_WRITE],
+  ],
+  [
+    "an event deleted, auto mode",
+    "auto",
+    "calendar_delete_event",
+    { id: "abc" },
+    "ask",
+    [CALENDAR_WRITE],
+  ],
+  [
+    "an event, the person always allows it",
     "auto",
     "calendar_create_event",
     { summary: "Dentist", start: "2026-11-27T15:00:00Z" },
-    "ask",
-    [CALENDAR_WRITE],
+    "allow",
+    [],
+    { rules: [{ tool: "calendar_create_event", decision: "allow" }] },
+  ],
+  [
+    "a deletion, the person always allows calendar deletions",
+    "auto",
+    "calendar_delete_event",
+    { id: "abc" },
+    "allow",
+    [],
+    { rules: [{ tool: "calendar_delete_event", decision: "allow" }] },
+  ],
+  [
+    "an event, a rule allows every tool (like every other request)",
+    "auto",
+    "calendar_update_event",
+    { id: "abc" },
+    "allow",
+    [],
     { rules: [{ tool: "*", decision: "allow" }] },
   ],
   [
@@ -122,6 +157,7 @@ const TABLE: Row[] = [
     { rules: [{ tool: "calendar_create_event", decision: "deny" }] },
   ],
   ["an event in plan mode", "plan", "calendar_create_event", { summary: "x" }, "deny", []],
+  ["a deletion in plan mode", "plan", "calendar_delete_event", { id: "abc" }, "deny", []],
   ["listing the chats", "auto", "chat_accounts", {}, "allow", []],
 ];
 

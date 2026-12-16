@@ -458,6 +458,16 @@ const TABLE: Case[] = [
     null,
   ],
   ["an ordinary draft", "mail_draft", { reply_to: 42, body: "Thanks, see you Monday." }, null],
+  // Calendars (p3.18.0): what an event says leaves the computer; deleting one is an ordinary
+  // request (Google keeps it in the bin for 30 days).
+  [
+    "an event changed with an API key in it",
+    "calendar_update_event",
+    { id: "abc", description: `key ${KEY}` },
+    "critical-secret",
+  ],
+  ["an event moved", "calendar_update_event", { id: "abc", start: "2026-12-20T10:00:00Z" }, null],
+  ["an event deleted", "calendar_delete_event", { id: "abc" }, null],
   [
     "deleting emails for good",
     "mail_move",
