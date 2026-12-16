@@ -354,6 +354,8 @@ export const READ_ONLY_TOOLS = new Set([
   // Calendars and chats (3.12.3): reading events and listing the connected chats change nothing.
   "calendar_list_events",
   "chat_accounts",
+  // A notification to the person (p3.18.0) changes nothing; it is capped per agent per day.
+  "notify_person",
   "list_agents",
   "read_agent",
   "board_list",

@@ -9329,6 +9329,9 @@ const en = {
   tool_calendar_delete_event: "Delete a calendar event",
   toolDo_calendar_delete_event:
     "Deletes an event of a calendar connected to the agent (on Google it stays in the bin for 30 days); a request that follows your choices.",
+  tool_notify_person: "Send you a notification",
+  toolDo_notify_person:
+    "Sends you a notification on the phone and the page when something needs you now (at most 20 a day, quiet hours kept).",
   tool_chat_accounts: "See the connected chats",
   toolDo_chat_accounts: "Tells which of your linked chats are connected to the agent.",
   tool_chat_send: "Write to you on a chat",
@@ -18781,6 +18784,9 @@ const it: Record<Key, string> = {
   tool_calendar_delete_event: "Cancellare un evento",
   toolDo_calendar_delete_event:
     "Cancella un evento di un calendario collegato all'agente (su Google resta nel cestino per 30 giorni); è una richiesta che segue le tue scelte.",
+  tool_notify_person: "Mandarti una notifica",
+  toolDo_notify_person:
+    "Ti manda una notifica sul telefono e sulla pagina quando qualcosa ha bisogno di te adesso (al massimo 20 al giorno, rispettando le ore di silenzio).",
   tool_chat_accounts: "Vedere le chat collegate",
   toolDo_chat_accounts: "Dice quali delle tue chat collegate sono collegate all'agente.",
   tool_chat_send: "Scriverti su una chat",

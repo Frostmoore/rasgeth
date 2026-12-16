@@ -159,6 +159,9 @@ const TABLE: Row[] = [
   ["an event in plan mode", "plan", "calendar_create_event", { summary: "x" }, "deny", []],
   ["a deletion in plan mode", "plan", "calendar_delete_event", { id: "abc" }, "deny", []],
   ["listing the chats", "auto", "chat_accounts", {}, "allow", []],
+  // A notification to the person (p3.18.0): changes nothing, in every mode.
+  ["a notification to the person", "manual", "notify_person", { text: "x" }, "allow", []],
+  ["a notification in plan mode", "plan", "notify_person", { text: "x" }, "allow", []],
 ];
 
 describe("email in the policy (G38.1): the table", () => {

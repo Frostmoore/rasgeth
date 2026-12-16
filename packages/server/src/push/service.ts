@@ -660,6 +660,14 @@ export class PushService {
     this.track(this.notify(ownerId, { type: "automation", ...info, text }));
   }
 
+  /** An agent's notification for the person (`notify_person`, p3.18.0). */
+  alert(
+    ownerId: string,
+    n: { alertId: string; sessionId: string; agentName: string; title?: string; text: string },
+  ): void {
+    this.track(this.notify(ownerId, { type: "alert", ...n }));
+  }
+
   /** God's friendly nudge (3.12.1): to every device, a notification that asks nothing. */
   nudge(ownerId: string, nudge: GodNudge, godName: string): void {
     this.track(this.notify(ownerId, { type: "nudge", nudge, godName }));

@@ -105,6 +105,15 @@ const it = (lang: string) => lang.toLowerCase().startsWith("it");
 
 /** What may be notified, as the server sees it happen. */
 export type PushTrigger =
+  | {
+      /** An agent tells the person something now (`notify_person`, p3.18.0). */
+      type: "alert";
+      alertId: string;
+      sessionId: string;
+      agentName: string;
+      title?: string | undefined;
+      text: string;
+    }
   | { type: "nudge"; nudge: GodNudge; godName: string }
   | { type: "approval"; info: PermissionRequestInfo }
   | { type: "question"; info: QuestionRequestInfo }
@@ -174,6 +183,16 @@ export function pushFor(t: PushTrigger, lang: string, server: string): PushNotic
         ...(t.nudge.explicit && { explicit: true }),
         ...(t.nudge.contact && { contact: t.nudge.contact }),
         ...(t.nudge.from && { from: t.nudge.from }),
+      };
+    case "alert":
+      if (!t.text.trim()) return null;
+      return {
+        ...base,
+        id: `alert:${t.alertId}`,
+        kind: "message",
+        title: clip(t.title ? `${t.agentName}: ${t.title}` : t.agentName, PUSH_TITLE_MAX),
+        body: clip(t.text, PUSH_BODY_MAX),
+        sessionId: t.sessionId,
       };
     case "approval": {
       const critical = isCriticalRequest(t.info);

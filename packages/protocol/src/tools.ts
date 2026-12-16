@@ -172,6 +172,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("chat_send", "mail", "mail"),
   // Questions and plans: plan mode ends only through propose_plan.
   one("ask_user", "talk", true),
+  // A notification to the person now (p3.18.0): not essential, in the core kit.
+  one("notify_person", "talk", "core"),
   // The person's own reminder at a time they said (p3.17.0, P.6): not essential, in the core kit.
   one("remind_me", "talk", "core"),
   // The person's own goal with check-ins (p3.17.1, P.10): not essential, in the core kit.

@@ -101,6 +101,14 @@ describe("what is notified", () => {
     text: "Ieri: due lavori finiti.",
     ...o,
   });
+  const alert = (o: Partial<Extract<PushTrigger, { type: "alert" }>> = {}): PushTrigger => ({
+    type: "alert",
+    alertId: "al1",
+    sessionId: "s3",
+    agentName: "Posta",
+    text: "È arrivata la fattura di Aruba: scade domani.",
+    ...o,
+  });
   const rows: [string, PushTrigger, string | null][] = [
     ["a request", { type: "approval", info: request() }, "request"],
     ["a critical request", { type: "approval", info: critical }, "request"],
@@ -117,6 +125,8 @@ describe("what is notified", () => {
     ["a turn without words", message({ text: "  " }), null],
     ["an automation's message for the person (G42.9)", automation(), "automation"],
     ["an automation's message without words", automation({ text: " " }), null],
+    ["an agent's alert (p3.18.0)", alert(), "message"],
+    ["an agent's alert without words", alert({ text: " " }), null],
   ];
   it.each(rows)("%s", (_n, t, kind) => expect(pushFor(t, "it", "Casa")?.kind ?? null).toBe(kind));
 
@@ -160,6 +170,17 @@ describe("what is notified", () => {
       "Il punto del mattino: not done",
     );
     expect(pushFor(automation({ sessionId: null }), "en", "Casa")?.sessionId).toBeUndefined();
+  });
+
+  it("an agent's alert: its own id, the agent's name (and its title), its conversation", () => {
+    expect(pushFor(alert(), "it", "Casa")).toMatchObject({
+      id: "alert:al1",
+      kind: "message",
+      title: "Posta",
+      body: "È arrivata la fattura di Aruba: scade domani.",
+      sessionId: "s3",
+    });
+    expect(pushFor(alert({ title: "Fattura" }), "it", "Casa")?.title).toBe("Posta: Fattura");
   });
 
   it("withdraws with the same id as the request's notification", () => {

@@ -387,6 +387,7 @@ import {
 import { migratePush, type PushOptions, PushService } from "./push/service.js";
 import { askHuman, HumanQuestions, questionTools } from "./questions.js";
 import { remindMeTool } from "./remind-tool.js";
+import { notifyPersonTool } from "./notify-tool.js";
 import {
   PERMISSION_SECTION,
   type PermissionAsk,
@@ -1171,6 +1172,9 @@ export class RedGiantCore implements OrchestrationHost {
     return () => this.turnEndListeners.delete(listener);
   }
   /** A page or an app follows this conversation now (G40.4). */
+  /** When each agent's notifications went (`notify_person`, p3.18.0): for its daily cap. */
+  private readonly alertsSent = new Map<string, number[]>();
+
   isWatched(sessionId: string): boolean {
     return (this.followers.get(sessionId)?.size ?? 0) > 0;
   }
@@ -3091,6 +3095,17 @@ export class RedGiantCore implements OrchestrationHost {
         // the prompt, so adding a machine moves nothing in a running conversation.
         // The agent wakes itself: a timer, and a list or a cancel of its own wakes (2026-12-07).
         wakeMeTool(this.wakes),
+        // A notification to the person, now (p3.18.0).
+        notifyPersonTool(agent, {
+          now: () => Date.now(),
+          sentBy: (id) => {
+            let log = this.alertsSent.get(id);
+            if (!log) this.alertsSent.set(id, (log = []));
+            return log;
+          },
+          isWatched: (sid) => this.isWatched(sid),
+          send: (id, n) => this.push.alert(id, n),
+        }),
         // The person's own reminder, at a time they said (p3.17.0, P.6).
         remindMeTool({
           now: () => Date.now(),
