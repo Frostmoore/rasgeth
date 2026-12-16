@@ -1,7 +1,7 @@
 name: rgcompanion
 description: "Rasgeth: the app (Android, iOS, Windows, macOS, Linux)."
 publish_to: 'none'
-version: 3.17.7+31707
+version: 3.18.0+31800
 
 environment:
   # The same Flutter as Rig and the CI (companion.yml): 3.47.3, Dart 3.13.3.

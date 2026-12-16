@@ -4,10 +4,12 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.17.7';
+const newsVersion = '3.18.0';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.18.0', 'news3180Cal', 'news3180CalText'),
+  NewsRow('3.18.0', 'news3180Notify', 'news3180NotifyText'),
   NewsRow('3.17.7', 'news3177Perm', 'news3177PermText'),
   NewsRow('3.17.6', 'news3176Instant', 'news3176InstantText'),
   NewsRow('3.17.5', 'news3175Voice', 'news3175VoiceText'),
@@ -605,6 +607,10 @@ const generalWords = <String, Map<String, String>>{
     'news3176InstantText': 'Su Android l\'app ora tiene un collegamento leggero sempre aperto con il tuo Rasgeth, come fa ntfy: i consigli di God, i messaggi di Satellite, le richieste e i lavori finiti arrivano nel momento in cui succedono, anche con l\'app chiusa e dopo il riavvio del telefono. Android vuole per questo una piccola icona fissa («Collegato a …»). La prima volta l\'app chiede di essere esclusa dal risparmio batteria. Puoi spegnerlo in Impostazioni › Notifiche: allora l\'app controlla ogni 15 minuti, come prima.',
     'news3177Perm': 'Notifiche spente? L\'app te lo dice',
     'news3177PermText': 'Se Android tiene spente le notifiche di Rasgeth, il collegamento istantaneo non può partire: ora l\'app te lo dice quando la apri, con «Attiva», «Non ora» e «Non chiedere più», e lo dice anche in Impostazioni › Notifiche, con un tocco per sistemarlo.',
+    'news3180Cal': 'Calendari Google, in lettura e scrittura',
+    'news3180CalText': 'Entra con il tuo account Google in Impostazioni › Collegamenti › Calendari (una guida breve ti fa creare prima la tua app Google): i tuoi agenti leggono, aggiungono, spostano e cancellano gli appuntamenti, come hai scelto per le richieste. Caselle di posta e calendari ora stanno in Collegamenti, nella pagina e nell\'app.',
+    'news3180Notify': 'Gli agenti ti avvisano, e si svegliano prima degli appuntamenti',
+    'news3180NotifyText': 'Un agente può mandarti una notifica quando qualcosa ha bisogno di te adesso (rispettando le ore di silenzio, al massimo 20 al giorno). E un\'automazione può partire qualche minuto prima di ogni appuntamento: «Prima di un appuntamento» nell\'editor delle automazioni.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1075,6 +1081,10 @@ const generalWords = <String, Map<String, String>>{
     'news3176InstantText': 'On Android the app now keeps a light connection always open with your Rasgeth, like ntfy: God\'s advice, Satellite\'s messages, requests and finished tasks arrive the moment they happen, even with the app closed and after a restart of the phone. Android wants a small fixed icon for it («Connected to …»). The first time the app asks to be left out of battery saving. You can switch it off in Settings › Notifications: then the app checks every 15 minutes, as before.',
     'news3177Perm': 'Notifications off? The app tells you',
     'news3177PermText': 'If Android keeps Rasgeth\'s notifications off, the instant link can\'t start: the app now tells you when it opens, with «Switch on», «Not now» and «Don\'t ask again», and Settings › Notifications says it too, with a tap to fix it.',
+    'news3180Cal': 'Google calendars, read and write',
+    'news3180CalText': 'Sign in with your Google account in Settings › Connections › Calendars (a short guide makes your own Google app first): your agents read, add, move and delete appointments, as you chose for requests. Mailboxes and calendars now live in Connections, on the page and in the app.',
+    'news3180Notify': 'Agents can notify you, and wake before appointments',
+    'news3180NotifyText': 'An agent can send you a notification when something needs you now (quiet hours kept, at most 20 a day). And an automation can start some minutes before each appointment: «Before an appointment» in the automation editor.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

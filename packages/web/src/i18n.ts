@@ -2857,6 +2857,12 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3180Cal: "Google calendars, read and write",
+  news3180CalText:
+    "Sign in with your Google account in Settings › Connections › Calendars (a short guide makes your own Google app first): your agents read, add, move and delete appointments, as you chose for requests. Mailboxes and calendars now live in Connections, on the page and in the app.",
+  news3180Notify: "Agents can notify you, and wake before appointments",
+  news3180NotifyText:
+    "An agent can send you a notification when something needs you now (quiet hours kept, at most 20 a day). And an automation can start some minutes before each appointment: «Before an appointment» in the automation editor.",
   news3177Perm: "Notifications off? The app tells you",
   news3177PermText:
     "If Android keeps Rasgeth's notifications off, the instant link can't start: the app now tells you when it opens, with «Switch on», «Not now» and «Don't ask again», and Settings › Notifications says it too, with a tap to fix it.",
@@ -12545,6 +12551,12 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3180Cal: "Calendari Google, in lettura e scrittura",
+  news3180CalText:
+    "Entra con il tuo account Google in Impostazioni › Collegamenti › Calendari (una guida breve ti fa creare prima la tua app Google): i tuoi agenti leggono, aggiungono, spostano e cancellano gli appuntamenti, come hai scelto per le richieste. Caselle di posta e calendari ora stanno in Collegamenti, nella pagina e nell'app.",
+  news3180Notify: "Gli agenti ti avvisano, e si svegliano prima degli appuntamenti",
+  news3180NotifyText:
+    "Un agente può mandarti una notifica quando qualcosa ha bisogno di te adesso (rispettando le ore di silenzio, al massimo 20 al giorno). E un'automazione può partire qualche minuto prima di ogni appuntamento: «Prima di un appuntamento» nell'editor delle automazioni.",
   news3177Perm: "Notifiche spente? L'app te lo dice",
   news3177PermText:
     "Se Android tiene spente le notifiche di Rasgeth, il collegamento istantaneo non può partire: ora l'app te lo dice quando la apri, con «Attiva», «Non ora» e «Non chiedere più», e lo dice anche in Impostazioni › Notifiche, con un tocco per sistemarlo.",
