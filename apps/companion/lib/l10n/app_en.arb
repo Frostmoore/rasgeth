@@ -13862,7 +13862,7 @@
   "sxConnGone": "Not there any more",
   "sxConnHelp": "What this agent may reach, as many as you like. It sees only what is connected to it: nothing else of yours.",
   "sxConnMailboxes": "Mailboxes",
-  "sxConnNoCalendars": "No calendar is open to the agents yet: add one in Settings > Automations > Calendars.",
+  "sxConnNoCalendars": "No calendar is open to the agents yet: add one in Settings > Connections > Calendars.",
   "sxConnNoChats": "No chat is linked yet: link one in Settings > Chats.",
   "sxConnNoMailboxes": "No mailbox is open to the agents yet: add one and switch on «Agents may use it» in Settings > Automations.",
   "sxConnReadOnly": "Read only",

@@ -10,6 +10,9 @@ import {
   type BackupSettings,
   type BlockDisk,
   type CalendarInfo,
+  type GoogleCalendarApp,
+  type GoogleSignedIn,
+  type GoogleSignIn,
   type ClaudeCodeSource,
   type ClaudeConversationInfo,
   type ClaudeConversationPreview,
@@ -2129,6 +2132,15 @@ export class Api {
     this.call<CalendarInfo>("PUT", `/api/settings/calendars/${encodeURIComponent(id)}`, b);
   removeCalendar = (id: string) =>
     this.call("DELETE", `/api/settings/calendars/${encodeURIComponent(id)}`);
+  /** Google (p3.18.0): the person's own app (never its secret), then a sign-in. */
+  googleCalendarApp = () =>
+    this.call<GoogleCalendarApp>("GET", "/api/settings/calendars/google/app");
+  setGoogleCalendarApp = (b: { clientId: string; clientSecret: string }) =>
+    this.call<GoogleCalendarApp>("PUT", "/api/settings/calendars/google/app", b);
+  startGoogleCalendar = (b: { origin: string; agents: boolean }) =>
+    this.call<GoogleSignIn>("POST", "/api/settings/calendars/google/start", b);
+  finishGoogleCalendar = (address: string) =>
+    this.call<GoogleSignedIn>("POST", "/api/settings/calendars/google/finish", { address });
   /** The message secretary (3.12.4): business accounts, contacts, ready replies; keys never come back. */
   secretaryAccounts = () =>
     this.call<{ accounts: SecretaryAccountView[] }>("GET", "/api/secretary/accounts");

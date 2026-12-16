@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lang } from "../src/i18n.js";
 
 const calls: [string, unknown[]][] = [];
+let googleApp: { configured: boolean; clientId?: string } = { configured: false };
 // biome-ignore lint/suspicious/noExplicitAny: a stand-in for the whole API
 const fakeApi: any = new Proxy(
   {},
@@ -45,6 +46,18 @@ const fakeApi: any = new Proxy(
           });
         if (name === "createAgent") return Promise.resolve({ id: "new1", name: "Email" });
         if (name === "addCalendar") return Promise.resolve({ id: "cal_9" });
+        if (name === "googleCalendarApp") return Promise.resolve(googleApp);
+        if (name === "setGoogleCalendarApp") {
+          googleApp = { configured: true, clientId: (args[0] as { clientId: string }).clientId };
+          return Promise.resolve(googleApp);
+        }
+        if (name === "startGoogleCalendar")
+          return Promise.resolve({
+            url: "https://accounts.google.com/o/oauth2/v2/auth?x",
+            paste: true,
+          });
+        if (name === "finishGoogleCalendar")
+          return Promise.resolve({ account: "anna@example.com", added: [{}, {}], renewed: 0 });
         return Promise.resolve({});
       };
     },
@@ -187,18 +200,57 @@ describe("an agent's connections (3.12.3)", () => {
 });
 
 describe("calendars in Settings (3.12.3)", () => {
+  it("Google (p3.18.0): the person's app from the guide, the sign-in, then the pasted address", async () => {
+    googleApp = { configured: false };
+    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+    const { container } = render(<Calendars />);
+    await waitFor(() => expect(byText(container, "Add a calendar")).toBeTruthy());
+    click(byText(container, "Add a calendar").closest("button") as HTMLElement);
+    const modal = document.body;
+    await waitFor(() => expect(byText(modal, "Publish app")).toBeTruthy());
+    const field = (label: string) =>
+      [...modal.querySelectorAll(".ui-field")]
+        .find((f) => f.textContent?.includes(label))
+        ?.querySelector("input") as HTMLInputElement;
+    fireEvent.input(field("Client ID"), {
+      target: { value: "1234-abc.apps.googleusercontent.com" },
+    });
+    fireEvent.input(field("Client secret"), { target: { value: "GOCSPX-secret" } });
+    click(byText(modal, "Save the app").closest("button") as HTMLElement);
+    await waitFor(() => expect(byText(modal, "Sign in with Google")).toBeTruthy());
+    expect(calls.find(([n]) => n === "setGoogleCalendarApp")?.[1][0]).toEqual({
+      clientId: "1234-abc.apps.googleusercontent.com",
+      clientSecret: "GOCSPX-secret",
+    });
+    click(byText(modal, "Sign in with Google").closest("button") as HTMLElement);
+    await waitFor(() => expect(opened).toHaveBeenCalled());
+    expect(opened.mock.calls[0]?.[0]).toContain("accounts.google.com");
+    await waitFor(() => expect(byText(modal, "Copy that page's whole address")).toBeTruthy());
+    fireEvent.input(field("Address of the page that did not open"), {
+      target: { value: "http://127.0.0.1:53682/?state=s&code=c" },
+    });
+    click(byText(modal, "Connect").closest("button") as HTMLElement);
+    await waitFor(() =>
+      expect(byText(modal, "anna@example.com: 2 calendars connected.")).toBeTruthy(),
+    );
+    expect(calls.find(([n]) => n === "finishGoogleCalendar")?.[1][0]).toBe(
+      "http://127.0.0.1:53682/?state=s&code=c",
+    );
+    opened.mockRestore();
+  });
+
   it("lists them, says what Google can and cannot do, and adds a CalDAV one with its password", async () => {
+    googleApp = { configured: false };
     const { container } = render(<Calendars />);
     await waitFor(() => expect(byText(container, "Home calendar")).toBeTruthy());
     expect(byText(container, "CalDAV · writable")).toBeTruthy();
     click(byText(container, "Add a calendar").closest("button") as HTMLElement);
     const modal = document.body;
     await waitFor(() => expect(byText(modal, "New calendar")).toBeTruthy());
-    // The iCal kind says Google is read only.
+    // Google comes first (p3.18.0); the iCal kind says a Google calendar added that way only reads.
+    await waitFor(() => expect(byText(modal, "First, your Google app")).toBeTruthy());
     click(byText(modal, "iCal address").closest("button") as HTMLElement);
-    expect(
-      byText(modal, "Writing to Google Calendar with a sign-in is not part of this"),
-    ).toBeTruthy();
+    expect(byText(modal, "A Google calendar added this way is read only")).toBeTruthy();
     click(byText(modal, "CalDAV").closest("button") as HTMLElement);
     const inputs = [...modal.querySelectorAll("input")] as HTMLInputElement[];
     const set = (i: number, value: string) =>

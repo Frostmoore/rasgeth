@@ -1,6 +1,6 @@
 // What an agent is connected to (3.12.3, decision «ogni agente con collegamenti senza limite»):
 // any number of typed references, by kind. A mailbox is one of Settings > Mail, a chat is a
-// platform the person linked, a calendar is one of Settings > Calendars, an MCP server is named as
+// platform the person linked, a calendar is one of Settings > Connections > Calendars, an MCP server is named as
 // before. Older versions kept only MCP names (strings): they read as `mcp` references, nothing lost.
 import { z } from "zod";
 

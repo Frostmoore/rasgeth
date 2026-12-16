@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// The mailbox lives with the automations (2026-11-07): a square in Settings > Automations and a
+// The mailbox (2026-11-07): a square in Settings > Connections (p3.18.0, before on the Automations
+// page, which now points there) and a
 // line under the «On an email» trigger, both opening the same window. Connecting it from the
 // editor keeps the draft; Escape closes only the window on top.
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
@@ -38,6 +39,7 @@ vi.mock("../src/state.js", async (orig) => ({
 }));
 
 const { Automations } = await import("../src/components/Automations.js");
+const { Mailboxes } = await import("../src/components/EmailSettings.js");
 
 beforeEach(() => {
   lang.value = "it";
@@ -52,8 +54,8 @@ const input = (root: ParentNode, label: string) => {
 };
 
 describe("The mailbox, with the automations", () => {
-  it("is a square on the Automations page that opens its window", async () => {
-    const r = render(<Automations />);
+  it("is a square in Connections that opens its window", async () => {
+    const r = render(<Mailboxes />);
     await waitFor(() => expect(r.getByText("Casella email")).toBeTruthy());
     const tile = r.getByText("Casella email").closest(".wz-tile") as HTMLElement;
     expect(tile.classList.contains("on")).toBe(false);
@@ -78,10 +80,17 @@ describe("The mailbox, with the automations", () => {
 
   it("is lit with its address once connected", async () => {
     mailbox = { configured: true, host: "imap.example.com", user: "me@example.com" };
-    const r = render(<Automations />);
+    const r = render(<Mailboxes />);
     await waitFor(() => expect(r.getByText("me@example.com")).toBeTruthy());
     const tile = r.getByText("Casella email").closest(".wz-tile") as HTMLElement;
     expect(tile.classList.contains("on")).toBe(true);
+  });
+
+  it("the Automations page says where mailboxes and calendars are now", async () => {
+    const r = render(<Automations />);
+    await waitFor(() => expect(r.getByText("Apri Collegamenti")).toBeTruthy());
+    expect(document.body.textContent).toContain("Impostazioni > Collegamenti");
+    expect(r.queryByText("Casella email")).toBeNull();
   });
 
   it("asks for it under the email trigger and keeps the draft while it is connected", async () => {

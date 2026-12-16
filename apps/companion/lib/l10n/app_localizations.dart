@@ -34449,7 +34449,7 @@ abstract class AppLocalizations {
   /// No description provided for @sxConnNoCalendars.
   ///
   /// In en, this message translates to:
-  /// **'No calendar is open to the agents yet: add one in Settings > Automations > Calendars.'**
+  /// **'No calendar is open to the agents yet: add one in Settings > Connections > Calendars.'**
   String get sxConnNoCalendars;
 
   /// No description provided for @sxConnNoChats.

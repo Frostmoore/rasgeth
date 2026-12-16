@@ -5,7 +5,7 @@ import { type AgentSet, agentSetOf, type ConnectionKind } from "@redgiant/protoc
 const WHERE: Record<ConnectionKind, string> = {
   mailbox: "a mailbox (Settings > Mail, then the agent's settings)",
   chat: "a chat (Settings > Chats, then the agent's settings)",
-  calendar: "a calendar (Settings > Calendars, then the agent's settings)",
+  calendar: "a calendar (Settings > Connections > Calendars, then the agent's settings)",
   mcp: "an MCP server",
 };
 

@@ -5774,7 +5774,7 @@
   "sxConnGone": "Non c'è più",
   "sxConnHelp": "Cosa può raggiungere questo agente, quanti ne vuoi. Vede solo quello che gli colleghi: nient'altro di tuo.",
   "sxConnMailboxes": "Caselle di posta",
-  "sxConnNoCalendars": "Nessun calendario è aperto agli agenti: aggiungine uno in Impostazioni > Automazioni > Calendari.",
+  "sxConnNoCalendars": "Nessun calendario è aperto agli agenti: aggiungine uno in Impostazioni > Collegamenti > Calendari.",
   "sxConnNoChats": "Nessuna chat è collegata: collegane una in Impostazioni > Chat.",
   "sxConnNoMailboxes": "Nessuna casella è aperta agli agenti: aggiungine una e accendi «Gli agenti possono usarla» in Impostazioni > Automazioni.",
   "sxConnReadOnly": "Solo lettura",

@@ -19954,7 +19954,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sxConnNoCalendars =>
-      'No calendar is open to the agents yet: add one in Settings > Automations > Calendars.';
+      'No calendar is open to the agents yet: add one in Settings > Connections > Calendars.';
 
   @override
   String get sxConnNoChats => 'No chat is linked yet: link one in Settings > Chats.';

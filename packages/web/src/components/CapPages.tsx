@@ -29,6 +29,8 @@ import {
   serviceState,
   who,
 } from "./Extensions.js";
+import { Calendars } from "./CalendarSettings.js";
+import { Mailboxes } from "./EmailSettings.js";
 import { MagicCta } from "./MagicCta.js";
 import { KindRow } from "./Media.js";
 import { Acts, Head, Sub, Switch, Tile } from "./SettingsKit.js";
@@ -250,6 +252,11 @@ function ConnectionsBody({ ctx }: { ctx: CapCtx }) {
         onClick={() => ctx.open({ magicNew: "integration" })}
       />
       <MagicList ctx={ctx} kind="integration" />
+      {/* The person's mailboxes and calendars (p3.18.0, before on the Automations page). */}
+      <Sub title={t("capMailTitle")} lead={t("capMailLead")} />
+      <Mailboxes />
+      <Sub title={t("calTitle")} lead={t("calPurpose")} />
+      <Calendars />
       <CapSearch q={q} onChange={setQ} placeholder={t("capConnSearch")} />
       <CapChips
         label={t("capConnections")}

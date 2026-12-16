@@ -20012,7 +20012,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sxConnNoCalendars =>
-      'Nessun calendario è aperto agli agenti: aggiungine uno in Impostazioni > Automazioni > Calendari.';
+      'Nessun calendario è aperto agli agenti: aggiungine uno in Impostazioni > Collegamenti > Calendari.';
 
   @override
   String get sxConnNoChats => 'Nessuna chat è collegata: collegane una in Impostazioni > Chat.';

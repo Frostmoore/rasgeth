@@ -537,8 +537,8 @@ export class MailService {
     if (open.length === 0)
       throw new MailError(
         all.length === 0
-          ? "No mailbox is connected. The person adds one in Settings > Automations > Mailboxes, then switches on «Agents may use it»."
-          : "No mailbox is open to the agents. The person can switch on «Agents may use it» for a mailbox in Settings > Automations > Mailboxes.",
+          ? "No mailbox is connected. The person adds one in Settings > Connections > Mailboxes, then switches on «Agents may use it»."
+          : "No mailbox is open to the agents. The person can switch on «Agents may use it» for a mailbox in Settings > Connections > Mailboxes.",
       );
     const w = (ref ?? "").trim().toLowerCase();
     const box = w
@@ -551,7 +551,7 @@ export class MailService {
       const closed = all.find((b) => b.name.toLowerCase() === w || b.user.toLowerCase() === w);
       throw new MailError(
         closed
-          ? `The mailbox "${closed.name}" is not open to the agents: only the person can open it (Settings > Automations > Mailboxes).`
+          ? `The mailbox "${closed.name}" is not open to the agents: only the person can open it (Settings > Connections > Mailboxes).`
           : `There is no mailbox "${ref}". Open to you: ${open.map((b) => `"${b.name}" (${b.user})`).join(", ")}.`,
       );
     }
@@ -866,7 +866,7 @@ export class MailService {
       throw new MailError("Nobody to send it to: give to (or reply_to).");
     if (!ADDRESS.test(bareAddress(c.from)))
       throw new MailError(
-        `"${c.box.name}" signs in as "${c.box.user}", which is not an email address: there is nothing to send from. The person can change the user in Settings > Automations > Mailboxes.`,
+        `"${c.box.name}" signs in as "${c.box.user}", which is not an email address: there is nothing to send from. The person can change the user in Settings > Connections > Mailboxes.`,
       );
     if (!c.subject.trim() && !c.body.trim())
       throw new MailError("The email is empty: give a subject or a body.");

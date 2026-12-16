@@ -125,7 +125,7 @@ export function calendarTools(
           return "The range must be positive and at most one year.";
         const { open, chosen } = await pick(owner, s, i.calendar);
         if (open.length === 0)
-          return "No calendar is connected to you (or open to the agents): the person connects one in your settings, after adding it in Settings > Calendars.";
+          return "No calendar is connected to you (or open to the agents): the person connects one in your settings, after adding it in Settings > Connections > Calendars.";
         if (chosen.length === 0)
           return `There is no calendar "${i.calendar}" of yours. Yours: ${open.map((c) => `"${c.name}"`).join(", ")}.`;
         const r = await s.events(
