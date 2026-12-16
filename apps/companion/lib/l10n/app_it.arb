@@ -6566,5 +6566,9 @@
   "auAxCalendarNone": "Nessun calendario è aperto agli agenti: aggiungine uno in Impostazioni > Collegamenti > Calendari.",
   "auAxCalendarAllDay": "Anche gli eventi di un giorno intero",
   "auAxCalendarAllDayHelp": "Partono all'inizio del loro giorno, meno i minuti.",
-  "auAxSayCalendar": "{minutes} minuti prima di ogni appuntamento"
+  "auAxSayCalendar": "{minutes} minuti prima di ogni appuntamento",
+  "vkKcHome": "Questo servizio è in casa",
+  "vkKcHomeHelp": "Per un servizio della rete di casa il cui nome lo conoscono solo gli altri tuoi dispositivi (un nome di Tailscale o di casa): i suoi indirizzi si raggiungono all'indirizzo di casa qui sotto, solo per questa chiave.",
+  "vkKcHomeAddress": "Indirizzo di casa",
+  "vkKcHomeAddressHelp": "L'IP del computer che lo serve, per esempio 192.168.1.12."
 }

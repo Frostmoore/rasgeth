@@ -333,6 +333,10 @@ class _CredentialFormState extends State<_CredentialForm> {
   late String _value = widget.draft?.value ?? '';
   late String _url = e?.url ?? '';
   late String _hosts = e?.hosts.join(', ') ?? widget.draft?.hosts.join(', ') ?? '';
+
+  /// p3.18.1: a service at home, and its address on the home network.
+  late String _address = e?.address ?? '';
+  late bool _home = _address.isNotEmpty;
   late String _notes = e?.notes ?? '';
   late String _expires = (e?.expires?.length ?? 0) >= 10 ? e!.expires!.substring(0, 10) : '';
   late String _ask = e?.ask ?? 'session';
@@ -481,6 +485,7 @@ class _CredentialFormState extends State<_CredentialForm> {
       if (_changing && _value.isNotEmpty) 'value': _value,
       'url': _url.trim(),
       'hosts': hostsOf(_hosts),
+      'address': _home ? _address.trim() : '',
       'notes': _notes,
       'expires': _expires.isEmpty
           ? null
@@ -692,6 +697,23 @@ class _CredentialFormState extends State<_CredentialForm> {
           onChanged: (v) => setState(() => _hosts = v),
         ),
         if (hosts.isEmpty) WarnLine(l.vkKcNoHosts),
+        SwitchLine(
+          key: const Key('kc-home'),
+          title: l.vkKcHome,
+          help: l.vkKcHomeHelp,
+          on: _home,
+          onChanged: (v) => setState(() => _home = v),
+        ),
+        if (_home)
+          AutoField(
+            label: l.vkKcHomeAddress,
+            help: l.vkKcHomeAddressHelp,
+            hint: '192.168.1.12',
+            value: _address,
+            mono: true,
+            fieldKey: const Key('kc-home-address'),
+            onChanged: (v) => setState(() => _address = v),
+          ),
         RulesSub(title: l.vkKcWho, lead: l.vkKcWhoLead),
         SwitchLine(
           key: const Key('kc-all-agents'),

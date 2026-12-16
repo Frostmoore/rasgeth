@@ -497,6 +497,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.17.7**: the app says when Android keeps its notifications off, with «Don't ask again».
 - **3.18.0**: Google calendars read and write (the person's own Google app), agents that move and delete
   appointments, notify the person, and automations that start before an appointment.
+- **3.18.1**: keys for services at home: a key reaches its service at a home address the person gives.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

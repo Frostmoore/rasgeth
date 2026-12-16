@@ -22351,4 +22351,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String auAxSayCalendar(String minutes) {
     return '$minutes minutes before each appointment';
   }
+
+  @override
+  String get vkKcHome => 'This service is at home';
+
+  @override
+  String get vkKcHomeHelp =>
+      'For a service on your home network whose name only your other devices know (a Tailscale or home name): its addresses are reached at the home address below, for this key only.';
+
+  @override
+  String get vkKcHomeAddress => 'Home address';
+
+  @override
+  String get vkKcHomeAddressHelp => 'The IP of the computer that serves it, like 192.168.1.12.';
 }

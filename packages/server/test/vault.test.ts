@@ -389,6 +389,28 @@ describe("agents use a credential by name (G33.4)", () => {
     // Only credentials bound to a tool reach the proxy.
     expect(published.at(-1)?.map((r) => r.name)).toEqual(["revolut_api"]);
   });
+  it("a service at home (p3.18.1): its address is kept, shown and given to the proxy; not an IP is refused", async () => {
+    const published: VaultRoute[][] = [];
+    const { v } = await vault({
+      ask: async () => true,
+      egress: { url: "http://egress:3128", publish: async (r) => void published.push(r) },
+    });
+    const home = {
+      name: "smp-gest",
+      service: "smp-gest",
+      value: `smpg_${"a".repeat(40)}`,
+      hosts: ["gest.home.example"],
+      allow: { allAgents: true, agents: [], tools: ["gest_events"], automations: [] },
+    };
+    await expect(v.put("me", { ...home, address: "gest.lan" })).rejects.toThrow();
+    const e = await v.put("me", { ...home, address: "192.168.1.12" });
+    expect(e.address).toBe("192.168.1.12");
+    expect(published.at(-1)?.[0]).toMatchObject({ name: "smp-gest", address: "192.168.1.12" });
+    // Emptied, the DNS decides again.
+    const back = await v.put("me", { ...home, address: "" }, e.id);
+    expect(back.address).toBeUndefined();
+    expect(published.at(-1)?.[0]?.address).toBeUndefined();
+  });
 });
 
 describe("importing and exporting (G33.4)", () => {

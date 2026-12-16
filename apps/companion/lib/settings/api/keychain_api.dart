@@ -35,6 +35,9 @@ class VaultEntry {
   String get username => _s(j['username']) ?? '';
   String get url => _s(j['url']) ?? '';
   List<String> get hosts => _strings(j['hosts']);
+
+  /// p3.18.1: a service at home, the address its hosts are reached at ('' when the DNS decides).
+  String get address => j['address'] is String ? j['address'] as String : '';
   String get notes => _s(j['notes']) ?? '';
   String? get expires => _s(j['expires']);
   String get ask => _s(j['ask']) ?? 'session';

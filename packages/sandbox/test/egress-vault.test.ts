@@ -131,4 +131,36 @@ describe("keychain credentials through the egress proxy (G33.4)", () => {
       }
     },
   );
+
+  it.skipIf(!hasOpenssl)(
+    "a service at home (p3.18.1): its name is reached at the credential's address, whatever the DNS says",
+    async () => {
+      const prev = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+      process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+      try {
+        const home = {
+          cap: "cap-3",
+          name: "gest",
+          value: VALUE,
+          hosts: ["gest.home.invalid"],
+          inject: { header: "authorization", format: "Bearer {value}" },
+        };
+        // Without the address the name does not resolve: nothing reaches the service.
+        proxy.setVault([home]);
+        const lost = await get(`/vault/cap-3/gest.home.invalid:${upPort}/api/v1/eventi`);
+        expect(lost.status).not.toBe(200);
+        proxy.setVault([{ ...home, address: "127.0.0.1" }]);
+        const r = await get(`/vault/cap-3/gest.home.invalid:${upPort}/api/v1/eventi`);
+        expect(r.status).toBe(200);
+        const body = JSON.parse(r.body);
+        expect(body.path).toBe("/api/v1/eventi");
+        expect(body.auth).toBe("Bearer [vault]");
+        // Another credential's hosts never use it.
+        expect((await get(`/vault/cap-3/evil.example:${upPort}/x`)).status).toBe(403);
+      } finally {
+        if (prev === undefined) delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
+        else process.env.NODE_TLS_REJECT_UNAUTHORIZED = prev;
+      }
+    },
+  );
 });

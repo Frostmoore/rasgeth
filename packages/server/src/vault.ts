@@ -317,6 +317,8 @@ export interface VaultRoute {
   value: string;
   hosts: string[];
   inject: { header: string; format: string };
+  /** A service at home (p3.18.1): where its hosts are reached. */
+  address?: string | undefined;
 }
 
 export interface VaultOptions {
@@ -511,6 +513,7 @@ export class Vault {
           value: e.value,
           hosts: e.hosts,
           inject: e.inject,
+          ...(e.address && { address: e.address }),
         })),
     );
   }
@@ -628,6 +631,7 @@ export class Vault {
       value,
       url: input.url,
       hosts,
+      ...(input.address && { address: input.address }),
       notes: input.notes,
       expires: input.expires,
       ask: input.ask,

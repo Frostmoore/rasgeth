@@ -276,6 +276,8 @@ interface Form {
   value: string;
   url: string;
   hosts: string;
+  /** A service at home (p3.18.1): the address of the home network its hosts are at. */
+  address: string;
   notes: string;
   expires: string;
   ask: VaultAsk;
@@ -309,6 +311,7 @@ const formOf = (e?: VaultEntry, draft?: typeof vaultDraft.value): Form => ({
   value: draft?.value ?? "",
   url: e?.url ?? "",
   hosts: e?.hosts.join(", ") ?? draft?.hosts?.join(", ") ?? "",
+  address: e?.address ?? "",
   notes: e?.notes ?? "",
   expires: e?.expires?.slice(0, 10) ?? "",
   ask: e?.ask ?? "session",
@@ -352,6 +355,7 @@ export function CredentialWindow({
       .catch(() => {});
   }, []);
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
+  const [homeOn, setHomeOn] = useState(f.address !== "");
   const nameOk = VAULT_NAME_RE.test(f.name);
   const hosts = hostsOf(f.hosts);
   const valueOk = !changing || f.value.length > 0;
@@ -373,6 +377,7 @@ export function CredentialWindow({
       ...(changing && f.value && { value: f.value }),
       url: f.url.trim(),
       hosts,
+      address: f.address.trim(),
       notes: f.notes,
       expires: f.expires ? new Date(`${f.expires}T12:00:00`).toISOString() : null,
       ask: f.ask,
@@ -564,6 +569,25 @@ export function CredentialWindow({
           />
         </Field>
         {hosts.length === 0 && <p class="kc-note">{t("kcNoHosts")}</p>}
+        <SwitchRow
+          title={t("kcHome")}
+          help={t("kcHomeHelp")}
+          on={homeOn}
+          onChange={(on) => {
+            setHomeOn(on);
+            if (!on) set({ address: "" });
+          }}
+        />
+        {homeOn && (
+          <Field label={t("kcHomeAddress")} help={t("kcHomeAddressHelp")}>
+            <input
+              class="wz-field kc-mono"
+              value={f.address}
+              placeholder="192.168.1.12"
+              onInput={(e) => set({ address: (e.target as HTMLInputElement).value })}
+            />
+          </Field>
+        )}
 
         <Sub title={t("kcWho")} lead={t("kcWhoLead")} />
         <SwitchRow

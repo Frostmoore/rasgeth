@@ -55,6 +55,19 @@ export const VaultInput = z.object({
   url: z.string().max(500).default(""),
   /** Where the value may go: host names, `*.example.com` for the subdomains. */
   hosts: z.array(z.string().min(1).max(200)).max(20).default([]),
+  /**
+   * A service at home (p3.18.1): its hosts are reached at this address of the home network (an IP),
+   * whatever the DNS says. Empty: the DNS decides.
+   */
+  address: z
+    .string()
+    .trim()
+    .max(64)
+    .refine(
+      (a) => a === "" || z.ipv4().safeParse(a).success || z.ipv6().safeParse(a).success,
+      "an IP address, like 192.168.1.12",
+    )
+    .default(""),
   notes: z.string().max(4000).default(""),
   /** When it stops working (an ISO date), for the warning. */
   expires: z.string().max(40).nullable().default(null),
@@ -81,6 +94,8 @@ export interface VaultEntry {
   username: string;
   url: string;
   hosts: string[];
+  /** A service at home (p3.18.1): the address its hosts are reached at. */
+  address?: string | undefined;
   notes: string;
   expires: string | null;
   ask: VaultAsk;

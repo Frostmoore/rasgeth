@@ -38561,6 +38561,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{minutes} minutes before each appointment'**
   String auAxSayCalendar(String minutes);
+
+  /// No description provided for @vkKcHome.
+  ///
+  /// In en, this message translates to:
+  /// **'This service is at home'**
+  String get vkKcHome;
+
+  /// No description provided for @vkKcHomeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For a service on your home network whose name only your other devices know (a Tailscale or home name): its addresses are reached at the home address below, for this key only.'**
+  String get vkKcHomeHelp;
+
+  /// No description provided for @vkKcHomeAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Home address'**
+  String get vkKcHomeAddress;
+
+  /// No description provided for @vkKcHomeAddressHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The IP of the computer that serves it, like 192.168.1.12.'**
+  String get vkKcHomeAddressHelp;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.18.0';
+const newsVersion = '3.18.1';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.18.1', 'news3181Home', 'news3181HomeText'),
   NewsRow('3.18.0', 'news3180Cal', 'news3180CalText'),
   NewsRow('3.18.0', 'news3180Notify', 'news3180NotifyText'),
   NewsRow('3.17.7', 'news3177Perm', 'news3177PermText'),
@@ -611,6 +612,8 @@ const generalWords = <String, Map<String, String>>{
     'news3180CalText': 'Entra con il tuo account Google in Impostazioni › Collegamenti › Calendari (una guida breve ti fa creare prima la tua app Google): i tuoi agenti leggono, aggiungono, spostano e cancellano gli appuntamenti, come hai scelto per le richieste. Caselle di posta e calendari ora stanno in Collegamenti, nella pagina e nell\'app.',
     'news3180Notify': 'Gli agenti ti avvisano, e si svegliano prima degli appuntamenti',
     'news3180NotifyText': 'Un agente può mandarti una notifica quando qualcosa ha bisogno di te adesso (rispettando le ore di silenzio, al massimo 20 al giorno). E un\'automazione può partire qualche minuto prima di ogni appuntamento: «Prima di un appuntamento» nell\'editor delle automazioni.',
+    'news3181Home': 'Chiavi per i servizi di casa',
+    'news3181HomeText': 'Nel portachiavi una chiave può dire «Questo servizio è in casa», con l\'indirizzo del computer che lo serve: gli agenti raggiungono un servizio della tua rete di casa (un nome di Tailscale o di casa che il tuo server non conosce), solo per quella chiave.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1085,6 +1088,8 @@ const generalWords = <String, Map<String, String>>{
     'news3180CalText': 'Sign in with your Google account in Settings › Connections › Calendars (a short guide makes your own Google app first): your agents read, add, move and delete appointments, as you chose for requests. Mailboxes and calendars now live in Connections, on the page and in the app.',
     'news3180Notify': 'Agents can notify you, and wake before appointments',
     'news3180NotifyText': 'An agent can send you a notification when something needs you now (quiet hours kept, at most 20 a day). And an automation can start some minutes before each appointment: «Before an appointment» in the automation editor.',
+    'news3181Home': 'Keys for services at home',
+    'news3181HomeText': 'In the keychain a key can say «This service is at home», with the address of the computer that serves it: the agents reach a service of your home network (a Tailscale or home name your server does not know), for that key only.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

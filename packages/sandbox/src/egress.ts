@@ -25,6 +25,11 @@ export interface VaultProxyRoute {
   value: string;
   hosts: string[];
   inject: { header: string; format: string };
+  /**
+   * A service at home (p3.18.1): its hosts are reached at this address (the name still names
+   * the certificate), whatever the DNS says. Only for this credential.
+   */
+  address?: string | undefined;
 }
 
 export interface EgressPolicy {
@@ -243,7 +248,7 @@ export class EgressProxy {
         ? route.inject.format.replace("{value}", route.value)
         : route.value;
     this.onDecision({ kind: "route", host: name, allowed: true });
-    forward(req, res, target, inject, route.value);
+    forward(req, res, target, inject, route.value, route.address);
   }
 }
 
@@ -273,6 +278,8 @@ function forward(
   inject: Record<string, string>,
   /** A keychain value: the answer comes back with it hidden (read whole, then sent). */
   hide?: string,
+  /** Where the host is reached, whatever the DNS says (a service at home, p3.18.1). */
+  address?: string,
 ) {
   const headers: Record<string, string | string[]> = {};
   for (const [k, v] of Object.entries(req.headers)) {
@@ -287,27 +294,40 @@ function forward(
   }
   const client = target.protocol === "https:" ? https : http;
   if (hide) headers["accept-encoding"] = "identity";
-  const upstream = client.request(target, { method: req.method ?? "GET", headers }, (up) => {
-    if (!hide) {
-      res.writeHead(up.statusCode ?? 502, up.headers);
-      up.pipe(res);
-      return;
-    }
-    const parts: Buffer[] = [];
-    up.on("data", (d: Buffer) => parts.push(d));
-    up.on("end", () => {
-      const body = Buffer.from(
-        Buffer.concat(parts)
-          .toString("latin1")
-          .split(Buffer.from(hide).toString("latin1"))
-          .join("[vault]"),
-        "latin1",
-      );
-      const { "content-length": _l, "transfer-encoding": _t, ...rest } = up.headers;
-      res.writeHead(up.statusCode ?? 502, { ...rest, "content-length": String(body.length) });
-      res.end(body);
-    });
-  });
+  const pinned = address
+    ? {
+        lookup: ((_h: string, o: { all?: boolean }, cb: (...a: unknown[]) => void) => {
+          const family = isIP(address);
+          if (o?.all) cb(null, [{ address, family }]);
+          else cb(null, address, family);
+        }) as never,
+      }
+    : {};
+  const upstream = client.request(
+    target,
+    { method: req.method ?? "GET", headers, ...pinned },
+    (up) => {
+      if (!hide) {
+        res.writeHead(up.statusCode ?? 502, up.headers);
+        up.pipe(res);
+        return;
+      }
+      const parts: Buffer[] = [];
+      up.on("data", (d: Buffer) => parts.push(d));
+      up.on("end", () => {
+        const body = Buffer.from(
+          Buffer.concat(parts)
+            .toString("latin1")
+            .split(Buffer.from(hide).toString("latin1"))
+            .join("[vault]"),
+          "latin1",
+        );
+        const { "content-length": _l, "transfer-encoding": _t, ...rest } = up.headers;
+        res.writeHead(up.statusCode ?? 502, { ...rest, "content-length": String(body.length) });
+        res.end(body);
+      });
+    },
+  );
   upstream.on("error", (err) => {
     if (!res.headersSent) deny(res, 502, `Rasgeth egress: upstream error: ${err.message}`);
     else res.destroy();

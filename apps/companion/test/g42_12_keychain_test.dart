@@ -167,11 +167,16 @@ void main() {
       expect(find.text('rv-secret-v1'), findsNothing);
       // Changed: the value is not sent again.
       await type(tester, 'kc-notes', 'Il conto dell\'ufficio');
+      // p3.18.1: a service at home, with its address.
+      expect(find.byKey(const Key('kc-home-address')), findsNothing);
+      await tap(tester, 'kc-home');
+      await type(tester, 'kc-home-address', '192.168.1.12');
       await tap(tester, 'kc-save');
       final body = vault.bodies['PUT /api/vault/v1']! as Map<String, dynamic>;
       expect(body.containsKey('value'), isFalse);
       expect(body['notes'], 'Il conto dell\'ufficio');
       expect(body['hosts'], ['b2b.revolut.com']);
+      expect(body['address'], '192.168.1.12');
       expect(find.byKey(const Key('kc-window')), findsNothing);
       await done(tester);
     });

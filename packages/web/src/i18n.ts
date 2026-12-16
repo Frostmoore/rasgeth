@@ -2857,6 +2857,9 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3181Home: "Keys for services at home",
+  news3181HomeText:
+    "In the keychain a key can say «This service is at home», with the address of the computer that serves it: the agents reach a service of your home network (a Tailscale or home name your server does not know), for that key only.",
   news3180Cal: "Google calendars, read and write",
   news3180CalText:
     "Sign in with your Google account in Settings › Connections › Calendars (a short guide makes your own Google app first): your agents read, add, move and delete appointments, as you chose for requests. Mailboxes and calendars now live in Connections, on the page and in the app.",
@@ -5379,6 +5382,11 @@ const en = {
   kcWhereLead:
     "The value is put on a request only towards these addresses: anywhere else it is refused.",
   kcHosts: "Allowed addresses",
+  kcHome: "This service is at home",
+  kcHomeHelp:
+    "For a service on your home network whose name only your other devices know (a Tailscale or home name): its addresses are reached at the home address below, for this key only.",
+  kcHomeAddress: "Home address",
+  kcHomeAddressHelp: "The IP of the computer that serves it, like 192.168.1.12.",
   kcHostsHelp: "Host names separated by commas; *.example.com for all its subdomains.",
   kcNoHosts: "Without an address no agent can use it: it stays for you only.",
   kcWho: "Who may use it",
@@ -12551,6 +12559,9 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3181Home: "Chiavi per i servizi di casa",
+  news3181HomeText:
+    "Nel portachiavi una chiave può dire «Questo servizio è in casa», con l'indirizzo del computer che lo serve: gli agenti raggiungono un servizio della tua rete di casa (un nome di Tailscale o di casa che il tuo server non conosce), solo per quella chiave.",
   news3180Cal: "Calendari Google, in lettura e scrittura",
   news3180CalText:
     "Entra con il tuo account Google in Impostazioni › Collegamenti › Calendari (una guida breve ti fa creare prima la tua app Google): i tuoi agenti leggono, aggiungono, spostano e cancellano gli appuntamenti, come hai scelto per le richieste. Caselle di posta e calendari ora stanno in Collegamenti, nella pagina e nell'app.",
@@ -15084,6 +15095,11 @@ const it: Record<Key, string> = {
   kcWhereLead:
     "Il valore viene messo su una richiesta solo verso questi indirizzi: altrove viene rifiutato.",
   kcHosts: "Indirizzi consentiti",
+  kcHome: "Questo servizio è in casa",
+  kcHomeHelp:
+    "Per un servizio della rete di casa il cui nome lo conoscono solo gli altri tuoi dispositivi (un nome di Tailscale o di casa): i suoi indirizzi si raggiungono all'indirizzo di casa qui sotto, solo per questa chiave.",
+  kcHomeAddress: "Indirizzo di casa",
+  kcHomeAddressHelp: "L'IP del computer che lo serve, per esempio 192.168.1.12.",
   kcHostsHelp: "Nomi separati da virgole; *.esempio.it per tutti i suoi sottodomini.",
   kcNoHosts: "Senza un indirizzo nessun agente può usarla: resta solo per te.",
   kcWho: "Chi può usarla",
