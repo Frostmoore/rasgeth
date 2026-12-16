@@ -219,6 +219,7 @@ import { type Browsers, browserTools } from "./browser.js";
 import { BrowserLinks } from "./browser-links.js";
 import { type CalendarFetch, CalendarService } from "./calendar/service.js";
 import { calendarTools, chatTools } from "./calendar/tools.js";
+import { CalendarTriggers } from "./calendar/triggers.js";
 import { contentType, inside, lastChange, Previews, type PreviewTarget } from "./canvas.js";
 import { CanvasLive } from "./canvas-live.js";
 import { lookAt } from "./canvas-look.js";
@@ -501,6 +502,7 @@ function startsOn(r: Recipe): string {
       on.files && "files",
       on.after && `after ${on.after.automation}`,
       on.task && "task",
+      on.calendar && `${on.calendar.minutes} minutes before an appointment`,
       on.startup && "startup",
     ]
       .filter(Boolean)
@@ -1017,6 +1019,8 @@ export class RedGiantCore implements OrchestrationHost {
   readonly secretary: SecretaryService;
   /** Routines on files that change in a project's folder (G33.3). */
   readonly files: FileTriggers;
+  /** Routines before an appointment (p3.18.0). */
+  readonly calendarTriggers: CalendarTriggers;
   /** Automations built in a conversation with God (G33.3). */
   readonly magic: MagicAutomations;
   /** Integrations and extensions built in a conversation with God (G38.3). */
@@ -1890,6 +1894,12 @@ export class RedGiantCore implements OrchestrationHost {
       automations: this.automations,
       projectPath: async (ownerId, projectId) =>
         (await this.projects.get(ownerId, projectId).catch(() => undefined))?.path,
+    });
+    this.calendarTriggers = new CalendarTriggers({
+      automations: this.automations,
+      open: (ownerId) => this.calendars.open(ownerId),
+      events: (ownerId, from, to, ids) => this.calendars.events(ownerId, from, to, ids),
+      now: () => Date.now(),
     });
     this.magicHost = {
       god: (ownerId) =>
@@ -11281,6 +11291,7 @@ export class RedGiantCore implements OrchestrationHost {
     this.email.stop();
     await this.mail.close().catch(() => {});
     this.files.stop();
+    this.calendarTriggers.stop();
     this.sharedMemory.stop();
     this.portrait.stop();
     this.echo.stop();

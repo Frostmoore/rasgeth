@@ -155,6 +155,19 @@ export const Recipe = z
               .optional(),
           })
           .optional(),
+        /**
+         * Before an appointment (p3.18.0): `minutes` before each event of the person's calendars
+         * open to the agents (all of them, or the ones named by id or name). The event reaches the
+         * agent as data. Looked at every few minutes; an event is started once.
+         */
+        calendar: z
+          .object({
+            minutes: z.number().int().min(0).max(10080).default(30),
+            calendars: z.array(z.string().min(1)).min(1).optional(),
+            /** Whole-day events too (at their day's start, minus `minutes`). */
+            allDay: z.boolean().default(false),
+          })
+          .optional(),
         /** The end of an agent's task (G33.3): in a project, with an outcome. */
         task: z
           .object({
@@ -178,8 +191,9 @@ export const Recipe = z
           o.files !== undefined ||
           o.after !== undefined ||
           o.task !== undefined ||
+          o.calendar !== undefined ||
           o.startup,
-        "set a cron expression, a date (at), a webhook, an email, a chat message, files, another automation, a task or startup",
+        "set a cron expression, a date (at), a webhook, an email, a chat message, files, another automation, a task, an appointment or startup",
       )
       .refine((o) => o.events === undefined || o.webhook, "events need webhook: true")
       .refine((o) => o.cron === undefined || o.at === undefined, "cron or at, not both"),
@@ -357,6 +371,7 @@ export const AutomationTrigger = z.enum([
   "task",
   "startup",
   "retry",
+  "calendar",
 ]);
 export type AutomationTrigger = z.infer<typeof AutomationTrigger>;
 

@@ -585,6 +585,39 @@ export class AutomationService {
     );
   }
 
+  /** An appointment is near (p3.18.0): one run, the event as data. */
+  async eventSoon(
+    ownerId: string,
+    id: string,
+    event: {
+      uid: string;
+      summary: string;
+      start: string;
+      end?: string | undefined;
+      allDay: boolean;
+      location?: string | undefined;
+      calendar?: string | undefined;
+    },
+  ): Promise<Started | null> {
+    const row = await this.row(ownerId, id).catch(() => undefined);
+    if (!row?.enabled || !parseRecipe(row.yaml).on.calendar) return null;
+    return this.trigger(
+      row,
+      "calendar",
+      { event },
+      { text: `${event.summary}${event.location ? `\n${event.location}` : ""}` },
+    );
+  }
+
+  /** The automations that start before appointments (for the server's watcher). */
+  async watchingCalendars(): Promise<{ ownerId: string; id: string; recipe: Recipe }[]> {
+    const rows = await this.o.db.query<Row>("SELECT * FROM rg_automations WHERE enabled", []);
+    return rows.flatMap((r) => {
+      const recipe = safeRecipe(r.yaml);
+      return recipe?.on.calendar ? [{ ownerId: r.owner_id, id: r.id, recipe }] : [];
+    });
+  }
+
   /** The automations of an owner that watch files (for the server's watcher). */
   async watchingFiles(): Promise<{ ownerId: string; id: string; recipe: Recipe }[]> {
     const rows = await this.o.db.query<Row>("SELECT * FROM rg_automations WHERE enabled", []);

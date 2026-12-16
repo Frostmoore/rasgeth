@@ -657,6 +657,7 @@ core.inspector.start();
 core.email.start();
 // Routines on files that change in a project's folder (G33.3).
 core.files.start();
+core.calendarTriggers.start();
 // What the supervisor does (promotions, rollbacks) goes into the log and reaches the owner.
 core.code?.watch();
 // The work a stop cut (a power cut, a crash, an update) goes on by itself (3.8.9), once the
