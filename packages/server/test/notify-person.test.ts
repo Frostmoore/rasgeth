@@ -33,7 +33,10 @@ function script(times: number) {
             toolCalls: [
               {
                 name: "notify_person",
-                input: { title: "Fattura", text: `La fattura di Aruba scade domani (${seen.length})` },
+                input: {
+                  title: "Fattura",
+                  text: `La fattura di Aruba scade domani (${seen.length})`,
+                },
               },
             ],
           }

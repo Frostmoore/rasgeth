@@ -342,6 +342,7 @@ import { nodeHandlers } from "./nodes/serve.js";
 import { Nodes, type NodesOptions } from "./nodes/service.js";
 import { type NodeToolsHost, nodeTools } from "./nodes/tools.js";
 import { memoryTool, type NoteOwner, Notes, type PromptContext } from "./notes.js";
+import { notifyPersonTool } from "./notify-tool.js";
 import { NudgeService } from "./nudges.js";
 import {
   completeTaskTool,
@@ -387,7 +388,6 @@ import {
 import { migratePush, type PushOptions, PushService } from "./push/service.js";
 import { askHuman, HumanQuestions, questionTools } from "./questions.js";
 import { remindMeTool } from "./remind-tool.js";
-import { notifyPersonTool } from "./notify-tool.js";
 import {
   PERMISSION_SECTION,
   type PermissionAsk,
@@ -3099,8 +3099,8 @@ export class RedGiantCore implements OrchestrationHost {
         notifyPersonTool(agent, {
           now: () => Date.now(),
           sentBy: (id) => {
-            let log = this.alertsSent.get(id);
-            if (!log) this.alertsSent.set(id, (log = []));
+            const log = this.alertsSent.get(id) ?? [];
+            this.alertsSent.set(id, log);
             return log;
           },
           isWatched: (sid) => this.isWatched(sid),

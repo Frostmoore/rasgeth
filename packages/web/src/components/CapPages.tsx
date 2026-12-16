@@ -14,7 +14,9 @@ import type { ProgramInfo, SetupState } from "../api.js";
 import { lang, t } from "../i18n.js";
 import { IconBook, IconPencil, IconPlus, IconServer, IconSpark, IconUpload } from "../icons.js";
 import { attempt, getApi } from "../state.js";
+import { Calendars } from "./CalendarSettings.js";
 import { CapBig, CapCard, CapChips, CapGrid, CapSearch, CapStrip } from "./CapKit.js";
+import { Mailboxes } from "./EmailSettings.js";
 import {
   AddForm,
   type CapCtx,
@@ -29,8 +31,6 @@ import {
   serviceState,
   who,
 } from "./Extensions.js";
-import { Calendars } from "./CalendarSettings.js";
-import { Mailboxes } from "./EmailSettings.js";
 import { MagicCta } from "./MagicCta.js";
 import { KindRow } from "./Media.js";
 import { Acts, Head, Sub, Switch, Tile } from "./SettingsKit.js";
