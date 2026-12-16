@@ -21,8 +21,7 @@ import '../../ui/dialogs.dart';
 import '../../ui/icons.dart';
 import '../../ui/markdown.dart';
 import '../api/automations_api.dart';
-import '../channels/calendars.dart';
-import '../channels/mailboxes.dart';
+import '../extensions/extensions_screen.dart' show openExtensionsSettings;
 import '../rules_kit.dart';
 import 'automation_draft.dart';
 import 'automation_editor.dart';
@@ -37,7 +36,16 @@ Future<void> openAutomationsSettings(BuildContext context) =>
 
 const _statuses = ['running', 'ok', 'failed', 'timeout', 'skipped'];
 const _triggers = ['cron', 'webhook', 'manual', 'missed'];
-const _moreTriggers = ['email', 'message', 'files', 'after', 'task', 'startup', 'retry'];
+const _moreTriggers = [
+  'email',
+  'message',
+  'files',
+  'after',
+  'task',
+  'startup',
+  'retry',
+  'calendar',
+];
 
 String _nth(String list, int i, String or) {
   final p = list.split(',');
@@ -80,6 +88,7 @@ RgIcons automationIcon(Automation a) {
   if (on['files'] != null) return RgIcons.folder;
   if (on['after'] != null) return RgIcons.layers;
   if (on['task'] != null) return RgIcons.play;
+  if (on['calendar'] != null) return RgIcons.clock;
   if (on['startup'] == true && on['cron'] == null) return RgIcons.zap;
   if (on['events'] != null && on['cron'] == null) return RgIcons.git;
   if (on['webhook'] == true && on['cron'] == null) return RgIcons.globe;
@@ -328,12 +337,16 @@ class _AutomationsScreenState extends State<AutomationsScreen> {
                 ),
             ],
           ),
-        RulesSub(title: l.auAwSourcesTitle, lead: l.auAwSourcesLead, icon: RgIcons.mail),
-        // G42.13: the mailboxes, added and changed here as on the page.
-        MailboxesSection(onChange: _load),
-        // 3.12.3: the calendars the agents may read (and write to with the person's yes).
-        RulesSub(title: l.sxCalTitle, lead: l.sxCalPurpose, icon: RgIcons.clock),
-        const CalendarsSection(),
+        // p3.18.0: the mailboxes and calendars are in Settings › Connections, as on the page.
+        RulesSub(title: l.auAwSourcesTitle, lead: l.auAwSourcesMoved, icon: RgIcons.mail),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const Key('au-open-connections'),
+            onPressed: () => unawaited(openExtensionsSettings(context)),
+            child: Text(l.auAwSourcesOpen),
+          ),
+        ),
       ],
     );
   }

@@ -262,8 +262,9 @@ void main() {
       // Its state: on, the last run, the next one (the service's clock: Wednesday 7:30 UTC).
       expect(find.textContaining('Attiva · fallita · prossima'), findsOneWidget);
       expect(find.textContaining('Spenta'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('au-sources')));
-      expect(find.text('Lavoro'), findsWidgets);
+      // p3.18.0: the mailboxes and calendars are in Settings › Connections now.
+      await tester.ensureVisible(find.byKey(const Key('au-open-connections')));
+      expect(find.textContaining('ora stanno in Impostazioni > Collegamenti'), findsOneWidget);
       await done(tester);
     });
 

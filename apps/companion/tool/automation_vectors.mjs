@@ -199,6 +199,12 @@ const recipes = [
     reminder: "Dentista alle 16",
   },
   {
+    name: "before-appointments",
+    description: "Cosa portare",
+    on: { calendar: { minutes: 45, calendars: ["Google anna@example.com"], allDay: true } },
+    instructions: "Dimmi cosa portare.",
+  },
+  {
     name: "lost",
     description: "Un agente che non c'è più",
     on: { cron: "0 9 * * *" },
@@ -262,6 +268,13 @@ const drafts = [
     instructions: "Saluta.",
     budget: 0.25,
     only: { ...base().only, dates: true, dateTo: "2027-01-06", maxPerDay: 2 },
+  },
+  {
+    ...base(),
+    title: "Prima degli appuntamenti",
+    starts: ["calendar", "time"],
+    calendar: { minutes: 0, calendars: [], allDay: false },
+    instructions: "Avvisami.",
   },
 ].map((draft) => ({
   draft,

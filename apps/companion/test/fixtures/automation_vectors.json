@@ -355,6 +355,11 @@
           "project": "",
           "outcome": []
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": false,
           "from": "09:00",
@@ -526,6 +531,11 @@
           "project": "",
           "outcome": []
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": true,
           "from": "09:00",
@@ -685,6 +695,11 @@
             "abandoned"
           ]
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": false,
           "from": "09:00",
@@ -805,6 +820,11 @@
         "task": {
           "project": "",
           "outcome": []
+        },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
         },
         "only": {
           "hours": false,
@@ -929,6 +949,11 @@
           "project": "",
           "outcome": []
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": false,
           "from": "09:00",
@@ -1046,6 +1071,11 @@
           "project": "",
           "outcome": []
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": false,
           "from": "09:00",
@@ -1092,6 +1122,133 @@
         "en": [
           "Once, on 11/20/2026, 3:30:00 PM.",
           "You get the message: «Dentista alle 16».",
+          "It tells you on all your chats."
+        ]
+      }
+    },
+    {
+      "recipe": {
+        "name": "before-appointments",
+        "description": "Cosa portare",
+        "on": {
+          "webhook": false,
+          "calendar": {
+            "minutes": 45,
+            "calendars": [
+              "Google anna@example.com"
+            ],
+            "allDay": true
+          },
+          "startup": false
+        },
+        "agent": "god",
+        "project": null,
+        "instructions": "Dimmi cosa portare.",
+        "session": "new",
+        "timeoutMinutes": 30,
+        "missed": "skip",
+        "approve": false,
+        "overlap": "skip",
+        "notify": {
+          "when": "always"
+        }
+      },
+      "draft": {
+        "title": "Cosa portare",
+        "starts": [
+          "calendar"
+        ],
+        "time": {
+          "kind": "daily",
+          "time": "09:00"
+        },
+        "email": {
+          "from": "",
+          "subject": "",
+          "text": "",
+          "scope": "all",
+          "categories": [],
+          "boxes": []
+        },
+        "message": {
+          "platforms": [],
+          "from": "",
+          "chat": "",
+          "words": "",
+          "handle": false
+        },
+        "files": {
+          "project": "demo",
+          "path": ".",
+          "pattern": "",
+          "changes": []
+        },
+        "repo": {
+          "project": "demo",
+          "events": [
+            "pull_request"
+          ]
+        },
+        "after": {
+          "automation": "",
+          "status": []
+        },
+        "task": {
+          "project": "",
+          "outcome": []
+        },
+        "calendar": {
+          "minutes": 45,
+          "calendars": [
+            "Google anna@example.com"
+          ],
+          "allDay": true
+        },
+        "only": {
+          "hours": false,
+          "from": "09:00",
+          "to": "18:00",
+          "days": null,
+          "dates": false,
+          "dateFrom": "",
+          "dateTo": "",
+          "senders": "",
+          "words": "",
+          "match": "any",
+          "without": "",
+          "maxPerDay": 0,
+          "cooldown": 0
+        },
+        "does": "agent",
+        "whoKey": "god",
+        "instructions": "Dimmi cosa portare.",
+        "reminder": "",
+        "session": "new",
+        "approve": false,
+        "budget": 0,
+        "timeout": 30,
+        "notifyWhen": "always",
+        "notifyTo": [],
+        "notifyEmail": "",
+        "notifyBox": "",
+        "retries": 0,
+        "retryMinutes": 5,
+        "fallback": "",
+        "overlap": "skip",
+        "missed": "skip",
+        "model": "",
+        "effort": ""
+      },
+      "yaml": "name: \"before-appointments\"\ndescription: \"Cosa portare\"\non:\n  calendar:\n    minutes: 45\n    calendars: [\"Google anna@example.com\"]\n    allDay: true\nagent: \"god\"\ninstructions: \"Dimmi cosa portare.\"\n",
+      "sentence": {
+        "it": [
+          "45 minuti prima di ogni appuntamento.",
+          "God fa: «Dimmi cosa portare.».",
+          "Ti avvisa su tutte le tue chat."
+        ],
+        "en": [
+          "45 minutes before each appointment.",
+          "God does: «Dimmi cosa portare.».",
           "It tells you on all your chats."
         ]
       }
@@ -1160,6 +1317,11 @@
         "task": {
           "project": "",
           "outcome": []
+        },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
         },
         "only": {
           "hours": false,
@@ -1257,6 +1419,11 @@
           "project": "",
           "outcome": []
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": false,
           "from": "09:00",
@@ -1348,6 +1515,11 @@
         "task": {
           "project": "",
           "outcome": []
+        },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
         },
         "only": {
           "hours": false,
@@ -1447,6 +1619,11 @@
           "project": "",
           "outcome": []
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": false,
           "from": "09:00",
@@ -1545,6 +1722,11 @@
           "project": "",
           "outcome": []
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": false,
           "from": "09:00",
@@ -1642,6 +1824,11 @@
           "project": "",
           "outcome": []
         },
+        "calendar": {
+          "minutes": 30,
+          "calendars": [],
+          "allDay": false
+        },
         "only": {
           "hours": false,
           "from": "09:00",
@@ -1691,6 +1878,106 @@
           "Only from … to 2027-01-06, at most 2 times a day.",
           "Segretaria does: «Saluta.».",
           "It spends at most $0.25 each time.",
+          "It tells you on all your chats."
+        ]
+      }
+    },
+    {
+      "draft": {
+        "title": "Prima degli appuntamenti",
+        "starts": [
+          "calendar",
+          "time"
+        ],
+        "time": {
+          "kind": "daily",
+          "time": "09:00"
+        },
+        "email": {
+          "from": "",
+          "subject": "",
+          "text": "",
+          "scope": "all",
+          "categories": [],
+          "boxes": []
+        },
+        "message": {
+          "platforms": [],
+          "from": "",
+          "chat": "",
+          "words": "",
+          "handle": false
+        },
+        "files": {
+          "project": "demo",
+          "path": ".",
+          "pattern": "",
+          "changes": []
+        },
+        "repo": {
+          "project": "demo",
+          "events": [
+            "pull_request"
+          ]
+        },
+        "after": {
+          "automation": "",
+          "status": []
+        },
+        "task": {
+          "project": "",
+          "outcome": []
+        },
+        "calendar": {
+          "minutes": 0,
+          "calendars": [],
+          "allDay": false
+        },
+        "only": {
+          "hours": false,
+          "from": "09:00",
+          "to": "18:00",
+          "days": null,
+          "dates": false,
+          "dateFrom": "",
+          "dateTo": "",
+          "senders": "",
+          "words": "",
+          "match": "any",
+          "without": "",
+          "maxPerDay": 0,
+          "cooldown": 0
+        },
+        "does": "agent",
+        "whoKey": "god",
+        "instructions": "Avvisami.",
+        "reminder": "",
+        "session": "new",
+        "approve": false,
+        "budget": 0,
+        "timeout": 30,
+        "notifyWhen": "always",
+        "notifyTo": [],
+        "notifyEmail": "",
+        "notifyBox": "",
+        "retries": 0,
+        "retryMinutes": 5,
+        "fallback": "",
+        "overlap": "skip",
+        "missed": "skip",
+        "model": "",
+        "effort": ""
+      },
+      "yaml": "name: \"draft-test\"\ndescription: \"Prima degli appuntamenti\"\non:\n  cron: \"0 9 * * *\"\n  timezone: \"UTC\"\n  calendar:\n    minutes: 0\nagent: \"god\"\ninstructions: \"Avvisami.\"\n",
+      "sentence": {
+        "it": [
+          "0 minuti prima di ogni appuntamento oppure ogni giorno alle 09:00.",
+          "God fa: «Avvisami.».",
+          "Ti avvisa su tutte le tue chat."
+        ],
+        "en": [
+          "0 minutes before each appointment or every day at 09:00.",
+          "God does: «Avvisami.».",
           "It tells you on all your chats."
         ]
       }

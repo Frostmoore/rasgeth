@@ -19,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/colors.dart';
 import '../../ui/icons.dart';
 import '../api/automations_api.dart';
+import '../channels/calendars.dart' show CalendarInfo, CalendarsApi;
 import '../rules_kit.dart';
 import 'automation_draft.dart';
 import 'automation_kit.dart';
@@ -88,6 +89,9 @@ class _AutomationEditorState extends State<AutomationEditor> {
   String? _yaml;
   List<Automation> _others = const [];
   List<MailboxInfo> _boxes = const [];
+
+  /// p3.18.0: the calendars open to the agents, for «Before an appointment».
+  List<CalendarInfo> _calendars = const [];
   AutomationPreview? _preview;
   String? _previewed;
   Timer? _timer;
@@ -142,6 +146,12 @@ class _AutomationEditorState extends State<AutomationEditor> {
       if (mounted) setState(() => _boxes = boxes);
     } on ApiException {
       // No mailboxes to choose: «all of them».
+    }
+    try {
+      final cals = await c.calendarList();
+      if (mounted) setState(() => _calendars = cals.where((x) => x.agents).toList());
+    } on Object {
+      // No calendars to choose: «all of them».
     }
   }
 
@@ -513,6 +523,39 @@ class _AutomationEditorState extends State<AutomationEditor> {
                     value: d.taskOutcome,
                     keyOf: (v) => 'au-task-$v',
                     onChanged: (v) => _up((d) => d.taskOutcome = v),
+                  ),
+                ],
+              ),
+            if (d.has('calendar'))
+              AutoDetail(
+                icon: RgIcons.clock,
+                title: l.auAxStart_calendar,
+                children: [
+                  AutoField(
+                    label: l.auAxCalendarMinutes,
+                    help: l.auAxCalendarMinutesHelp,
+                    number: true,
+                    fieldKey: const Key('au-calendar-minutes'),
+                    value: '${d.calendarMinutes}',
+                    onChanged: (v) =>
+                        _up((d) => d.calendarMinutes = (int.tryParse(v) ?? 0).clamp(0, 10080)),
+                  ),
+                  if (_calendars.isNotEmpty) ...[
+                    AutoChips<String>(
+                      multiple: true,
+                      options: [for (final c in _calendars) (c.name, c.name)],
+                      value: d.calendarCalendars,
+                      keyOf: (v) => 'au-calendar-$v',
+                      onChanged: (v) => _up((d) => d.calendarCalendars = v),
+                    ),
+                    AutoHelp(l.auAxCalendarWhichHelp),
+                  ] else
+                    AutoHelp(l.auAxCalendarNone),
+                  SwitchLine(
+                    title: l.auAxCalendarAllDay,
+                    help: l.auAxCalendarAllDayHelp,
+                    on: d.calendarAllDay,
+                    onChanged: (v) => _up((d) => d.calendarAllDay = v),
                   ),
                 ],
               ),

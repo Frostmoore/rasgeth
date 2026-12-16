@@ -25,6 +25,8 @@ import '../../ui/markdown.dart';
 import '../api/extensions_api.dart';
 import '../api/skills_api.dart' show InstalledSkill;
 import '../automations/automation_kit.dart';
+import '../channels/calendars.dart' show CalendarsSection;
+import '../channels/mailboxes.dart' show MailboxesSection;
 import '../prompt_refiner.dart' show WordDiffView;
 import '../rules_kit.dart';
 import 'skill_history.dart' show SkillHistoryView;
@@ -936,6 +938,11 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
         onTap: () => _startMagic('integration'),
       ),
       ..._magicList(l, 'integration'),
+      // p3.18.0: the person's mailboxes and calendars (before on the Automations screen).
+      RulesSub(title: l.xtMailTitle, lead: l.xtMailLead, icon: RgIcons.mail),
+      const MailboxesSection(),
+      RulesSub(title: l.sxCalTitle, lead: l.sxCalPurpose, icon: RgIcons.clock),
+      const CalendarsSection(),
       const SizedBox(height: 4),
       SearchField(
         hint: l.xtCapConnSearch,

@@ -7676,7 +7676,7 @@
   "auAxRetries": "Try again, how many times",
   "auAxRetryMinutes": "Minutes between tries",
   "auAxRunQueued": "waiting",
-  "auAxRunTriggers": "email,chat message,files,another automation,task,startup,new try",
+  "auAxRunTriggers": "email,chat message,files,another automation,task,startup,new try,appointment",
   "auAxSayAfter": "After «{name}»",
   "@auAxSayAfter": {
     "placeholders": {
@@ -13825,10 +13825,10 @@
   "syDvRepairYes": "Repair",
   "syDvTouchHint": "Several taps in a row changed nothing on the screen: touches may not be arriving.",
   "sxCalAdd": "Add a calendar",
-  "sxCalAddText": "CalDAV or an iCal address",
+  "sxCalAddText": "Google, CalDAV or an iCal address",
   "sxCalAgents": "Agents may use it",
   "sxCalAgentsHelp": "Off until you say so. An agent still needs it connected in its own settings.",
-  "sxCalGoogleNote": "Writing to Google Calendar with a sign-in is not part of this: a Google calendar is read through its secret iCal address.",
+  "sxCalGoogleNote": "A Google calendar added this way is read only: to write to it, choose Google and sign in.",
   "sxCalKind": "Kind",
   "sxCalKind_caldav": "CalDAV",
   "sxCalKind_ics": "iCal address",
@@ -13837,7 +13837,7 @@
   "sxCalNew": "New calendar",
   "sxCalPassword": "Password",
   "sxCalPasswordHelp": "An app password if the service has them. It goes to the keychain and is never shown again.",
-  "sxCalPurpose": "Calendars the agents may read, and write to with your yes. CalDAV (iCloud, Nextcloud, Fastmail…) reads and writes; an iCal address (for example Google's secret address) only reads.",
+  "sxCalPurpose": "Calendars the agents may read and write to, as you choose for requests. Google (with your sign-in) and CalDAV (iCloud, Nextcloud, Fastmail…) read and write; an iCal address only reads.",
   "sxCalRemove": "Remove",
   "sxCalSave": "Add",
   "sxCalState_caldav": "CalDAV · writable",
@@ -15427,5 +15427,65 @@
   "instantPermNever": "Don't ask again",
   "instantBatteryTitle": "Keep the app running?",
   "instantBatteryBody": "To keep the link open, Android has to leave Rasgeth out of battery saving. Android will ask you to confirm right after. You can change it any time in the phone's settings.",
-  "instantBatteryYes": "Continue"
+  "instantBatteryYes": "Continue",
+  "sxCalKind_google": "Google",
+  "sxCalState_google": "Google · writable",
+  "sxCalState_google_ro": "Google · read only",
+  "sxCalGoogleLead": "Sign in with your Google account: the agents read and write every calendar of the account you open to them. It goes through your own Google app, so no one else stands in between.",
+  "sxCalGoogleSetup": "First, your Google app (once, about 10 minutes)",
+  "sxCalGoogleStep1": "Open console.cloud.google.com and create a project (for example «Rasgeth»).",
+  "sxCalGoogleStep2": "In APIs & Services > Library, search «Google Calendar API» and press Enable.",
+  "sxCalGoogleStep3": "In Google Auth Platform (the OAuth consent screen): audience External, an app name and your email. In Audience press «Publish app» (In production): otherwise Google ends the access after 7 days.",
+  "sxCalGoogleStep4": "In Clients, create an OAuth client of type «Desktop app».",
+  "sxCalGoogleStep5": "Copy its client ID and client secret here.",
+  "sxCalGoogleOpenConsole": "Open Google Cloud",
+  "sxCalGoogleClientId": "Client ID",
+  "sxCalGoogleClientSecret": "Client secret",
+  "sxCalGoogleSecretHelp": "It goes to the keychain and is never shown again.",
+  "sxCalGoogleSaveApp": "Save the app",
+  "sxCalGoogleApp": "Your Google app: {id}",
+  "@sxCalGoogleApp": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "sxCalGoogleChangeApp": "Change app",
+  "sxCalGoogleSignIn": "Sign in with Google",
+  "sxCalGoogleUnverified": "Google may say it has not verified the app: it is your own. Press «Advanced», then «Go to…».",
+  "sxCalGooglePasteLead": "When you have allowed it, Google opens a page that does not load (127.0.0.1). Copy that page's whole address and paste it here.",
+  "sxCalGooglePaste": "Address of the page that did not open",
+  "sxCalGoogleFinish": "Connect",
+  "sxCalGoogleDone": "{account}: {n} calendars connected.",
+  "@sxCalGoogleDone": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sxCalGoogleAgain": "Sign in again",
+  "auAwSourcesMoved": "Your mailboxes and calendars are now in Settings > Connections.",
+  "auAwSourcesOpen": "Open Connections",
+  "xtMailTitle": "Mailboxes",
+  "xtMailLead": "Your mailboxes: the agents you connect them to read, answer and tidy the mail; an automation can start when an email arrives.",
+  "auAxStart_calendar": "Before an appointment",
+  "auAxCalendarMinutes": "Minutes before",
+  "auAxCalendarMinutesHelp": "0 starts it when the appointment begins. It is looked at every minute.",
+  "auAxCalendarWhichHelp": "None chosen: every calendar open to the agents.",
+  "auAxCalendarNone": "No calendar is open to the agents yet: add one in Settings > Connections > Calendars.",
+  "auAxCalendarAllDay": "Whole-day events too",
+  "auAxCalendarAllDayHelp": "They start at the beginning of their day, minus the minutes.",
+  "auAxSayCalendar": "{minutes} minutes before each appointment",
+  "@auAxSayCalendar": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  }
 }

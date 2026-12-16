@@ -17646,7 +17646,7 @@ abstract class AppLocalizations {
   /// No description provided for @auAxRunTriggers.
   ///
   /// In en, this message translates to:
-  /// **'email,chat message,files,another automation,task,startup,new try'**
+  /// **'email,chat message,files,another automation,task,startup,new try,appointment'**
   String get auAxRunTriggers;
 
   /// No description provided for @auAxSayAfter.
@@ -34269,7 +34269,7 @@ abstract class AppLocalizations {
   /// No description provided for @sxCalAddText.
   ///
   /// In en, this message translates to:
-  /// **'CalDAV or an iCal address'**
+  /// **'Google, CalDAV or an iCal address'**
   String get sxCalAddText;
 
   /// No description provided for @sxCalAgents.
@@ -34287,7 +34287,7 @@ abstract class AppLocalizations {
   /// No description provided for @sxCalGoogleNote.
   ///
   /// In en, this message translates to:
-  /// **'Writing to Google Calendar with a sign-in is not part of this: a Google calendar is read through its secret iCal address.'**
+  /// **'A Google calendar added this way is read only: to write to it, choose Google and sign in.'**
   String get sxCalGoogleNote;
 
   /// No description provided for @sxCalKind.
@@ -34341,7 +34341,7 @@ abstract class AppLocalizations {
   /// No description provided for @sxCalPurpose.
   ///
   /// In en, this message translates to:
-  /// **'Calendars the agents may read, and write to with your yes. CalDAV (iCloud, Nextcloud, Fastmail…) reads and writes; an iCal address (for example Google\'s secret address) only reads.'**
+  /// **'Calendars the agents may read and write to, as you choose for requests. Google (with your sign-in) and CalDAV (iCloud, Nextcloud, Fastmail…) read and write; an iCal address only reads.'**
   String get sxCalPurpose;
 
   /// No description provided for @sxCalRemove.
@@ -38345,6 +38345,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue'**
   String get instantBatteryYes;
+
+  /// No description provided for @sxCalKind_google.
+  ///
+  /// In en, this message translates to:
+  /// **'Google'**
+  String get sxCalKind_google;
+
+  /// No description provided for @sxCalState_google.
+  ///
+  /// In en, this message translates to:
+  /// **'Google · writable'**
+  String get sxCalState_google;
+
+  /// No description provided for @sxCalState_google_ro.
+  ///
+  /// In en, this message translates to:
+  /// **'Google · read only'**
+  String get sxCalState_google_ro;
+
+  /// No description provided for @sxCalGoogleLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your Google account: the agents read and write every calendar of the account you open to them. It goes through your own Google app, so no one else stands in between.'**
+  String get sxCalGoogleLead;
+
+  /// No description provided for @sxCalGoogleSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'First, your Google app (once, about 10 minutes)'**
+  String get sxCalGoogleSetup;
+
+  /// No description provided for @sxCalGoogleStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open console.cloud.google.com and create a project (for example «Rasgeth»).'**
+  String get sxCalGoogleStep1;
+
+  /// No description provided for @sxCalGoogleStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'In APIs & Services > Library, search «Google Calendar API» and press Enable.'**
+  String get sxCalGoogleStep2;
+
+  /// No description provided for @sxCalGoogleStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'In Google Auth Platform (the OAuth consent screen): audience External, an app name and your email. In Audience press «Publish app» (In production): otherwise Google ends the access after 7 days.'**
+  String get sxCalGoogleStep3;
+
+  /// No description provided for @sxCalGoogleStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'In Clients, create an OAuth client of type «Desktop app».'**
+  String get sxCalGoogleStep4;
+
+  /// No description provided for @sxCalGoogleStep5.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy its client ID and client secret here.'**
+  String get sxCalGoogleStep5;
+
+  /// No description provided for @sxCalGoogleOpenConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Google Cloud'**
+  String get sxCalGoogleOpenConsole;
+
+  /// No description provided for @sxCalGoogleClientId.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID'**
+  String get sxCalGoogleClientId;
+
+  /// No description provided for @sxCalGoogleClientSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Client secret'**
+  String get sxCalGoogleClientSecret;
+
+  /// No description provided for @sxCalGoogleSecretHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes to the keychain and is never shown again.'**
+  String get sxCalGoogleSecretHelp;
+
+  /// No description provided for @sxCalGoogleSaveApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the app'**
+  String get sxCalGoogleSaveApp;
+
+  /// No description provided for @sxCalGoogleApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google app: {id}'**
+  String sxCalGoogleApp(String id);
+
+  /// No description provided for @sxCalGoogleChangeApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Change app'**
+  String get sxCalGoogleChangeApp;
+
+  /// No description provided for @sxCalGoogleSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get sxCalGoogleSignIn;
+
+  /// No description provided for @sxCalGoogleUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Google may say it has not verified the app: it is your own. Press «Advanced», then «Go to…».'**
+  String get sxCalGoogleUnverified;
+
+  /// No description provided for @sxCalGooglePasteLead.
+  ///
+  /// In en, this message translates to:
+  /// **'When you have allowed it, Google opens a page that does not load (127.0.0.1). Copy that page\'s whole address and paste it here.'**
+  String get sxCalGooglePasteLead;
+
+  /// No description provided for @sxCalGooglePaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of the page that did not open'**
+  String get sxCalGooglePaste;
+
+  /// No description provided for @sxCalGoogleFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get sxCalGoogleFinish;
+
+  /// No description provided for @sxCalGoogleDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{account}: {n} calendars connected.'**
+  String sxCalGoogleDone(String account, String n);
+
+  /// No description provided for @sxCalGoogleAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get sxCalGoogleAgain;
+
+  /// No description provided for @auAwSourcesMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your mailboxes and calendars are now in Settings > Connections.'**
+  String get auAwSourcesMoved;
+
+  /// No description provided for @auAwSourcesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Connections'**
+  String get auAwSourcesOpen;
+
+  /// No description provided for @xtMailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mailboxes'**
+  String get xtMailTitle;
+
+  /// No description provided for @xtMailLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your mailboxes: the agents you connect them to read, answer and tidy the mail; an automation can start when an email arrives.'**
+  String get xtMailLead;
+
+  /// No description provided for @auAxStart_calendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Before an appointment'**
+  String get auAxStart_calendar;
+
+  /// No description provided for @auAxCalendarMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes before'**
+  String get auAxCalendarMinutes;
+
+  /// No description provided for @auAxCalendarMinutesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0 starts it when the appointment begins. It is looked at every minute.'**
+  String get auAxCalendarMinutesHelp;
+
+  /// No description provided for @auAxCalendarWhichHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'None chosen: every calendar open to the agents.'**
+  String get auAxCalendarWhichHelp;
+
+  /// No description provided for @auAxCalendarNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No calendar is open to the agents yet: add one in Settings > Connections > Calendars.'**
+  String get auAxCalendarNone;
+
+  /// No description provided for @auAxCalendarAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole-day events too'**
+  String get auAxCalendarAllDay;
+
+  /// No description provided for @auAxCalendarAllDayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'They start at the beginning of their day, minus the minutes.'**
+  String get auAxCalendarAllDayHelp;
+
+  /// No description provided for @auAxSayCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes before each appointment'**
+  String auAxSayCalendar(String minutes);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

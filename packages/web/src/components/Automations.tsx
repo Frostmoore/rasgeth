@@ -59,6 +59,7 @@ const MORE_TRIGGERS: AutomationRun["trigger"][] = [
   "task",
   "startup",
   "retry",
+  "calendar",
 ];
 const statusLabel = (s: AutomationRun["status"]) =>
   s === "queued" ? t("axRunQueued") : (t("runStatus").split(",")[STATUSES.indexOf(s)] ?? s);

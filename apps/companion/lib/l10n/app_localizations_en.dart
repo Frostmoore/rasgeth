@@ -10226,7 +10226,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auAxRunQueued => 'waiting';
 
   @override
-  String get auAxRunTriggers => 'email,chat message,files,another automation,task,startup,new try';
+  String get auAxRunTriggers =>
+      'email,chat message,files,another automation,task,startup,new try,appointment';
 
   @override
   String auAxSayAfter(String name) {
@@ -19854,7 +19855,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sxCalAdd => 'Add a calendar';
 
   @override
-  String get sxCalAddText => 'CalDAV or an iCal address';
+  String get sxCalAddText => 'Google, CalDAV or an iCal address';
 
   @override
   String get sxCalAgents => 'Agents may use it';
@@ -19865,7 +19866,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sxCalGoogleNote =>
-      'Writing to Google Calendar with a sign-in is not part of this: a Google calendar is read through its secret iCal address.';
+      'A Google calendar added this way is read only: to write to it, choose Google and sign in.';
 
   @override
   String get sxCalKind => 'Kind';
@@ -19894,7 +19895,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sxCalPurpose =>
-      'Calendars the agents may read, and write to with your yes. CalDAV (iCloud, Nextcloud, Fastmail…) reads and writes; an iCal address (for example Google\'s secret address) only reads.';
+      'Calendars the agents may read and write to, as you choose for requests. Google (with your sign-in) and CalDAV (iCloud, Nextcloud, Fastmail…) read and write; an iCal address only reads.';
 
   @override
   String get sxCalRemove => 'Remove';
@@ -22226,4 +22227,128 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get instantBatteryYes => 'Continue';
+
+  @override
+  String get sxCalKind_google => 'Google';
+
+  @override
+  String get sxCalState_google => 'Google · writable';
+
+  @override
+  String get sxCalState_google_ro => 'Google · read only';
+
+  @override
+  String get sxCalGoogleLead =>
+      'Sign in with your Google account: the agents read and write every calendar of the account you open to them. It goes through your own Google app, so no one else stands in between.';
+
+  @override
+  String get sxCalGoogleSetup => 'First, your Google app (once, about 10 minutes)';
+
+  @override
+  String get sxCalGoogleStep1 =>
+      'Open console.cloud.google.com and create a project (for example «Rasgeth»).';
+
+  @override
+  String get sxCalGoogleStep2 =>
+      'In APIs & Services > Library, search «Google Calendar API» and press Enable.';
+
+  @override
+  String get sxCalGoogleStep3 =>
+      'In Google Auth Platform (the OAuth consent screen): audience External, an app name and your email. In Audience press «Publish app» (In production): otherwise Google ends the access after 7 days.';
+
+  @override
+  String get sxCalGoogleStep4 => 'In Clients, create an OAuth client of type «Desktop app».';
+
+  @override
+  String get sxCalGoogleStep5 => 'Copy its client ID and client secret here.';
+
+  @override
+  String get sxCalGoogleOpenConsole => 'Open Google Cloud';
+
+  @override
+  String get sxCalGoogleClientId => 'Client ID';
+
+  @override
+  String get sxCalGoogleClientSecret => 'Client secret';
+
+  @override
+  String get sxCalGoogleSecretHelp => 'It goes to the keychain and is never shown again.';
+
+  @override
+  String get sxCalGoogleSaveApp => 'Save the app';
+
+  @override
+  String sxCalGoogleApp(String id) {
+    return 'Your Google app: $id';
+  }
+
+  @override
+  String get sxCalGoogleChangeApp => 'Change app';
+
+  @override
+  String get sxCalGoogleSignIn => 'Sign in with Google';
+
+  @override
+  String get sxCalGoogleUnverified =>
+      'Google may say it has not verified the app: it is your own. Press «Advanced», then «Go to…».';
+
+  @override
+  String get sxCalGooglePasteLead =>
+      'When you have allowed it, Google opens a page that does not load (127.0.0.1). Copy that page\'s whole address and paste it here.';
+
+  @override
+  String get sxCalGooglePaste => 'Address of the page that did not open';
+
+  @override
+  String get sxCalGoogleFinish => 'Connect';
+
+  @override
+  String sxCalGoogleDone(String account, String n) {
+    return '$account: $n calendars connected.';
+  }
+
+  @override
+  String get sxCalGoogleAgain => 'Sign in again';
+
+  @override
+  String get auAwSourcesMoved => 'Your mailboxes and calendars are now in Settings > Connections.';
+
+  @override
+  String get auAwSourcesOpen => 'Open Connections';
+
+  @override
+  String get xtMailTitle => 'Mailboxes';
+
+  @override
+  String get xtMailLead =>
+      'Your mailboxes: the agents you connect them to read, answer and tidy the mail; an automation can start when an email arrives.';
+
+  @override
+  String get auAxStart_calendar => 'Before an appointment';
+
+  @override
+  String get auAxCalendarMinutes => 'Minutes before';
+
+  @override
+  String get auAxCalendarMinutesHelp =>
+      '0 starts it when the appointment begins. It is looked at every minute.';
+
+  @override
+  String get auAxCalendarWhichHelp => 'None chosen: every calendar open to the agents.';
+
+  @override
+  String get auAxCalendarNone =>
+      'No calendar is open to the agents yet: add one in Settings > Connections > Calendars.';
+
+  @override
+  String get auAxCalendarAllDay => 'Whole-day events too';
+
+  @override
+  String get auAxCalendarAllDayHelp =>
+      'They start at the beginning of their day, minus the minutes.';
+
+  @override
+  String auAxSayCalendar(String minutes) {
+    return '$minutes minutes before each appointment';
+  }
 }

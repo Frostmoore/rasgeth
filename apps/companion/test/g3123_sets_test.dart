@@ -264,6 +264,9 @@ void main() {
     await push(tester, const Scaffold(body: SingleChildScrollView(child: CalendarsSection())));
     expect(find.byKey(const Key('calendar-add')), findsOneWidget);
     await tap(tester, 'calendar-add');
+    // Google comes first (p3.18.0): its guide until the person's app is there.
+    expect(find.byKey(const Key('cal-google-setup')), findsOneWidget);
+    await tap(tester, 'cal-kind-caldav');
     await tester.enterText(find.byKey(const Key('cal-name')), 'Casa');
     await tester.enterText(find.byKey(const Key('cal-url')), 'https://dav.example/me/casa/');
     await tester.enterText(find.byKey(const Key('cal-user')), 'marta');
@@ -290,7 +293,7 @@ void main() {
     await tap(tester, 'cal-kind-ics');
     expect(find.byKey(const Key('cal-user')), findsNothing);
     expect(
-      find.textContaining('Scrivere su Google Calendar con l\'accesso non c\'è'),
+      find.textContaining('Un calendario Google aggiunto così si legge soltanto'),
       findsOneWidget,
     );
     await tester.enterText(find.byKey(const Key('cal-name')), 'Google');
@@ -305,6 +308,48 @@ void main() {
     await tap(tester, 'calendar-${ch.calendars.first['id']}');
     await tap(tester, 'cal-remove');
     expect(ch.calendars, hasLength(1));
+    await done(tester);
+  });
+
+  testWidgets('Google (p3.18.0): the app from the guide, the sign-in, the pasted address', (
+    tester,
+  ) async {
+    await start(tester);
+    final opened = <Uri>[];
+    await push(
+      tester,
+      Scaffold(
+        body: SingleChildScrollView(
+          child: GoogleCalendarSetup(agents: true, onDone: () {}, open: (u) async => opened.add(u)),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('cal-google-setup')), findsOneWidget);
+    expect(find.textContaining('Pubblica app'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('cal-google-id')),
+      '1234-abc.apps.googleusercontent.com',
+    );
+    await tester.enterText(find.byKey(const Key('cal-google-secret')), 'GOCSPX-secret');
+    await tap(tester, 'cal-google-save-app');
+    expect(ch.bodies['PUT /api/settings/calendars/google/app'], {
+      'clientId': '1234-abc.apps.googleusercontent.com',
+      'clientSecret': 'GOCSPX-secret',
+    });
+    expect(find.byKey(const Key('cal-google-signin')), findsOneWidget);
+    await tap(tester, 'cal-google-start');
+    expect(opened.single.host, 'accounts.google.com');
+    expect(ch.bodies['POST /api/settings/calendars/google/start'], {'agents': true});
+    await tester.enterText(
+      find.byKey(const Key('cal-google-address')),
+      'http://127.0.0.1:53682/?state=s1&code=c1',
+    );
+    await tap(tester, 'cal-google-finish');
+    expect(ch.bodies['POST /api/settings/calendars/google/finish'], {
+      'address': 'http://127.0.0.1:53682/?state=s1&code=c1',
+    });
+    expect(find.text('anna@example.com: 2 calendari collegati.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
     await done(tester);
   });
 }

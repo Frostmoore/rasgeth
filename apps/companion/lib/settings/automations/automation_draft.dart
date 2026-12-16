@@ -236,7 +236,18 @@ String whenWords(AppLocalizations l, When w) => switch (w.kind) {
 // --- The draft ----------------------------------------------------------------------------
 
 /// What can start an automation (one or more of them).
-const starts = ['time', 'email', 'message', 'files', 'repo', 'after', 'task', 'startup', 'webhook'];
+const starts = [
+  'time',
+  'email',
+  'message',
+  'files',
+  'repo',
+  'after',
+  'task',
+  'calendar',
+  'startup',
+  'webhook',
+];
 
 const platforms = [
   'telegram',
@@ -290,6 +301,9 @@ class Draft {
     this.afterStatus = const [],
     this.taskProject = '',
     this.taskOutcome = const [],
+    this.calendarMinutes = 30,
+    this.calendarCalendars = const [],
+    this.calendarAllDay = false,
     this.onlyHours = false,
     this.onlyFrom = '09:00',
     this.onlyTo = '18:00',
@@ -351,6 +365,11 @@ class Draft {
   List<String> afterStatus;
   String taskProject;
   List<String> taskOutcome;
+
+  /// p3.18.0: before an appointment, minutes before, which calendars (none: all), whole days.
+  int calendarMinutes;
+  List<String> calendarCalendars;
+  bool calendarAllDay;
   bool onlyHours;
   String onlyFrom;
   String onlyTo;
@@ -399,6 +418,7 @@ class Draft {
     final repo = _obj(j['repo']);
     final after = _obj(j['after']);
     final task = _obj(j['task']);
+    final calendar = _obj(j['calendar']);
     final only = _obj(j['only']);
     return Draft(
       title: _s(j['title']) ?? '',
@@ -425,6 +445,9 @@ class Draft {
       afterStatus: _strs(after['status']),
       taskProject: _s(task['project']) ?? '',
       taskOutcome: _strs(task['outcome']),
+      calendarMinutes: _int(calendar['minutes'], 30),
+      calendarCalendars: _strs(calendar['calendars']),
+      calendarAllDay: calendar['allDay'] == true,
       onlyHours: only['hours'] == true,
       onlyFrom: _s(only['from']) ?? '09:00',
       onlyTo: _s(only['to']) ?? '18:00',
@@ -495,6 +518,11 @@ class Draft {
     'repo': {'project': repoProject, 'events': repoEvents},
     'after': {'automation': afterAutomation, 'status': afterStatus},
     'task': {'project': taskProject, 'outcome': taskOutcome},
+    'calendar': {
+      'minutes': calendarMinutes,
+      'calendars': calendarCalendars,
+      'allDay': calendarAllDay,
+    },
     'only': {
       'hours': onlyHours,
       'from': onlyFrom,
@@ -600,6 +628,7 @@ Draft fromRecipe(Map<String, dynamic> r, List<WhoOption> who, List<Project> proj
     if (on['events'] != null) 'repo',
     if (on['after'] != null) 'after',
     if (on['task'] != null) 'task',
+    if (on['calendar'] != null) 'calendar',
     if (on['startup'] == true) 'startup',
     if (on['webhook'] == true && on['events'] == null) 'webhook',
   ];
@@ -610,6 +639,7 @@ Draft fromRecipe(Map<String, dynamic> r, List<WhoOption> who, List<Project> proj
   final files = _obj(on['files']);
   final after = _obj(on['after']);
   final task = _obj(on['task']);
+  final calendar = _obj(on['calendar']);
   final hours = only == null ? null : only['hours'];
   final dates = only == null ? null : only['dates'];
   final notify = _obj(r['notify']);
@@ -648,6 +678,9 @@ Draft fromRecipe(Map<String, dynamic> r, List<WhoOption> who, List<Project> proj
     afterStatus: _strs(after['status']),
     taskProject: _s(task['project']) ?? '',
     taskOutcome: _strs(task['outcome']),
+    calendarMinutes: _int(calendar['minutes'], 30),
+    calendarCalendars: _strs(calendar['calendars']),
+    calendarAllDay: calendar['allDay'] == true,
     onlyHours: hours is Map,
     onlyFrom: hours is Map ? (_s(hours['from']) ?? '09:00') : '09:00',
     onlyTo: hours is Map ? (_s(hours['to']) ?? '18:00') : '18:00',
@@ -777,6 +810,12 @@ String toYaml(Draft d, String name, List<WhoOption> who, {String? zone}) {
         'project': _nonEmpty(d.taskProject),
         'outcome': _some(d.taskOutcome),
       },
+    if (d.has('calendar'))
+      'calendar': <String, Object?>{
+        'minutes': d.calendarMinutes.clamp(0, 10080),
+        'calendars': _some(d.calendarCalendars),
+        'allDay': d.calendarAllDay ? true : null,
+      },
     if (d.has('startup')) 'startup': true,
   };
   final days = o.onlyDays;
@@ -846,6 +885,7 @@ String startLabel(AppLocalizations l, String s) => switch (s) {
   'files' => l.auAxStart_files,
   'after' => l.auAxStart_after,
   'task' => l.auAxStart_task,
+  'calendar' => l.auAxStart_calendar,
   _ => l.auAxStart_startup,
 };
 
@@ -900,6 +940,8 @@ List<String> sentence(
         );
       case 'task':
         parts.add(l.auAxSayTask);
+      case 'calendar':
+        parts.add(l.auAxSayCalendar('${d.calendarMinutes}'));
       case 'startup':
         parts.add(l.auAxSayStartup);
       case 'webhook':

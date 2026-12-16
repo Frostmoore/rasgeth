@@ -30,6 +30,9 @@ class FakeChannels {
 
   /// 3.12.3: the calendars (never their secrets) and the chats linked.
   final calendars = <Json>[];
+
+  /// The person's Google app (p3.18.0), by its client ID; null: not there.
+  String? googleClientId;
   final passwords = <String, String>{};
   int _ids = 0;
 
@@ -207,6 +210,51 @@ class FakeChannels {
             if (c['agents'] == true) {'id': c['id'], 'name': c['name'], 'writable': c['writable']},
         ],
         'mcp': <String>[],
+      });
+      return true;
+    }
+    // p3.18.0: the person's Google app, then a sign-in finished with the pasted address.
+    if (path == '/api/settings/calendars/google/app') {
+      if (m == 'PUT') {
+        final b = await _body(r);
+        bodies['PUT $path'] = b;
+        googleClientId = '${b['clientId']}';
+      }
+      await json(
+        200,
+        googleClientId == null
+            ? {'configured': false}
+            : {'configured': true, 'clientId': googleClientId},
+      );
+      return true;
+    }
+    if (path == '/api/settings/calendars/google/start' && m == 'POST') {
+      bodies['POST $path'] = await _body(r);
+      await json(200, {
+        'url': 'https://accounts.google.com/o/oauth2/v2/auth?state=s1',
+        'paste': true,
+      });
+      return true;
+    }
+    if (path == '/api/settings/calendars/google/finish' && m == 'POST') {
+      final b = await _body(r);
+      bodies['POST $path'] = b;
+      for (final name in ['Google anna@example.com', 'Famiglia']) {
+        calendars.add({
+          'id': 'cal_${++_ids}',
+          'name': name,
+          'kind': 'google',
+          'url': name,
+          'user': 'anna@example.com',
+          'writable': true,
+          'agents': true,
+          'createdAt': '2026-12-16T10:00:00.000Z',
+        });
+      }
+      await json(200, {
+        'account': 'anna@example.com',
+        'added': [{}, {}],
+        'renewed': 0,
       });
       return true;
     }
