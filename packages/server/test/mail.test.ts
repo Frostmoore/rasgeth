@@ -166,6 +166,35 @@ describe("mail_search and mail_read (G38.1)", () => {
   });
 });
 
+describe("a date the sender wrote wrong (p3.18.2)", () => {
+  it("is said as unknown, and the rest of the folder is still found and read", async () => {
+    servers = await mailServers({
+      inbox: [
+        {
+          raw: rawMail({
+            from: "Spam <x@spam.example>",
+            subject: "Win",
+            text: "Now",
+            date: "Thu, 32 Foo 99999 99:99:99 +9999",
+          }),
+        },
+        { raw: TEAM },
+      ],
+    });
+    const s = servers;
+    dir = await mkdtemp(join(tmpdir(), "rg-mail-"));
+    service = new MailService({
+      accounts: { boxes: async () => [box()], accountOf: async () => s.account },
+      client: imapMailClient(),
+      transport: smtpTransport,
+    });
+    const list = parseMailList(await service.search("me", {}));
+    expect(list.mails.map((m) => m.subject).sort()).toEqual(["Re: Monday", "Win"]);
+    expect(list.mails.find((m) => m.subject === "Win")?.date).toBe("unknown date");
+    expect(await service.read("me", { id: 1 })).toContain("Win");
+  });
+});
+
 describe("drafts, replies and forwards (G38.1)", () => {
   it("writes a draft with a workspace file, then changes it in place", async () => {
     const { mail, files, s } = await setup();

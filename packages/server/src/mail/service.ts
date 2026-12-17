@@ -141,7 +141,11 @@ function day(v: string | undefined, what: string): Date | undefined {
 }
 
 /** A date the model and the page both read: «2026-11-02 10:00 UTC». */
-const when = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+/** A message's date in words; a date the sender wrote wrong (spam often does) is said, not thrown. */
+const when = (d: Date | undefined | null) =>
+  d instanceof Date && !Number.isNaN(d.getTime())
+    ? `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`
+    : "unknown date";
 
 /** The text of a message: its plain part, or its HTML made into clean text by the parser. */
 const bodyOf = (p: { text?: string | undefined; html?: string | false | undefined }) =>
