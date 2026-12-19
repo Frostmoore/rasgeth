@@ -757,13 +757,15 @@ class _ImprovementsSectionState extends State<ImprovementsSection> {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: AutoChips<String>(
+            // p3.18.2: a model with its own MTP starts with it (measured); «off» turns even that off.
             options: [
-              ('none', l.moLmSpecNone),
+              if (mtp) ('auto', l.moLmSpecAuto),
+              ('none', mtp ? l.moLmSpecOff : l.moLmSpecNone),
               if (draft != null) ('draft', l.moLmSpecDraft),
               ('ngram', l.moLmSpecNgram),
               if (mtp) ('mtp', l.moLmSpecMtp),
             ],
-            value: [mode],
+            value: [!mtp && mode == 'auto' ? 'none' : mode],
             keyOf: (v) => 'impr-spec-$v',
             onChanged: (v) => widget.onChoices(widget.choices.copy(speculative: v.first)),
           ),

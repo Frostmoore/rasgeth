@@ -22378,4 +22378,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moLmSleeping => 'Asleep: it wakes at the next message (RAM and card are free).';
+
+  @override
+  String get moLmSpecAuto => 'Automatic (the model\'s own MTP, measured)';
+
+  @override
+  String get moLmSpecOff => 'Off';
 }

@@ -1047,8 +1047,8 @@ function Speculation({
   /** The big model's file in the folder (downloaded), for the speed test. */
   model: string | undefined;
   stream: boolean;
-  mode: "none" | "draft" | "ngram" | "mtp";
-  setMode: (v: "none" | "draft" | "ngram" | "mtp") => void;
+  mode: "auto" | "none" | "draft" | "ngram" | "mtp";
+  setMode: (v: "auto" | "none" | "draft" | "ngram" | "mtp") => void;
   files: LocalFile[];
   jobs: Job[];
   variant: EngineVariant;
@@ -1064,9 +1064,21 @@ function Speculation({
   return (
     <div class="gspec-body">
       <div class="gspec-options">
-        <Pick small on={mode === "none"} onChange={() => setMode("none")}>
-          {t("lmSpecNone")}
-        </Pick>
+        {/* p3.18.2: a model with its own MTP starts with it (measured); «off» turns even that off. */}
+        {m.improvements?.find((x) => x.id === "speculative")?.mtp ? (
+          <>
+            <Pick small on={mode === "auto"} onChange={() => setMode("auto")}>
+              {t("lmSpecAuto")}
+            </Pick>
+            <Pick small on={mode === "none"} onChange={() => setMode("none")}>
+              {t("lmSpecOff")}
+            </Pick>
+          </>
+        ) : (
+          <Pick small on={mode === "none" || mode === "auto"} onChange={() => setMode("none")}>
+            {t("lmSpecNone")}
+          </Pick>
+        )}
         {draft && (
           <Pick small on={mode === "draft"} onChange={() => setMode("draft")}>
             {t("lmSpecDraft")}
@@ -1444,8 +1456,9 @@ function ModelPanel({
   const inUse = !!file && active === name;
   const plan = inUse && s.config.engine?.stream ? s.config.engine.plan : undefined;
   // Speculative decoding (2026-11-04): what runs now for this model, and what the person picks.
-  const running = inUse ? (s.config.engine?.speculative ?? "none") : "none";
-  const [spec, setSpec] = useState<"none" | "draft" | "ngram" | "mtp">(running);
+  // Unset is «auto» (p3.18.2): the model's own MTP where it was measured; «none» only when chosen.
+  const running = inUse ? (s.config.engine?.speculative ?? "auto") : "auto";
+  const [spec, setSpec] = useState<"auto" | "none" | "draft" | "ngram" | "mtp">(running);
   const mtpAvailable = Boolean(m.improvements?.find((x) => x.id === "speculative")?.mtp);
   const draftName = m.draftFile ? target(m.draftFile.file) : undefined;
   const draftReady = !!draftName && files.some((f) => f.file === draftName && !f.partial);
@@ -1529,7 +1542,7 @@ function ModelPanel({
       eng?.recommended === choices.recommended &&
       eng?.threads === choices.threads &&
       eng?.threadsBatch === choices.threadsBatch);
-  const sameSpec = (chosenSpec?.speculative ?? "none") === running && sameChoices;
+  const sameSpec = (chosenSpec?.speculative ?? "auto") === running && sameChoices;
   const downloaded = !!name && files.some((f) => f.file === name && !f.partial);
   const measure = async (id: "prefetch" | "bigChunks" | "noRepack") => {
     setImproveError(undefined);

@@ -6574,5 +6574,7 @@
   "moLmSleepAfter": "Si spegne dopo",
   "moLmSleepMinutes": "{n} minuti senza uso",
   "moLmSleepNever": "mai",
-  "moLmSleeping": "In pausa: si riaccende al prossimo messaggio (RAM e scheda libere)."
+  "moLmSleeping": "In pausa: si riaccende al prossimo messaggio (RAM e scheda libere).",
+  "moLmSpecAuto": "Automatico (l'MTP del modello, misurato)",
+  "moLmSpecOff": "Spento"
 }

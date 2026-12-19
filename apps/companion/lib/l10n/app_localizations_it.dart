@@ -22444,4 +22444,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get moLmSleeping => 'In pausa: si riaccende al prossimo messaggio (RAM e scheda libere).';
+
+  @override
+  String get moLmSpecAuto => 'Automatico (l\'MTP del modello, misurato)';
+
+  @override
+  String get moLmSpecOff => 'Spento';
 }

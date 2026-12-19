@@ -145,8 +145,8 @@ class ModelsSetup {
   /// The processor's threads (`hardware.cores`), at least 1.
   int get cores => hardware['cores'] is num ? (hardware['cores'] as num).toInt().clamp(1, 1024) : 1;
 
-  /// `none`, `draft` or `ngram`: what speculative decoding the engine runs with.
-  String get engineSpeculative => _s(engine?['speculative']) ?? 'none';
+  /// `none`, `draft`, `ngram`, `mtp`, or `auto` when unset (p3.18.2: the model's own MTP where measured).
+  String get engineSpeculative => _s(engine?['speculative']) ?? 'auto';
 
   /// p3.18.2: minutes without a call before the engine sleeps (0 never; unset: 15), and whether it sleeps now.
   int get engineSleepAfterMin =>
@@ -568,7 +568,7 @@ class EngineChoices {
     this.noRepack = false,
     this.longContext = false,
     this.selectiveReading = false,
-    this.speculative = 'none',
+    this.speculative = 'auto',
     this.ctx,
     this.recommended,
     this.threads = 0,

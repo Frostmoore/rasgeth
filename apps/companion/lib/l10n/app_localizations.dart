@@ -38609,6 +38609,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Asleep: it wakes at the next message (RAM and card are free).'**
   String get moLmSleeping;
+
+  /// No description provided for @moLmSpecAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic (the model\'s own MTP, measured)'**
+  String get moLmSpecAuto;
+
+  /// No description provided for @moLmSpecOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get moLmSpecOff;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
