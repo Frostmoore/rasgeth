@@ -15491,5 +15491,16 @@
   "vkKcHome": "This service is at home",
   "vkKcHomeHelp": "For a service on your home network whose name only your other devices know (a Tailscale or home name): its addresses are reached at the home address below, for this key only.",
   "vkKcHomeAddress": "Home address",
-  "vkKcHomeAddressHelp": "The IP of the computer that serves it, like 192.168.1.12."
+  "vkKcHomeAddressHelp": "The IP of the computer that serves it, like 192.168.1.12.",
+  "moLmSleepAfter": "Sleeps after",
+  "moLmSleepMinutes": "{n} minutes unused",
+  "@moLmSleepMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "moLmSleepNever": "never",
+  "moLmSleeping": "Asleep: it wakes at the next message (RAM and card are free)."
 }

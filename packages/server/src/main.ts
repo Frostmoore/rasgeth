@@ -658,6 +658,9 @@ core.email.start();
 // Routines on files that change in a project's folder (G33.3).
 core.files.start();
 core.calendarTriggers.start();
+// The local engine sleeps when nobody uses it and wakes at the next call (p3.18.2).
+setup.engineSleep.start();
+shutdownHooks.push(async () => setup.engineSleep.stop());
 // What the supervisor does (promotions, rollbacks) goes into the log and reaches the owner.
 core.code?.watch();
 // The work a stop cut (a power cut, a crash, an update) goes on by itself (3.8.9), once the

@@ -177,6 +177,8 @@ export interface ClaudeAccount {
 }
 
 export interface SetupState {
+  /** The local engine sleeps now (p3.18.2): it wakes at the next call. */
+  engineSleeping?: boolean;
   /** Model files inside WSL that the engine on Windows could run instead (2026-11-04). */
   config: {
     completed: boolean;
@@ -234,8 +236,10 @@ export interface SetupState {
       moePrefetch?: boolean;
       /** Turned off by the person: kept, not loaded (2026-11-04). */
       off?: boolean;
-      /** Speculative decoding (2026-11-04). */
-      speculative?: "draft" | "ngram" | "mtp";
+      /** Speculative decoding (2026-11-04); «none» even without the model's own MTP (p3.18.2). */
+      speculative?: "draft" | "ngram" | "mtp" | "none";
+      /** Minutes without a call before the engine sleeps (p3.18.2); 0 never; unset: 15. */
+      sleepAfterMin?: number;
       draftModel?: string;
       /** No Repack (p3.12.6): the weights as they are in the file. */
       noRepack?: boolean;
@@ -1360,7 +1364,7 @@ export class Api {
       bigChunks?: boolean;
       /** «Next layer ahead» (G32.2). */
       moePrefetch?: boolean;
-      speculative?: "draft" | "ngram" | "mtp";
+      speculative?: "draft" | "ngram" | "mtp" | "none";
       draftModel?: string;
       /** No Repack (p3.12.6). */
       noRepack?: boolean;
@@ -1929,6 +1933,11 @@ export class Api {
   /** The models out of WSL to the engine on Windows (2026-11-04): a job with a bar. */
   /** The local model turned on (a job that loads it) or off (2026-11-04). */
   setEnginePower = (on: boolean) => this.call<Job | null>("PUT", "/api/setup/engine/power", { on });
+  /** Minutes without a call before the local engine sleeps (p3.18.2); 0 never. No restart. */
+  setEngineSleep = (minutes: number) =>
+    this.call<{ minutes: number; sleeping: boolean }>("PUT", "/api/setup/engine/sleep", {
+      minutes,
+    });
   /** Measures what speculative decoding gains here (2026-11-04): a job; the engine is put back. */
   speedTest = (
     engine: {
@@ -1954,7 +1963,7 @@ export class Api {
       recommended?: string;
       threads?: number;
       threadsBatch?: number;
-      speculative?: "draft" | "ngram" | "mtp";
+      speculative?: "draft" | "ngram" | "mtp" | "none";
       draftModel?: string;
     },
     improvement: ImprovementTest["improvement"],

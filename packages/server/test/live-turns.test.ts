@@ -316,7 +316,10 @@ describe("a followed conversation, turn after turn (p3.5.4)", () => {
       .slice(from)
       .flatMap((m) => (m.type === "delta" && m.sessionId === id ? [m.text] : []))
       .join("");
-    expect(deltas).toBe("Answer to: second");
+    // Once, and the first message after the change carries the note of the new model (p3.18.2).
+    expect(deltas.match(/Answer to:/g)).toHaveLength(1);
+    // (the fake model answers with the start of what it read)
+    expect(deltas.startsWith("Answer to: second\n\n[Rasgeth: From this message")).toBe(true);
     // Let go for good: nothing more reaches the page, and the conversation may leave memory.
     p.send({ type: "session.unfollow", sessionId: id });
     p.send({ type: "ping" });

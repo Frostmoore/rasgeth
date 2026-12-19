@@ -652,8 +652,15 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
           : settings?.threads
             ? ["-t", String(settings.threads)]
             : [];
-      const tunedSpeculative: { type: typeof cfg.speculative; depth?: number | undefined } = {
-        type: cfg.speculative ?? (settings?.mtp && header?.mtpLayers ? "mtp" : undefined),
+      // «none» (p3.18.2): the person turned off even this model's own MTP.
+      const tunedSpeculative: {
+        type: "draft" | "ngram" | "mtp" | undefined;
+        depth?: number | undefined;
+      } = {
+        type:
+          cfg.speculative === "none"
+            ? undefined
+            : (cfg.speculative ?? (settings?.mtp && header?.mtpLayers ? "mtp" : undefined)),
         depth: cfg.speculative ? undefined : settings?.mtp?.depth,
       };
       debugLog.write("engine", "start asked", {

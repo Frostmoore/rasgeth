@@ -334,6 +334,7 @@ import { BLENDER_MODEL_SCRIPT, tidyGlb } from "./model-generation.js";
 import type { CatalogWatcher } from "./models-catalog.js";
 import { imageTextHook, nativeSection, sendFileMissing, sniffImage } from "./native-media.js";
 import {
+  fileLabel,
   NodeProvider,
   NodeSandboxProvider,
   type NodeWorkspace,
@@ -860,13 +861,30 @@ const PRIORITY: Record<AgentRecord["kind"], number> = {
  * "on OpenAI's servers" from its training). Set when the conversation starts.
  */
 function whereYouRun(model: ModelSpec): string {
-  const where =
-    model.provider === "local"
-      ? `on this computer, through ${PRODUCT_NAME}'s local engine (llama.cpp): nothing you read or write leaves it`
-      : model.provider.endsWith("-subscription")
-        ? `through the person's ${model.provider.replace("-subscription", "")} subscription`
-        : `through ${model.provider}'s API`;
-  return `## Where you run\nYou are the model "${model.model}", running ${where}. When asked what or where you are, say this; do not guess from your training.`;
+  return `## Where you run\nYou are the model "${modelLabel(model)}", running ${whereItRuns(model)}. When asked what or where you are, say this; do not guess from your training.`;
+}
+
+/** A model as the person knows it: a local or a node's file by its name, without the folder and the part number. */
+export function modelLabel(model: ModelSpec): string {
+  return fileLabel(model.model);
+}
+
+function whereItRuns(model: ModelSpec): string {
+  if (model.provider === "local")
+    return `on this computer, through ${PRODUCT_NAME}'s local engine (llama.cpp): nothing you read or write leaves it`;
+  if (model.provider.startsWith("node-"))
+    return `on the person's own machine "${model.provider.slice(5)}" (a ${PRODUCT_NAME} node, its local engine): nothing leaves the person's machines`;
+  if (model.provider.endsWith("-subscription"))
+    return `through the person's ${model.provider.replace("-subscription", "")} subscription`;
+  return `through ${model.provider}'s API`;
+}
+
+/**
+ * The note the first message after a change of model carries (2026-12-19: a conversation moved to the Qwen of a node
+ * still said it was the agent's first model, from instructions written when it started and never changed after).
+ */
+export function modelChangedNote(model: ModelSpec): string {
+  return `From this message on you are the model "${modelLabel(model)}", running ${whereItRuns(model)}: this replaces what your instructions say about where you run.`;
 }
 
 /**
@@ -1176,6 +1194,9 @@ export class RedGiantCore implements OrchestrationHost {
     return () => this.turnEndListeners.delete(listener);
   }
   /** A page or an app follows this conversation now (G40.4). */
+  /** Conversations whose model changed since their last message: the next one says which model answers (p3.18.2). */
+  private readonly modelToldPending = new Map<string, ModelSpec>();
+
   /** When each agent's notifications went (`notify_person`, p3.18.0): for its daily cap. */
   private readonly alertsSent = new Map<string, number[]>();
 
@@ -8822,6 +8843,7 @@ export class RedGiantCore implements OrchestrationHost {
     by: { agentId: string; name: string },
   ): Promise<void> {
     if (this.live.get(sessionId) === l) this.live.delete(sessionId);
+    this.modelToldPending.set(sessionId, model);
     await this.store.append({
       ownerId: l.ownerId,
       projectId: l.projectId,
@@ -8861,8 +8883,8 @@ export class RedGiantCore implements OrchestrationHost {
     sessionId: string,
     model: ModelSpec | null,
   ): Promise<void> {
-    const [row] = await this.o.db.query<{ id: string }>(
-      "SELECT id FROM rg_sessions WHERE id = $1 AND owner_id = $2",
+    const [row] = await this.o.db.query<{ id: string; agent_id: string }>(
+      "SELECT id, agent_id FROM rg_sessions WHERE id = $1 AND owner_id = $2",
       [sessionId, ownerId],
     );
     if (!row) throw new NotFoundError(`Session "${sessionId}" not found`);
@@ -8873,6 +8895,9 @@ export class RedGiantCore implements OrchestrationHost {
       sessionId,
       model ? JSON.stringify(model) : null,
     ]);
+    // The next message says which model answers now (the instructions keep the first one).
+    const now = model ?? this.registry.effectiveModel(row.agent_id) ?? this.o.defaultModel;
+    if (now) this.modelToldPending.set(sessionId, now);
     this.listsChanged(ownerId, "sessions");
     // A live session is rebuilt with the new model; whoever follows it keeps following (the
     // followers belong to the conversation).
@@ -9524,7 +9549,11 @@ export class RedGiantCore implements OrchestrationHost {
           .beforeTurn(ownerId, sessionId, { human, taskReport: extra.taskReport === true })
           .catch(() => [])
       : [];
+    // The model changed since the last message (composer or set_agent_model): said once, in the log.
+    const changed = this.modelToldPending.get(sessionId);
+    this.modelToldPending.delete(sessionId);
     const notes = [
+      ...(changed ? [modelChangedNote(changed)] : []),
       ...(given ?? []),
       ...topicNotes,
       ...this.editor.notesFor(sessionId),

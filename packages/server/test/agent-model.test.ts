@@ -343,6 +343,47 @@ describe("the agents' models are the person's choice (G38.9)", () => {
     expect((await say(s, orchSid, "next")).model).toBe("big");
   });
 
+  it("the first message after a change of model says which model answers now, once (p3.18.2)", async () => {
+    s = await startServer(script, { models: ["m", "big", "small"] });
+    const { orchSid } = await setup(s);
+    await say(s, orchSid, "hi");
+    const asked = () => {
+      const req = s?.provider.requests.at(-1);
+      return (
+        req?.messages
+          .at(-1)
+          ?.parts.map((p) => (p.type === "text" ? p.text : ""))
+          .join("") ?? ""
+      );
+    };
+    expect(asked()).not.toMatch(/From this message on you are the model/);
+    // The composer: the next message says it, and only that one.
+    await s.core.setSessionModel("me", orchSid, { provider: "fake", model: "small" });
+    await say(s, orchSid, "who are you?");
+    expect(asked()).toContain('From this message on you are the model "small"');
+    await say(s, orchSid, "and now?");
+    expect(asked()).not.toMatch(/From this message on/);
+    // Back to the agent's own model: said again.
+    await s.core.setSessionModel("me", orchSid, null);
+    await say(s, orchSid, "and back?");
+    expect(asked()).toContain("From this message on you are the model");
+  });
+
+  it("a node's local file is named by the model, not by its folder (p3.18.2)", async () => {
+    const { modelLabel } = await import("../src/core.js");
+    expect(
+      modelLabel({
+        provider: "node-rig",
+        model:
+          "local:C:\\Users\\Pixel\\AppData\\Local\\Rasgeth\\engine\\models\\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+      }),
+    ).toBe("Qwen4-35B-A3B-UD-Q4_K_XL");
+    expect(modelLabel({ provider: "local", model: "/models/gemma-4-31B-Q4_K_M.gguf" })).toBe(
+      "gemma-4-31B-Q4_K_M",
+    );
+    expect(modelLabel({ provider: "anthropic", model: "claude-opus-5-5" })).toBe("claude-opus-5-5");
+  });
+
   it("leaves a conversation whose model the person chose in the composer", async () => {
     s = await startServer(script, { models: ["m", "big", "small"] });
     const { god, orch, orchSid } = await setup(s);
@@ -353,5 +394,18 @@ describe("the agents' models are the person's choice (G38.9)", () => {
     const r = await s.core.setAgentModel("me", orch, { provider: "fake", model: "big" }, by);
     expect(r).toEqual({ now: 0, afterTurn: 0, ownModel: 1 });
     expect((await say(s, orchSid, "go on")).model).toBe("small");
+  });
+});
+
+describe("a node's model in the list (p3.18.2)", () => {
+  it("is named by its file, without the folder and the part number", async () => {
+    const { fileLabel } = await import("../src/nodes/remote.js");
+    expect(
+      fileLabel(
+        "C:\\Users\\Pixel\\AppData\\Local\\Rasgeth\\engine\\models\\Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+      ),
+    ).toBe("Qwen4-35B-A3B-UD-Q4_K_XL");
+    expect(fileLabel("/models/gemma-4-31B-Q4_K_M.gguf")).toBe("gemma-4-31B-Q4_K_M");
+    expect(fileLabel("Claude Opus 5.5")).toBe("Claude Opus 5.5");
   });
 });

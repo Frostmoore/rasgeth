@@ -47,6 +47,7 @@ import type { RedGiantCore } from "./core.js";
 import { debugLog } from "./debug-log.js";
 import { discoverSystem, localOffer } from "./discovery.js";
 import { freePort } from "./embedded-db.js";
+import { EngineSleep } from "./engine-sleep.js";
 import { ensureFfmpeg } from "./ffmpeg.js";
 import { firstAccessBanner } from "./first-access.js";
 import type { FirstBoot } from "./firstboot.js";
@@ -301,8 +302,13 @@ export interface EngineConfig {
    * in one pass; `ngram` the proposals come from the text already written; `mtp` the model's own MTP heads
    * propose them (no second model).
    */
-  speculative?: "draft" | "ngram" | "mtp" | undefined;
+  speculative?: "draft" | "ngram" | "mtp" | "none" | undefined;
   draftModel?: string | undefined;
+  /**
+   * Minutes without a call before the engine sleeps and frees RAM and card (p3.18.2, `engine-sleep.ts`); the next call
+   * wakes it. Unset: `ENGINE_SLEEP_MIN`; 0: it never sleeps.
+   */
+  sleepAfterMin?: number | undefined;
   /**
    * No Repack (p3.12.6, off by default): llama-server gets `--no-repack`, the weights stay as they
    * are in the file instead of being re-arranged for the processor. It may give nothing, or be slower.
@@ -758,6 +764,8 @@ export function setupKeyMeta(path: string, c: SetupConfig): SystemKeyMeta {
 
 export interface SetupState {
   config: SetupConfig;
+  /** The local engine sleeps now (p3.18.2): it wakes at the next call. */
+  engineSleeping?: boolean;
   /** Model files inside WSL that the engine on Windows could run instead (2026-11-04). */
   secretsSet: {
     /** Providers with a saved key. */
@@ -890,8 +898,14 @@ function chatLabel(platform: string): string {
   return PLATFORM_NAMES[platform as Platform] ?? platform;
 }
 
+/** Minutes the local engine stays loaded without a call before it sleeps, when the person did not choose (p3.18.2). */
+export const ENGINE_SLEEP_MIN = 15;
+
 export class SetupService {
   private config: SetupConfig = { completed: false };
+
+  /** The local engine sleeps when unused and wakes at the next call (p3.18.2). */
+  readonly engineSleep: EngineSleep;
   private secrets: Secrets = {};
 
   /**
@@ -925,6 +939,19 @@ export class SetupService {
   ) {
     this.setupCode = new SetupCode({ dataDir: o.dataDir });
     this.retries = o.retries ?? new NetworkRetries({ changed: (w) => o.core.setWaitingNetwork(w) });
+    this.engineSleep = new EngineSleep({
+      providers: o.core.providers,
+      minutes: () => {
+        const e = this.config.engine;
+        if (!e || e.off || this.locked.engine) return undefined;
+        return e.sleepAfterMin ?? ENGINE_SLEEP_MIN;
+      },
+      sleep: async () => {
+        await o.hooks.engine(null);
+        await o.hooks.releaseMemory?.().catch(() => {});
+      },
+      wake: () => this.wakeEngine(),
+    });
   }
 
   /**
@@ -1316,6 +1343,7 @@ export class SetupService {
     const fb = this.o.firstBoot;
     return {
       config: this.config,
+      ...(this.engineSleep.sleeping && { engineSleeping: true }),
       secretsSet: {
         keys: Object.keys(this.secrets.keys ?? {}),
         server: Boolean(this.secrets.serverKey),
@@ -2235,6 +2263,33 @@ export class SetupService {
       return this.startEngine(asked);
     }
     return this.loadEngine(rest);
+  }
+
+  /**
+   * The engine woken by a call (p3.18.2): the same load as «on», and the call waits until the local model answers again
+   * (a failed load says why to the call that waited).
+   */
+  private async wakeEngine(): Promise<void> {
+    const e = this.config.engine;
+    if (!e || e.off) throw new SetupError("No local model chosen");
+    const job = this.loadEngine(e);
+    for (let i = 0; i < 15 * 60; i++) {
+      const j = this.o.core.jobs.get(this.o.ownerId, job.id);
+      if (j?.state === "failed")
+        throw new SetupError(`The local engine did not wake up: ${j.error?.message ?? "failed"}`);
+      if (j?.state === "done") return;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    throw new SetupError("The local engine did not wake up within 15 minutes");
+  }
+
+  /** Minutes without a call before the local engine sleeps (p3.18.2); 0 never. Kept with the choice, no restart. */
+  async setEngineSleep(minutes: number): Promise<{ minutes: number; sleeping: boolean }> {
+    const e = this.config.engine;
+    if (!e) throw new SetupError("No local model chosen");
+    this.config.engine = { ...e, sleepAfterMin: minutes };
+    await this.save();
+    return { minutes, sleeping: this.engineSleep.sleeping };
   }
 
   async saveEngine(e: EngineConfig | null): Promise<void> {

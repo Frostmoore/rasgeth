@@ -148,6 +148,11 @@ class ModelsSetup {
   /// `none`, `draft` or `ngram`: what speculative decoding the engine runs with.
   String get engineSpeculative => _s(engine?['speculative']) ?? 'none';
 
+  /// p3.18.2: minutes without a call before the engine sleeps (0 never; unset: 15), and whether it sleeps now.
+  int get engineSleepAfterMin =>
+      engine?['sleepAfterMin'] is num ? (engine!['sleepAfterMin'] as num).toInt() : 15;
+  bool get engineSleeping => raw['engineSleeping'] == true;
+
   /// What the person measured here, one per model file and improvement.
   List<ImprovementTest> get improvementTests => [
     for (final t
@@ -530,6 +535,10 @@ extension ModelsApi on RedGiantClient {
   /// `PUT /api/setup/engine/power`: the model in use on or off, kept.
   Future<void> setEnginePower(bool on) => callJson('PUT', '/api/setup/engine/power', {'on': on});
 
+  /// `PUT /api/setup/engine/sleep` (p3.18.2): minutes without a call before the engine sleeps; 0 never.
+  Future<void> setEngineSleep(int minutes) =>
+      callJson('PUT', '/api/setup/engine/sleep', {'minutes': minutes});
+
   /// `POST /api/setup/engine/speed-test`: what speculative decoding gains here (a job).
   Future<LmJob> speedTest(Map<String, Object?> engine, List<String> modes) async => LmJob(
     objectOf(
@@ -636,6 +645,7 @@ class EngineChoices {
     String model, {
     bool stream = false,
     String? draftModel,
+    bool modelMtp = false,
   }) => {
     'variant': variant,
     'model': model,
@@ -649,6 +659,8 @@ class EngineChoices {
     if (recommended != null) 'recommended': recommended,
     if (threads > 0) 'threads': threads,
     if (threadsBatch > 0) 'threadsBatch': threadsBatch,
+    // p3.18.2: «off» is off, even the model's own MTP (on by default where it was measured).
+    if (speculative == 'none' && modelMtp) 'speculative': 'none',
     if (speculative == 'ngram') 'speculative': 'ngram',
     if (speculative == 'mtp') 'speculative': 'mtp',
     if (speculative == 'draft' && draftModel != null) ...{

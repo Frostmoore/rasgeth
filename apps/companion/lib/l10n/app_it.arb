@@ -6570,5 +6570,9 @@
   "vkKcHome": "Questo servizio è in casa",
   "vkKcHomeHelp": "Per un servizio della rete di casa il cui nome lo conoscono solo gli altri tuoi dispositivi (un nome di Tailscale o di casa): i suoi indirizzi si raggiungono all'indirizzo di casa qui sotto, solo per questa chiave.",
   "vkKcHomeAddress": "Indirizzo di casa",
-  "vkKcHomeAddressHelp": "L'IP del computer che lo serve, per esempio 192.168.1.12."
+  "vkKcHomeAddressHelp": "L'IP del computer che lo serve, per esempio 192.168.1.12.",
+  "moLmSleepAfter": "Si spegne dopo",
+  "moLmSleepMinutes": "{n} minuti senza uso",
+  "moLmSleepNever": "mai",
+  "moLmSleeping": "In pausa: si riaccende al prossimo messaggio (RAM e scheda libere)."
 }

@@ -2787,8 +2787,10 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
     bigChunks: z.boolean().optional(),
     /** The next layer's experts copied ahead, patched llama.cpp on Windows (G32.2, experimental). */
     moePrefetch: z.boolean().optional(),
-    /** Speculative decoding (2026-11-04): a small model of the family, or the text written. */
-    speculative: z.enum(["draft", "ngram", "mtp"]).optional(),
+    /** Speculative decoding (2026-11-04): a small model of the family, or the text written; «none» even without the model's own MTP. */
+    speculative: z.enum(["draft", "ngram", "mtp", "none"]).optional(),
+    /** Minutes without a call before the engine sleeps (p3.18.2); 0: never. */
+    sleepAfterMin: z.number().int().min(0).max(1440).optional(),
     draftModel: z.string().min(1).optional(),
     /** No Repack (p3.12.6): the weights as they are in the file (`--no-repack`). */
     noRepack: z.boolean().optional(),
@@ -4569,6 +4571,18 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   app.delete("/api/setup/remote", (c) => wizard(c, () => (setup as SetupService).stopRemote()));
   // Starting the local engine is a job (image, start, load, a first answer); null stops it.
   // The local model turned on or off (2026-11-04); on is a job that loads it again.
+  // The local engine's sleep (p3.18.2): minutes without a call before it frees RAM and card; 0 never. No restart.
+  app.put("/api/setup/engine/sleep", async (c) => {
+    const b = z
+      .object({ minutes: z.number().int().min(0).max(1440) })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: "Minutes from 0 to 1440" }, 400);
+    try {
+      return c.json(await (setup as SetupService).setEngineSleep(b.data.minutes), 200);
+    } catch (err) {
+      return c.json({ error: (err as Error).message }, 400);
+    }
+  });
   app.put("/api/setup/engine/power", (c) =>
     wizard(c, async () => {
       const b = await parsed(c, z.object({ on: z.boolean() }));

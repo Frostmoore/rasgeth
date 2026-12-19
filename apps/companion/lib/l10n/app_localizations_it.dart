@@ -22430,4 +22430,18 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get vkKcHomeAddressHelp => 'L\'IP del computer che lo serve, per esempio 192.168.1.12.';
+
+  @override
+  String get moLmSleepAfter => 'Si spegne dopo';
+
+  @override
+  String moLmSleepMinutes(String n) {
+    return '$n minuti senza uso';
+  }
+
+  @override
+  String get moLmSleepNever => 'mai';
+
+  @override
+  String get moLmSleeping => 'In pausa: si riaccende al prossimo messaggio (RAM e scheda libere).';
 }

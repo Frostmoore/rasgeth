@@ -38585,6 +38585,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The IP of the computer that serves it, like 192.168.1.12.'**
   String get vkKcHomeAddressHelp;
+
+  /// No description provided for @moLmSleepAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeps after'**
+  String get moLmSleepAfter;
+
+  /// No description provided for @moLmSleepMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} minutes unused'**
+  String moLmSleepMinutes(String n);
+
+  /// No description provided for @moLmSleepNever.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get moLmSleepNever;
+
+  /// No description provided for @moLmSleeping.
+  ///
+  /// In en, this message translates to:
+  /// **'Asleep: it wakes at the next message (RAM and card are free).'**
+  String get moLmSleeping;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

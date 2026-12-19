@@ -17,7 +17,7 @@ import '../../ui/chat/file_download.dart' show byteWords;
 import '../../ui/dialogs.dart';
 import '../../ui/icons.dart';
 import '../api/models_api.dart';
-import '../automations/automation_kit.dart' show AutoChips;
+import '../automations/automation_kit.dart' show AutoChips, PickBox;
 import '../knowledge_kit.dart';
 import '../rules_kit.dart';
 import 'improvements.dart';
@@ -728,6 +728,7 @@ class _ModelPanelState extends State<_ModelPanel> {
             choices: _choices,
             stream: widget.stream,
             draftName: m.draftFile == null ? null : targetName(m.draftFile!.file),
+            modelMtp: m.improvement('speculative')?.mtp ?? false,
             onChange: _changed,
           ),
         ],
@@ -750,8 +751,12 @@ class _FileActions extends StatefulWidget {
     this.choices,
     this.stream = false,
     this.draftName,
+    this.modelMtp = false,
     required this.onChange,
   });
+
+  /// p3.18.2: the model has its own MTP heads, so «off» is sent to turn them off too.
+  final bool modelMtp;
 
   /// The card's improvements (p3.12.6) and Deep Field, as the activation sends them.
   final EngineChoices? choices;
@@ -1034,6 +1039,23 @@ class _FileActionsState extends State<_FileActions> {
                       }),
                 child: Text(l.moLmUseForAgents),
               ),
+              // p3.18.2: unused for a while it frees the RAM and the card; the next message wakes it.
+              if (!_off)
+                SizedBox(
+                  width: 260,
+                  child: PickBox<int>(
+                    label: l.moLmSleepAfter,
+                    help: _s.engineSleeping ? l.moLmSleeping : null,
+                    boxKey: const Key('lm-sleep'),
+                    options: [
+                      for (final m in const [5, 10, 15, 30, 60]) (m, l.moLmSleepMinutes('$m')),
+                      (0, l.moLmSleepNever),
+                    ],
+                    value: _s.engineSleepAfterMin,
+                    keyOf: (v) => 'lm-sleep-$v',
+                    onChanged: (v) => _act(() => client!.setEngineSleep(v)),
+                  ),
+                ),
             ] else if (eng?.state != 'running')
               FilledButton.icon(
                 key: const Key('lm-start'),
@@ -1043,6 +1065,7 @@ class _FileActionsState extends State<_FileActions> {
                       widget.variant,
                       _name,
                       stream: widget.stream,
+                      modelMtp: widget.modelMtp,
                       draftModel: _files.any((f) => f.file == widget.draftName && !f.partial)
                           ? widget.draftName
                           : null,

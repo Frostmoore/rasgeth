@@ -688,6 +688,7 @@ function FileActions({
   improve,
   speculative,
   off,
+  sleep,
   onChange,
 }: {
   repo: string | null;
@@ -701,10 +702,14 @@ function FileActions({
   stream?: boolean;
   /** The card's improvements chosen for the start (p3.12.6). */
   improve?: EngineChoices | undefined;
-  /** Start it with speculative decoding (2026-11-04). */
-  speculative?: { speculative: "draft" | "ngram" | "mtp"; draftModel?: string } | undefined;
+  /** Start it with speculative decoding (2026-11-04); «none» even without the model's own MTP (p3.18.2). */
+  speculative?:
+    | { speculative: "draft" | "ngram" | "mtp" | "none"; draftModel?: string }
+    | undefined;
   /** The model in use, turned off by the person (2026-11-04). */
   off?: boolean | undefined;
+  /** The engine's sleep (p3.18.2): its minutes (0 never) and whether it sleeps now. */
+  sleep?: { minutes: number; sleeping: boolean } | undefined;
   onChange: () => void;
 }) {
   const name = target(file);
@@ -826,6 +831,23 @@ function FileActions({
                 {t("lmUseForAgents")}
               </button>
               {used && <span class="notice ok">{t("lmUsedForAgents")}</span>}
+              {/* p3.18.2: unused for a while, it frees the RAM and the card; the next message wakes it. */}
+              {!off && sleep && (
+                <span class="lm-sleep">
+                  <span>{t("lmSleepAfter")}</span>
+                  <DropChoice<string>
+                    class="field"
+                    label={t("lmSleepAfter")}
+                    value={String(sleep.minutes)}
+                    options={["5", "10", "15", "30", "60", "0"].map((v) => ({
+                      id: v,
+                      label: v === "0" ? t("lmSleepNever") : t("lmSleepMinutes", { n: v }),
+                    }))}
+                    onChange={(v) => act(() => getApi().setEngineSleep(Number(v)))}
+                  />
+                  {sleep.sleeping && <span class="notice">{t("lmSleeping")}</span>}
+                </span>
+              )}
             </>
           ) : (
             eng?.state !== "running" && (
@@ -1428,13 +1450,16 @@ function ModelPanel({
   const draftName = m.draftFile ? target(m.draftFile.file) : undefined;
   const draftReady = !!draftName && files.some((f) => f.file === draftName && !f.partial);
   const chosenSpec =
-    spec === "ngram"
-      ? { speculative: "ngram" as const }
-      : spec === "mtp" && mtpAvailable
-        ? { speculative: "mtp" as const }
-        : spec === "draft" && draftReady && draftName
-          ? { speculative: "draft" as const, draftModel: draftName }
-          : undefined;
+    spec === "none" && mtpAvailable
+      ? // p3.18.2: «off» is off, even this model's own MTP (on by default where it was measured).
+        { speculative: "none" as const }
+      : spec === "ngram"
+        ? { speculative: "ngram" as const }
+        : spec === "mtp" && mtpAvailable
+          ? { speculative: "mtp" as const }
+          : spec === "draft" && draftReady && draftName
+            ? { speculative: "draft" as const, draftModel: draftName }
+            : undefined;
   // The improvements (p3.12.6): what runs now for this model, and what the person switched on.
   const eng = s.config.engine;
   const [flags, setFlags] = useState({
@@ -1721,6 +1746,12 @@ function ModelPanel({
             improve={choices}
             speculative={chosenSpec}
             off={inUse && s.config.engine?.off === true}
+            {...(inUse && {
+              sleep: {
+                minutes: s.config.engine?.sleepAfterMin ?? 15,
+                sleeping: s.engineSleeping === true,
+              },
+            })}
             onChange={onChange}
           />
         </>

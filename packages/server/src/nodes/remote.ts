@@ -245,7 +245,7 @@ export class NodeProvider implements Provider {
       maxOutputTokens: found?.maxOutputTokens ?? 4096,
       supportsEffort: found?.supportsEffort ?? false,
       ...(found?.vision && { vision: true }),
-      name: `${found?.name ?? m} (via ${this.t.name})`,
+      name: `${fileLabel(found?.name ?? m)} (via ${this.t.name})`,
       ...(!found && { unconfirmed: true }),
     };
   }
@@ -308,4 +308,18 @@ export class NodeProvider implements Provider {
       completion: { ...c, model: `${provider}:${c.model}`, provider: this.id },
     };
   }
+}
+
+/**
+ * A node's local model by its file's name (p3.18.2: Coder listed Rig's Qwen as «C:\\Users\\…\\Qwen4-…-00001-of-00002.gguf»):
+ * without the folder, the part number and the extension; any other name as it is.
+ */
+export function fileLabel(name: string): string {
+  if (!/[\\/]/.test(name) && !/\.gguf$/i.test(name)) return name;
+  const file =
+    name
+      .replace(/^local:/, "")
+      .split(/[\\/]/)
+      .pop() ?? name;
+  return file.replace(/-\d{5}-of-\d{5}\.gguf$/i, "").replace(/\.gguf$/i, "");
 }

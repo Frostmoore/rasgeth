@@ -12551,6 +12551,14 @@ button.kc-item:hover {
 }
 
 /* The local model on or off: a switch with its word, lit when on (2026-11-07). */
+/* The engine's sleep (p3.18.2): its minutes beside the switch. */
+.lm-sleep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .lm-power {
   display: inline-flex;
   align-items: center;
