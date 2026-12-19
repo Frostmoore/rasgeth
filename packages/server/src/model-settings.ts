@@ -39,13 +39,10 @@ export const QWEN4_SMALL_GPU_CTX = 65536;
 export const QWEN4_CPU_CTX_MIN = 32768;
 export const QWEN4_CPU_CTX_MAX = 65536;
 
-/** The experts' cache measured on a 16 GB card (Rig, 2026-12-19: 6 GB 96/107/96 t/s at 8/32/128K, llama.cpp's own pick 83/107/88). */
-export const QWEN4_MOE_CACHE_MIB_16GB = 6144;
-
 /**
  * Qwen4-35B-A3B (arch `qwen4exp`). Card of its own: `--fit on` (the experts that do not fit go to RAM), flash attention
  * and 8-bit keys and values, passes of 2048, and since p3.18.2 a cache on the card for the experts kept in RAM: 6 GB on
- * a 16 GB card (measured), sized by llama.cpp on any other (`--moe-cache-fit`), with MTP proposing 2 tokens (how it was
+ * every card sized by llama.cpp from its free memory (`--moe-cache-fit`), with MTP proposing 2 tokens (how it was
  * measured with the cache; without it MTP changed nothing on the card). Processor alone: threads =
  * physical cores (at most 12), the same passes and cache, flash attention (needed with the 8-bit cache), MTP with one
  * token proposed (Coder: 11.9 t/s against 10.9 with two). A built-in graphics unit is not used: it was slower than the
@@ -64,9 +61,9 @@ export function qwen4Settings(hw: ModelSettingsHardware): ModelSettings {
         "on",
         ...base,
         "--no-mmproj-offload",
-        ...(hw.vramGb >= 16 && hw.vramGb < 20
-          ? ["--moe-cache-mib", String(QWEN4_MOE_CACHE_MIB_16GB)]
-          : ["--moe-cache-fit"]),
+        // Sized by llama.cpp from the card's free memory, with Rasgeth's margin (p3.18.3): a fixed 6 GB (96/107/96 t/s
+        // on Rig, 2026-12-19) ran out of memory once the desktop's programs took half a GB more; sized, 86/97 t/s.
+        "--moe-cache-fit",
       ],
       mtp: { depth: 2 },
     };

@@ -10,12 +10,12 @@ import {
 const BASE = ["-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-b", "2048", "-ub", "2048"];
 
 describe("Qwen4-35B-A3B's settings by computer (measured 2026-12-08, the experts' cache 2026-12-19)", () => {
-  it("a 16 GB card (Rig): --fit on, flash attention, 8-bit cache, passes of 2048, 128K, a 6 GB experts' cache, MTP 2, no -t", () => {
+  it("a 16 GB card (Rig): --fit on, flash attention, 8-bit cache, passes of 2048, 128K, the experts' cache sized by llama.cpp, MTP 2, no -t", () => {
     const s = qwen4Settings({ kind: "gpu", vramGb: 16, ramGb: 64, physicalCores: 12 });
     expect(s).toEqual({
       device: "gpu",
       ctx: 131072,
-      args: ["--fit", "on", ...BASE, "--no-mmproj-offload", "--moe-cache-mib", "6144"],
+      args: ["--fit", "on", ...BASE, "--no-mmproj-offload", "--moe-cache-fit"],
       mtp: { depth: 2 },
     });
     expect(s.threads).toBeUndefined();
@@ -26,6 +26,11 @@ describe("Qwen4-35B-A3B's settings by computer (measured 2026-12-08, the experts
     expect(big.ctx).toBe(131072);
     expect(big.args).toContain("--moe-cache-fit");
     expect(big.args).not.toContain("--moe-cache-mib");
+    // Never a fixed size (p3.18.3): 6 GB fixed ran out of the card's memory on Rig with the desktop's programs open.
+    for (const vramGb of [8, 12, 16, 24, 48])
+      expect(
+        qwen4Settings({ kind: "gpu", vramGb, ramGb: 64, physicalCores: 12 }).args,
+      ).not.toContain("--moe-cache-mib");
     expect(big.mtp).toEqual({ depth: 2 });
     const small = qwen4Settings({ kind: "gpu", vramGb: 8, ramGb: 32, physicalCores: 8 });
     expect(small.device).toBe("gpu");

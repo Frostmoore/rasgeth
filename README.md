@@ -499,6 +499,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
   appointments, notify the person, and automations that start before an appointment.
 - **3.18.1**: keys for services at home: a key reaches its service at a home address the person gives.
 - **3.18.2**: Qwen4 with the experts' cache on the card (about twice as fast), the local model asleep when unused.
+- **3.18.3**: the experts' cache always sized from the card's free memory (a fixed 6 GB could run out of it).
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
