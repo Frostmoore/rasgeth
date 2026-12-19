@@ -147,7 +147,7 @@ void main() {
     var writes = 0;
     final m = await packMessage('look', const [
       AttachedPath('big.bin', 'assets/big.bin', 300000),
-    ], upload: (_, _) async => writes++);
+    ], upload: (_, _, _) async => writes++);
     expect(writes, 0);
     expect(m.text, contains('<attachment name="big.bin" path="assets/big.bin" size="300000" />'));
   });

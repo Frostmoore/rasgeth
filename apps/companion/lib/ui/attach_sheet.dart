@@ -4,9 +4,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../api/attachments.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
 import 'capture_screen.dart';
@@ -18,12 +20,25 @@ bool Function() attachOnPhone = () => !kIsWeb && (Platform.isAndroid || Platform
 /// Opens the capture screen and gives back what it took; tests give their own.
 Future<CapturedFile?> Function(BuildContext context) captureForAttach = openCapture;
 
+/// The system's picker: a file with a place on the disk stays there and is sent in pieces; one
+/// without (the web) comes as its bytes. Nothing is read whole here.
+Future<List<PickedFile>> pickFilesForAttach() async {
+  final files = await FilePicker.pickFiles();
+  return [
+    for (final f in files)
+      if (!kIsWeb && f.path != null && f.path!.isNotEmpty)
+        PickedFile.disk(f.name, f.path!, await File(f.path!).length())
+      else
+        PickedFile.bytes(f.name, await f.readAsBytes()),
+  ];
+}
+
 enum AttachChoice { camera, file }
 
 /// Asks what to attach and gives back the files: [pickFiles] is the system picker's.
-Future<List<CapturedFile>> chooseAttachments(
+Future<List<PickedFile>> chooseAttachments(
   BuildContext context,
-  Future<List<CapturedFile>> Function() pickFiles,
+  Future<List<PickedFile>> Function() pickFiles,
 ) async {
   if (!attachOnPhone()) return pickFiles();
   final choice = await showModalBottomSheet<AttachChoice>(
@@ -37,7 +52,7 @@ Future<List<CapturedFile>> chooseAttachments(
       return pickFiles();
     case AttachChoice.camera:
       final f = await captureForAttach(context);
-      return f == null ? const [] : [f];
+      return f == null ? const [] : [PickedFile.bytes(f.$1, f.$2)];
   }
 }
 

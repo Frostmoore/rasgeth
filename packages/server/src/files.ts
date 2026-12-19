@@ -1,7 +1,18 @@
-import { createReadStream } from "node:fs";
-import { lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { createReadStream, createWriteStream } from "node:fs";
+import {
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  statfs,
+  writeFile,
+} from "node:fs/promises";
 import { basename, dirname, extname, relative, sep } from "node:path";
-import type { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { LocalWorkspace } from "@redgiant/tools";
 import type { RedGiantCore } from "./core.js";
 import { BadRequestError, NotFoundError } from "./core.js";
@@ -38,6 +49,23 @@ export const MAX_READ_BYTES = 5 * 1024 * 1024;
 export const TRASH = ".trash";
 
 /** Someone else changed the file since it was read: the human chooses what wins. */
+/** The disk would be left too full: nothing is written (HTTP 507). */
+export class DiskFullError extends Error {}
+
+/**
+ * What an upload always leaves free on the disk (p3.18.4, the person: «occhio che non mi deve esplodere RAM e dischi»):
+ * 5 GB, or 5% of the disk when that is more.
+ */
+export function diskReserve(totalBytes: number): number {
+  return Math.max(5 * 1024 ** 3, Math.floor(totalBytes * 0.05));
+}
+
+/** Free and total bytes of the disk a folder is on. */
+export async function diskOf(dir: string): Promise<{ free: number; total: number }> {
+  const s = await statfs(dir);
+  return { free: Number(s.bavail) * Number(s.bsize), total: Number(s.blocks) * Number(s.bsize) };
+}
+
 export class ConflictError extends Error {
   constructor(
     message: string,
@@ -200,6 +228,54 @@ export class FileService {
     return { path: target, modifiedAt: (await stat(abs)).mtime.toISOString() };
   }
 
+  /**
+   * An attachment of any size (p3.18.4): the body flows to the disk in pieces (never whole in memory), into a
+   * `.part` file renamed when complete. The disk keeps `diskReserve` free: a declared size that would not fit is
+   * refused before a byte is written, and a body that grows past it is stopped and its part removed.
+   */
+  async upload(
+    ownerId: string,
+    scopeText: string,
+    path: string,
+    body: ReadableStream<Uint8Array> | Readable,
+    declaredBytes?: number,
+    disk: (dir: string) => Promise<{ free: number; total: number }> = diskOf,
+  ): Promise<{ path: string; size: number }> {
+    const { ws, projectId } = await this.root(ownerId, parseScope(scopeText), true);
+    const abs = await ws.resolve(path);
+    await mkdir(dirname(abs), { recursive: true });
+    const d = await disk(dirname(abs));
+    const reserve = diskReserve(d.total);
+    const room = d.free - reserve;
+    if (declaredBytes !== undefined && declaredBytes > room)
+      throw new DiskFullError(
+        `Not enough room on the disk for ${path}: it needs ${gb(declaredBytes)}, ${gb(Math.max(0, room))} can be used (${gb(reserve)} always stay free)`,
+      );
+    const part = `${abs}.part`;
+    let size = 0;
+    const counter = new Transform({
+      transform(chunk: Buffer, _enc, done) {
+        size += chunk.length;
+        if (size > room)
+          done(new DiskFullError(`The disk is almost full: ${path} was stopped at ${gb(size)}`));
+        else done(null, chunk);
+      },
+    });
+    const source =
+      body instanceof Readable
+        ? body
+        : Readable.fromWeb(body as import("node:stream/web").ReadableStream);
+    try {
+      await pipeline(source, counter, createWriteStream(part));
+    } catch (err) {
+      await rm(part, { force: true }).catch(() => {});
+      throw err;
+    }
+    await rename(part, abs);
+    await this.log(ownerId, projectId, scopeText, "write", path);
+    return { path, size };
+  }
+
   async mkdir(ownerId: string, scopeText: string, path: string): Promise<void> {
     const { ws, projectId } = await this.root(ownerId, parseScope(scopeText), true);
     await mkdir(await ws.resolve(path), { recursive: true });
@@ -250,3 +326,5 @@ export class FileService {
     return { stream: createReadStream(abs), size: st.size, name: abs.split(sep).pop() ?? "file" };
   }
 }
+
+const gb = (n: number) => `${(n / 1024 ** 3).toFixed(1)} GB`;

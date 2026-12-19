@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rgcompanion/api/attachments.dart';
 import 'package:rgcompanion/l10n/app_localizations.dart';
 import 'package:rgcompanion/theme/colors.dart';
 import 'package:rgcompanion/ui/attach_sheet.dart';
@@ -37,7 +38,7 @@ class _FakeDriver implements CaptureDriver {
   Future<void> dispose() async {}
 }
 
-Widget _app(Future<List<CapturedFile>> Function(BuildContext) go) => MaterialApp(
+Widget _app(Future<List<PickedFile>> Function(BuildContext) go) => MaterialApp(
   theme: ThemeData(extensions: const [RgColors.light]),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
@@ -61,7 +62,7 @@ void main() {
       _app(
         (c) => chooseAttachments(c, () async {
           picked++;
-          return [('a.txt', Uint8List(1))];
+          return [PickedFile.bytes('a.txt', Uint8List(1))];
         }),
       ),
     );

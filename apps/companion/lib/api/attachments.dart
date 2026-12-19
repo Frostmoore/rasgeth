@@ -4,14 +4,22 @@
 // workspace (its project's, or God's) and the message names its path. The composer and
 // «Share to RedGiant» use the same rules.
 import 'dart:convert';
+import 'dart:io' show File;
 import 'dart:typed_data';
 
 import 'types.dart';
 
 const int kMaxImageBytes = 5 * 1024 * 1024;
-const int kMaxFileBytes = 25 * 1024 * 1024;
 const int kMaxTextChars = 200000;
-const int kMaxAttached = 10;
+
+/// There is no limit on how many files go with a message nor on their size (p3.18.4): what stays
+/// inside the message is capped (as the page's `MAX_INLINE_*`), the rest travels as files, sent
+/// in pieces from the disk.
+const int kMaxInlineImages = 20;
+const int kMaxInlineText = 400000;
+
+/// A photo bigger than this is not decoded here (the phone's memory): it goes as a file.
+const int kMaxImageDecode = 40 * 1024 * 1024;
 
 const _imageTypes = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'};
 final _textNames = RegExp(
@@ -39,10 +47,45 @@ class AttachedText extends Attached {
   final String content;
 }
 
+/// A file that travels as a file: its bytes in memory (pasted, dropped data), or a path on the
+/// disk read in pieces when it is sent (never whole in memory).
 class AttachedFile extends Attached {
-  const AttachedFile(super.name, this.bytes);
+  AttachedFile(super.name, Uint8List this.bytes) : path = null, size = bytes.length, temp = false;
 
-  final Uint8List bytes;
+  /// [temp]: a copy made for this message (a file fetched from another workspace), deleted by
+  /// [discardAttached] once the message is out or the card removed.
+  const AttachedFile.disk(super.name, String this.path, this.size, {this.temp = false})
+    : bytes = null;
+
+  final Uint8List? bytes;
+  final String? path;
+  final int size;
+  final bool temp;
+
+  /// The content, in pieces.
+  Stream<List<int>> open() => bytes != null ? Stream.value(bytes!) : File(path!).openRead();
+}
+
+/// Deletes the temporary copies among [files] (what was never kept whole in memory is not a leak
+/// on the disk either).
+void discardAttached(Iterable<Attached> files) {
+  for (final f in files) {
+    if (f is AttachedFile && f.temp && f.path != null) {
+      File(f.path!).parent.delete(recursive: true).then<void>((_) {}, onError: (_) {});
+    }
+  }
+}
+
+/// What the person picked or dropped: its bytes (camera, paste) or its place on the disk.
+class PickedFile {
+  const PickedFile.bytes(this.name, Uint8List this.bytes) : path = null, size = null;
+
+  const PickedFile.disk(this.name, String this.path, int this.size) : bytes = null;
+
+  final String name;
+  final Uint8List? bytes;
+  final String? path;
+  final int? size;
 }
 
 /// A file already in the agent's workspace, dragged from the files panel (G42.5): the message
@@ -78,8 +121,9 @@ String? imageTypeOf(String name, [String? mimeType]) {
   };
 }
 
-/// A file as the composer holds it, or null when it is too big to send at all.
-Attached? classify(String name, Uint8List bytes, {String? mimeType}) {
+/// A file as the composer holds it (its bytes in memory). Nothing is too big: what does not stay
+/// inside the message is a file.
+Attached classify(String name, Uint8List bytes, {String? mimeType}) {
   final image = imageTypeOf(name, mimeType);
   if (image != null && bytes.length <= kMaxImageBytes) return AttachedImage(name, image, bytes);
   final texty = (mimeType != null && _textTypes.hasMatch(mimeType)) || _textNames.hasMatch(name);
@@ -90,7 +134,6 @@ Attached? classify(String name, Uint8List bytes, {String? mimeType}) {
       // Not UTF-8 after all: a file.
     }
   }
-  if (bytes.length > kMaxFileBytes) return null;
   return AttachedFile(name, bytes);
 }
 
@@ -105,7 +148,8 @@ String safeFileName(String name) {
   return s.isEmpty ? 'file' : s;
 }
 
-typedef Upload = Future<void> Function(String path, Uint8List bytes);
+/// Writes one file into the workspace: its content in pieces and its size.
+typedef Upload = Future<void> Function(String path, Stream<List<int>> body, int size);
 
 /// The message's text and images, files written with [upload] first (none: named as not sent).
 Future<({String text, List<Map<String, Object?>> images})> packMessage(
@@ -120,10 +164,26 @@ Future<({String text, List<Map<String, Object?>> images})> packMessage(
   final at = now ?? DateTime.now();
   final day = at.toUtc().toIso8601String().substring(0, 10);
   var n = 0;
+  var inlineText = 0;
   for (final f in files) {
     switch (f) {
+      case AttachedText(:final name, :final content)
+          when upload != null && inlineText + content.length > kMaxInlineText:
+        // Past the message's share, a text travels as a file like the others.
+        final path =
+            '.attachments/$day/${(at.millisecondsSinceEpoch + n++).toRadixString(36)}-${safeFileName(name)}';
+        final bytes = utf8.encode(content);
+        await upload(path, Stream.value(bytes), bytes.length);
+        out.write('\n\n<attachment name="$name" path="$path" size="${bytes.length}" />');
       case AttachedText(:final name, :final content):
+        inlineText += content.length;
         out.write('\n\n<attachment name="$name">\n$content\n</attachment>');
+      case AttachedImage(:final name, :final bytes)
+          when upload != null && images.length >= kMaxInlineImages:
+        final path =
+            '.attachments/$day/${(at.millisecondsSinceEpoch + n++).toRadixString(36)}-${safeFileName(name)}';
+        await upload(path, Stream.value(bytes), bytes.length);
+        out.write('\n\n<attachment name="$name" path="$path" size="${bytes.length}" />');
       case AttachedImage(:final name, :final mediaType, :final bytes):
         images.add({
           'type': 'image',
@@ -138,8 +198,8 @@ Future<({String text, List<Map<String, Object?>> images})> packMessage(
         if (upload != null) {
           final stamp = (at.millisecondsSinceEpoch + n++).toRadixString(36);
           final path = '.attachments/$day/$stamp-${safeFileName(name)}';
-          final bytes = Uint8List.fromList(utf8.encode(content));
-          await upload(path, bytes);
+          final bytes = utf8.encode(content);
+          await upload(path, Stream.value(bytes), bytes.length);
           where = ' path="$path" size="${bytes.length}"';
         }
         out.write(
@@ -151,14 +211,14 @@ Future<({String text, List<Map<String, Object?>> images})> packMessage(
         );
       case AttachedPath(:final name, :final path, :final size):
         out.write('\n\n<attachment name="$name" path="$path" size="$size" />');
-      case AttachedFile(:final name, :final bytes):
+      case AttachedFile f:
         if (upload != null) {
           final stamp = (at.millisecondsSinceEpoch + n++).toRadixString(36);
-          final path = '.attachments/$day/$stamp-${safeFileName(name)}';
-          await upload(path, bytes);
-          out.write('\n\n<attachment name="$name" path="$path" size="${bytes.length}" />');
+          final path = '.attachments/$day/$stamp-${safeFileName(f.name)}';
+          await upload(path, f.open(), f.size);
+          out.write('\n\n<attachment name="${f.name}" path="$path" size="${f.size}" />');
         } else {
-          out.write('\n\n<attachment name="$name" size="${bytes.length}">($notSent)</attachment>');
+          out.write('\n\n<attachment name="${f.name}" size="${f.size}">($notSent)</attachment>');
         }
     }
   }

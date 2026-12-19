@@ -122,7 +122,7 @@ import { ISOLATION_HEADERS } from "./editor/zeta.js";
 import { MailboxNotFoundError } from "./email.js";
 import { emulatorRoutes } from "./emulators/routes.js";
 import { sessionMarkdown } from "./export.js";
-import { ConflictError, FileService } from "./files.js";
+import { ConflictError, DiskFullError, FileService } from "./files.js";
 import { type FirstAccessFrom, firstAccessOf, fromLocalNetwork } from "./first-access.js";
 import { firstBootRoutes } from "./firstboot-routes.js";
 import { godotRoutes } from "./godot-routes.js";
@@ -1793,6 +1793,25 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
     if (b.op === "rename") await files.rename(owner(c), b.scope, b.path, b.to);
     if (b.op === "delete") await files.remove(owner(c), b.scope, b.path);
     return c.json({ ok: true as const }, 200);
+  });
+  // An attachment of any size (p3.18.4): the raw body to the disk in pieces, outside OpenAPI because it is not JSON.
+  app.put("/api/files/upload", async (c) => {
+    const scope = c.req.query("scope");
+    const path = c.req.query("path");
+    const size = Number(c.req.query("size") ?? Number.NaN);
+    const body = c.req.raw.body;
+    if (!scope || !path || !body)
+      return c.json({ error: "scope, path and a body are needed" }, 400);
+    try {
+      return c.json(
+        await files.upload(owner(c), scope, path, body, Number.isFinite(size) ? size : undefined),
+        200,
+      );
+    } catch (err) {
+      if (err instanceof DiskFullError)
+        return c.json({ error: err.message, code: "disk_full" }, 507);
+      throw err;
+    }
   });
   // Raw download (any size, any type): outside OpenAPI because it is not JSON.
   app.get("/api/files/raw", async (c) => {

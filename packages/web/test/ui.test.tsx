@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 import type { Event } from "@redgiant/protocol";
 import { render } from "@testing-library/preact";
-import { beforeEach, describe, expect, it } from "vitest";
-import { packMessage, pastedAttachment, pastedExt } from "../src/components/Composer.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Api } from "../src/api.js";
+import {
+  packMessage,
+  pastedAttachment,
+  pastedExt,
+  takeFiles,
+  uploadTo,
+} from "../src/components/Composer.js";
 import { MetricsBar } from "../src/components/MetricsBar.js";
 import { modelNote } from "../src/components/ModelMenu.js";
 import { QuestionCard } from "../src/components/QuestionCard.js";
@@ -274,7 +281,7 @@ describe("layout", () => {
 
 describe("packMessage", () => {
   it("puts text files inline, photos as parts and saves the other files in .attachments", async () => {
-    const uploads: [string, string][] = [];
+    const uploads: [string, Blob][] = [];
     const pdf = new File([new Uint8Array([37, 80, 68, 70])], "My report.pdf");
     const msg = await packMessage(
       "look",
@@ -289,12 +296,56 @@ describe("packMessage", () => {
       { type: "image", mediaType: "image/jpeg", data: "/9j/", name: "p.jpg" },
     ]);
     expect(uploads).toHaveLength(1);
-    const [path, data] = uploads[0] ?? ["", ""];
+    const [path, data] = uploads[0] ?? ["", new Blob()];
     expect(path).toMatch(/^\.attachments\/\d{4}-\d{2}-\d{2}\/[a-z0-9]+-My report\.pdf$/);
-    expect(data).toBe("JVBERg==");
+    // The file itself, sent in pieces from the disk (p3.18.4), not its bytes copied into the page.
+    expect(data).toBe(pdf);
     expect(msg.text).toBe(
       `look\n\n<attachment name="a.txt">\nAAA\n</attachment>\n\n<attachment name="My report.pdf" path="${path}" size="4" />`,
     );
+  });
+});
+
+describe("any number of attachments of any size (p3.18.4)", () => {
+  it("past the message's share, texts and pictures travel as files; nothing is refused", async () => {
+    const uploads: string[] = [];
+    const texts = Array.from({ length: 3 }, (_, i) => ({
+      kind: "text" as const,
+      name: `t${i}.txt`,
+      content: "x".repeat(150_000),
+    }));
+    const msg = await packMessage("all", texts, async (path) => void uploads.push(path));
+    // 400,000 characters inside: two texts; the third is a file.
+    expect(msg.text.match(/<attachment name="t\d\.txt">/g)).toHaveLength(2);
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]).toMatch(/-t2\.txt$/);
+  });
+
+  it("takes a hundred files without a limit", async () => {
+    const list = Array.from({ length: 100 }, (_, i) => new File([new Uint8Array(3)], `f${i}.bin`));
+    const r = await takeFiles([], list);
+    expect(r.files).toHaveLength(100);
+    expect(r.problem).toBeNull();
+  });
+
+  it("shows the attachment's progress while it goes, and nothing once it is sent", async () => {
+    const state = await import("../src/state.js");
+    await state.signIn("token", { keep: false }).catch(() => {});
+    const seen: (number | null)[] = [];
+    const spy = vi
+      .spyOn(Api.prototype, "uploadFile")
+      .mockImplementation(async (_scope, path, file, onProgress) => {
+        onProgress?.(file.size / 2, file.size);
+        seen.push(state.uploadProgress.value?.done ?? null);
+        return { path, size: file.size };
+      });
+    await uploadTo("platform")(".attachments/x/big.bin", new Blob([new Uint8Array(1000)]));
+    expect(seen).toEqual([500]);
+    expect(state.uploadProgress.value).toBeNull();
+    spy.mockRejectedValueOnce(new Error("disk full"));
+    await expect(uploadTo("platform")("y", new Blob(["a"]))).rejects.toThrow("disk full");
+    expect(state.uploadProgress.value).toBeNull();
+    spy.mockRestore();
   });
 });
 
@@ -315,7 +366,7 @@ describe("long pastes (p3.3.1)", () => {
   });
 
   it("are saved in .attachments and travel with their text", async () => {
-    const uploads: [string, string][] = [];
+    const uploads: [string, Blob][] = [];
     const content = "x".repeat(3000);
     const msg = await packMessage(
       "see",
@@ -325,7 +376,7 @@ describe("long pastes (p3.3.1)", () => {
     expect(uploads[0]?.[0]).toMatch(
       /^\.attachments\/\d{4}-\d{2}-\d{2}\/[a-z0-9]+-pasted-2026-11-07-183012\.txt$/,
     );
-    expect(atob(uploads[0]?.[1] ?? "")).toBe(content);
+    expect(await uploads[0]?.[1].text()).toBe(content);
     expect(msg.text).toContain(
       `path="${uploads[0]?.[0]}" size="3000" pasted="true">\n${content}\n</attachment>`,
     );

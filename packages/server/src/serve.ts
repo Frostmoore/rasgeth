@@ -69,6 +69,9 @@ export function serve(
     const server = nodeServe(
       { fetch: app.fetch, port: listen.port, hostname: listen.host ?? "0.0.0.0" },
       (info: AddressInfo) => {
+        // An attachment of any size may take long to arrive (p3.18.4): Node's 5 minutes per request become 12 hours
+        // (the headers' own limit stays, so a half-open connection is still closed).
+        (server as unknown as Server).requestTimeout = 12 * 3_600_000;
         const wss = attachWebSocket(server as unknown as Server, core, full, {
           pages,
           version,

@@ -13,6 +13,7 @@
 // its own, with the same tabs. The page inside answers an agent that looks (`canvas.query`) for
 // the app's Canvas: the app tells every page its tabs and which one is in view (`tabs`).
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -534,16 +535,22 @@ class CanvasShellState extends State<CanvasShell> with WidgetsBindingObserver {
     ({String name, String type, List<int> bytes})? pic;
     try {
       for (final f in await clipboardReader.files()) {
-        final type = sniffImage(f.$2);
+        // A file on the disk is read only when it fits what the editor takes.
+        final path = f.path;
+        if (path != null && (f.size ?? 0) > embedFileMax) continue;
+        final bytes = f.bytes ?? await File(path!).readAsBytes();
+        final type = sniffImage(bytes);
         if (type != null) {
-          pic = (name: f.$1, type: type, bytes: f.$2);
+          pic = (name: f.name, type: type, bytes: bytes);
           break;
         }
       }
       if (pic == null) {
         final img = await clipboardReader.image();
         final p = img == null || img.isEmpty ? null : await pastedImage(img);
-        if (p != null) pic = (name: p.$1, type: sniffImage(p.$2) ?? 'image/png', bytes: p.$2);
+        if (p != null) {
+          pic = (name: p.name, type: sniffImage(p.bytes!) ?? 'image/png', bytes: p.bytes!);
+        }
       }
     } on Object {
       pic = null;

@@ -1542,6 +1542,41 @@ class RedGiantClient {
     {'scope': scope, 'path': path, 'content': base64.encode(bytes), 'encoding': 'base64'},
   );
 
+  /// `PUT /api/files/upload` (p3.18.4): a file of any size sent as it is read ([body], [size] bytes),
+  /// never kept whole in memory; [onProgress] with the bytes sent and the total. A full disk
+  /// answers 507 `disk_full` (an [ApiException] with the server's words). The setup channel
+  /// carries text only: there the file goes whole, as before.
+  Future<void> uploadStream(
+    String scope,
+    String path,
+    Stream<List<int>> body,
+    int size, {
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    if (transport.kind == TransportKind.channel) {
+      final b = BytesBuilder(copy: false);
+      await body.forEach(b.add);
+      await writeFile(scope, path, b.takeBytes());
+      onProgress?.call(size, size);
+      return;
+    }
+    final query = {'scope': scope, 'path': path, 'size': '$size'};
+    try {
+      _decode(
+        await transport.upload(
+          'PUT',
+          _path('/api/files/upload', query),
+          headers: {..._headers(), 'content-type': 'application/octet-stream'},
+          length: size,
+          body: body,
+          onProgress: onProgress == null ? null : (sent) => onProgress(sent, size),
+        ),
+      );
+    } on TransportException catch (e) {
+      throw ApiException(0, e.message, certificate: e.certificate);
+    }
+  }
+
   /// `GET /api/update/status`: the last look for a new version.
   Future<UpdateStatus> updateStatus() async =>
       UpdateStatus.fromJson(_object(await _get('/api/update/status')));

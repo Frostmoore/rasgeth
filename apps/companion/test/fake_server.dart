@@ -2067,6 +2067,16 @@ class FakeRedGiant {
       written.add(b);
       return _json(r, 200, {'path': b['path'], 'modifiedAt': '2026-11-16T10:00:00.000Z'});
     }
+    if (r.method == 'PUT' && path == '/api/files/upload') {
+      // The streamed upload (p3.18.4): the body counted, never kept.
+      var n = 0;
+      await for (final c in r) {
+        n += c.length;
+      }
+      final q = r.uri.queryParameters;
+      written.add({'scope': q['scope'], 'path': q['path'], 'size': n, 'declared': q['size']});
+      return _json(r, 200, {'path': q['path'], 'size': n});
+    }
     if (r.method == 'GET' && path == '/api/models') {
       return _json(r, 200, [
         // The same model through the subscription and the API key (G40.9b).

@@ -22,11 +22,11 @@ import {
   IconSpinner,
   IconStop,
 } from "../icons.js";
-import { getApi, platformInfo } from "../state.js";
+import { getApi, platformInfo, uploadProgress } from "../state.js";
 import { askConfirm } from "./dialogs.js";
 import { lazy } from "./lazy.js";
 import { Acts } from "./SettingsKit.js";
-import { Modal } from "./ui.js";
+import { Modal, Progress } from "./ui.js";
 
 // The keychain's window comes only when a secret is moved there (3.5.11).
 const CredentialWindow = lazy<Parameters<typeof import("./Keychain.js").CredentialWindow>[0]>(() =>
@@ -45,8 +45,13 @@ export type Attachment =
   | { kind: "file"; name: string; file: File };
 
 const MAX_TEXT = 200_000;
-const MAX_FILES = 10;
-const MAX_BYTES = 25 * 1024 * 1024;
+// p3.18.4 (the person: «dimensioni illimitate e numero illimitato. Ma occhio che non mi deve esplodere RAM e dischi»):
+// no limit on the number or the size of attachments. What goes inside the message stays bounded (the model reads it
+// whole): at most MAX_INLINE_IMAGES pictures and MAX_INLINE_TEXT characters of text files; the rest travel as files,
+// sent in pieces from the disk. A picture bigger than MAX_IMAGE_DECODE is not decoded here (the page's memory).
+const MAX_INLINE_IMAGES = 20;
+const MAX_INLINE_TEXT = 400_000;
+const MAX_IMAGE_DECODE = 40 * 1024 * 1024;
 const LONG_SIDE = 2000;
 const TEXT_TYPES = /^(text\/|application\/(json|xml|javascript|x-yaml|x-sh|toml))/;
 const TEXT_NAMES =
@@ -96,7 +101,7 @@ async function asImage(f: File): Promise<Attachment> {
 }
 
 export async function classify(f: File): Promise<Attachment> {
-  if (f.type.startsWith("image/") && f.type !== "image/svg+xml") {
+  if (f.type.startsWith("image/") && f.type !== "image/svg+xml" && f.size <= MAX_IMAGE_DECODE) {
     try {
       return await asImage(f);
     } catch {
@@ -153,23 +158,19 @@ const safeName = (name: string) =>
   name.replace(/[^\p{L}\p{N}._\- ()]+/gu, "_").replace(/^\.+/, "") || "file";
 
 /**
- * The files the person picked or dropped, checked against the composer's limits (every one at most
- * 25 MB, ten in all): what to add, and the problem to say. Pure but for reading the files; the
- * simple interface's boxes use it too, so both take the same files.
+ * The files the person picked or dropped (p3.18.4: any number, any size): what to add. Read one at a time, so
+ * a hundred pictures are never decoded together. Pure but for reading the files; the simple interface's boxes use
+ * it too, so both take the same files.
  */
 export async function takeFiles(
   now: Attachment[],
   list: File[],
 ): Promise<{ files: Attachment[]; picked: Attachment[]; problem: string | null }> {
-  const big = list.filter((f) => f.size > MAX_BYTES);
-  let problem = big.length ? t("tooBig", { names: big.map((f) => f.name).join(", ") }) : null;
-  const picked = await Promise.all(list.filter((f) => f.size <= MAX_BYTES).map(classify));
-  const next = [...now, ...picked];
-  if (next.length > MAX_FILES) problem = t("tooMany", { n: String(MAX_FILES) });
-  return { files: next.slice(0, MAX_FILES), picked, problem };
+  const picked: Attachment[] = [];
+  for (const f of list) picked.push(await classify(f));
+  return { files: [...now, ...picked], picked, problem: null };
 }
-const takeJoin = (now: Attachment[], picked: Attachment[]) =>
-  [...now, ...picked].slice(0, MAX_FILES);
+const takeJoin = (now: Attachment[], picked: Attachment[]) => [...now, ...picked];
 
 /**
  * Turns the composer's content into a message: text files inline, images as parts, other
@@ -178,21 +179,37 @@ const takeJoin = (now: Attachment[], picked: Attachment[]) =>
 export async function packMessage(
   text: string,
   files: Attachment[],
-  upload?: (path: string, base64: string) => Promise<unknown>,
+  upload?: (path: string, file: Blob) => Promise<unknown>,
 ): Promise<{ text: string; images: ImagePart[] }> {
   let out = text;
   const images: ImagePart[] = [];
+  let inlineText = 0;
   const day = new Date().toISOString().slice(0, 10);
+  const pathFor = (name: string) =>
+    `.attachments/${day}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}-${safeName(name)}`;
   for (const f of files) {
-    if (f.kind === "text") out += `\n\n<attachment name="${f.name}">\n${f.content}\n</attachment>`;
-    else if (f.kind === "pasted") {
+    // Past the message's share (p3.18.4), a text or a picture travels as a file like the others.
+    if (f.kind === "text" && inlineText + f.content.length > MAX_INLINE_TEXT && upload) {
+      const path = pathFor(f.name);
+      const blob = new Blob([f.content]);
+      await upload(path, blob);
+      out += `\n\n<attachment name="${f.name}" path="${path}" size="${blob.size}" />`;
+    } else if (f.kind === "text") {
+      inlineText += f.content.length;
+      out += `\n\n<attachment name="${f.name}">\n${f.content}\n</attachment>`;
+    } else if (f.kind === "image" && images.length >= MAX_INLINE_IMAGES && upload) {
+      const path = pathFor(f.name);
+      const blob = await (await fetch(f.url)).blob();
+      await upload(path, blob);
+      out += `\n\n<attachment name="${f.name}" path="${path}" size="${blob.size}" />`;
+    } else if (f.kind === "pasted") {
       // Saved as a file the agent (and the canvas) can open; its text comes along too, unless
       // it is too long to carry inside the message.
       let where = "";
       if (upload) {
-        const path = `.attachments/${day}/${Date.now().toString(36)}-${safeName(f.name)}`;
+        const path = pathFor(f.name);
         const bytes = new TextEncoder().encode(f.content);
-        await upload(path, await toBase64(new Blob([bytes])));
+        await upload(path, new Blob([bytes]));
         where = ` path="${path}" size="${bytes.length}"`;
       }
       out +=
@@ -202,13 +219,50 @@ export async function packMessage(
     } else if (f.kind === "image")
       images.push({ type: "image", mediaType: f.mediaType, data: f.data, name: f.name });
     else if (upload) {
-      const path = `.attachments/${day}/${Date.now().toString(36)}-${safeName(f.name)}`;
-      await upload(path, await toBase64(f.file));
+      const path = pathFor(f.name);
+      await upload(path, f.file);
       out += `\n\n<attachment name="${f.name}" path="${path}" size="${f.file.size}" />`;
     } else
       out += `\n\n<attachment name="${f.name}" size="${f.file.size}">(${t("notSent")})</attachment>`;
   }
   return { text: out, images };
+}
+
+/**
+ * Sends one attachment to `scope`'s workspace, its progress shown above the message box while it goes (one at a time,
+ * as `packMessage` sends them).
+ */
+export function uploadTo(scope: string): (path: string, file: Blob) => Promise<unknown> {
+  return (path, file) => {
+    const start = Date.now();
+    uploadProgress.value = { done: 0, total: file.size, rate: null, secondsLeft: null };
+    return getApi()
+      .uploadFile(scope, path, file, (sent, total) => {
+        const secs = (Date.now() - start) / 1000;
+        const rate = secs > 1 ? sent / secs : null;
+        uploadProgress.value = {
+          done: sent,
+          total,
+          rate,
+          secondsLeft: rate ? Math.max(0, (total - sent) / rate) : null,
+        };
+      })
+      .finally(() => {
+        uploadProgress.value = null;
+      });
+  };
+}
+
+/** The attachment being sent, as a bar with its words; nothing when none is. */
+export function UploadProgress() {
+  const p = uploadProgress.value;
+  if (!p) return null;
+  return (
+    <div class="upload-progress">
+      <span class="ui-help">{t("sendingAttachment")}</span>
+      <Progress progress={p} />
+    </div>
+  );
 }
 
 type Recognition = {
@@ -560,6 +614,7 @@ export function Composer({
     >
       <div class="box">
         {top}
+        <UploadProgress />
         {files.length > 0 && (
           <div class="attachments">
             {files.map((f) =>
@@ -648,10 +703,6 @@ export function Composer({
               const long = pastedAttachment(e.clipboardData?.getData("text/plain") ?? "");
               if (!long) return;
               e.preventDefault();
-              if (files.length >= MAX_FILES) {
-                setProblem(t("tooMany", { n: String(MAX_FILES) }));
-                return;
-              }
               setFiles((now) => [...now, long]);
             }}
             onKeyDown={(e) => {

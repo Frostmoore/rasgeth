@@ -7,9 +7,9 @@
 // menu saves it whole. Product cards (G40.16) show as a carousel. Opened from «Salvati», the
 // conversation goes to the message and lights the passage up.
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -33,6 +33,7 @@ import '../theme/colors.dart';
 import '../ui/agent_menu.dart';
 import '../ui/artifact_frame_view.dart';
 import '../ui/attach_sheet.dart';
+import '../ui/upload_bar.dart';
 import '../ui/icons.dart';
 import '../ui/limits_bar.dart';
 import '../ui/markdown.dart';
@@ -218,6 +219,12 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
   Object? _bubblesFor;
   Timer? _litTimer;
   bool _sending = false;
+
+  /// The attachment going up now, for the bar above the box (p3.18.4).
+  UploadState? _uploading;
+  late final _uploads = UploadTracker((s) {
+    if (mounted) setState(() => _uploading = s);
+  });
   String? _note;
 
   /// The text before the last change: a long paste becomes a file beside the message (p3.3.1).
@@ -636,13 +643,13 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
     final c = app.client;
     var ok = false;
     final quotes = List.of(_quotes);
+    final sent = List.of(_attached);
+    String? failure;
     try {
       final packed = await packMessage(
         t.isEmpty && _attached.isNotEmpty ? l.attachmentOnly : t,
-        List.of(_attached),
-        upload: c == null
-            ? null
-            : (path, bytes) => c.writeFile(attachmentScope(_agent), path, bytes),
+        sent,
+        upload: c == null ? null : _uploads.into(c, attachmentScope(_agent)),
         notSent: l.attachmentNotSent,
       );
       ok = await app.send(
@@ -653,10 +660,13 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
         shown: t.isEmpty ? l.attachmentOnly : t,
         secretOk: secretOk,
       );
-    } on ApiException {
+    } on ApiException catch (e) {
       ok = false;
+      // A full disk says so in the server's words; the rest is «did not leave».
+      failure = e.code == 'disk_full' ? e.message : null;
     }
     if (!mounted) return;
+    if (ok) discardAttached(sent);
     setState(() {
       _sending = false;
       if (ok) {
@@ -665,48 +675,36 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
         _quotes.clear();
         _note = null;
       } else {
-        _note = l.sendFailed;
+        _note = failure ?? l.sendFailed;
       }
     });
   }
 
   /// Files dropped on the conversation (computers): the same rules as «Attach».
-  void _dropped() => _take(widget.drops?.take() ?? const <(String, Uint8List)>[]);
+  void _dropped() => _take(widget.drops?.take() ?? const <PickedFile>[]);
 
   /// Files dropped or pasted (Ctrl/Cmd+V): the same rules as «Attach».
-  void _take(List<(String, Uint8List)> files) {
+  void _take(List<PickedFile> files) {
     if (!mounted) return;
-    for (final (name, bytes) in files) {
-      unawaited(_add(name, bytes));
+    for (final f in files) {
+      unawaited(_add(f));
     }
   }
 
   Future<void> _attach() async {
-    final files = await chooseAttachments(context, () async {
-      final picked = await FilePicker.pickFiles();
-      return [for (final f in picked) (f.name, await f.readAsBytes())];
-    });
-    for (final (name, bytes) in files) {
+    final files = await chooseAttachments(context, pickFilesForAttach);
+    for (final f in files) {
       if (!mounted) return;
-      await _add(name, bytes);
+      await _add(f);
     }
   }
 
   /// A file for the message, with the page's rules: a photo is redrawn with its long side at
-  /// 2000 px as JPEG when it is bigger (`asImage`); one that cannot be read goes as a file.
-  Future<void> _add(String name, Uint8List bytes) async {
-    final l = AppLocalizations.of(context);
-    if (_attached.length >= kMaxAttached) {
-      setState(() => _note = l.cvTooMany('$kMaxAttached'));
-      return;
-    }
-    final a = await prepareAttachment(name, bytes);
+  /// 2000 px as JPEG when it is bigger (`asImage`); one that cannot be read, or is big, goes as a
+  /// file read from the disk in pieces. No limit on how many nor how big (p3.18.4).
+  Future<void> _add(PickedFile f) async {
+    final a = await prepareFile(f);
     if (!mounted) return;
-    if (a == null) {
-      setState(() => _note = l.attachmentTooBig(name));
-      return;
-    }
-    if (_attached.length >= kMaxAttached) return;
     setState(() => _attached.add(a));
   }
 
@@ -732,10 +730,6 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
     if (before.length - end < start) return;
     final card = pastedAttachment(inserted);
     if (card == null) return;
-    if (_attached.length >= kMaxAttached) {
-      setState(() => _note = AppLocalizations.of(context).cvTooMany('$kMaxAttached'));
-      return;
-    }
     _before = before;
     _text.value = TextEditingValue(
       text: before,
@@ -1220,6 +1214,7 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                         child: Text(_note!, style: TextStyle(color: c.err, fontSize: 13)),
                       ),
+                    UploadBar(state: _uploading),
                     ListenableBuilder(
                       listenable: app.voice,
                       builder: (context, _) {
@@ -1349,8 +1344,10 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
                                                   size: 14,
                                                   color: c.dim,
                                                 ),
-                                                onDeleted: () =>
-                                                    setState(() => _attached.removeAt(i)),
+                                                onDeleted: () {
+                                                  discardAttached([_attached[i]]);
+                                                  setState(() => _attached.removeAt(i));
+                                                },
                                               ),
                                             ),
                                       ],
@@ -1573,7 +1570,7 @@ class _Composer extends StatefulWidget {
   final VoidCallback onAttach;
 
   /// Files or an image pasted into the field.
-  final ValueChanged<List<(String, Uint8List)>> onFiles;
+  final ValueChanged<List<PickedFile>> onFiles;
   final VoidCallback onSend;
 
   @override

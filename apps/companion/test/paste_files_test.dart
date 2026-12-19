@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rgcompanion/api/attachments.dart';
 import 'package:rgcompanion/api/servers.dart';
 import 'package:rgcompanion/api/token_store.dart';
 import 'package:rgcompanion/api/types.dart';
@@ -90,19 +91,19 @@ void main() {
     });
 
     test('copied files first, then text wins over an image, then the image', () async {
-      final f = [('a.txt', Uint8List.fromList('ciao'.codeUnits))];
+      final f = [PickedFile.bytes('a.txt', Uint8List.fromList('ciao'.codeUnits))];
       expect(await readPastedFiles(_FakeClipboard(copied: f, picture: _png, text: true)), f);
       expect(await readPastedFiles(_FakeClipboard(picture: _png, text: true)), isEmpty);
       final img = await readPastedFiles(_FakeClipboard(picture: _png));
-      expect(img.single.$1, matches(RegExp(r'^pasted-\d{4}-\d\d-\d\d-\d{6}\.png$')));
-      expect(img.single.$2, _png);
+      expect(img.single.name, matches(RegExp(r'^pasted-\d{4}-\d\d-\d\d-\d{6}\.png$')));
+      expect(img.single.bytes, _png);
       expect(await readPastedFiles(_FakeClipboard()), isEmpty);
     });
 
     testWidgets('a BMP (Windows) becomes a PNG', (tester) async {
       final out = await tester.runAsync(() => pastedImage(_bmp()));
-      expect(out!.$1, endsWith('.png'));
-      expect(sniffImage(out.$2), 'image/png');
+      expect(out!.name, endsWith('.png'));
+      expect(sniffImage(out.bytes!), 'image/png');
     });
   });
 
@@ -174,8 +175,8 @@ void main() {
     testWidgets('copied files: one chip each', (tester) async {
       clipboardReader = _FakeClipboard(
         copied: [
-          ('note.md', Uint8List.fromList('# Ciao'.codeUnits)),
-          ('foto.jpg', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])),
+          PickedFile.bytes('note.md', Uint8List.fromList('# Ciao'.codeUnits)),
+          PickedFile.bytes('foto.jpg', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])),
         ],
         text: true,
       );
@@ -217,8 +218,8 @@ void main() {
       ) async {
         clipboardReader = _FakeClipboard(
           copied: [
-            ('note.md', Uint8List.fromList('# Ciao'.codeUnits)),
-            ('foto.jpg', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])),
+            PickedFile.bytes('note.md', Uint8List.fromList('# Ciao'.codeUnits)),
+            PickedFile.bytes('foto.jpg', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])),
           ],
         );
         await open(tester, size: size);

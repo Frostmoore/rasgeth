@@ -35,9 +35,15 @@ void main() {
   test('are saved in .attachments and travel with their text', () async {
     final uploads = <(String, Uint8List)>[];
     final content = 'x' * 3000;
-    final msg = await packMessage('see', [
-      AttachedPasted('pasted-2026-11-07-183012.txt', content),
-    ], upload: (path, bytes) async => uploads.add((path, bytes)));
+    final msg = await packMessage(
+      'see',
+      [AttachedPasted('pasted-2026-11-07-183012.txt', content)],
+      upload: (path, body, size) async {
+        final bytes = Uint8List.fromList((await body.toList()).expand((c) => c).toList());
+        expect(bytes.length, size);
+        uploads.add((path, bytes));
+      },
+    );
     expect(
       uploads.single.$1,
       matches(RegExp(r'^\.attachments/\d{4}-\d{2}-\d{2}/[a-z0-9]+-pasted-2026-11-07-183012\.txt$')),
@@ -59,12 +65,12 @@ void main() {
     final accented = 'è' * 2500;
     final a = await packMessage('', [
       AttachedPasted('a.txt', accented),
-    ], upload: (path, bytes) async => uploads.add(path));
+    ], upload: (path, body, size) async => uploads.add(path));
     expect(a.text, contains('size="5000" pasted="true">\n$accented\n</attachment>'));
     final huge = 'y' * (kMaxTextChars + 1);
     final b = await packMessage('', [
       AttachedPasted('b.txt', huge),
-    ], upload: (path, bytes) async => uploads.add(path));
+    ], upload: (path, body, size) async => uploads.add(path));
     expect(
       b.text,
       '\n\n<attachment name="b.txt" path="${uploads.last}" size="${huge.length}" '

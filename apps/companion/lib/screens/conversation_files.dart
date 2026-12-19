@@ -212,25 +212,36 @@ mixin _ConversationFiles on State<ConversationScreen> {
     final l = AppLocalizations.of(context);
     final client = _s.app.client;
     if (client == null || _s._readOnly) return;
-    if (_s._attached.length >= kMaxAttached) {
-      setState(() => _s._note = l.cvTooMany('$kMaxAttached'));
-      return;
-    }
     final same = f.scope == attachmentScope(_s._agent);
     final content =
-        (imageTypeOf(f.name) != null && f.size <= kMaxFileBytes) ||
+        (imageTypeOf(f.name) != null && f.size <= kMaxImageDecode) ||
         (isTextName(f.name) && f.size <= kMaxTextChars);
     if (same && !content) {
       setState(() => _s._attached.add(AttachedPath(f.name, f.path, f.size)));
       return;
     }
-    if (f.size > kMaxFileBytes) {
-      setState(() => _s._note = l.attachmentTooBig(f.name));
-      return;
-    }
     try {
-      final bytes = await client.fileRaw(f.scope, f.path);
-      if (mounted) await _s._add(f.name, bytes);
+      if (content) {
+        final bytes = await client.fileRaw(f.scope, f.path);
+        if (mounted) await _s._add(PickedFile.bytes(f.name, bytes));
+      } else {
+        // From another workspace and big: copied to a temporary file in pieces, never whole in
+        // memory, and sent from there.
+        final dir = await Directory.systemTemp.createTemp('rg-attach-');
+        final out = File('${dir.path}/${safeFileName(f.name)}');
+        await client.serverDownloadTo(
+          Uri(
+            path: '/api/files/raw',
+            queryParameters: {'scope': f.scope, 'path': f.path},
+          ).toString(),
+          out,
+        );
+        if (mounted) {
+          setState(() => _s._attached.add(AttachedFile.disk(f.name, out.path, f.size, temp: true)));
+        } else {
+          unawaited(dir.delete(recursive: true));
+        }
+      }
     } on ApiException {
       if (mounted) setState(() => _s._note = l.fxAttachFailed(f.name));
     }

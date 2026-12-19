@@ -62,7 +62,6 @@
   "appVersion": "Versione dell'app",
   "attachmentOnly": "(allegati)",
   "sendFailed": "Il messaggio non è partito: riprova.",
-  "attachmentTooBig": "{name} è troppo grande da inviare (oltre 25 MB).",
   "notLive": "Qui non c'è la connessione viva: le risposte si vedono riaprendo la conversazione.",
   "conversationEmpty": "Ancora niente: scrivi il primo messaggio.",
   "loading": "Carico…",
@@ -1334,7 +1333,6 @@
   "cvFindTook": "{via}, {seconds} s",
   "cvFindTookCut": "{via}, {seconds} s (fermata a {limit} s)",
   "cvFindTookInterrupted": "{via}, {seconds} s (interrotta)",
-  "cvTooMany": "Al massimo {n} allegati",
   "widgetTitle": "Widget",
   "widgetPreparing": "Sto preparando un widget…",
   "widgetOpenCanvas": "Apri nel Canvas",
@@ -6576,5 +6574,7 @@
   "moLmSleepNever": "mai",
   "moLmSleeping": "In pausa: si riaccende al prossimo messaggio (RAM e scheda libere).",
   "moLmSpecAuto": "Automatico (l'MTP del modello, misurato)",
-  "moLmSpecOff": "Spento"
+  "moLmSpecOff": "Spento",
+  "attachmentSending": "Invio dell'allegato",
+  "attachmentSecondsLeft": "{n} s rimanenti"
 }

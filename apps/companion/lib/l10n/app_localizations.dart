@@ -465,12 +465,6 @@ abstract class AppLocalizations {
   /// **'The message did not leave: try again.'**
   String get sendFailed;
 
-  /// No description provided for @attachmentTooBig.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} is too big to send (over 25 MB).'**
-  String attachmentTooBig(String name);
-
   /// No description provided for @notLive.
   ///
   /// In en, this message translates to:
@@ -8090,12 +8084,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{via}, {seconds} s (interrupted)'**
   String cvFindTookInterrupted(String via, String seconds);
-
-  /// The page's `tooMany` (packages/web/src/i18n.ts, tool/chat_words.mjs).
-  ///
-  /// In en, this message translates to:
-  /// **'{n} attachments at most'**
-  String cvTooMany(String n);
 
   /// No description provided for @widgetTitle.
   ///
@@ -38621,6 +38609,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off'**
   String get moLmSpecOff;
+
+  /// No description provided for @attachmentSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending the attachment'**
+  String get attachmentSending;
+
+  /// No description provided for @attachmentSecondsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s left'**
+  String attachmentSecondsLeft(String n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

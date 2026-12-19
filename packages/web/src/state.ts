@@ -1486,6 +1486,8 @@ export const notices = signal<
 export const questions = signal<QuestionRequestInfo[]>([]);
 export const budgets = signal<Budget[]>([]);
 export const lastError = signal<string | null>(null);
+/** The attachment being sent now, with its progress (p3.18.4: files of any size take time). */
+export const uploadProgress = signal<JobProgress | null>(null);
 /** Bumped on every board change pushed by the server: board views reload. */
 export const boardVersion = signal(0);
 /** Bumped when an automation is edited or one of its runs starts or ends. */

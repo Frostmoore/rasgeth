@@ -202,11 +202,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendFailed => 'The message did not leave: try again.';
 
   @override
-  String attachmentTooBig(String name) {
-    return '$name is too big to send (over 25 MB).';
-  }
-
-  @override
   String get notLive =>
       'No live connection here: answers show when you open the conversation again.';
 
@@ -4650,11 +4645,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String cvFindTookInterrupted(String via, String seconds) {
     return '$via, $seconds s (interrupted)';
-  }
-
-  @override
-  String cvTooMany(String n) {
-    return '$n attachments at most';
   }
 
   @override
@@ -22384,4 +22374,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moLmSpecOff => 'Off';
+
+  @override
+  String get attachmentSending => 'Sending the attachment';
+
+  @override
+  String attachmentSecondsLeft(String n) {
+    return '$n s left';
+  }
 }

@@ -17,7 +17,9 @@ import '../mascot/mascot_view.dart';
 import '../share/share_intake.dart';
 import '../theme/colors.dart';
 import '../ui/icons.dart';
+import '../api/image_shrink.dart' show prepareFile;
 import '../ui/settings_kit.dart';
+import '../ui/upload_bar.dart';
 import 'conversation_screen.dart';
 
 /// Where it goes: the Chat, or one agent.
@@ -64,7 +66,10 @@ class _ShareScreenState extends State<ShareScreen> {
     super.dispose();
   }
 
-  Future<List<int>> _read(String path) => widget.readFile?.call(path) ?? File(path).readAsBytes();
+  UploadState? _uploading;
+  late final _uploads = UploadTracker((s) {
+    if (mounted) setState(() => _uploading = s);
+  });
 
   Future<void> _send() async {
     final l = AppLocalizations.of(context);
@@ -80,19 +85,23 @@ class _ShareScreenState extends State<ShareScreen> {
           : app.agents.where((a) => a.id == _to).firstOrNull;
       final attached = <Attached>[];
       for (final i in widget.items.where((i) => i.isFile && i.path != null)) {
-        final bytes = await _read(i.path!);
-        final a = classify(i.name, Uint8List.fromList(bytes), mimeType: i.mimeType);
-        if (a == null) {
-          setState(() => _error = l.attachmentTooBig(i.name));
-          return;
+        final read = widget.readFile;
+        if (read != null) {
+          attached.add(
+            classify(i.name, Uint8List.fromList(await read(i.path!)), mimeType: i.mimeType),
+          );
+        } else {
+          // Left on the disk: only what goes inside the message is read, the rest is sent in pieces.
+          attached.add(
+            await prepareFile(PickedFile.disk(i.name, i.path!, await File(i.path!).length())),
+          );
         }
-        attached.add(a);
       }
       final text = sharedText(_note.text, widget.items);
       final packed = await packMessage(
         text.isEmpty ? l.attachmentOnly : text,
-        attached.take(kMaxAttached).toList(),
-        upload: (path, bytes) => c.writeFile(attachmentScope(agent), path, bytes),
+        attached,
+        upload: _uploads.into(c, attachmentScope(agent)),
         notSent: l.attachmentNotSent,
       );
       final sid = _to == kShareToChat
@@ -115,7 +124,8 @@ class _ShareScreenState extends State<ShareScreen> {
         ),
       );
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = l.errGeneric(e.message));
+      if (mounted)
+        setState(() => _error = e.code == 'disk_full' ? e.message : l.errGeneric(e.message));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -191,6 +201,7 @@ class _ShareScreenState extends State<ShareScreen> {
                   ],
                 ),
               ),
+              UploadBar(state: _uploading),
               Container(
                 decoration: BoxDecoration(
                   color: c.bg,

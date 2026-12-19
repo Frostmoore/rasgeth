@@ -569,17 +569,16 @@ describe("a topic", () => {
     await waitFor(() => expect(r.container.querySelectorAll(".smp-chip")).toHaveLength(0));
   });
 
-  it("takes the composer's limits: a file over 25 MB is refused with the same words", async () => {
+  it("takes the composer's files: a file of any size is taken (p3.18.4, no limit)", async () => {
     state.openTopic("t_trip", "Vacanza in Sardegna");
     const r = render(<SimpleApp />);
     const huge = new File(["x"], "enorme.bin");
-    Object.defineProperty(huge, "size", { value: 26 * 1024 * 1024 });
+    Object.defineProperty(huge, "size", { value: 26 * 1024 ** 3 });
     fireEvent.change(r.container.querySelector(".smp-attach input") as Element, {
       target: { files: [huge] },
     });
-    await waitFor(() => expect(r.container.querySelector(".smp-ask-problem")).not.toBeNull());
-    expect(r.container.querySelector(".smp-ask-problem")?.textContent).toContain("enorme.bin");
-    expect(r.container.querySelectorAll(".smp-chip")).toHaveLength(0);
+    await waitFor(() => expect(r.container.querySelectorAll(".smp-chip")).toHaveLength(1));
+    expect(r.container.querySelector(".smp-ask-problem")).toBeNull();
   });
 
   it("shows Stop while the conversation works, and it interrupts that turn (3.12.2)", async () => {

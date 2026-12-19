@@ -12,7 +12,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pasteboard/pasteboard.dart';
 
-typedef PastedFile = (String name, Uint8List bytes);
+import '../api/attachments.dart';
+
+/// A pasted file: left on the disk (copied in the file manager: its path and size, read in pieces
+/// when sent) or its bytes (an image on the clipboard).
+typedef PastedFile = PickedFile;
 
 /// What the clipboard holds, as the composer needs it.
 abstract class ClipboardReader {
@@ -43,7 +47,13 @@ class SystemClipboardReader extends ClipboardReader {
       final f = File(path);
       if (!f.existsSync()) continue;
       try {
-        out.add((f.uri.pathSegments.lastWhere((s) => s.isNotEmpty), await f.readAsBytes()));
+        out.add(
+          PickedFile.disk(
+            f.uri.pathSegments.lastWhere((s) => s.isNotEmpty),
+            path,
+            await f.length(),
+          ),
+        );
       } on Object {
         // A file the system does not let us read: left out.
       }
@@ -91,7 +101,10 @@ Future<PastedFile?> pastedImage(Uint8List bytes, {DateTime? now}) async {
   final at = now ?? DateTime.now();
   final type = sniffImage(bytes);
   if (type != null)
-    return (pastedName(at, type == 'image/jpeg' ? 'jpg' : type.split('/').last), bytes);
+    return PickedFile.bytes(
+      pastedName(at, type == 'image/jpeg' ? 'jpg' : type.split('/').last),
+      bytes,
+    );
   try {
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
@@ -99,7 +112,7 @@ Future<PastedFile?> pastedImage(Uint8List bytes, {DateTime? now}) async {
     frame.image.dispose();
     codec.dispose();
     if (png == null) return null;
-    return (pastedName(at, 'png'), png.buffer.asUint8List());
+    return PickedFile.bytes(pastedName(at, 'png'), png.buffer.asUint8List());
   } on Object {
     return null;
   }

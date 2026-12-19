@@ -203,11 +203,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get sendFailed => 'Il messaggio non è partito: riprova.';
 
   @override
-  String attachmentTooBig(String name) {
-    return '$name è troppo grande da inviare (oltre 25 MB).';
-  }
-
-  @override
   String get notLive =>
       'Qui non c\'è la connessione viva: le risposte si vedono riaprendo la conversazione.';
 
@@ -4659,11 +4654,6 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String cvFindTookInterrupted(String via, String seconds) {
     return '$via, $seconds s (interrotta)';
-  }
-
-  @override
-  String cvTooMany(String n) {
-    return 'Al massimo $n allegati';
   }
 
   @override
@@ -22450,4 +22440,12 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get moLmSpecOff => 'Spento';
+
+  @override
+  String get attachmentSending => 'Invio dell\'allegato';
+
+  @override
+  String attachmentSecondsLeft(String n) {
+    return '$n s rimanenti';
+  }
 }

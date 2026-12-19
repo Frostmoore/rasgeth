@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rgcompanion/api/attachments.dart';
 import 'package:rgcompanion/api/conversation.dart';
 import 'package:rgcompanion/api/servers.dart';
 import 'package:rgcompanion/api/token_store.dart';
@@ -381,8 +382,8 @@ void main() {
       tester,
     ) async {
       pickFilesForSimple = () async => [
-        ('nota.txt', Uint8List.fromList(utf8.encode('ciao dal file'))),
-        ('bozza.txt', Uint8List.fromList(utf8.encode('x'))),
+        PickedFile.bytes('nota.txt', Uint8List.fromList(utf8.encode('ciao dal file'))),
+        PickedFile.bytes('bozza.txt', Uint8List.fromList(utf8.encode('x'))),
       ];
       addTearDown(() => pickFilesForSimple = () async => []);
       await open(tester);

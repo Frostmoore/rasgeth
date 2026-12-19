@@ -95,7 +95,7 @@ import {
   QuoteRefs,
 } from "./ChatTools.js";
 import { CommandStrip } from "./CommandStrip.js";
-import { Composer, packMessage } from "./Composer.js";
+import { Composer, packMessage, uploadTo } from "./Composer.js";
 import { askText } from "./dialogs.js";
 import { FoundCard } from "./FoundWidgets.js";
 import { useFollow } from "./follow-hook.js";
@@ -1815,9 +1815,7 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
             : agent?.kind === "assistant"
               ? "assistants"
               : "platform";
-          const msg = await packMessage(text, files, (path, data) =>
-            getApi().write(scope, path, data, "base64"),
-          );
+          const msg = await packMessage(text, files, uploadTo(scope));
           const clientId = `p${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
           const clean = drafts.map(({ key: _key, reply, ...q }) =>
             reply?.trim() ? { ...q, reply: reply.trim() } : q,

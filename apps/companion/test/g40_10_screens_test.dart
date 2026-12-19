@@ -514,7 +514,8 @@ void main() {
     expect(m['text'], contains('<attachment name="conto.pdf" path=".attachments/'));
     expect((m['images'] as List).single['mediaType'], 'image/png');
     expect(server.written.single['scope'], 'platform');
-    expect(server.written.single['encoding'], 'base64');
+    expect(server.written.single['size'], 70);
+    expect(server.written.single['declared'], '70');
     expect(app.pendingShare, isNull);
     // The conversation opens.
     expect(find.byKey(const Key('composer-text')), findsOneWidget);

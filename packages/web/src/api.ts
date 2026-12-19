@@ -990,6 +990,38 @@ export class Api {
     return data as T;
   }
 
+  /**
+   * An attachment of any size (p3.18.4): the file's bytes sent as they are (the browser reads them from the disk while
+   * sending, never whole in memory), with the progress; the server writes them to the disk in pieces.
+   */
+  uploadFile(
+    scope: string,
+    path: string,
+    file: Blob,
+    onProgress?: (sent: number, total: number) => void,
+  ): Promise<{ path: string; size: number }> {
+    return new Promise((ok, ko) => {
+      const x = new XMLHttpRequest();
+      x.open(
+        "PUT",
+        `/api/files/upload?scope=${encodeURIComponent(scope)}&path=${encodeURIComponent(path)}&size=${file.size}`,
+      );
+      x.setRequestHeader("authorization", `Bearer ${this.token}`);
+      x.setRequestHeader("content-type", "application/octet-stream");
+      if (onProgress) x.upload.onprogress = (e) => onProgress(e.loaded, e.total || file.size);
+      x.onload = () => {
+        let data: { error?: string; code?: string; path?: string; size?: number } = {};
+        try {
+          data = JSON.parse(x.responseText);
+        } catch {}
+        if (x.status >= 200 && x.status < 300) ok(data as { path: string; size: number });
+        else ko(new ApiError(x.status, data.error ?? `HTTP ${x.status}`, data.code));
+      };
+      x.onerror = () => ko(new ApiError(0, "The upload was interrupted"));
+      x.send(file);
+    });
+  }
+
   /** A recording to text (the server's transcription service). */
   async transcribe(audio: Blob, lang: string): Promise<string> {
     const r = await fetch(`/api/transcribe?lang=${encodeURIComponent(lang)}`, {

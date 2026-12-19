@@ -117,7 +117,14 @@ import { AccentPicker } from "./AccentPicker.js";
 import { WidgetCard } from "./ArtifactFrame.js";
 import { useArmed } from "./armed.js";
 import { FileCard } from "./Chat.js";
-import { type Attachment, packMessage, takeFiles, useDictation } from "./Composer.js";
+import {
+  type Attachment,
+  packMessage,
+  takeFiles,
+  UploadProgress,
+  uploadTo,
+  useDictation,
+} from "./Composer.js";
 import { askText } from "./dialogs.js";
 import { FoundCard } from "./FoundWidgets.js";
 import { useFollow } from "./follow-hook.js";
@@ -304,9 +311,7 @@ function AskBox({
     setFiles([]);
     let r: unknown;
     try {
-      const msg = await packMessage(words, kept, (path, data) =>
-        getApi().write(scope, path, data, "base64"),
-      );
+      const msg = await packMessage(words, kept, uploadTo(scope));
       r = await onSend(msg.text.trim() || t("seeAttachments"), msg.images);
     } catch (e) {
       setProblem((e as Error).message);
@@ -321,7 +326,7 @@ function AskBox({
   const add = async (list: FileList | File[]) => {
     const r = await takeFiles(files, [...list]);
     setProblem(r.problem);
-    setFiles((now) => [...now, ...r.picked].slice(0, 10));
+    setFiles((now) => [...now, ...r.picked]);
   };
   // The box grows with what is written, up to a few lines.
   useEffect(() => {
@@ -352,6 +357,7 @@ function AskBox({
           {problem && <span class="smp-ask-problem">{problem}</span>}
         </div>
       )}
+      <UploadProgress />
       <div class="smp-ask-row">
         <label class="smp-attach" title={t("attach")}>
           <IconPaperclip size={19} />

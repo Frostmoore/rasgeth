@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:rgcompanion/api/attachments.dart';
 import 'package:rgcompanion/api/servers.dart';
 import 'package:rgcompanion/api/token_store.dart';
 import 'package:rgcompanion/api/types.dart';
@@ -27,8 +28,8 @@ final _phone =
 class _TwoFiles extends ClipboardReader {
   @override
   Future<List<PastedFile>> files() async => [
-    ('note-riunione.md', Uint8List.fromList('# Riunione'.codeUnits)),
-    ('preventivo.pdf', Uint8List.fromList('%PDF-1.4'.codeUnits)),
+    PickedFile.bytes('note-riunione.md', Uint8List.fromList('# Riunione'.codeUnits)),
+    PickedFile.bytes('preventivo.pdf', Uint8List.fromList('%PDF-1.4'.codeUnits)),
   ];
 
   @override

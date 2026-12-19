@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rgcompanion/api/attachments.dart';
 import 'package:rgcompanion/api/servers.dart';
 import 'package:rgcompanion/api/token_store.dart';
 import 'package:rgcompanion/api/types.dart';
@@ -319,7 +320,7 @@ void main() {
     expect(f['data'], base64Encode(_png));
     expect(f['name'] as String, matches(RegExp(r'^pasted-\d{4}-\d\d-\d\d-\d{6}\.png$')));
     // A picture file copied in the file manager comes first, under its own name.
-    clip.copied = [('schizzo.png', _png)];
+    clip.copied = [PickedFile.bytes('schizzo.png', _png)];
     Focus.of(tester.element(find.byKey(const Key('canvas-bar')))).requestFocus();
     await tester.pump();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);

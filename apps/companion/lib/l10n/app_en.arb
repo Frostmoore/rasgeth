@@ -86,14 +86,6 @@
   "appVersion": "App version",
   "attachmentOnly": "(attachments)",
   "sendFailed": "The message did not leave: try again.",
-  "attachmentTooBig": "{name} is too big to send (over 25 MB).",
-  "@attachmentTooBig": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "notLive": "No live connection here: answers show when you open the conversation again.",
   "conversationEmpty": "Nothing yet: write the first message.",
   "loading": "Loading…",
@@ -3368,15 +3360,6 @@
         "type": "String"
       },
       "seconds": {
-        "type": "String"
-      }
-    }
-  },
-  "cvTooMany": "{n} attachments at most",
-  "@cvTooMany": {
-    "description": "The page's `tooMany` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
-    "placeholders": {
-      "n": {
         "type": "String"
       }
     }
@@ -15504,5 +15487,14 @@
   "moLmSleepNever": "never",
   "moLmSleeping": "Asleep: it wakes at the next message (RAM and card are free).",
   "moLmSpecAuto": "Automatic (the model's own MTP, measured)",
-  "moLmSpecOff": "Off"
+  "moLmSpecOff": "Off",
+  "attachmentSending": "Sending the attachment",
+  "attachmentSecondsLeft": "{n} s left",
+  "@attachmentSecondsLeft": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  }
 }

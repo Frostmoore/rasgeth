@@ -4,16 +4,15 @@
 // evident box, a few settings in groups with «Vista completa» at the bottom, the archive with its
 // search. Telephone and computer: one column, wider cards on a wide window.
 import 'dart:async';
-import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../api/artifacts.dart' show ArtifactInfo;
 import '../api/attachments.dart';
 import '../api/conversation.dart';
 import '../api/echo_api.dart';
-import '../api/image_shrink.dart' show prepareAttachment;
+import '../api/client.dart' show ApiException;
+import '../api/image_shrink.dart' show prepareFile;
 import '../api/metrics.dart' show usd;
 import '../api/types.dart' show Agent;
 import '../api/live_model.dart';
@@ -33,6 +32,7 @@ import '../ui/chat/request_cards.dart' show armDelay;
 import '../ui/dialogs.dart';
 import '../ui/send_keys.dart';
 import '../ui/attach_sheet.dart';
+import '../ui/upload_bar.dart';
 import '../ui/icons.dart';
 import '../ui/markdown.dart';
 import '../ui/model_sheet.dart' show ChoiceRow;
@@ -154,16 +154,17 @@ class AskBox extends StatefulWidget {
 
 /// Picks the files: the system's picker (on a phone it offers the camera and the gallery, as the
 /// composer's); tests give their own.
-Future<List<(String, Uint8List)>> Function() pickFilesForSimple = () async {
-  final files = await FilePicker.pickFiles();
-  return [for (final f in files) (f.name, await f.readAsBytes())];
-};
+Future<List<PickedFile>> Function() pickFilesForSimple = pickFilesForAttach;
 
 class _AskBoxState extends State<AskBox> {
   final _text = TextEditingController();
   final _attached = <Attached>[];
   String? _note;
   bool _busy = false;
+  UploadState? _uploading;
+  late final _uploads = UploadTracker((s) {
+    if (mounted) setState(() => _uploading = s);
+  });
 
   @override
   void dispose() {
@@ -183,19 +184,26 @@ class _AskBoxState extends State<AskBox> {
     final kept = List.of(_attached);
     setState(_attached.clear);
     var ok = false;
+    String? failure;
     try {
       final packed = await packMessage(
         words.isEmpty ? l.attachmentOnly : words,
         kept,
-        upload: c == null ? null : (path, bytes) => c.writeFile('platform', path, bytes),
+        upload: c == null ? null : _uploads.into(c, 'platform'),
         notSent: l.attachmentNotSent,
       );
       ok = await widget.onSend(packed.text, packed.images);
+    } on ApiException catch (e) {
+      ok = false;
+      failure = e.code == 'disk_full' ? e.message : null;
     } on Object {
       ok = false;
     }
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() {
+      _busy = false;
+      if (!ok && failure != null) _note = failure;
+    });
     if (!ok) {
       _text.text = words;
       setState(() => _attached.addAll(kept));
@@ -224,24 +232,16 @@ class _AskBoxState extends State<AskBox> {
 
   Future<void> _attach() async {
     final files = await chooseAttachments(context, pickFilesForSimple);
-    for (final (name, bytes) in files) {
-      await _add(name, bytes);
+    for (final f in files) {
+      await _add(f);
     }
   }
 
-  /// The composer's own rules: a photo is redrawn when big, at most ten files, 25 MB each.
-  Future<void> _add(String name, Uint8List bytes) async {
-    final l = AppLocalizations.of(context);
-    if (_attached.length >= kMaxAttached) {
-      setState(() => _note = l.cvTooMany('$kMaxAttached'));
-      return;
-    }
-    final a = await prepareAttachment(name, bytes);
+  /// The composer's own rules: a photo is redrawn when big; no limit on how many nor how big,
+  /// a big file is sent from the disk in pieces (p3.18.4).
+  Future<void> _add(PickedFile f) async {
+    final a = await prepareFile(f);
     if (!mounted) return;
-    if (a == null) {
-      setState(() => _note = l.attachmentTooBig(name));
-      return;
-    }
     setState(() {
       _note = null;
       _attached.add(a);
@@ -280,6 +280,7 @@ class _AskBoxState extends State<AskBox> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              UploadBar(state: _uploading),
               if (_attached.isNotEmpty || _note != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 0, 4),

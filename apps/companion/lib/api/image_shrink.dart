@@ -2,6 +2,7 @@
 // kept as it is when it is PNG, JPEG, GIF or WebP, its long side at most 2000 px and at most
 // 1,500,000 bytes; otherwise redrawn with its long side at 2000 px on white, as JPEG at quality 85
 // (what the providers accept and what is worth paying for). The work runs in another isolate.
+import 'dart:io' show File;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -58,15 +59,35 @@ ShrunkImage? _shrink(({String name, Uint8List bytes, String? mediaType}) a) {
 
 /// A file for a message, with the page's rules (the composer's, the simple boxes' and «Share»'s):
 /// a photo is redrawn with its long side at 2000 px as JPEG when it is bigger; one that cannot be
-/// read goes as a file; null when it is over the limits (25 MB, 5 MB for a photo).
-Future<Attached?> prepareAttachment(String name, Uint8List bytes) async {
-  if (imageTypeOf(name) != null || _looksLikeImage(bytes)) {
+/// read, or is over 40 MB, goes as a file. Nothing is refused for its size or count (p3.18.4).
+Future<Attached> prepareAttachment(String name, Uint8List bytes) async {
+  if (bytes.length <= kMaxImageDecode && (imageTypeOf(name) != null || _looksLikeImage(bytes))) {
     final shrunk = await shrinkForModel(name, bytes);
     return shrunk == null
         ? classify(name, bytes, mimeType: 'application/octet-stream')
         : AttachedImage(shrunk.name, shrunk.mediaType, shrunk.bytes);
   }
   return classify(name, bytes);
+}
+
+/// The same for what was picked or dropped: a file on the disk is read only when it goes inside
+/// the message (a photo to redraw up to 40 MB, a small text); any other stays on the disk and is
+/// sent from there in pieces.
+Future<Attached> prepareFile(PickedFile f) async {
+  final bytes = f.bytes;
+  if (bytes != null) return prepareAttachment(f.name, bytes);
+  final size = f.size ?? 0;
+  final inline =
+      (imageTypeOf(f.name) != null && size <= kMaxImageDecode) ||
+      (isTextName(f.name) && size <= kMaxTextChars);
+  if (inline) {
+    try {
+      return await prepareAttachment(f.name, await File(f.path!).readAsBytes());
+    } on Object {
+      // Unreadable as a whole: left to the disk.
+    }
+  }
+  return AttachedFile.disk(f.name, f.path!, size);
 }
 
 bool _looksLikeImage(Uint8List b) =>

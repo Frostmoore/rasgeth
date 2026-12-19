@@ -5,23 +5,30 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../api/attachments.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
 import '../ui/icons.dart';
 
 /// Files waiting for a conversation's composer.
 class FileDrops extends ChangeNotifier {
-  final _items = <(String, Uint8List)>[];
+  final _items = <PickedFile>[];
 
   bool get isEmpty => _items.isEmpty;
 
   void add(String name, Uint8List bytes) {
-    _items.add((name, bytes));
+    _items.add(PickedFile.bytes(name, bytes));
+    notifyListeners();
+  }
+
+  /// A file left on the disk: it is read in pieces when it is sent, never whole.
+  void addDisk(String name, String path, int size) {
+    _items.add(PickedFile.disk(name, path, size));
     notifyListeners();
   }
 
   /// What came, once.
-  List<(String, Uint8List)> take() {
+  List<PickedFile> take() {
     final out = List.of(_items);
     _items.clear();
     return out;
@@ -76,7 +83,7 @@ class _FileDropZoneState extends State<FileDropZone> {
         }
       }
       try {
-        widget.drops.add(f.name, await f.readAsBytes());
+        widget.drops.addDisk(f.name, f.path, await f.length());
       } on Object {
         // A file the system does not let us read: left out.
       }
