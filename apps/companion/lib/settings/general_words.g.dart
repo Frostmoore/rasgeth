@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.18.1';
+const newsVersion = '3.18.2';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.18.2', 'news3182Qwen', 'news3182QwenText'),
   NewsRow('3.18.1', 'news3181Home', 'news3181HomeText'),
   NewsRow('3.18.0', 'news3180Cal', 'news3180CalText'),
   NewsRow('3.18.0', 'news3180Notify', 'news3180NotifyText'),
@@ -614,6 +615,8 @@ const generalWords = <String, Map<String, String>>{
     'news3180NotifyText': 'Un agente può mandarti una notifica quando qualcosa ha bisogno di te adesso (rispettando le ore di silenzio, al massimo 20 al giorno). E un\'automazione può partire qualche minuto prima di ogni appuntamento: «Prima di un appuntamento» nell\'editor delle automazioni.',
     'news3181Home': 'Chiavi per i servizi di casa',
     'news3181HomeText': 'Nel portachiavi una chiave può dire «Questo servizio è in casa», con l\'indirizzo del computer che lo serve: gli agenti raggiungono un servizio della tua rete di casa (un nome di Tailscale o di casa che il tuo server non conosce), solo per quella chiave.',
+    'news3182Qwen': 'Qwen4 al doppio della velocità, e in pausa quando non lo usi',
+    'news3182QwenText': 'Con una cache per i suoi esperti nella scheda video, Qwen4 scrive 96-107 token al secondo su una scheda da 16 GB, anche con una conversazione lunga (prima 52-65). Il modello locale ora si spegne dopo qualche minuto senza uso e libera RAM e scheda; il tuo prossimo messaggio lo risveglia («Si spegne dopo» accanto al suo interruttore). MTP si può spegnere, e un modello sa quale modello è dopo che lo cambi.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1090,6 +1093,8 @@ const generalWords = <String, Map<String, String>>{
     'news3180NotifyText': 'An agent can send you a notification when something needs you now (quiet hours kept, at most 20 a day). And an automation can start some minutes before each appointment: «Before an appointment» in the automation editor.',
     'news3181Home': 'Keys for services at home',
     'news3181HomeText': 'In the keychain a key can say «This service is at home», with the address of the computer that serves it: the agents reach a service of your home network (a Tailscale or home name your server does not know), for that key only.',
+    'news3182Qwen': 'Qwen4 twice as fast on a card, and asleep when unused',
+    'news3182QwenText': 'With a cache for its experts on the card, Qwen4 writes 96-107 tokens a second on a 16 GB card, even with a long conversation (52-65 before). The local model now sleeps after some minutes unused and frees the RAM and the card; your next message wakes it («Sleeps after» beside its switch). MTP can be turned off, and a model knows which model it is after you change it.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

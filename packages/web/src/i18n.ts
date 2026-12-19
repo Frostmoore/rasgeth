@@ -2861,6 +2861,9 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3182Qwen: "Qwen4 twice as fast on a card, and asleep when unused",
+  news3182QwenText:
+    "With a cache for its experts on the card, Qwen4 writes 96-107 tokens a second on a 16 GB card, even with a long conversation (52-65 before). The local model now sleeps after some minutes unused and frees the RAM and the card; your next message wakes it («Sleeps after» beside its switch). MTP can be turned off, and a model knows which model it is after you change it.",
   news3181Home: "Keys for services at home",
   news3181HomeText:
     "In the keychain a key can say «This service is at home», with the address of the computer that serves it: the agents reach a service of your home network (a Tailscale or home name your server does not know), for that key only.",
@@ -12567,6 +12570,9 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3182Qwen: "Qwen4 al doppio della velocità, e in pausa quando non lo usi",
+  news3182QwenText:
+    "Con una cache per i suoi esperti nella scheda video, Qwen4 scrive 96-107 token al secondo su una scheda da 16 GB, anche con una conversazione lunga (prima 52-65). Il modello locale ora si spegne dopo qualche minuto senza uso e libera RAM e scheda; il tuo prossimo messaggio lo risveglia («Si spegne dopo» accanto al suo interruttore). MTP si può spegnere, e un modello sa quale modello è dopo che lo cambi.",
   news3181Home: "Chiavi per i servizi di casa",
   news3181HomeText:
     "Nel portachiavi una chiave può dire «Questo servizio è in casa», con l'indirizzo del computer che lo serve: gli agenti raggiungono un servizio della tua rete di casa (un nome di Tailscale o di casa che il tuo server non conosce), solo per quella chiave.",
