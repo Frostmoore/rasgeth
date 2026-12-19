@@ -753,7 +753,7 @@ static class WinEngine
     const string PrefetchZip = "llama-redgiant-win-cuda12.8-x64.zip";
     /**
      * sha256 of every llama.cpp file this downloads (p3.14.0): nothing is unpacked unless its digest is here.
-     * GitHub's `digest` of each asset of releases b12679 (checked 2026-11-29) and b13070 (the plain upstream build, 2026-12-08). The same rows are in
+     * GitHub's `digest` of each asset of releases b12679 (checked 2026-11-29) and b13504 (the plain upstream build, 2026-12-19). The same rows are in
      * packages/server/src/engine-assets.ts (WIN_ENGINE_ASSETS); a test compares them. Move both together.
      */
     static readonly Dictionary<string, string> EngineSha256 = new Dictionary<string, string>
@@ -764,10 +764,10 @@ static class WinEngine
         { "cudart-llama-bin-win-cuda-12.4-x64.zip", "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6" },
         { "llama-b12679-bin-win-cuda-13.5-x64.zip", "862bcba05b6683444c6ba6cce7f4fd689d0275b0fba9e99587431927b5b42ab1" },
         { "cudart-llama-bin-win-cuda-13.5-x64.zip", "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba" },
-        { "llama-b13070-bin-win-vulkan-x64.zip", "7bc6f9d767629cdd1a30917bf3bcb01de9509b59e3d13f714410f1eff87068f7" },
-        { "llama-b13070-bin-win-cpu-x64.zip", "e8d11c4aa52db98957a50bcae9bcfd9599252d333ac5c0e0259b2810927c2bab" },
-        { "llama-b13070-bin-win-cuda-12.4-x64.zip", "420b551e3d8a68235ff8d4101aa6e5b6f3dc42afeec9ad1b893fd5bbac870eef" },
-        { "llama-b13070-bin-win-cuda-13.5-x64.zip", "6fc92b7ddaaaa391b8db24b631a6c9772516ea6086ba732440f488e9f20c6deb" },
+        { "llama-b13504-bin-win-vulkan-x64.zip", "f3901a2d52d93a5f22b30925da3c676938cd695b7c7534fba349d97ea161a608" },
+        { "llama-b13504-bin-win-cpu-x64.zip", "f8647c89d4667cfcde779ac2b748cf200972604cb6e3ecda672c04af958f2226" },
+        { "llama-b13504-bin-win-cuda-12.4-x64.zip", "7da8b889eac4ea99722437f7d22ac5e3cb30c0084da8a0d907fa46b0dfe9ebde" },
+        { "llama-b13504-bin-win-cuda-13.5-x64.zip", "f4bca873d38ab2526401fc087399d6053eda474a241fdd9f01226f148743ee97" },
         // engine-sha256:end
     };
     static string Exe { get { return Path.Combine(Bin, "llama-server.exe"); } }

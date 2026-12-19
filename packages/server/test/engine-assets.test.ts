@@ -8,6 +8,7 @@ import {
   parseNvidiaSmiCuda,
   UPSTREAM_ENGINE_BUILD,
   UPSTREAM_ENGINE_IMAGES,
+  upstreamBuildFor,
   WIN_ENGINE_ASSETS,
 } from "../src/engine-assets.js";
 import { WIN_ENGINE_BUILD } from "../src/win-engine.js";
@@ -22,7 +23,7 @@ describe("the Windows launcher's engine checksums", () => {
   );
 
   it("has the rows", () => {
-    // b12679: Vulkan, CUDA 12.4 and 13.5 with their two runtimes; b13070 (upstream): Vulkan, CPU, CUDA 12.4 and 13.5.
+    // b12679: Vulkan, CUDA 12.4 and 13.5 with their two runtimes; b13504 (upstream): Vulkan, CPU, CUDA 12.4 and 13.5.
     expect(rows.length).toBe(9);
   });
 
@@ -49,9 +50,15 @@ describe("the Windows launcher's engine checksums", () => {
   });
 
   it("pins the Mac's archives of both builds, and the upstream build is the newer one", () => {
-    for (const build of [WIN_ENGINE_BUILD, UPSTREAM_ENGINE_BUILD])
-      for (const a of ["arm64", "x64"])
+    for (const a of ["arm64", "x64"] as const)
+      for (const build of [WIN_ENGINE_BUILD, upstreamBuildFor("darwin", a)])
         expect(WIN_ENGINE_ASSETS[`llama-${build}-bin-macos-${a}.tar.gz`]).toMatch(/^[0-9a-f]{64}$/);
+    // b13504 has no Intel Mac package (2026-12-19): an Intel Mac keeps b13070, every other system the new one.
+    expect(upstreamBuildFor("darwin", "x64")).toBe("b13070");
+    expect(upstreamBuildFor("darwin", "arm64")).toBe(UPSTREAM_ENGINE_BUILD);
+    expect(upstreamBuildFor("win32", "x64")).toBe(UPSTREAM_ENGINE_BUILD);
+    // The experts' cache (--moe-cache-mib, measured on Rig 2026-12-19) needs b13504.
+    expect(UPSTREAM_ENGINE_BUILD).toBe("b13504");
     expect(Number(UPSTREAM_ENGINE_BUILD.slice(1))).toBeGreaterThan(
       Number(WIN_ENGINE_BUILD.slice(1)),
     );

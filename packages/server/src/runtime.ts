@@ -49,7 +49,7 @@ import { engineError } from "./engine-errors.js";
 import { detectHardware, type GpuAccess } from "./hardware.js";
 import { JobFailure, type JobHandle, type Jobs } from "./jobs.js";
 import { readLinuxMemory, readWindowsMemory, usableRamGb } from "./memory.js";
-import { modelSettingsFor } from "./model-settings.js";
+import { modelSettingsFor, withoutExpertsCache } from "./model-settings.js";
 import {
   engineContainerEnv,
   MOE_PREFETCH_IMAGE,
@@ -808,7 +808,9 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
         if (template && e.modelsDir)
           await installTemplate(template, join(e.modelsDir, ".redgiant"));
         // The context booked, the recommended engine's pass, keys and values at 8 bits on a card (3.12.10).
-        const context = tunedContext(gpu);
+        // The official images do not know the experts' cache yet: the engine in a container runs without it.
+        const tuned = tunedContext(gpu);
+        const context = { ...tuned, args: withoutExpertsCache(tuned.args) };
         const load = loadArgs(buildKind, disk.mode, settings !== undefined);
         // The image projector downloaded with the model (3.12.10): the model reads pictures.
         const projector =
@@ -830,11 +832,14 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
             // How the weights load: whole into RAM on a spinning disk, else as before (p3.15.11).
             ...(plan && choosesLoadMode(plan.args) ? [] : load),
             // Speculative decoding, when the person turned it on (2026-11-04), or this model's own MTP.
-            ...speculativeArgs(
-              tunedSpeculative.type,
-              cfg.draftModel && `/models/${cfg.draftModel}`,
-              tunedSpeculative.depth,
-            ),
+            // On a card the MTP goes with the experts' cache, which the images lack: as before there, no MTP.
+            ...(settings?.device === "gpu" && !cfg.speculative
+              ? []
+              : speculativeArgs(
+                  tunedSpeculative.type,
+                  cfg.draftModel && `/models/${cfg.draftModel}`,
+                  tunedSpeculative.depth,
+                )),
             ...noRepackArgs(cfg.noRepack),
             ...projector,
             ...(template ? ["--chat-template-file", `/models/.redgiant/${template}`] : []),

@@ -19,7 +19,7 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { projectorFile } from "@redgiant/protocol";
-import { UPSTREAM_ENGINE_BUILD, WIN_ENGINE_ASSETS } from "./engine-assets.js";
+import { upstreamBuildFor, WIN_ENGINE_ASSETS } from "./engine-assets.js";
 import { sha256File } from "./verified-download.js";
 import type { WinEngineRequest, WinEngineStatus } from "./win-engine.js";
 
@@ -257,7 +257,7 @@ export class NativeLauncher {
     let phase = "download";
     try {
       this.upstream = r.upstream === "1";
-      const build = this.upstream ? UPSTREAM_ENGINE_BUILD : (this.o.build ?? r.build);
+      const build = this.upstream ? upstreamBuildFor() : (this.o.build ?? r.build);
       const marker = join(this.bin, "build.txt");
       const ready =
         existsSync(join(this.bin, "llama-server")) &&

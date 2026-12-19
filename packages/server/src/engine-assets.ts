@@ -4,7 +4,7 @@
 // asset's `digest` ("sha256:…"), `https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/<build>`.
 //
 // Two builds are pinned (p3.15.11): the one our patches sit on (`WIN_ENGINE_BUILD`, b12679) and the plain upstream one
-// (`UPSTREAM_ENGINE_BUILD`, b13070) for the models the patched one does not know (`engine-build.ts`). Same table for
+// (`UPSTREAM_ENGINE_BUILD`, b13504) for the models the patched one does not know (`engine-build.ts`). Same table for
 // both: the file names carry the build (the cudart ones do not, and are the same file in both releases).
 
 /**
@@ -26,26 +26,36 @@ export const WIN_ENGINE_ASSETS: Readonly<Record<string, string>> = {
     "4641893fccfdb786647e2c6264d516d3f28449dcb4adb4ef3e3cde70fc2b172f",
   "llama-b12679-bin-macos-x64.tar.gz":
     "af84bb30e32e5e793e7ba228d087338038273e51908296ac8c1fe3f110091d99",
-  // b13070, the upstream build.
-  "llama-b13070-bin-win-vulkan-x64.zip":
-    "7bc6f9d767629cdd1a30917bf3bcb01de9509b59e3d13f714410f1eff87068f7",
-  "llama-b13070-bin-win-cpu-x64.zip":
-    "e8d11c4aa52db98957a50bcae9bcfd9599252d333ac5c0e0259b2810927c2bab",
-  "llama-b13070-bin-win-cuda-12.4-x64.zip":
-    "420b551e3d8a68235ff8d4101aa6e5b6f3dc42afeec9ad1b893fd5bbac870eef",
-  "llama-b13070-bin-win-cuda-13.5-x64.zip":
-    "6fc92b7ddaaaa391b8db24b631a6c9772516ea6086ba732440f488e9f20c6deb",
-  "llama-b13070-bin-macos-arm64.tar.gz":
-    "3e0f70da95798e3f4821adc02218b5c50383b5721748063163034314b8c4a2e6",
+  // b13504, the upstream build (checked 2026-12-19).
+  "llama-b13504-bin-win-vulkan-x64.zip":
+    "f3901a2d52d93a5f22b30925da3c676938cd695b7c7534fba349d97ea161a608",
+  "llama-b13504-bin-win-cpu-x64.zip":
+    "f8647c89d4667cfcde779ac2b748cf200972604cb6e3ecda672c04af958f2226",
+  "llama-b13504-bin-win-cuda-12.4-x64.zip":
+    "7da8b889eac4ea99722437f7d22ac5e3cb30c0084da8a0d907fa46b0dfe9ebde",
+  "llama-b13504-bin-win-cuda-13.5-x64.zip":
+    "f4bca873d38ab2526401fc087399d6053eda474a241fdd9f01226f148743ee97",
+  "llama-b13504-bin-macos-arm64.tar.gz":
+    "70aa1778291e8538a2fbb70ab7a932dcee59a0c060bea39b1ffe02efb0b0bc8b",
+  // b13070 for an Intel Mac only: b13504 publishes no macos-x64 package.
   "llama-b13070-bin-macos-x64.tar.gz":
     "6a3590eb050a32489004fe7069cbc1b1645e029ce6e89d50f439ad62e194031e",
 };
 
 /**
- * The plain upstream build (p3.15.11): llama.cpp b13070, the one Qwen4 was measured on (Rig, 2026-12-08). It knows
- * `qwen4exp` and its MTP heads (b13043 and newer; MTP fix #33778). Checked 2026-12-08 against GitHub's `digest`.
+ * The plain upstream build (p3.15.11): llama.cpp b13504 since p3.18.2, the one Qwen4 was measured on with the experts'
+ * cache (`--moe-cache-mib`, Rig, 2026-12-19: 52 -> 96 t/s at 128K). It knows `qwen4exp` and its MTP heads (b13043 and
+ * newer; MTP fix #33778). Checked 2026-12-19 against GitHub's `digest`.
  */
-export const UPSTREAM_ENGINE_BUILD = "b13070";
+export const UPSTREAM_ENGINE_BUILD = "b13504";
+
+/** The upstream build of a system: an Intel Mac keeps b13070, the last with a macos-x64 package (no experts' cache). */
+export function upstreamBuildFor(
+  platform: NodeJS.Platform = process.platform,
+  arch: NodeJS.Architecture = process.arch,
+): string {
+  return platform === "darwin" && arch === "x64" ? "b13070" : UPSTREAM_ENGINE_BUILD;
+}
 
 /**
  * Official images of that family for Docker (Linux, Mac with Docker). ggml-org publishes images for some builds only:

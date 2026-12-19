@@ -6,7 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
-import { UPSTREAM_ENGINE_BUILD, WIN_ENGINE_ASSETS } from "../src/engine-assets.js";
+import {
+  UPSTREAM_ENGINE_BUILD,
+  upstreamBuildFor,
+  WIN_ENGINE_ASSETS,
+} from "../src/engine-assets.js";
 import { appleGpu, detectHardware } from "../src/hardware.js";
 import {
   engineArgs,
@@ -379,13 +383,20 @@ require("node:http").createServer((q, r) => r.end("ok")).listen(port, "127.0.0.1
     for (const [file, sha] of Object.entries(WIN_ENGINE_ASSETS)) {
       expect(sha).toMatch(/^[0-9a-f]{64}$/);
       if (!file.startsWith("cudart-"))
-        expect([WIN_ENGINE_BUILD, UPSTREAM_ENGINE_BUILD].some((b) => file.includes(b))).toBe(true);
+        expect(
+          [WIN_ENGINE_BUILD, UPSTREAM_ENGINE_BUILD, upstreamBuildFor("darwin", "x64")].some((b) =>
+            file.includes(b),
+          ),
+        ).toBe(true);
     }
     expect(
-      WIN_ENGINE_ASSETS[engineAsset(UPSTREAM_ENGINE_BUILD, "darwin", "arm64") as string],
+      WIN_ENGINE_ASSETS[
+        engineAsset(upstreamBuildFor("darwin", "arm64"), "darwin", "arm64") as string
+      ],
     ).toBeDefined();
+    // An Intel Mac keeps b13070: b13504 has no macos-x64 package (2026-12-19).
     expect(
-      WIN_ENGINE_ASSETS[engineAsset(UPSTREAM_ENGINE_BUILD, "darwin", "x64") as string],
+      WIN_ENGINE_ASSETS[engineAsset(upstreamBuildFor("darwin", "x64"), "darwin", "x64") as string],
     ).toBeDefined();
     expect(engineAsset(WIN_ENGINE_BUILD, "darwin", "arm64")).toBeDefined();
     expect(

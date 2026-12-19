@@ -1,29 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { coresFromCpuinfo, coresFromNumber, physicalCores } from "../src/cpu-cores.js";
-import { MAX_THREADS, modelSettingsFor, qwen4Settings } from "../src/model-settings.js";
+import {
+  MAX_THREADS,
+  modelSettingsFor,
+  qwen4Settings,
+  withoutExpertsCache,
+} from "../src/model-settings.js";
 
 const BASE = ["-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-b", "2048", "-ub", "2048"];
 
-describe("Qwen4-35B-A3B's settings by computer (measured 2026-12-08)", () => {
-  it("a 16 GB card (Rig): --fit on, flash attention, 8-bit cache, passes of 2048, 128K, no MTP, no -t", () => {
+describe("Qwen4-35B-A3B's settings by computer (measured 2026-12-08, the experts' cache 2026-12-19)", () => {
+  it("a 16 GB card (Rig): --fit on, flash attention, 8-bit cache, passes of 2048, 128K, a 6 GB experts' cache, MTP 2, no -t", () => {
     const s = qwen4Settings({ kind: "gpu", vramGb: 16, ramGb: 64, physicalCores: 12 });
     expect(s).toEqual({
       device: "gpu",
       ctx: 131072,
-      args: ["--fit", "on", ...BASE, "--no-mmproj-offload"],
+      args: ["--fit", "on", ...BASE, "--no-mmproj-offload", "--moe-cache-mib", "6144"],
+      mtp: { depth: 2 },
     });
-    expect(s.mtp).toBeUndefined();
     expect(s.threads).toBeUndefined();
   });
 
-  it("a card above 16 GB takes the same, a smaller card a shorter context", () => {
-    expect(qwen4Settings({ kind: "gpu", vramGb: 24, ramGb: 64, physicalCores: 16 }).ctx).toBe(
-      131072,
-    );
+  it("another card lets llama.cpp size the experts' cache; a smaller card a shorter context", () => {
+    const big = qwen4Settings({ kind: "gpu", vramGb: 24, ramGb: 64, physicalCores: 16 });
+    expect(big.ctx).toBe(131072);
+    expect(big.args).toContain("--moe-cache-fit");
+    expect(big.args).not.toContain("--moe-cache-mib");
+    expect(big.mtp).toEqual({ depth: 2 });
     const small = qwen4Settings({ kind: "gpu", vramGb: 8, ramGb: 32, physicalCores: 8 });
     expect(small.device).toBe("gpu");
     expect(small.ctx).toBe(65536);
-    expect(small.mtp).toBeUndefined();
+    expect(small.args).toContain("--moe-cache-fit");
   });
 
   it("the processor alone (Coder, 12 cores, 23 GB): -t 12, same passes and cache, MTP depth 1, 32K", () => {
@@ -53,11 +60,20 @@ describe("Qwen4-35B-A3B's settings by computer (measured 2026-12-08)", () => {
       expect(s.device).toBe("cpu");
       expect(s.mtp).toEqual({ depth: 1 });
       expect(s.args).not.toContain("--fit");
+      expect(s.args.some((a) => a.startsWith("--moe-cache"))).toBe(false);
     }
     // A card reported with no memory is not a card.
     expect(qwen4Settings({ kind: "gpu", vramGb: 0, ramGb: 24, physicalCores: 12 }).device).toBe(
       "cpu",
     );
+  });
+
+  it("in a Docker image (Linux) the experts' cache is left out: the official images do not know it", () => {
+    const gpu16 = qwen4Settings({ kind: "gpu", vramGb: 16, ramGb: 64, physicalCores: 12 }).args;
+    expect(withoutExpertsCache(gpu16)).toEqual(["--fit", "on", ...BASE, "--no-mmproj-offload"]);
+    const gpu24 = qwen4Settings({ kind: "gpu", vramGb: 24, ramGb: 64, physicalCores: 12 }).args;
+    expect(withoutExpertsCache(gpu24)).toEqual(["--fit", "on", ...BASE, "--no-mmproj-offload"]);
+    expect(withoutExpertsCache(BASE)).toEqual(BASE);
   });
 
   it("only qwen4exp has measured settings", () => {
