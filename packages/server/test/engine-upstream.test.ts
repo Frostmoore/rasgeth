@@ -177,6 +177,7 @@ describe("Docker: the engine image and flags a model gets", () => {
     const cmd = c?.Cmd.join(" ") ?? "";
     expect(cmd).toContain("-c 32768 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048");
     expect(cmd).toContain("-t 12");
+    expect(cmd).toMatch(/--kv-unified --kv-unified-per-slot \d+/);
     expect(cmd).toContain("--lazy-mode on");
     expect(cmd).not.toContain("--load-mode");
     expect(cmd).toContain("--spec-type draft-mtp --spec-draft-n-max 1");

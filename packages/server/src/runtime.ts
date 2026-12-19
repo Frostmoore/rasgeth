@@ -851,7 +851,9 @@ export function runtimeHooks(o: RuntimeOptions): SetupHooks {
             ...projector,
             ...(template ? ["--chat-template-file", `/models/.redgiant/${template}`] : []),
             // One pool shared by the slots, and each conversation may use all of it: without
-            // this llama.cpp gives each slot a quarter (16k of 65k, seen 2026-11-04).
+            // this llama.cpp gives each slot a quarter (16k of 65k, seen 2026-11-04; again with b13504
+            // and the limit alone, 32K of 128K on 2026-12-19: --kv-unified says it in every build).
+            "--kv-unified",
             "--kv-unified-per-slot",
             String(context.ctx),
           ],

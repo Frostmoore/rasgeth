@@ -134,6 +134,8 @@ describe("the engine on Windows itself", () => {
     l.close();
     const args = l.seen.at(-1)?.args ?? "";
     expect(args).toContain("--spec-type draft-mtp --spec-draft-n-max 2");
+    // One pool every conversation may use whole (p3.18.4: the limit alone gave each a quarter with b13504).
+    expect(args).toMatch(/--kv-unified --kv-unified-per-slot \d+/);
     // The Windows launcher lets through only plain words (SafeArgs).
     expect(args).toMatch(/^[A-Za-z0-9 _.=-]*$/);
     expect(l.seen.at(-1)?.draft).toBeUndefined();

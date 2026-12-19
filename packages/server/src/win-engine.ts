@@ -136,6 +136,9 @@ export class WinEngine {
       // The draft model's path is the launcher's to write (it accepts only plain words here).
       args: [
         ...(plan?.args ?? []),
+        // Both (p3.18.4): b13504 no longer shares the pool because of the per-slot limit alone, and every slot got a
+        // quarter (Rig, 2026-12-19: 32K of 128K; with --kv-unified, 128K at 88 t/s).
+        "--kv-unified",
         "--kv-unified-per-slot",
         String(plan?.ctx ?? 65536),
         ...(spec.speculative === "ngram" || spec.speculative === "mtp"
