@@ -74,6 +74,47 @@ export const GrantBody = z.object({
 
 export const NODE_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/;
 
+/** What an app node declares it can do on its machine (3.19): commands, files, the screen. */
+export const APP_ABILITIES = ["exec", "fs", "screen"] as const;
+export const AppAbility = z.enum(APP_ABILITIES);
+export type AppAbility = z.infer<typeof AppAbility>;
+export const APP_PLATFORMS = ["windows", "macos", "linux", "android", "ios"] as const;
+export const AppPlatform = z.enum(APP_PLATFORMS);
+export type AppPlatform = z.infer<typeof AppPlatform>;
+
+/**
+ * `POST /api/nodes/app` (a device's token): the app registers the ed25519 public key it keeps in
+ * its system keychain as a node of this server, with what it can do on its machine.
+ */
+export const AppNodeBody = z.object({
+  /** The 32 raw bytes of the ed25519 public key, base64. */
+  publicKey: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/, "A base64 ed25519 public key (32 bytes)"),
+  name: z.string().trim().min(1).max(40).optional(),
+  platform: AppPlatform,
+  abilities: z.array(AppAbility).max(3),
+});
+export type AppNodeBody = z.infer<typeof AppNodeBody>;
+
+/** What the server answers: its own fingerprint (the app pins it) and the app's node id. */
+export interface AppNodeAnswer {
+  /** This server's node fingerprint: the app dials `/nodes` in link mode expecting it. */
+  fingerprint: string;
+  /** The app's own node id (the fingerprint of its key). */
+  nodeId: string;
+  /** What this server may do on the app node (always `use`, never more). */
+  rights: NodeRight[];
+}
+
+/** An app node as the page and the tools see it. */
+export interface NodeApp {
+  deviceId: string;
+  platform: AppPlatform;
+  abilities: AppAbility[];
+}
+
 /** What a node offers, measured there (G39.3 discovery), never guessed. */
 export interface NodeCapabilities {
   /**
@@ -130,6 +171,8 @@ export interface NodeView {
   /** The address the node dials (for the parent link). */
   address?: string;
   capabilities?: NodeCapabilities;
+  /** Set when it is RGCompanion on a device of the person (3.19): what it declared. */
+  app?: NodeApp;
   /** Who may command it (its own list, as it reported it). */
   grants: NodeGrant[];
   children: NodeView[];

@@ -12,6 +12,7 @@ import {
   type Decision,
   evaluate,
   type PolicySettings,
+  SCREEN_INPUT,
 } from "../src/index.js";
 
 const settings = (over: Partial<PolicySettings> = {}): PolicySettings => ({
@@ -136,6 +137,52 @@ const TABLE: Row[] = [
     "allow",
     [DEVICE_PHONE_APP],
     { rules: [{ tool: "*", decision: "allow" }] },
+  ],
+  // The screen of an app node (3.19): looking is read-only; mouse, keyboard and gestures are an
+  // ordinary request (never humanOnly, never critical by themselves).
+  ["looking at a node's screen", "readonly", "screen_look", { node: "Rig" }, "allow", []],
+  ["looking at a node's screen in plan mode", "plan", "screen_look", { node: "Rig" }, "allow", []],
+  [
+    "a click on a node's screen asks, as the person chose",
+    "auto",
+    "screen_click",
+    { node: "Rig", x: 0.5, y: 0.5 },
+    "ask",
+    [SCREEN_INPUT],
+  ],
+  [
+    "typing on a node's screen asks",
+    "auto",
+    "screen_type",
+    { node: "Rig", text: "hi" },
+    "ask",
+    [SCREEN_INPUT],
+  ],
+  [
+    "a key on a node's screen asks",
+    "auto",
+    "screen_key",
+    { node: "Rig", key: "Enter" },
+    "ask",
+    [SCREEN_INPUT],
+  ],
+  ["scrolling asks", "auto", "screen_scroll", { node: "Rig", dy: 3 }, "ask", [SCREEN_INPUT]],
+  [
+    "a click in plan mode is refused",
+    "plan",
+    "screen_click",
+    { node: "Rig", x: 0.1, y: 0.1 },
+    "deny",
+    [SCREEN_INPUT],
+  ],
+  [
+    "a click, a rule allows it",
+    "auto",
+    "screen_click",
+    { node: "Rig", x: 0.5, y: 0.5 },
+    "allow",
+    [SCREEN_INPUT],
+    { rules: [{ tool: "screen_click", decision: "allow" }] },
   ],
   // A node's devices (3.11 phase 4): `<id>@<node>`, the same rules.
   [

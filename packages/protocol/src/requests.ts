@@ -352,6 +352,27 @@ const SENTENCES: Record<string, Record<Lang, Sentence>> = {
     en: ({ i }) =>
       `On ${str(i.node) ?? "?"}: ${lowerFirst(shellSummary("en", str(i.command) ?? ""))}`,
   },
+  // The screen of an app node (3.19): what the click or the typing is, and where.
+  screen_click: {
+    it: ({ i }) => `Clicca sullo schermo di ${str(i.node) ?? "?"}`,
+    en: ({ i }) => `Clicks on the screen of ${str(i.node) ?? "?"}`,
+  },
+  screen_type: {
+    it: ({ i }) => `Scrive sullo schermo di ${str(i.node) ?? "?"}`,
+    en: ({ i }) => `Types on the screen of ${str(i.node) ?? "?"}`,
+  },
+  screen_key: {
+    it: ({ i }) => `Preme ${str(i.key) ?? "un tasto"} sullo schermo di ${str(i.node) ?? "?"}`,
+    en: ({ i }) => `Presses ${str(i.key) ?? "a key"} on the screen of ${str(i.node) ?? "?"}`,
+  },
+  screen_scroll: {
+    it: ({ i }) => `Scorre lo schermo di ${str(i.node) ?? "?"}`,
+    en: ({ i }) => `Scrolls the screen of ${str(i.node) ?? "?"}`,
+  },
+  screen_drag: {
+    it: ({ i }) => `Trascina sullo schermo di ${str(i.node) ?? "?"}`,
+    en: ({ i }) => `Drags on the screen of ${str(i.node) ?? "?"}`,
+  },
   ssh_copy: {
     it: ({ i }) =>
       i.direction === "download"

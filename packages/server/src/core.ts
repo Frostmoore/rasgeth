@@ -1839,6 +1839,11 @@ export class RedGiantCore implements OrchestrationHost {
       ...o.nodes,
     });
     this.deviceHub = new DeviceHub({ local: this.emuDevices, nodes: this.nodes });
+    // A revoked device takes its app node with it, and its link closes (3.19).
+    this.devices.on("revoked", (ownerId, ids) => {
+      for (const id of ids)
+        void this.nodes.unpairApp(ownerId, id, "the device was revoked").catch(() => {});
+    });
     // A node's models «via <node>» appear and go with it (G39.4).
     this.nodes.onChange((ownerId) => void this.syncNodeProviders(ownerId).catch(() => {}));
     this.mail = new MailService({
@@ -3177,7 +3182,15 @@ export class RedGiantCore implements OrchestrationHost {
         }),
         ...sshTools(ws, this.sshHost(agent, assignedTo)),
         // Nodes (G39.4): always offered, like the machines; the list is asked (node_list).
-        ...nodeTools(this.nodeHost(agent, assignedTo), ws),
+        ...nodeTools(this.nodeHost(agent, assignedTo), ws, {
+          vision: (() => {
+            try {
+              return this.o.providers.get(model.provider).modelInfo(model.model).vision === true;
+            } catch {
+              return false;
+            }
+          })(),
+        }),
       );
       this.agentNodeScope.set(agent.id, assignedTo ?? agent.projectId ?? null);
       // What the permission rules read about the nodes (the pinned one's name), loaded now.
@@ -4421,6 +4434,17 @@ export class RedGiantCore implements OrchestrationHost {
       nodes: () => this.nodes.known(ownerId),
       pinned: async () => (await this.nodes.placementFor(ownerId, agent.id, projectId)).commands,
       workspace: (_ctx, node) => this.nodeWorkspace(ownerId, node, projectId ?? agent.id),
+      screen: (ctx, node, body, what) =>
+        this.nodes.request(ownerId, node.fingerprint, "screen", body, {
+          ...(ctx.signal && { signal: ctx.signal }),
+          timeoutMs: 30_000,
+          log: {
+            projectId: ctx.projectId,
+            agentId: ctx.agentId,
+            sessionId: ctx.sessionId,
+            what,
+          },
+        }),
       maxMs: (owner) => this.commandSettings.get(owner).bashMaxMs,
       background: this.commands,
     };

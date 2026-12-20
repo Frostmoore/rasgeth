@@ -1293,6 +1293,8 @@ const OUTBOUND = (name: string) =>
   name.startsWith("browser_") ||
   // A device's text goes into an app that has the network (3.11).
   name.startsWith("device_") ||
+  // The text typed on a node's screen goes into whatever app is in front there (3.19).
+  name.startsWith("screen_") ||
   name.startsWith("repo_") ||
   [
     "fetch",

@@ -42,6 +42,13 @@ const CALENDAR_WRITES = new Map([
 export const DEVICE_INSTALL = "device-install";
 /** Installing or launching an app on a real phone (3.11): the person's alone. */
 export const DEVICE_PHONE_APP = "device-phone-app";
+/**
+ * Mouse, keyboard and gestures on the screen of a node that is an app (3.19: `screen_click`,
+ * `screen_type`, `screen_key`, `screen_scroll`, `screen_drag`): an ordinary request, answered as
+ * the person chose (their classifier included), never critical by itself. Looking (`screen_look`)
+ * is read-only. Text that is a secret is the truly dangerous case (`criticalOf`).
+ */
+export const SCREEN_INPUT = "screen-input";
 /** A device id that is an emulator (`avd:<name>`, `emulator-<port>`); anything else is a phone. */
 const EMULATOR_ID = "^(avd:|emulator-\\d+(@|$))";
 
@@ -235,6 +242,13 @@ export const DEFAULT_DANGER_RULES: DangerRule[] = [
     ],
   },
   {
+    id: SCREEN_INPUT,
+    label: "Uses the mouse or keyboard of a computer or phone",
+    tool: "screen_*",
+    pattern: ".*",
+    except: ["screen_look"],
+  },
+  {
     // G24.14c: a pull request or an issue on the project's repository is public to its readers.
     id: "git-publish",
     label: "Opens a pull request or an issue",
@@ -420,6 +434,8 @@ export const READ_ONLY_TOOLS = new Set([
   "device_look",
   "device_wait",
   "device_logs",
+  // What an app node's screen shows (3.19): a picture, nothing changes.
+  "screen_look",
 ]);
 
 /** mail_read writes into the workspace only when it saves the attachments (G38.1). */

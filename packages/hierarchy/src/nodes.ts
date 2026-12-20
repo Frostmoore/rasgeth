@@ -166,3 +166,27 @@ export function nodeMedia(rights: ReadonlySet<NodeRight>, container: boolean): N
     ? { ok: true, where: "machine" }
     : { ok: false, reason: "no-right" };
 }
+
+/**
+ * What an app node (RGCompanion on a device, 3.19) must have declared for an operation to be
+ * sent to it (pure, tested as a table). An app node is a child with the right `use` only: never
+ * `claude`, never grants (`nodeCan` already refuses those without «admin»). Anything that is not
+ * a command, a file or the screen (models, storage, media, emulators…) is not offered by an app:
+ *  - `null`: no ability needed (status, cancel, unpair);
+ *  - `"unsupported"`: an app never does it;
+ *  - otherwise the ability to declare.
+ */
+export function appNeeds(op: string): "exec" | "fs" | "screen" | "unsupported" | null {
+  switch (op) {
+    case "status":
+    case "cancel":
+    case "unpair":
+      return null;
+    case "exec":
+    case "fs":
+    case "screen":
+      return op;
+    default:
+      return "unsupported";
+  }
+}

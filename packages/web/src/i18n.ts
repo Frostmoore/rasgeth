@@ -5939,6 +5939,9 @@ const en = {
   tool_node: "Your nodes",
   toolDo_node:
     "Runs commands in a sandbox on the other {product} machines paired in Settings > Nodes, which check every command again.",
+  tool_screen: "Screen of your computers and phones",
+  toolDo_screen:
+    "Looks at the screen of a computer or phone that has the app, and uses its mouse and keyboard (or gestures) after you agree.",
   tool_ssh: "Your machines (SSH)",
   toolDo_ssh:
     "Runs commands, copies files and reads folders on the machines you added in Settings > Machines, only those you let it use.",
@@ -7706,6 +7709,11 @@ const en = {
   ndAdmin: "uses and manages",
   ndControl: "Control",
   ndUnpair: "Unpair",
+  ndAppOn: "App on {platform}",
+  ndAb_exec: "Commands",
+  ndAb_fs: "Files",
+  ndAb_screen: "Screen",
+  ndAbNone: "Offers nothing right now",
   ndUnpairQ: "Unpair {name}?",
   ndUnpairText:
     "The two machines forget each other: links, grants and placements with it go. Its files stay where they are. To pair again, a new code.",
@@ -15674,6 +15682,9 @@ const it: Record<Key, string> = {
   tool_node: "I tuoi nodi",
   toolDo_node:
     "Fa girare comandi in una sandbox sulle altre macchine {product} abbinate in Impostazioni > Nodi, che ricontrollano ogni comando.",
+  tool_screen: "Schermo dei tuoi computer e telefoni",
+  toolDo_screen:
+    "Guarda lo schermo di un computer o telefono con l'app e ne usa mouse e tastiera (o gesti) dopo il tuo sì.",
   tool_ssh: "Le tue macchine (SSH)",
   toolDo_ssh:
     "Lancia comandi, copia file e legge cartelle sulle macchine aggiunte in Impostazioni > Macchine, solo quelle che gli lasci usare.",
@@ -17459,6 +17470,11 @@ const it: Record<Key, string> = {
   ndAdmin: "la usa e la gestisce",
   ndControl: "Controllo",
   ndUnpair: "Scollega",
+  ndAppOn: "App su {platform}",
+  ndAb_exec: "Comandi",
+  ndAb_fs: "File",
+  ndAb_screen: "Schermo",
+  ndAbNone: "Per ora non offre niente",
   ndUnpairQ: "Scollegare {name}?",
   ndUnpairText:
     "Le due macchine si dimenticano: se ne vanno collegamenti, permessi e collocazioni con lei. I suoi file restano dove sono. Per abbinarla di nuovo serve un codice nuovo.",

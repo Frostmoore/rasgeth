@@ -81,6 +81,10 @@ const en: Record<string, Words> = {
     name: "Installing or launching an app on a real phone",
     hint: "On a phone attached over USB or Wi-Fi: only you approve it, and installing always asks you.",
   },
+  "screen-input": {
+    name: "Using the mouse or keyboard of a computer or phone",
+    hint: "An agent clicks, types, presses keys or scrolls on the screen of a device with the app: it follows your request rules; a typed key always asks you.",
+  },
 };
 
 const it: Record<string, Words> = {
@@ -155,6 +159,10 @@ const it: Record<string, Words> = {
   "device-phone-app": {
     name: "Installare o aprire un'app su un telefono vero",
     hint: "Su un telefono collegato via USB o Wi-Fi: lo approvi solo tu, e installare chiede sempre a te.",
+  },
+  "screen-input": {
+    name: "Usare mouse o tastiera di un computer o telefono",
+    hint: "Un agente clicca, scrive, preme tasti o scorre sullo schermo di un dispositivo con l'app: segue le tue regole delle richieste; una chiave scritta chiede sempre a te.",
   },
 };
 

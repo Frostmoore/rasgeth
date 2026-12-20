@@ -542,6 +542,16 @@ const TABLE: Case[] = [
     "critical-secret",
   ],
   ["typing a word on a device", "device_type", { device: "avd:Pixel_8", text: "hello" }, null],
+  // The screen of a computer or phone of an app node (3.19): a key typed there leaves like a key sent out.
+  [
+    "typing a GitHub token on a node's screen",
+    "screen_type",
+    { node: "Rig", text: GH },
+    "critical-secret",
+  ],
+  ["typing a word on a node's screen", "screen_type", { node: "Rig", text: "hello" }, null],
+  ["clicking on a node's screen", "screen_click", { node: "Rig", x: 0.5, y: 0.5 }, null],
+  ["looking at a node's screen", "screen_look", { node: "Rig" }, null],
   [
     "a Stripe charge from the shell",
     ...bash("curl https://api.stripe.com/v1/charges -u sk_x: -d amount=500"),

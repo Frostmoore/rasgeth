@@ -12,9 +12,14 @@
 //   PUT  /api/nodes/label     {fingerprint, name}  the person's name for a paired machine, here
 //   POST /api/nodes/backup    {projectId, node?}   a copy of the project's files kept on the node
 //   GET  /api/nodes/storage?node=<fingerprint>     what this machine keeps on a node
+//   POST   /api/nodes/app {publicKey, name?, platform, abilities}   a DEVICE's token only (3.19): the app
+//                                           becomes a node of this machine without a code (right `use`
+//                                           only); answers {fingerprint, nodeId, rights}
+//   DELETE /api/nodes/app                   the same device's token: the app unpairs
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import {
+  AppNodeBody,
   GrantBody,
   NodeLabelBody,
   PairBody,
@@ -89,6 +94,23 @@ export function nodeRoutes<E extends { Variables: any }>(
   };
   const n = core.nodes;
 
+  // 3.19: RGCompanion as a node. Only a device's own token: it already proved the person, so no
+  // code and no six digits; revoking the device unpairs it too (`RedGiantCore`).
+  const device = (c: Context<E>) => {
+    const d = (c.get("principal") as { device?: { id: string; name: string } } | undefined)?.device;
+    if (!d) throw new NodeError("forbidden", "Only an app signed in with its device's token");
+    return d;
+  };
+  app.post("/api/nodes/app", (c) =>
+    run(c, async () => {
+      const d = device(c);
+      const b = await body(c, AppNodeBody);
+      return n.pairApp(owner(c), { id: d.id, name: core.devices.nameOf(d.id) ?? d.name }, b);
+    }),
+  );
+  app.delete("/api/nodes/app", (c) =>
+    run(c, async () => ({ ok: true, removed: await n.unpairApp(owner(c), device(c).id) })),
+  );
   app.get("/api/nodes", (c) => run(c, () => n.state(owner(c))));
   app.post("/api/nodes/code", (c) => run(c, () => n.newCode(owner(c)), 201));
   app.delete("/api/nodes/code", (c) => run(c, async () => n.cancelCode(owner(c))));

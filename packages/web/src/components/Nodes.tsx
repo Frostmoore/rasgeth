@@ -127,6 +127,28 @@ function GrantChips({ grants }: { grants: NodeGrant[] }) {
   );
 }
 
+const PLATFORMS = {
+  windows: "Windows",
+  macos: "macOS",
+  linux: "Linux",
+  android: "Android",
+  ios: "iOS",
+};
+
+/** An app node (3.19): the device it runs on and what it declared it can do there. */
+function AppLine({ app }: { app: NonNullable<NodeView["app"]> }) {
+  return (
+    <div class="nd-caps">
+      <span class="dim">{t("ndAppOn", { platform: PLATFORMS[app.platform] })}</span>{" "}
+      {app.abilities.length ? (
+        app.abilities.map((a) => <span key={a}>{t(`ndAb_${a}`)}</span>)
+      ) : (
+        <span class="dim">{t("ndAbNone")}</span>
+      )}
+    </div>
+  );
+}
+
 /** One machine of the tree and, under it, its own nodes. */
 function NodeRow({
   v,
@@ -168,15 +190,17 @@ function NodeRow({
               <span class="dim">{t("ndLastSeen", { when: when(v.lastSeen) })}</span>
             )}
           </div>
-          <Caps v={v} />
+          {v.app ? <AppLine app={v.app} /> : <Caps v={v} />}
           <div class="nd-who">
             <span class="wz-lb">{t("ndWho")}</span> <GrantChips grants={v.grants} />
           </div>
         </div>
         <div class="nd-acts">
-          <button type="button" class="wz-btn small quiet" onClick={() => onControl(v)}>
-            <IconShield size={14} /> {t("ndControl")}
-          </button>
+          {!v.app && (
+            <button type="button" class="wz-btn small quiet" onClick={() => onControl(v)}>
+              <IconShield size={14} /> {t("ndControl")}
+            </button>
+          )}
           {onRename && v.relation === "child" && (
             <button type="button" class="wz-btn small quiet" onClick={() => onRename(v)}>
               {t("ndRename")}

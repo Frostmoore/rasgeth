@@ -6,6 +6,7 @@
 import type { NodeRight } from "@redgiant/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  appNeeds,
   canAttach,
   type NodeAction,
   type NodeGrantRule,
@@ -194,4 +195,45 @@ describe("the tree (G39.4)", () => {
   it.each(attach)("attach: %s", (_n, parent, child, expected) => {
     expect(canAttach(graph, parent, child)).toEqual(expected);
   });
+});
+
+// 3.19: an app node (RGCompanion on a device) is a child with the right «use» only: it can be used
+// and seen, never read for Claude Code conversations, never given or stripped of grants.
+describe("an app node (3.19)", () => {
+  const g: NodeGraph = { parentOf: { S: null, A: "S" } };
+  const grants: NodeGrantRule[] = [{ controller: "S", target: "A", rights: ["use"] }];
+  const rows: [NodeAction, boolean][] = [
+    ["see", true],
+    ["use", true],
+    ["claude", false],
+    ["grant", false],
+    ["revoke", false],
+    ["unpair", true],
+  ];
+  for (const [action, ok] of rows)
+    it(`the server ${ok ? "may" : "may not"} ${action} an app node`, () => {
+      expect(nodeCan(g, grants, "S", "A", action)).toBe(ok);
+    });
+  it("the app node itself commands nothing of the server", () => {
+    expect(nodeCan(g, grants, "A", "S", "use")).toBe(false);
+  });
+
+  const needs: [string, ReturnType<typeof appNeeds>][] = [
+    ["exec", "exec"],
+    ["fs", "fs"],
+    ["screen", "screen"],
+    ["status", null],
+    ["cancel", null],
+    ["unpair", null],
+    ["models", "unsupported"],
+    ["complete", "unsupported"],
+    ["storage", "unsupported"],
+    ["media", "unsupported"],
+    ["device", "unsupported"],
+    ["claude", "unsupported"],
+    ["grant.set", "unsupported"],
+    ["grant.revoke", "unsupported"],
+  ];
+  for (const [op, want] of needs)
+    it(`${op} needs ${String(want)}`, () => expect(appNeeds(op)).toBe(want));
 });

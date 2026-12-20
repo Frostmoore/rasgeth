@@ -19,6 +19,7 @@ import { hostname } from "node:os";
 import type { EventStore, SqlClient } from "@redgiant/events";
 import {
   type AttachCheck,
+  appNeeds,
   canAttach,
   type NodeAction,
   type NodeGraph,
@@ -26,6 +27,10 @@ import {
   nodeRoute,
 } from "@redgiant/hierarchy";
 import {
+  type AppAbility,
+  type AppNodeAnswer,
+  type AppNodeBody,
+  type NodeApp,
   type NodeCapabilities,
   type NodeGrant,
   type NodePlacement,
@@ -78,6 +83,12 @@ interface Peer {
    * page, the tools, the cards and the requests instead of the one it reports.
    */
   label?: string;
+  /**
+   * RGCompanion on one of the person's devices (3.19): paired with its device's token instead of a
+   * code (the token already proved the person), so it is confirmed at once. Nothing secret: the
+   * device id, its platform and what it declared it can do.
+   */
+  app?: NodeApp;
 }
 
 /** The name a machine shows here: the person's, else its own. */
@@ -122,6 +133,8 @@ export type NodeOp =
   | "storage"
   | "media"
   | "device"
+  // 3.19: an app node's screen, mouse and keyboard (`look`, `input`).
+  | "screen"
   | "claude"
   | "cancel"
   | "grant.set"
@@ -140,6 +153,8 @@ const OP_ACTION: Record<NodeOp, NodeAction> = {
   media: "use",
   // 3.11: its emulators and phones (looked at, driven, apps installed on its emulators only).
   device: "use",
+  // 3.19: looking at the screen of an app node and driving its mouse and keyboard.
+  screen: "use",
   // I.6: packs this machine's Claude Code files for an import elsewhere: only who manages it.
   claude: "claude",
   // Stops one of the asker's own operations (by its id): nothing else can be named.
@@ -204,6 +219,8 @@ export interface NodeHandlers {
   media?(c: NodeCaller, body: unknown): Promise<unknown>;
   /** 3.11: its devices (list, watch in pieces, input, a few commands, installs on emulators). */
   device?(c: NodeCaller, body: unknown): Promise<unknown>;
+  /** 3.19: this machine's screen, looked at and driven (an app on a computer or phone). */
+  screen?(c: NodeCaller, body: unknown): Promise<unknown>;
   /** I.6: this machine's Claude Code files packed (`pack`) and sent in pieces (`get`), for an import. */
   claude?(c: NodeCaller, body: unknown): Promise<unknown>;
 }
@@ -1005,6 +1022,7 @@ export class Nodes {
       op === "fs" ||
       (op === "claude" && body.action !== "pack") ||
       (op === "device" && body.action !== "install" && body.action !== "stop") ||
+      (op === "screen" && body.action === "look") ||
       (op === "media" &&
         (body.action === "state" ||
           ((body.action === "put" || body.action === "get") && Number(body.offset) > 0)));
@@ -1078,6 +1096,8 @@ export class Nodes {
         return need(h.media)(c, body);
       case "device":
         return need(h.device)(c, body);
+      case "screen":
+        return need(h.screen)(c, body);
       case "claude":
         return need(h.claude)(c, body);
       case "cancel":
@@ -1134,6 +1154,7 @@ export class Nodes {
       ...(st?.lastSeen && { lastSeen: st.lastSeen }),
       pairedAt: c.pairedAt,
       ...(st?.capabilities && { capabilities: st.capabilities }),
+      ...(c.app && { app: c.app }),
       grants: st?.grants ?? [],
       children: (st?.children ?? []).map((x) => ({ ...x, relation: "tree" as const })),
     };
@@ -1198,6 +1219,21 @@ export class Nodes {
     const self = (await this.identity(ownerId)).fingerprint;
     if (to === self) throw new NodeError("invalid", "That is this machine");
     const peerName = this.nameOf(s, to);
+    // An app node offers only what it declared: said here, before anything is sent.
+    const app = s.children.find((c) => c.fingerprint === to)?.app;
+    if (app) {
+      const need = appNeeds(op);
+      if (need === "unsupported")
+        throw new NodeError(
+          "refused",
+          `The node "${peerName}" is an app: it does not offer ${op === "complete" || op === "models" ? "models" : op === "storage" ? "storage" : op === "media" ? "video renders" : op === "device" ? "emulators" : "that"}. It offers: ${describeAbilities(app.abilities)}.`,
+        );
+      if (need && !app.abilities.includes(need))
+        throw new NodeError(
+          "refused",
+          `The node "${peerName}" (app on ${PLATFORM_NAMES[app.platform]}) did not declare ${ABILITY_WORDS[need]}: nothing was sent. It offers: ${describeAbilities(app.abilities)}.`,
+        );
+    }
     const opId = randomUUID();
     const waitMs = o.waitMs ?? this.o.waitMs ?? 20_000;
     const t0 = Date.now();
@@ -1426,6 +1462,86 @@ export class Nodes {
   private async refreshAll(ownerId: string) {
     for (const [fp, l] of this.links)
       if (l.ownerId === ownerId && l.relation === "child") await this.poll(ownerId, fp);
+  }
+
+  /**
+   * RGCompanion pairs as a node without a code (3.19): the device's token already proved the
+   * person, so its key becomes a child of this machine, confirmed, with the right `use` only
+   * (never `admin`, never `claude`). The same device posting again replaces its key and what it
+   * declared. Returns this machine's fingerprint, which the app pins, and the app's node id.
+   */
+  async pairApp(
+    ownerId: string,
+    device: { id: string; name: string },
+    b: AppNodeBody,
+  ): Promise<AppNodeAnswer> {
+    const raw = Buffer.from(b.publicKey, "base64");
+    if (raw.length !== 32) throw new NodeError("invalid", "The public key is not 32 bytes");
+    const self = await this.identity(ownerId);
+    const fingerprint = fingerprintOf(raw);
+    if (fingerprint === self.fingerprint)
+      throw new NodeError("invalid", "That key is this machine's own");
+    const s = await this.load(ownerId);
+    const same = s.children.find((c) => c.fingerprint === fingerprint);
+    if ((same && same.app?.deviceId !== device.id) || s.parent?.fingerprint === fingerprint)
+      throw new NodeError("invalid", "That key already belongs to another machine");
+    const graph = this.graph(self.fingerprint, s);
+    const check = same ? { ok: true } : canAttach(graph, self.fingerprint, fingerprint);
+    if (!check.ok) throw new NodeError("invalid", "That machine cannot be a node here");
+    // The device's old key (a reinstall made a new one) goes: one app node per device.
+    const old = s.children.filter(
+      (c) => c.app?.deviceId === device.id && c.fingerprint !== fingerprint,
+    );
+    const peer: Peer = {
+      fingerprint,
+      key: b.publicKey,
+      name: (b.name ?? device.name).slice(0, 40),
+      pairedAt: same?.pairedAt ?? this.now().toISOString(),
+      sas: "",
+      confirmed: true,
+      ...(same?.label && { label: same.label }),
+      app: { deviceId: device.id, platform: b.platform, abilities: [...new Set(b.abilities)] },
+    };
+    await this.save(ownerId, {
+      ...s,
+      children: [
+        ...s.children.filter((c) => c.fingerprint !== fingerprint && !old.includes(c)),
+        peer,
+      ],
+      grants: s.grants.filter((g) => !old.some((o) => o.fingerprint === g.controller)),
+    });
+    for (const o of old) {
+      this.status.delete(o.fingerprint);
+      this.links.get(o.fingerprint)?.link.close(4010, "replaced");
+    }
+    // A key replaced (or abilities changed) closes the open link: the app dials again.
+    if (same && same.key !== b.publicKey) this.links.get(fingerprint)?.link.close(4010, "replaced");
+    await this.log(ownerId, {
+      peer: fingerprint,
+      peerName: shown(peer),
+      side: "served",
+      kind: "pair",
+      what: `the app on ${device.name} paired as a node without a code (${describeAbilities(peer.app?.abilities ?? [])}), use only`,
+      status: "done",
+    });
+    return { fingerprint: self.fingerprint, nodeId: fingerprint, rights: ["use"] };
+  }
+
+  /** The app node of a device, if any (its fingerprint and name). */
+  async appNodeOf(ownerId: string, deviceId: string) {
+    const s = await this.load(ownerId);
+    return s.children.find((c) => c.app?.deviceId === deviceId);
+  }
+
+  /**
+   * Unpairs a device's app node and closes its link: the app unpairs itself, or the device was
+   * revoked (the token no longer works). Returns whether there was one.
+   */
+  async unpairApp(ownerId: string, deviceId: string, why = "the app unpaired"): Promise<boolean> {
+    const c = await this.appNodeOf(ownerId, deviceId);
+    if (!c) return false;
+    await this.forget(ownerId, c.fingerprint, why);
+    return true;
   }
 
   /** Unpairs from this side (the other side is told when it is reachable). */
@@ -1681,6 +1797,31 @@ export class Nodes {
   }
 }
 
+const PLATFORM_NAMES: Record<NodeApp["platform"], string> = {
+  windows: "Windows",
+  macos: "macOS",
+  linux: "Linux",
+  android: "Android",
+  ios: "iOS",
+};
+const ABILITY_WORDS: Record<AppAbility, string> = {
+  exec: "commands",
+  fs: "files",
+  screen: "screen",
+};
+
+/** «commands, files, the screen» (or «nothing»). */
+export function describeAbilities(a: readonly AppAbility[]): string {
+  const order: AppAbility[] = ["exec", "fs", "screen"];
+  const words = order.filter((x) => a.includes(x)).map((x) => ABILITY_WORDS[x]);
+  return words.length ? words.join(", ") : "nothing";
+}
+
+/** «app on Windows: commands, files, the screen». */
+export function describeApp(app: NodeApp): string {
+  return `app on ${PLATFORM_NAMES[app.platform]}: ${describeAbilities(app.abilities)}`;
+}
+
 function findIn(list: NodeView[], fp: string): NodeView | undefined {
   for (const v of list) {
     if (v.fingerprint === fp) return v;
@@ -1701,6 +1842,12 @@ function describe(op: NodeOp, body: Record<string, unknown>): string {
   if (op === "storage") return `storage ${String(body.action ?? "")} ${String(body.name ?? "")}`;
   if (op === "claude") return `claude files ${String(body.action ?? "")}`;
   if (op === "fs") return `files ${String(body.action ?? "")} ${String(body.path ?? "")}`;
+  if (op === "screen")
+    return `screen ${String(body.action ?? "")}${
+      body.action === "input" && body.input && typeof body.input === "object"
+        ? ` ${String((body.input as { kind?: unknown }).kind ?? "")}`
+        : ""
+    }`;
   if (op === "device")
     return `device ${String(body.action ?? "")} ${String(body.id ?? "")}`.slice(0, 500);
   if (op === "media")

@@ -107,6 +107,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   { id: "ssh", group: "files", prefix: "ssh_", kit: "machines" },
   // The person's nodes (G39.4): commands in a sandbox on another RedGiant, and how they are.
   { id: "node", group: "files", prefix: "node_", kit: "machines" },
+  // The screen, mouse and keyboard of an app node (3.19): the computer or phone of the person.
+  { id: "screen", group: "files", prefix: "screen_", kit: "machines" },
   one("fetch", "web", "core"),
   one("web_search", "web", "core"),
   { id: "browser", group: "web", prefix: "browser_", kit: "browser" },
