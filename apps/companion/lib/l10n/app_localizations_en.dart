@@ -22498,7 +22498,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get thisDeviceA11yNeeded =>
-      'The screen needs this app\'s accessibility service: switch it on in Android\'s Accessibility settings (Installed apps, Rasgeth). Until then the screen is not shared.';
+      'The screen needs this app\'s accessibility service: switch it on in Android\'s Accessibility settings (Installed apps, Rasgeth). Until then the screen is not shared. If Rasgeth is greyed out («Controlled by restricted setting»): Settings › Apps › Rasgeth, switch on «Allow restricted settings» (or in the three-dot menu at the top), then come back here.';
 
   @override
   String get thisDeviceA11yOpen => 'Open Accessibility settings';

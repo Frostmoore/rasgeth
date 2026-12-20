@@ -6617,7 +6617,7 @@
   "thisDeviceAllFilesNeeded": "I file richiedono «Accesso a tutti i file» per quest'app. Finché non lo concedi, i file non sono condivisi.",
   "thisDeviceAllFilesOpen": "Consenti l'accesso a tutti i file",
   "thisDeviceScreenPhoneHelp": "Gli agenti possono guardare lo schermo e toccare, scorrere, scrivere e premere Indietro, Home e Recenti, tramite un servizio di accessibilità di quest'app. Mentre ne usano uno, una barra con «Ferma» resta sopra ogni app; se tocchi tu lo schermo riprendi il controllo (su alcuni telefoni questo riconoscimento può non funzionare: «Ferma» funziona sempre).",
-  "thisDeviceA11yNeeded": "Lo schermo richiede il servizio di accessibilità di quest'app: accendilo nelle impostazioni di Accessibilità di Android (App installate, Rasgeth). Finché non è acceso lo schermo non è condiviso.",
+  "thisDeviceA11yNeeded": "Lo schermo richiede il servizio di accessibilità di quest'app: accendilo nelle impostazioni di Accessibilità di Android (App installate, Rasgeth). Finché non è acceso lo schermo non è condiviso. Se Rasgeth è grigio («Gestita tramite impostazioni con restrizioni»): Impostazioni › App › Rasgeth, accendi «Consenti le impostazioni limitate» (o nel menu con i tre puntini in alto), poi torna qui.",
   "thisDeviceA11yOpen": "Apri le impostazioni di Accessibilità",
   "thisDeviceScreenOldAndroid": "Lo schermo richiede Android 11 o successivo: questo telefono non lo supporta.",
   "screenPhoneDriving": "{agent} sta usando il telefono",

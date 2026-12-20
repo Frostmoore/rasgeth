@@ -2863,6 +2863,12 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3190Devices: "{product} can use your computer and your phone",
+  news3190DevicesText:
+    "Switch on «This device» in the app (You) and your agents can run commands, read and write files and use the screen, mouse and keyboard of that computer, or the files, commands and screen of your Android phone. Every action follows your rules for requests; while an agent uses the screen a small bar says so, and «Stop», moving the mouse or Esc three times takes control back. On a phone it works while the app is open.",
+  news3184Files: "Attachments of any number and size",
+  news3184FilesText:
+    "No more limits on how many files you attach or how big they are: they go to the disk in pieces, with a progress bar, and the server always keeps room free on its disk.",
   news3182Qwen: "Qwen4 twice as fast on a card, and asleep when unused",
   news3182QwenText:
     "With a cache for its experts on the card, Qwen4 writes 96-107 tokens a second on a 16 GB card, even with a long conversation (52-65 before). The local model now sleeps after some minutes unused and frees the RAM and the card; your next message wakes it («Sleeps after» beside its switch). MTP can be turned off, and a model knows which model it is after you change it.",
@@ -12583,6 +12589,12 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3190Devices: "{product} può usare il tuo computer e il tuo telefono",
+  news3190DevicesText:
+    "Accendi «Questo dispositivo» nell'app (Tu) e i tuoi agenti possono eseguire comandi, leggere e scrivere file e usare schermo, mouse e tastiera di quel computer, oppure i file, i comandi e lo schermo del tuo telefono Android. Ogni azione segue le tue regole delle richieste; mentre un agente usa lo schermo una piccola barra lo dice, e «Ferma», il mouse mosso da te o Esc tre volte ti ridanno il comando. Sul telefono funziona con l'app aperta.",
+  news3184Files: "Allegati senza limiti di numero e dimensione",
+  news3184FilesText:
+    "Niente più limiti a quanti file alleghi né a quanto sono grandi: vanno sul disco a pezzi, con una barra di avanzamento, e il server lascia sempre spazio libero sul suo disco.",
   news3182Qwen: "Qwen4 al doppio della velocità, e in pausa quando non lo usi",
   news3182QwenText:
     "Con una cache per i suoi esperti nella scheda video, Qwen4 scrive 96-107 token al secondo su una scheda da 16 GB, anche con una conversazione lunga (prima 52-65). Il modello locale ora si spegne dopo qualche minuto senza uso e libera RAM e scheda; il tuo prossimo messaggio lo risveglia («Si spegne dopo» accanto al suo interruttore). MTP si può spegnere, e un modello sa quale modello è dopo che lo cambi.",

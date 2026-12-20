@@ -38817,7 +38817,7 @@ abstract class AppLocalizations {
   /// No description provided for @thisDeviceA11yNeeded.
   ///
   /// In en, this message translates to:
-  /// **'The screen needs this app\'s accessibility service: switch it on in Android\'s Accessibility settings (Installed apps, Rasgeth). Until then the screen is not shared.'**
+  /// **'The screen needs this app\'s accessibility service: switch it on in Android\'s Accessibility settings (Installed apps, Rasgeth). Until then the screen is not shared. If Rasgeth is greyed out («Controlled by restricted setting»): Settings › Apps › Rasgeth, switch on «Allow restricted settings» (or in the three-dot menu at the top), then come back here.'**
   String get thisDeviceA11yNeeded;
 
   /// No description provided for @thisDeviceA11yOpen.

@@ -22565,7 +22565,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get thisDeviceA11yNeeded =>
-      'Lo schermo richiede il servizio di accessibilità di quest\'app: accendilo nelle impostazioni di Accessibilità di Android (App installate, Rasgeth). Finché non è acceso lo schermo non è condiviso.';
+      'Lo schermo richiede il servizio di accessibilità di quest\'app: accendilo nelle impostazioni di Accessibilità di Android (App installate, Rasgeth). Finché non è acceso lo schermo non è condiviso. Se Rasgeth è grigio («Gestita tramite impostazioni con restrizioni»): Impostazioni › App › Rasgeth, accendi «Consenti le impostazioni limitate» (o nel menu con i tre puntini in alto), poi torna qui.';
 
   @override
   String get thisDeviceA11yOpen => 'Apri le impostazioni di Accessibilità';

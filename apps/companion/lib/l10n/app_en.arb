@@ -15537,7 +15537,7 @@
   "thisDeviceAllFilesNeeded": "Files need «Allow access to all files» for this app. Until you allow it, files are not shared.",
   "thisDeviceAllFilesOpen": "Allow access to all files",
   "thisDeviceScreenPhoneHelp": "Agents can look at the screen and tap, swipe, type and press Back, Home and Recents, through an accessibility service of this app. While one does, a bar with «Stop» stays over every app; touching the screen yourself takes control back (on some phones this detection may fail: «Stop» always works).",
-  "thisDeviceA11yNeeded": "The screen needs this app's accessibility service: switch it on in Android's Accessibility settings (Installed apps, Rasgeth). Until then the screen is not shared.",
+  "thisDeviceA11yNeeded": "The screen needs this app's accessibility service: switch it on in Android's Accessibility settings (Installed apps, Rasgeth). Until then the screen is not shared. If Rasgeth is greyed out («Controlled by restricted setting»): Settings › Apps › Rasgeth, switch on «Allow restricted settings» (or in the three-dot menu at the top), then come back here.",
   "thisDeviceA11yOpen": "Open Accessibility settings",
   "thisDeviceScreenOldAndroid": "The screen needs Android 11 or newer: this phone does not support it.",
   "screenPhoneDriving": "{agent} is using the phone",
