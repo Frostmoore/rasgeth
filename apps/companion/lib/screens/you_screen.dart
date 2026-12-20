@@ -69,11 +69,11 @@ class YouScreen extends StatelessWidget {
             subtitle: l.notificationsSub,
             open: () => const NotificationsScreen(),
           ),
-          // 3.19: lend this computer to Rasgeth (computers only).
-          if (app.desktop)
+          // 3.19: lend this device to Rasgeth (computers, and phones and tablets since phase 3).
+          if (app.nodes.supported)
             _DeviceRow(
               key: const Key('open-this-device'),
-              icon: RgIcons.monitor,
+              icon: app.desktop ? RgIcons.monitor : RgIcons.phone,
               title: l.thisDeviceTitle,
               subtitle: l.thisDeviceSub,
               open: () => const ThisDeviceScreen(),

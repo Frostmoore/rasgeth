@@ -38631,7 +38631,7 @@ abstract class AppLocalizations {
   /// No description provided for @thisDeviceSub.
   ///
   /// In en, this message translates to:
-  /// **'Let Rasgeth use this computer'**
+  /// **'Let Rasgeth use this device'**
   String get thisDeviceSub;
 
   /// No description provided for @thisDeviceLead.

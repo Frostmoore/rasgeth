@@ -6578,7 +6578,7 @@
   "attachmentSending": "Invio dell'allegato",
   "attachmentSecondsLeft": "{n} s rimanenti",
   "thisDeviceTitle": "Questo dispositivo",
-  "thisDeviceSub": "Lascia che Rasgeth usi questo computer",
+  "thisDeviceSub": "Lascia che Rasgeth usi questo dispositivo",
   "thisDeviceLead": "Presta questo computer a Rasgeth: i suoi agenti potranno eseguire comandi, leggere o scrivere file e usare lo schermo qui, solo mentre l'app è aperta. Ogni richiesta passa comunque dalle tue regole e approvazioni sul server. Non si condivide nulla finché non lo accendi.",
   "thisDeviceUse": "Rasgeth può usare questo computer",
   "thisDeviceUseHelp": "Spento di default. Accendendolo, questo computer si accoppia al tuo Rasgeth; spegnendolo si scollega.",

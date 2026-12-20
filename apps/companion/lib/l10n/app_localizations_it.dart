@@ -22453,7 +22453,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get thisDeviceTitle => 'Questo dispositivo';
 
   @override
-  String get thisDeviceSub => 'Lascia che Rasgeth usi questo computer';
+  String get thisDeviceSub => 'Lascia che Rasgeth usi questo dispositivo';
 
   @override
   String get thisDeviceLead =>

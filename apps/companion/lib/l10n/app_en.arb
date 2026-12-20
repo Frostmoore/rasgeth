@@ -15498,7 +15498,7 @@
     }
   },
   "thisDeviceTitle": "This device",
-  "thisDeviceSub": "Let Rasgeth use this computer",
+  "thisDeviceSub": "Let Rasgeth use this device",
   "thisDeviceLead": "Lend this computer to Rasgeth: its agents can then run commands, read or write files and use the screen here, only while this app is running. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.",
   "thisDeviceUse": "Rasgeth can use this computer",
   "thisDeviceUseHelp": "Off by default. Switching it on pairs this computer with your Rasgeth; switching it off unpairs it.",
