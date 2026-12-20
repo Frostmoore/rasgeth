@@ -195,7 +195,12 @@ class AppController extends ChangeNotifier {
         tokens: tokens,
         prefs: prefs,
         servers: () => servers,
-        clientFor: (s, t) => _clientFor(s, t),
+        // The server in use answers through the client already open: a plain-http address on the
+        // network is reached only through its setup channel, never a new HttpTransport.
+        clientFor: (s, t) {
+          final open = client;
+          return open != null && s.id == server?.id ? open : _clientFor(s, t);
+        },
         platform: platform,
         deviceName: deviceName,
       );

@@ -111,6 +111,8 @@ export function nodeTools(
   const resolve = async (
     named: string | undefined,
     ctx: ToolContext,
+    /** For the screen tools: with no node named or pinned, the only app that has a screen is the one meant. */
+    need?: "screen",
   ): Promise<{ fingerprint: string; name: string; view?: NodeView }> => {
     const all = await host.nodes(ctx);
     if (named) {
@@ -128,6 +130,10 @@ export function nodeTools(
     }
     const pin = await host.pinned(ctx);
     const hit = all.find((n) => n.fingerprint === pin);
+    if (!hit && need) {
+      const able = all.filter((n) => n.view?.app?.abilities.includes(need));
+      if (able.length === 1 && able[0]) return able[0];
+    }
     if (!hit)
       throw new NodeError(
         "invalid",
@@ -262,6 +268,7 @@ function screenTools(
   resolve: (
     named: string | undefined,
     ctx: ToolContext,
+    need?: "screen",
   ) => Promise<{ fingerprint: string; name: string; view?: NodeView }>,
   o: NodeToolsOptions,
 ): Tool[] {
@@ -283,7 +290,7 @@ function screenTools(
     body: Record<string, unknown>,
     what: string,
   ) => {
-    const target = await resolve(named, ctx);
+    const target = await resolve(named, ctx, "screen");
     if (!target.view?.app)
       throw new NodeError(
         "invalid",

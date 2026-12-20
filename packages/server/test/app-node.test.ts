@@ -360,6 +360,9 @@ describe("tools against an app node (3.19)", () => {
       op: "screen",
       body: expect.objectContaining({ action: "look", maxWidth: 800 }),
     });
+    // No node named and none pinned: the only app with a screen is the one meant (the live check of 20/12).
+    const unnamed = (await by("screen_look")({})) as { content: string };
+    expect(unnamed.content).toContain("2560x1440");
     // A model that cannot read images gets no picture.
     const blind = (await toolsOf(s, false).by("screen_look")({ node: "Rig PC" })) as string;
     expect(typeof blind).toBe("string");

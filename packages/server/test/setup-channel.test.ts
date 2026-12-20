@@ -179,6 +179,9 @@ describe("the setup channel (G40.3)", () => {
       fingerprint: a.peer.fingerprint,
     });
     expect(issued).toEqual([["me", { name: "Pixel 9", platform: "android" }]]);
+    // 3.19: from here the channel's requests carry the device's token (here a stand-in the server does not know, so
+    // the API refuses it), while the channel's own messages keep the sign-in.
+    expect((await a.http("GET", "/api/setup")).status).toBe(401);
     // An unknown platform is "other".
     await a.ask({ t: "device", name: "Laptop", platform: "beos" });
     expect(issued[1]?.[1].platform).toBe("other");

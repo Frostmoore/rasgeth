@@ -139,6 +139,7 @@ export class SetupChannel {
     });
     const conn = connectionOf(req);
     let session: string | undefined;
+    let device: string | undefined;
     link.onMessage((raw) => {
       const m = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
       const id = typeof m.id === "string" || typeof m.id === "number" ? m.id : null;
@@ -146,6 +147,10 @@ export class SetupChannel {
         get: () => session,
         set: (t) => {
           session = t;
+        },
+        device: () => device,
+        setDevice: (t) => {
+          device = t;
         },
       })
         .then((r) => link.send({ id, ok: true, ...r }))
@@ -158,7 +163,12 @@ export class SetupChannel {
   private async handle(
     m: Record<string, unknown>,
     conn: Connection,
-    session: { get(): string | undefined; set(t: string): void },
+    session: {
+      get(): string | undefined;
+      set(t: string): void;
+      device(): string | undefined;
+      setDevice(t: string): void;
+    },
   ): Promise<Record<string, unknown>> {
     const here: SetupNetworkHere = (await this.o.network?.here(conn.address)) ?? "home";
     const identity = await this.o.identity(this.o.owner);
@@ -195,7 +205,7 @@ export class SetupChannel {
           });
         const r = await this.call(
           conn,
-          session.get(),
+          session.device() ?? session.get(),
           m.method as string,
           m.path as string,
           m.body as string | undefined,
@@ -221,6 +231,10 @@ export class SetupChannel {
             ? (m.platform as SetupDevicePlatform)
             : "other";
         const t = await issue(p.ownerId, { name, platform });
+        // From here the channel's requests speak as that device (3.19): what needs the device itself (pairing the
+        // app as a node) works over it too, and revoking the device cuts it like any of its connections. The sign-in
+        // stays the channel's own for its messages (another device, the home network).
+        session.setDevice(t.token);
         return {
           token: t.token,
           deviceId: t.device.id,
