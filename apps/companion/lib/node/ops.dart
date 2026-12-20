@@ -175,7 +175,7 @@ class NodeExec {
     this.outputCap = kOutputCap,
     this.sh = '/bin/sh',
   }) : windows = windows ?? Platform.isWindows,
-      _spawn = spawn ?? _spawnDefault;
+       _spawn = spawn ?? _spawnDefault;
 
   final NodeFiles files;
   final bool windows;

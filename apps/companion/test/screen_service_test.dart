@@ -87,7 +87,10 @@ void main() {
       final big = Uint8List.fromList(
         List.generate(400 * 100 * 4, (i) => i % 4 == 0 ? 255 : (i % 4 == 3 ? 255 : 0)),
       );
-      final small = await encodeShot(RawShot(width: 400, height: 100, stride: 1600, bytes: big), 200);
+      final small = await encodeShot(
+        RawShot(width: 400, height: 100, stride: 1600, bytes: big),
+        200,
+      );
       expect((small.width, small.height), (400, 100));
       final back = img.decodeJpg(small.jpeg)!;
       expect((back.width, back.height), (200, 50));
@@ -334,7 +337,13 @@ void main() {
         exec: NodeExec(files: files),
         abilities: () => abilities,
       );
-      final req = await sealEnvelope(server, to: app.fingerprint, kind: 'req', op: 'screen', body: {'action': 'look'});
+      final req = await sealEnvelope(
+        server,
+        to: app.fingerprint,
+        kind: 'req',
+        op: 'screen',
+        body: {'action': 'look'},
+      );
       await none.onMessage(req.toJson(), (e) async => sent.add(e));
       expect((sent.single.body as Map)['code'], 'forbidden');
     });

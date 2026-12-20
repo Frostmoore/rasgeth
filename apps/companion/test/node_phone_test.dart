@@ -179,7 +179,10 @@ void main() {
     setUp(() {
       b = FakeBridge();
       g = ControlGuard();
-      s = NodeScreen(driver: () => AndroidScreenDriver(b, retryAfter: Duration.zero), guard: g);
+      s = NodeScreen(
+        driver: () => AndroidScreenDriver(b, retryAfter: Duration.zero),
+        guard: g,
+      );
     });
     tearDown(() => s.dispose());
 
@@ -232,14 +235,7 @@ void main() {
       bool fs = true,
       bool screen = true,
       PhoneGrants grants = PhoneGrants.none,
-    }) => abilitiesFor(
-      platform: p,
-      on: on,
-      exec: exec,
-      fs: fs,
-      screen: screen,
-      grants: grants,
-    );
+    }) => abilitiesFor(platform: p, on: on, exec: exec, fs: fs, screen: screen, grants: grants);
 
     test('computers: the switches alone', () {
       expect(a(DevicePlatform.linux), {'exec', 'fs', 'screen'});
@@ -250,10 +246,10 @@ void main() {
     test('Android: files need all-files access, the screen needs the service and Android 11', () {
       const none = PhoneGrants(sdk: 34);
       expect(a(DevicePlatform.android, grants: none), {'exec'});
-      expect(
-        a(DevicePlatform.android, grants: const PhoneGrants(allFiles: true, sdk: 34)),
-        {'exec', 'fs'},
-      );
+      expect(a(DevicePlatform.android, grants: const PhoneGrants(allFiles: true, sdk: 34)), {
+        'exec',
+        'fs',
+      });
       expect(
         a(
           DevicePlatform.android,
@@ -262,10 +258,9 @@ void main() {
         {'exec', 'fs', 'screen'},
       );
       // Service on, but Android 10: no screenshot, no screen.
-      expect(
-        a(DevicePlatform.android, grants: const PhoneGrants(accessibility: true, sdk: 29)),
-        {'exec'},
-      );
+      expect(a(DevicePlatform.android, grants: const PhoneGrants(accessibility: true, sdk: 29)), {
+        'exec',
+      });
       expect(
         a(DevicePlatform.android, exec: false, grants: const PhoneGrants(allFiles: true, sdk: 34)),
         {'fs'},
@@ -336,9 +331,10 @@ void main() {
         'Documents/notes.txt',
         'Documents/sub/x.md',
       ]);
-      expect((await f.run({'action': 'glob', 'pattern': '*.md', 'under': 'Documents/sub'}))['files'], [
-        'Documents/sub/x.md',
-      ]);
+      expect(
+        (await f.run({'action': 'glob', 'pattern': '*.md', 'under': 'Documents/sub'}))['files'],
+        ['Documents/sub/x.md'],
+      );
     });
 
     test('no folder chosen: said so', () async {

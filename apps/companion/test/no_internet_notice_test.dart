@@ -94,7 +94,10 @@ void main() {
       await tester.tap(find.byKey(const Key('no-internet-close')));
       await tester.pump();
       expect(find.byKey(const Key('no-internet-notice')), findsNothing);
-      waiting = [...waiting, {'id': 'key:deepseek', 'label': 'DeepSeek'}];
+      waiting = [
+        ...waiting,
+        {'id': 'key:deepseek', 'label': 'DeepSeek'},
+      ];
       await tester.runAsync(() async {
         for (var i = 0; i < 100 && app.noInternet.parts.length < 3; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));

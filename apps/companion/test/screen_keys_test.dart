@@ -21,7 +21,9 @@ void main() {
 
     test('arrows', () {
       expect(
-        [for (final n in ['Left', 'Up', 'Right', 'Down']) lookupKey(n)!.vk],
+        [
+          for (final n in ['Left', 'Up', 'Right', 'Down']) lookupKey(n)!.vk,
+        ],
         [0x25, 0x26, 0x27, 0x28],
       );
       expect(lookupKey('ArrowDown')!.mac, 125);
@@ -64,13 +66,18 @@ void main() {
       expect(lookupKey('Control')!.name, 'ctrl');
       expect(lookupKey('cmd')!.name, 'meta');
       expect(lookupKey('win')!.mac, 55);
-      expect([for (final m in modifierKeys(['shift', 'ctrl']) ) m.name], ['ctrl', 'shift']);
-      expect([for (final m in modifierKeys(['meta', 'alt', 'shift', 'ctrl'])) m.name], [
-        'ctrl',
-        'alt',
-        'shift',
-        'meta',
-      ]);
+      expect(
+        [
+          for (final m in modifierKeys(['shift', 'ctrl'])) m.name,
+        ],
+        ['ctrl', 'shift'],
+      );
+      expect(
+        [
+          for (final m in modifierKeys(['meta', 'alt', 'shift', 'ctrl'])) m.name,
+        ],
+        ['ctrl', 'alt', 'shift', 'meta'],
+      );
       expect(modifierKeys([]), isEmpty);
       expect(macFlags['meta'], 0x100000);
     });

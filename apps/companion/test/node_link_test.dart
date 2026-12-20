@@ -342,7 +342,7 @@ void main() {
         }),
       ),
       platform: platform,
-      deviceName: 'RGCompanion (Linux)',
+      deviceName: 'Rasgeth (Linux)',
       home: home.path,
       delays: const [Duration(milliseconds: 50)],
     );
@@ -408,7 +408,7 @@ void main() {
       }
     });
 
-    test('forgetting a RedGiant unpairs it and drops the key', () async {
+    test('forgetting a Rasgeth unpairs it and drops the key', () async {
       final h = host();
       await h.load();
       await h.setOn(true);

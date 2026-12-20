@@ -30,9 +30,11 @@ class WindowsScreenDriver implements ScreenDriver {
     _releaseDc = u.lookupFunction<_I32 Function(IntPtr, IntPtr), int Function(int, int)>(
       'ReleaseDC',
     );
-    _sendInput = u.lookupFunction<Uint32 Function(Uint32, Pointer<Uint8>, _I32), int Function(int, Pointer<Uint8>, int)>(
-      'SendInput',
-    );
+    _sendInput = u
+        .lookupFunction<
+          Uint32 Function(Uint32, Pointer<Uint8>, _I32),
+          int Function(int, Pointer<Uint8>, int)
+        >('SendInput');
     _getCursor = u.lookupFunction<_I32 Function(Pointer<Uint8>), int Function(Pointer<Uint8>)>(
       'GetCursorPos',
     );
@@ -44,14 +46,16 @@ class WindowsScreenDriver implements ScreenDriver {
     _select = g.lookupFunction<IntPtr Function(IntPtr, IntPtr), int Function(int, int)>(
       'SelectObject',
     );
-    _bitBlt = g.lookupFunction<
-      _I32 Function(IntPtr, _I32, _I32, _I32, _I32, IntPtr, _I32, _I32, Uint32),
-      int Function(int, int, int, int, int, int, int, int, int)
-    >('BitBlt');
-    _getBits = g.lookupFunction<
-      _I32 Function(IntPtr, IntPtr, Uint32, Uint32, Pointer<Uint8>, Pointer<Uint8>, Uint32),
-      int Function(int, int, int, int, Pointer<Uint8>, Pointer<Uint8>, int)
-    >('GetDIBits');
+    _bitBlt = g
+        .lookupFunction<
+          _I32 Function(IntPtr, _I32, _I32, _I32, _I32, IntPtr, _I32, _I32, Uint32),
+          int Function(int, int, int, int, int, int, int, int, int)
+        >('BitBlt');
+    _getBits = g
+        .lookupFunction<
+          _I32 Function(IntPtr, IntPtr, Uint32, Uint32, Pointer<Uint8>, Pointer<Uint8>, Uint32),
+          int Function(int, int, int, int, Pointer<Uint8>, Pointer<Uint8>, int)
+        >('GetDIBits');
     _deleteObj = g.lookupFunction<_I32 Function(IntPtr), int Function(int)>('DeleteObject');
     _deleteDc = g.lookupFunction<_I32 Function(IntPtr), int Function(int)>('DeleteDC');
   }
@@ -112,8 +116,14 @@ class WindowsScreenDriver implements ScreenDriver {
       info.cast<Int16>()[7] = 32; // biBitCount
       bi[4] = 0; // BI_RGB
       final lines = _getBits(mem, bmp, 0, h, buf, info, 0);
-      if (lines == 0) throw const ScreenUnavailable('Windows would not hand over the screen pixels');
-      return RawShot(width: w, height: h, stride: w * 4, bytes: Uint8List.fromList(buf.asTypedList(w * h * 4)));
+      if (lines == 0)
+        throw const ScreenUnavailable('Windows would not hand over the screen pixels');
+      return RawShot(
+        width: w,
+        height: h,
+        stride: w * 4,
+        bytes: Uint8List.fromList(buf.asTypedList(w * h * 4)),
+      );
     } finally {
       calloc.free(info);
       calloc.free(buf);
@@ -223,7 +233,12 @@ class WindowsScreenDriver implements ScreenDriver {
         const steps = 12;
         for (var s = 1; s <= steps; s++) {
           await _pause(15);
-          _send([_moveTo(i.fromX + (i.toX - i.fromX) * s / steps, i.fromY + (i.toY - i.fromY) * s / steps)]);
+          _send([
+            _moveTo(
+              i.fromX + (i.toX - i.fromX) * s / steps,
+              i.fromY + (i.toY - i.fromY) * s / steps,
+            ),
+          ]);
         }
         await _pause(30);
         _send([_mouse(_mUp['left']!)]);

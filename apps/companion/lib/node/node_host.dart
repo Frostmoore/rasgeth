@@ -363,7 +363,7 @@ class NodeHost extends ChangeNotifier {
   /// Pairs (or declares again) this computer with [s]; returns the server's fingerprint.
   Future<String> _pair(SavedServer s) async {
     final token = await tokens.read(s.id);
-    if (token == null) throw const ApiException(401, 'Not signed in to this RedGiant');
+    if (token == null) throw const ApiException(401, 'Not signed in to this Rasgeth');
     final id = await _identity(s.id);
     final r = await clientFor(s, token).pairThisApp(
       publicKey: base64.encode(id.raw),
@@ -416,7 +416,7 @@ class NodeHost extends ChangeNotifier {
         if (s.fingerprint != null && s.fingerprint != fp) {
           throw const SetupChannelException(
             SetupChannelErrorCode.fingerprintChanged,
-            'This RedGiant answered with another key than the one saved',
+            'This Rasgeth answered with another key than the one saved',
           );
         }
         responder.serverFingerprint = fp;

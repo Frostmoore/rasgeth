@@ -68,55 +68,95 @@ class X11ScreenDriver implements ScreenDriver {
     final open = x.lookupFunction<Pointer Function(Pointer<Utf8>), Pointer Function(Pointer<Utf8>)>(
       'XOpenDisplay',
     );
-    _width = x.lookupFunction<Int32 Function(Pointer, Int32), int Function(Pointer, int)>('XDisplayWidth');
-    _height = x.lookupFunction<Int32 Function(Pointer, Int32), int Function(Pointer, int)>('XDisplayHeight');
-    _root = x.lookupFunction<Uint64 Function(Pointer, Int32), int Function(Pointer, int)>('XRootWindow');
-    _getImage = x.lookupFunction<
-      Pointer<_XImage> Function(Pointer, Uint64, Int32, Int32, Uint32, Uint32, Uint64, Int32),
-      Pointer<_XImage> Function(Pointer, int, int, int, int, int, int, int)
-    >('XGetImage');
-    _destroyImage = x.lookupFunction<Int32 Function(Pointer<_XImage>), int Function(Pointer<_XImage>)>(
-      'XDestroyImage',
+    _width = x.lookupFunction<Int32 Function(Pointer, Int32), int Function(Pointer, int)>(
+      'XDisplayWidth',
     );
-    _queryPointer = x.lookupFunction<
-      Int32 Function(Pointer, Uint64, Pointer<Uint64>, Pointer<Uint64>, Pointer<Int32>, Pointer<Int32>, Pointer<Int32>, Pointer<Int32>, Pointer<Uint32>),
-      int Function(Pointer, int, Pointer<Uint64>, Pointer<Uint64>, Pointer<Int32>, Pointer<Int32>, Pointer<Int32>, Pointer<Int32>, Pointer<Uint32>)
-    >('XQueryPointer');
-    _queryKeymap = x.lookupFunction<Int32 Function(Pointer, Pointer<Uint8>), int Function(Pointer, Pointer<Uint8>)>(
-      'XQueryKeymap',
+    _height = x.lookupFunction<Int32 Function(Pointer, Int32), int Function(Pointer, int)>(
+      'XDisplayHeight',
     );
-    _keysymToKeycode = x.lookupFunction<Uint8 Function(Pointer, Uint64), int Function(Pointer, int)>(
-      'XKeysymToKeycode',
+    _root = x.lookupFunction<Uint64 Function(Pointer, Int32), int Function(Pointer, int)>(
+      'XRootWindow',
     );
-    _keycodeToKeysym = x.lookupFunction<Uint64 Function(Pointer, Uint8, Int32), int Function(Pointer, int, int)>(
-      'XKeycodeToKeysym',
-    );
-    _displayKeycodes = x.lookupFunction<
-      Int32 Function(Pointer, Pointer<Int32>, Pointer<Int32>),
-      int Function(Pointer, Pointer<Int32>, Pointer<Int32>)
-    >('XDisplayKeycodes');
-    _changeMapping = x.lookupFunction<
-      Int32 Function(Pointer, Int32, Int32, Pointer<Uint64>, Int32),
-      int Function(Pointer, int, int, Pointer<Uint64>, int)
-    >('XChangeKeyboardMapping');
+    _getImage = x
+        .lookupFunction<
+          Pointer<_XImage> Function(Pointer, Uint64, Int32, Int32, Uint32, Uint32, Uint64, Int32),
+          Pointer<_XImage> Function(Pointer, int, int, int, int, int, int, int)
+        >('XGetImage');
+    _destroyImage = x
+        .lookupFunction<Int32 Function(Pointer<_XImage>), int Function(Pointer<_XImage>)>(
+          'XDestroyImage',
+        );
+    _queryPointer = x
+        .lookupFunction<
+          Int32 Function(
+            Pointer,
+            Uint64,
+            Pointer<Uint64>,
+            Pointer<Uint64>,
+            Pointer<Int32>,
+            Pointer<Int32>,
+            Pointer<Int32>,
+            Pointer<Int32>,
+            Pointer<Uint32>,
+          ),
+          int Function(
+            Pointer,
+            int,
+            Pointer<Uint64>,
+            Pointer<Uint64>,
+            Pointer<Int32>,
+            Pointer<Int32>,
+            Pointer<Int32>,
+            Pointer<Int32>,
+            Pointer<Uint32>,
+          )
+        >('XQueryPointer');
+    _queryKeymap = x
+        .lookupFunction<
+          Int32 Function(Pointer, Pointer<Uint8>),
+          int Function(Pointer, Pointer<Uint8>)
+        >('XQueryKeymap');
+    _keysymToKeycode = x
+        .lookupFunction<Uint8 Function(Pointer, Uint64), int Function(Pointer, int)>(
+          'XKeysymToKeycode',
+        );
+    _keycodeToKeysym = x
+        .lookupFunction<Uint64 Function(Pointer, Uint8, Int32), int Function(Pointer, int, int)>(
+          'XKeycodeToKeysym',
+        );
+    _displayKeycodes = x
+        .lookupFunction<
+          Int32 Function(Pointer, Pointer<Int32>, Pointer<Int32>),
+          int Function(Pointer, Pointer<Int32>, Pointer<Int32>)
+        >('XDisplayKeycodes');
+    _changeMapping = x
+        .lookupFunction<
+          Int32 Function(Pointer, Int32, Int32, Pointer<Uint64>, Int32),
+          int Function(Pointer, int, int, Pointer<Uint64>, int)
+        >('XChangeKeyboardMapping');
     _sync = x.lookupFunction<Int32 Function(Pointer, Int32), int Function(Pointer, int)>('XSync');
-    _fakeMotion = t.lookupFunction<
-      Int32 Function(Pointer, Int32, Int32, Int32, Uint64),
-      int Function(Pointer, int, int, int, int)
-    >('XTestFakeMotionEvent');
-    _fakeButton = t.lookupFunction<
-      Int32 Function(Pointer, Uint32, Int32, Uint64),
-      int Function(Pointer, int, int, int)
-    >('XTestFakeButtonEvent');
-    _fakeKey = t.lookupFunction<
-      Int32 Function(Pointer, Uint32, Int32, Uint64),
-      int Function(Pointer, int, int, int)
-    >('XTestFakeKeyEvent');
+    _fakeMotion = t
+        .lookupFunction<
+          Int32 Function(Pointer, Int32, Int32, Int32, Uint64),
+          int Function(Pointer, int, int, int, int)
+        >('XTestFakeMotionEvent');
+    _fakeButton = t
+        .lookupFunction<
+          Int32 Function(Pointer, Uint32, Int32, Uint64),
+          int Function(Pointer, int, int, int)
+        >('XTestFakeButtonEvent');
+    _fakeKey = t
+        .lookupFunction<
+          Int32 Function(Pointer, Uint32, Int32, Uint64),
+          int Function(Pointer, int, int, int)
+        >('XTestFakeKeyEvent');
     final name = (env ?? Platform.environment)['DISPLAY']!.toNativeUtf8();
     _dpy = open(name);
     calloc.free(name);
     if (_dpy == nullptr) {
-      throw ScreenUnavailable('The X display ${(env ?? Platform.environment)['DISPLAY']} cannot be opened');
+      throw ScreenUnavailable(
+        'The X display ${(env ?? Platform.environment)['DISPLAY']} cannot be opened',
+      );
     }
   }
 
@@ -126,7 +166,18 @@ class X11ScreenDriver implements ScreenDriver {
   late final int Function(Pointer, int) _root;
   late final Pointer<_XImage> Function(Pointer, int, int, int, int, int, int, int) _getImage;
   late final int Function(Pointer<_XImage>) _destroyImage;
-  late final int Function(Pointer, int, Pointer<Uint64>, Pointer<Uint64>, Pointer<Int32>, Pointer<Int32>, Pointer<Int32>, Pointer<Int32>, Pointer<Uint32>) _queryPointer;
+  late final int Function(
+    Pointer,
+    int,
+    Pointer<Uint64>,
+    Pointer<Uint64>,
+    Pointer<Int32>,
+    Pointer<Int32>,
+    Pointer<Int32>,
+    Pointer<Int32>,
+    Pointer<Uint32>,
+  )
+  _queryPointer;
   late final int Function(Pointer, Pointer<Uint8>) _queryKeymap;
   late final int Function(Pointer, int) _keysymToKeycode;
   late final int Function(Pointer, int, int) _keycodeToKeysym;

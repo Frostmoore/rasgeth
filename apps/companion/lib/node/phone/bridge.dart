@@ -4,6 +4,7 @@
 // android/app/src/main/kotlin/it/rasgeth/app/NodeBridge.kt, its Swift side
 // ios/Runner/NodeBridge.swift.
 import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import '../screen/driver.dart';
@@ -178,8 +179,9 @@ class ChannelPhoneBridge implements PhoneBridge {
   }
 
   @override
-  Future<void> gesture(List<GestureStroke> strokes) =>
-      _call<void>('gesture', {'strokes': [for (final s in strokes) s.toJson()]});
+  Future<void> gesture(List<GestureStroke> strokes) => _call<void>('gesture', {
+    'strokes': [for (final s in strokes) s.toJson()],
+  });
 
   @override
   Future<void> global(String name) => _call<void>('global', {'name': name});
@@ -198,8 +200,9 @@ class ChannelPhoneBridge implements PhoneBridge {
   Future<void> hideOverlay() => _call<void>('overlayHide');
 
   @override
-  Future<List<String>> folders() async =>
-      [for (final p in (await _call<List<Object?>>('folders')) ?? const []) '$p'];
+  Future<List<String>> folders() async => [
+    for (final p in (await _call<List<Object?>>('folders')) ?? const []) '$p',
+  ];
 
   @override
   Future<String?> pickFolder() => _call<String>('pickFolder');

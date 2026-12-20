@@ -91,7 +91,10 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: buildTheme(Brightness.light),
-          home: ScreenControlLayer(host: c.nodes, child: const Scaffold(body: Text('app'))),
+          home: ScreenControlLayer(
+            host: c.nodes,
+            child: const Scaffold(body: Text('app')),
+          ),
         ),
       ),
     );
@@ -121,7 +124,10 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: buildTheme(Brightness.light),
-          home: ScreenControlLayer(host: c.nodes, child: const Scaffold(body: Text('app'))),
+          home: ScreenControlLayer(
+            host: c.nodes,
+            child: const Scaffold(body: Text('app')),
+          ),
         ),
       ),
     );
@@ -136,7 +142,9 @@ void main() {
     expect(find.text('app'), findsOneWidget);
   });
 
-  testWidgets('a device with nothing to lend (not a computer, phone or tablet): a line says so', (t) async {
+  testWidgets('a device with nothing to lend (not a computer, phone or tablet): a line says so', (
+    t,
+  ) async {
     final c = AppController(platform: DevicePlatform.other);
     await t.pumpWidget(_app(c));
     expect(find.byKey(const Key('this-device-not-here')), findsOneWidget);

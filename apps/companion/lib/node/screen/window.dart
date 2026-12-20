@@ -32,7 +32,8 @@ class SystemControlWindow implements ControlWindow {
     await windowManager.setAlwaysOnTop(true);
     await windowManager.setSize(kBannerSize);
     // The top right corner of the screen the window was on.
-    final screen = PlatformDispatcher.instance.views.first.display.size /
+    final screen =
+        PlatformDispatcher.instance.views.first.display.size /
         PlatformDispatcher.instance.views.first.display.devicePixelRatio;
     await windowManager.setPosition(Offset(screen.width - kBannerSize.width - 16, 16));
     await windowManager.show(inactive: true);

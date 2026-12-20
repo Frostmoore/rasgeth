@@ -89,7 +89,9 @@ AndroidAction mapAndroidInput(ScreenInput i, int width, int height) {
     case ClickInput():
       final p = at(i.x, i.y);
       if (i.button == 'right') {
-        return GestureAction([GestureStroke([p], durationMs: kLongPressMs)]);
+        return GestureAction([
+          GestureStroke([p], durationMs: kLongPressMs),
+        ]);
       }
       final tap = GestureStroke([p], durationMs: kTapMs);
       if (i.twice) {
@@ -113,7 +115,9 @@ AndroidAction mapAndroidInput(ScreenInput i, int width, int height) {
       final from = at(fx, fy);
       final to = at(tx, ty);
       if (from == to) return const NoAction();
-      return GestureAction([GestureStroke([from, to], durationMs: kSwipeMs)]);
+      return GestureAction([
+        GestureStroke([from, to], durationMs: kSwipeMs),
+      ]);
     case TypeInput():
       return TypeTextAction(i.text);
     case KeyInput():

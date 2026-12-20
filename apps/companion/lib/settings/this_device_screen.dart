@@ -251,7 +251,9 @@ class _Guide extends StatelessWidget {
       child: Row(
         spacing: 10,
         children: [
-          Expanded(child: Text(text, style: TextStyle(color: c.dim, fontSize: 12.5))),
+          Expanded(
+            child: Text(text, style: TextStyle(color: c.dim, fontSize: 12.5)),
+          ),
           OutlinedButton(onPressed: onPressed, child: Text(button)),
         ],
       ),
@@ -277,7 +279,10 @@ class _FolderLine extends StatelessWidget {
         children: [
           RgIcon(RgIcons.folder, size: 18, color: c.dim),
           Expanded(
-            child: Text(name, style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
+            child: Text(
+              name,
+              style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
+            ),
           ),
           TextButton(onPressed: onRemove, child: Text(remove)),
         ],

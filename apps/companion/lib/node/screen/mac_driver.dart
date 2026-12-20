@@ -25,49 +25,71 @@ final class _CGPoint extends Struct {
 }
 
 const kMacScreenHelp =
-    'Screen Recording is not allowed for RGCompanion: open System Settings › Privacy & Security › '
-    'Screen Recording, switch RGCompanion on, and open the app again';
+    'Screen Recording is not allowed for Rasgeth: open System Settings › Privacy & Security › '
+    'Screen Recording, switch Rasgeth on, and open the app again';
 const kMacInputHelp =
-    'Accessibility is not allowed for RGCompanion: open System Settings › Privacy & Security › '
-    'Accessibility and switch RGCompanion on';
+    'Accessibility is not allowed for Rasgeth: open System Settings › Privacy & Security › '
+    'Accessibility and switch Rasgeth on';
 
 class MacScreenDriver implements ScreenDriver {
   MacScreenDriver() {
-    final cg = DynamicLibrary.open('/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics');
-    final cf = DynamicLibrary.open('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation');
+    final cg = DynamicLibrary.open(
+      '/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics',
+    );
+    final cf = DynamicLibrary.open(
+      '/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation',
+    );
     final ax = DynamicLibrary.open(
       '/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices',
     );
     _mainDisplay = cg.lookupFunction<Uint32 Function(), int Function()>('CGMainDisplayID');
-    _pixelsWide = cg.lookupFunction<IntPtr Function(Uint32), int Function(int)>('CGDisplayPixelsWide');
-    _pixelsHigh = cg.lookupFunction<IntPtr Function(Uint32), int Function(int)>('CGDisplayPixelsHigh');
-    _preflight = cg.lookupFunction<Bool Function(), bool Function()>('CGPreflightScreenCaptureAccess');
+    _pixelsWide = cg.lookupFunction<IntPtr Function(Uint32), int Function(int)>(
+      'CGDisplayPixelsWide',
+    );
+    _pixelsHigh = cg.lookupFunction<IntPtr Function(Uint32), int Function(int)>(
+      'CGDisplayPixelsHigh',
+    );
+    _preflight = cg.lookupFunction<Bool Function(), bool Function()>(
+      'CGPreflightScreenCaptureAccess',
+    );
     _request = cg.lookupFunction<Bool Function(), bool Function()>('CGRequestScreenCaptureAccess');
     _trusted = ax.lookupFunction<Bool Function(), bool Function()>('AXIsProcessTrusted');
-    _mouseEvent = cg.lookupFunction<
-      Pointer Function(Pointer, Uint32, _CGPoint, Uint32),
-      Pointer Function(Pointer, int, _CGPoint, int)
-    >('CGEventCreateMouseEvent');
-    _keyEvent = cg.lookupFunction<Pointer Function(Pointer, Uint16, Bool), Pointer Function(Pointer, int, bool)>(
-      'CGEventCreateKeyboardEvent',
+    _mouseEvent = cg
+        .lookupFunction<
+          Pointer Function(Pointer, Uint32, _CGPoint, Uint32),
+          Pointer Function(Pointer, int, _CGPoint, int)
+        >('CGEventCreateMouseEvent');
+    _keyEvent = cg
+        .lookupFunction<
+          Pointer Function(Pointer, Uint16, Bool),
+          Pointer Function(Pointer, int, bool)
+        >('CGEventCreateKeyboardEvent');
+    _scrollEvent = cg
+        .lookupFunction<
+          Pointer Function(Pointer, Uint32, Uint32, Int32, Int32, Int32),
+          Pointer Function(Pointer, int, int, int, int, int)
+        >('CGEventCreateScrollWheelEvent2');
+    _post = cg.lookupFunction<Void Function(Uint32, Pointer), void Function(int, Pointer)>(
+      'CGEventPost',
     );
-    _scrollEvent = cg.lookupFunction<
-      Pointer Function(Pointer, Uint32, Uint32, Int32, Int32, Int32),
-      Pointer Function(Pointer, int, int, int, int, int)
-    >('CGEventCreateScrollWheelEvent2');
-    _post = cg.lookupFunction<Void Function(Uint32, Pointer), void Function(int, Pointer)>('CGEventPost');
     _setFlags = cg.lookupFunction<Void Function(Pointer, Uint64), void Function(Pointer, int)>(
       'CGEventSetFlags',
     );
-    _setInt = cg.lookupFunction<Void Function(Pointer, Uint32, Int64), void Function(Pointer, int, int)>(
-      'CGEventSetIntegerValueField',
+    _setInt = cg
+        .lookupFunction<Void Function(Pointer, Uint32, Int64), void Function(Pointer, int, int)>(
+          'CGEventSetIntegerValueField',
+        );
+    _setUnicode = cg
+        .lookupFunction<
+          Void Function(Pointer, IntPtr, Pointer<Uint16>),
+          void Function(Pointer, int, Pointer<Uint16>)
+        >('CGEventKeyboardSetUnicodeString');
+    _create = cg.lookupFunction<Pointer Function(Pointer), Pointer Function(Pointer)>(
+      'CGEventCreate',
     );
-    _setUnicode = cg.lookupFunction<
-      Void Function(Pointer, IntPtr, Pointer<Uint16>),
-      void Function(Pointer, int, Pointer<Uint16>)
-    >('CGEventKeyboardSetUnicodeString');
-    _create = cg.lookupFunction<Pointer Function(Pointer), Pointer Function(Pointer)>('CGEventCreate');
-    _location = cg.lookupFunction<_CGPoint Function(Pointer), _CGPoint Function(Pointer)>('CGEventGetLocation');
+    _location = cg.lookupFunction<_CGPoint Function(Pointer), _CGPoint Function(Pointer)>(
+      'CGEventGetLocation',
+    );
     _keyDown = cg.lookupFunction<Bool Function(Int32, Uint16), bool Function(int, int)>(
       'CGEventSourceKeyState',
     );
@@ -115,7 +137,11 @@ class MacScreenDriver implements ScreenDriver {
       final (w, h, rgba) = await Isolate.run(() {
         final d = img.decodePng(bytes);
         if (d == null) return (0, 0, Uint8List(0));
-        return (d.width, d.height, d.convert(numChannels: 4).getBytes(order: img.ChannelOrder.rgba));
+        return (
+          d.width,
+          d.height,
+          d.convert(numChannels: 4).getBytes(order: img.ChannelOrder.rgba),
+        );
       });
       if (w == 0) throw const ScreenUnavailable('screencapture gave no picture');
       return RawShot(width: w, height: h, stride: w * 4, bytes: rgba, bgra: false);
@@ -200,7 +226,11 @@ class MacScreenDriver implements ScreenDriver {
             await _pause(15);
             _mouse(
               _dragged['left']!,
-              _pt(i.fromX + (i.toX - i.fromX) * s / steps, i.fromY + (i.toY - i.fromY) * s / steps, arena),
+              _pt(
+                i.fromX + (i.toX - i.fromX) * s / steps,
+                i.fromY + (i.toY - i.fromY) * s / steps,
+                arena,
+              ),
               'left',
             );
           }

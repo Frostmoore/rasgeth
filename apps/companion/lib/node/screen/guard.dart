@@ -9,7 +9,8 @@ enum ControlState { idle, driving, stopped }
 enum StopReason { person, hand, escape }
 
 /// What the agent is told when input is refused.
-const String kTookBack = 'the person took back control of this computer: no more input until they resume it';
+const String kTookBack =
+    'the person took back control of this computer: no more input until they resume it';
 
 class ControlGuard extends ChangeNotifier {
   ControlGuard({
