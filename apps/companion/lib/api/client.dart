@@ -1463,6 +1463,31 @@ class RedGiantClient {
   Future<NoticeSettings> setNoticeSettings(NoticeSettings s) async =>
       NoticeSettings.fromJson(_object(await _call('PUT', '/api/notices/settings', s.toJson())));
 
+  /// `POST /api/nodes/app` (3.19): this computer as a node of the RedGiant, paired with the
+  /// device's token (no code). [abilities]: `exec`, `fs`, `screen`. Calling it again replaces
+  /// the declaration. The server answers with its own fingerprint, to pin.
+  Future<({String fingerprint, String nodeId})> pairThisApp({
+    required String publicKey,
+    required String name,
+    required String platform,
+    required List<String> abilities,
+  }) async {
+    final r = _object(
+      await _post('/api/nodes/app', {
+        'publicKey': publicKey,
+        'name': name,
+        'platform': platform,
+        'abilities': abilities,
+      }),
+    );
+    final fp = r['fingerprint'];
+    if (fp is! String || fp.isEmpty) throw const ApiException(0, 'Not a $kProductName answer');
+    return (fingerprint: fp, nodeId: '${r['nodeId'] ?? ''}');
+  }
+
+  /// `DELETE /api/nodes/app` (3.19): this device stops being a node.
+  Future<void> unpairThisApp() => _call('DELETE', '/api/nodes/app');
+
   /// `POST /api/notices/test`: «Send a test notification» to every device.
   Future<void> sendTestNotice() async {
     await _post('/api/notices/test', const {});

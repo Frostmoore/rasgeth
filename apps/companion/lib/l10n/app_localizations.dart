@@ -38621,6 +38621,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} s left'**
   String attachmentSecondsLeft(String n);
+
+  /// No description provided for @thisDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get thisDeviceTitle;
+
+  /// No description provided for @thisDeviceSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Rasgeth use this computer'**
+  String get thisDeviceSub;
+
+  /// No description provided for @thisDeviceLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lend this computer to Rasgeth: its agents can then run commands and read or write files here, only while this app is running. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.'**
+  String get thisDeviceLead;
+
+  /// No description provided for @thisDeviceUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Rasgeth can use this computer'**
+  String get thisDeviceUse;
+
+  /// No description provided for @thisDeviceUseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default. Switching it on pairs this computer with your Rasgeth; switching it off unpairs it.'**
+  String get thisDeviceUseHelp;
+
+  /// No description provided for @thisDeviceCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands'**
+  String get thisDeviceCommands;
+
+  /// No description provided for @thisDeviceCommandsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents can run commands in your home folder (PowerShell on Windows, the shell elsewhere).'**
+  String get thisDeviceCommandsHelp;
+
+  /// No description provided for @thisDeviceFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get thisDeviceFiles;
+
+  /// No description provided for @thisDeviceFilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents can read and write files, starting from your home folder.'**
+  String get thisDeviceFilesHelp;
+
+  /// No description provided for @thisDeviceBothOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands and files are both off: nothing is shared.'**
+  String get thisDeviceBothOff;
+
+  /// No description provided for @thisDeviceLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get thisDeviceLinks;
+
+  /// No description provided for @thisDeviceLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get thisDeviceLinked;
+
+  /// No description provided for @thisDeviceConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get thisDeviceConnecting;
+
+  /// No description provided for @thisDeviceNotLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get thisDeviceNotLinked;
+
+  /// No description provided for @thisDeviceError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {why}'**
+  String thisDeviceError(String why);
+
+  /// No description provided for @thisDeviceNoServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to a Rasgeth first: this computer is lent to the ones you are signed in to.'**
+  String get thisDeviceNoServers;
+
+  /// No description provided for @thisDeviceNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones and tablets are not lent to Rasgeth yet.'**
+  String get thisDeviceNotHere;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

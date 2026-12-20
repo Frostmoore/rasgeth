@@ -22448,4 +22448,62 @@ class AppLocalizationsIt extends AppLocalizations {
   String attachmentSecondsLeft(String n) {
     return '$n s rimanenti';
   }
+
+  @override
+  String get thisDeviceTitle => 'Questo dispositivo';
+
+  @override
+  String get thisDeviceSub => 'Lascia che Rasgeth usi questo computer';
+
+  @override
+  String get thisDeviceLead =>
+      'Presta questo computer a Rasgeth: i suoi agenti potranno eseguire comandi e leggere o scrivere file qui, solo mentre l\'app è aperta. Ogni richiesta passa comunque dalle tue regole e approvazioni sul server. Non si condivide nulla finché non lo accendi.';
+
+  @override
+  String get thisDeviceUse => 'Rasgeth può usare questo computer';
+
+  @override
+  String get thisDeviceUseHelp =>
+      'Spento di default. Accendendolo, questo computer si accoppia al tuo Rasgeth; spegnendolo si scollega.';
+
+  @override
+  String get thisDeviceCommands => 'Comandi';
+
+  @override
+  String get thisDeviceCommandsHelp =>
+      'Gli agenti possono eseguire comandi a partire dalla tua cartella personale (PowerShell su Windows, la shell altrove).';
+
+  @override
+  String get thisDeviceFiles => 'File';
+
+  @override
+  String get thisDeviceFilesHelp =>
+      'Gli agenti possono leggere e scrivere file, a partire dalla tua cartella personale.';
+
+  @override
+  String get thisDeviceBothOff => 'Comandi e file sono entrambi spenti: non si condivide nulla.';
+
+  @override
+  String get thisDeviceLinks => 'Collegamenti';
+
+  @override
+  String get thisDeviceLinked => 'Collegato';
+
+  @override
+  String get thisDeviceConnecting => 'Mi collego';
+
+  @override
+  String get thisDeviceNotLinked => 'Non collegato';
+
+  @override
+  String thisDeviceError(String why) {
+    return 'Errore: $why';
+  }
+
+  @override
+  String get thisDeviceNoServers =>
+      'Accedi prima a un Rasgeth: il computer viene prestato a quelli a cui hai effettuato l\'accesso.';
+
+  @override
+  String get thisDeviceNotHere => 'Telefoni e tablet non vengono ancora prestati a Rasgeth.';
 }

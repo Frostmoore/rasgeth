@@ -20,6 +20,7 @@ import 'api/live_model.dart';
 import 'api/names.dart';
 import 'api/legacy_data.dart';
 import 'api/servers.dart';
+import 'node/node_host.dart';
 import 'api/settings_types.dart';
 import 'api/setup_channel.dart';
 import 'api/token_store.dart';
@@ -143,6 +144,7 @@ class AppController extends ChangeNotifier {
     WakeEngine? wakeEngine,
     Future<Directory> Function()? wakeDir,
     WebFetch? wakeFetch,
+    NodeHost? nodeHost,
   }) : tokens = tokens ?? SecureTokenStore(),
        prefs = prefs ?? MemoryAppPrefs(),
        platform = platform ?? currentPlatform(),
@@ -158,6 +160,7 @@ class AppController extends ChangeNotifier {
        _wakeEngine = wakeEngine,
        _wakeDir = wakeDir,
        _wakeFetch = wakeFetch,
+       _nodeHost = nodeHost,
        _clientFactory = clientFactory,
        _dial =
            dialChannel ?? ((b, id, expect) => SetupChannel.dial(b, identity: id, expect: expect)) {
@@ -182,6 +185,20 @@ class AppController extends ChangeNotifier {
       _notifyNudge(n);
     });
   }
+
+  /// 3.19: this computer as a node of the RedGiants it is signed in to («Questo dispositivo»).
+  /// Computers only; it does nothing until the person switches it on.
+  final NodeHost? _nodeHost;
+  late final NodeHost nodes =
+      _nodeHost ??
+      NodeHost(
+        tokens: tokens,
+        prefs: prefs,
+        servers: () => servers,
+        clientFor: (s, t) => _clientFor(s, t),
+        platform: platform,
+        deviceName: deviceName,
+      );
 
   // The notifications, the voice and the Share sheet (G40.10).
   final SystemNotifier notifier;
@@ -968,6 +985,8 @@ class AppController extends ChangeNotifier {
     servers = await book.put(s);
     server = s;
     await prefs.set('current', s.id);
+    // 3.19: a RedGiant added while this computer is lent joins the links.
+    if (nodes.switches.on) unawaited(nodes.sync().catchError((_) {}));
   }
 
   /// The first start from the app (G40.8): the RedGiant set up over its setup channel is kept
@@ -2225,6 +2244,7 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _desktopInbox?.stop();
+    unawaited(nodes.stopAll());
     super.dispose();
   }
 
@@ -2696,6 +2716,8 @@ class AppController extends ChangeNotifier {
     final s = server;
     await _drop();
     if (s != null) {
+      // Before its token goes: the server is told this computer is no longer its node.
+      await nodes.forget(s).timeout(const Duration(seconds: 5)).catchError((Object _) {});
       unawaited(distributors.unregister(s.id).catchError((_) {}));
       unawaited(pushCenter.registrar.forget(s.id).catchError((_) {}));
       await tokens.delete(s.id);

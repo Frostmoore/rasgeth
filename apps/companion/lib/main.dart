@@ -95,5 +95,7 @@ Future<void> main(List<String> args) async {
   updates?.startChecking();
   await controller.startSystems();
   await controller.restore(handoff: handoff);
+  // 3.19: a computer that the person lent to Rasgeth links up (nothing on a phone or tablet).
+  if (computer) unawaited(controller.nodes.sync().catchError((_) {}));
   unawaited(controller.takeLaunch());
 }

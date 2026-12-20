@@ -15496,5 +15496,29 @@
         "type": "String"
       }
     }
-  }
+  },
+  "thisDeviceTitle": "This device",
+  "thisDeviceSub": "Let Rasgeth use this computer",
+  "thisDeviceLead": "Lend this computer to Rasgeth: its agents can then run commands and read or write files here, only while this app is running. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.",
+  "thisDeviceUse": "Rasgeth can use this computer",
+  "thisDeviceUseHelp": "Off by default. Switching it on pairs this computer with your Rasgeth; switching it off unpairs it.",
+  "thisDeviceCommands": "Commands",
+  "thisDeviceCommandsHelp": "Agents can run commands in your home folder (PowerShell on Windows, the shell elsewhere).",
+  "thisDeviceFiles": "Files",
+  "thisDeviceFilesHelp": "Agents can read and write files, starting from your home folder.",
+  "thisDeviceBothOff": "Commands and files are both off: nothing is shared.",
+  "thisDeviceLinks": "Links",
+  "thisDeviceLinked": "Connected",
+  "thisDeviceConnecting": "Connecting",
+  "thisDeviceNotLinked": "Not connected",
+  "thisDeviceError": "Error: {why}",
+  "@thisDeviceError": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "thisDeviceNoServers": "Sign in to a Rasgeth first: this computer is lent to the ones you are signed in to.",
+  "thisDeviceNotHere": "Phones and tablets are not lent to Rasgeth yet."
 }

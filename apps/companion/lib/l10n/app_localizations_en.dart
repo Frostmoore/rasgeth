@@ -22382,4 +22382,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String attachmentSecondsLeft(String n) {
     return '$n s left';
   }
+
+  @override
+  String get thisDeviceTitle => 'This device';
+
+  @override
+  String get thisDeviceSub => 'Let Rasgeth use this computer';
+
+  @override
+  String get thisDeviceLead =>
+      'Lend this computer to Rasgeth: its agents can then run commands and read or write files here, only while this app is running. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.';
+
+  @override
+  String get thisDeviceUse => 'Rasgeth can use this computer';
+
+  @override
+  String get thisDeviceUseHelp =>
+      'Off by default. Switching it on pairs this computer with your Rasgeth; switching it off unpairs it.';
+
+  @override
+  String get thisDeviceCommands => 'Commands';
+
+  @override
+  String get thisDeviceCommandsHelp =>
+      'Agents can run commands in your home folder (PowerShell on Windows, the shell elsewhere).';
+
+  @override
+  String get thisDeviceFiles => 'Files';
+
+  @override
+  String get thisDeviceFilesHelp =>
+      'Agents can read and write files, starting from your home folder.';
+
+  @override
+  String get thisDeviceBothOff => 'Commands and files are both off: nothing is shared.';
+
+  @override
+  String get thisDeviceLinks => 'Links';
+
+  @override
+  String get thisDeviceLinked => 'Connected';
+
+  @override
+  String get thisDeviceConnecting => 'Connecting';
+
+  @override
+  String get thisDeviceNotLinked => 'Not connected';
+
+  @override
+  String thisDeviceError(String why) {
+    return 'Error: $why';
+  }
+
+  @override
+  String get thisDeviceNoServers =>
+      'Sign in to a Rasgeth first: this computer is lent to the ones you are signed in to.';
+
+  @override
+  String get thisDeviceNotHere => 'Phones and tablets are not lent to Rasgeth yet.';
 }

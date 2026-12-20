@@ -23,6 +23,7 @@ import 'new_agent_screen.dart' show RgSwitch;
 import 'notifications_screen.dart';
 import 'server_settings_screen.dart';
 import 'voice_screen.dart';
+import '../settings/this_device_screen.dart';
 import '../settings/knowledge_entry.dart';
 import '../setup/wizard/wizard_screen.dart' show openSetupWizard;
 
@@ -68,6 +69,15 @@ class YouScreen extends StatelessWidget {
             subtitle: l.notificationsSub,
             open: () => const NotificationsScreen(),
           ),
+          // 3.19: lend this computer to Rasgeth (computers only).
+          if (app.desktop)
+            _DeviceRow(
+              key: const Key('open-this-device'),
+              icon: RgIcons.monitor,
+              title: l.thisDeviceTitle,
+              subtitle: l.thisDeviceSub,
+              open: () => const ThisDeviceScreen(),
+            ),
           _DeviceRow(
             key: const Key('open-voice'),
             icon: RgIcons.volume,

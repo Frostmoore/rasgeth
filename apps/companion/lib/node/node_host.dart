@@ -1,0 +1,272 @@
+// This computer as a node (3.19, phase 1): the person's switch «Rasgeth can use this computer»
+// (off until they switch it on) and, under it, commands and files. Switched on, the app pairs
+// with every RedGiant it is signed in to (`POST /api/nodes/app` with its device token and a key
+// of its own, kept in the system's keystore) and keeps a link to each one while the app runs.
+// Switched off, it unpairs (`DELETE /api/nodes/app`) and closes the links. Computers only:
+// nothing starts on a phone or a tablet.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import '../api/client.dart';
+import '../api/servers.dart';
+import '../api/setup_channel.dart';
+import '../api/token_store.dart';
+import '../api/transport.dart';
+import '../api/types.dart';
+import 'link_channel.dart';
+import 'ops.dart';
+import 'responder.dart';
+import 'runner.dart';
+
+const nodeOnPref = 'node.on';
+const nodeExecPref = 'node.exec';
+const nodeFilesPref = 'node.fs';
+
+/// The three switches. Commands and files default to on once the main one is.
+class NodeSwitches {
+  const NodeSwitches({this.on = false, this.exec = true, this.fs = true});
+
+  final bool on;
+  final bool exec;
+  final bool fs;
+
+  /// What is declared to the server and served: nothing while the main switch is off.
+  Set<String> get abilities => {if (on && exec) 'exec', if (on && fs) 'fs'};
+
+  NodeSwitches copyWith({bool? on, bool? exec, bool? fs}) =>
+      NodeSwitches(on: on ?? this.on, exec: exec ?? this.exec, fs: fs ?? this.fs);
+}
+
+typedef NodeClientFactory = RedGiantClient Function(SavedServer server, String token);
+
+class NodeHost extends ChangeNotifier {
+  NodeHost({
+    required this.tokens,
+    required this.prefs,
+    required this.servers,
+    required this.clientFor,
+    required this.platform,
+    required this.deviceName,
+    String? home,
+    this.delays = kReconnectDelays,
+  }) : home = home ?? _homeDir();
+
+  final TokenStore tokens;
+  final AppPrefs prefs;
+  final List<SavedServer> Function() servers;
+  final NodeClientFactory clientFor;
+  final DevicePlatform platform;
+  final String deviceName;
+  final String home;
+  final List<Duration> delays;
+
+  NodeSwitches switches = const NodeSwitches();
+  final Map<String, NodeRunner> _runners = {};
+  final Map<String, NodeLinkState> states = {};
+  final Set<String> _paired = {};
+  bool _loaded = false;
+
+  /// Computers only (Windows, macOS, Linux): the person's phone and tablet do not start this.
+  bool get supported =>
+      platform == DevicePlatform.windows ||
+      platform == DevicePlatform.macos ||
+      platform == DevicePlatform.linux;
+
+  static String _homeDir() {
+    final e = Platform.environment;
+    return (Platform.isWindows ? e['USERPROFILE'] : e['HOME']) ?? Directory.current.path;
+  }
+
+  Future<void> load() async {
+    switches = NodeSwitches(
+      on: await prefs.get(nodeOnPref) == '1',
+      exec: await prefs.get(nodeExecPref) != '0',
+      fs: await prefs.get(nodeFilesPref) != '0',
+    );
+    _loaded = true;
+    notifyListeners();
+  }
+
+  /// At the app's start and whenever a RedGiant is added or removed: links and pairings follow the
+  /// switches.
+  Future<void> sync() async {
+    if (!supported) return;
+    if (!_loaded) await load();
+    final list = servers();
+    final ids = {for (final s in list) s.id};
+    for (final id in _runners.keys.toList()) {
+      if (!ids.contains(id) || !switches.on || switches.abilities.isEmpty) {
+        await _runners.remove(id)?.stop();
+        states.remove(id);
+        _paired.remove(id);
+      }
+    }
+    if (!switches.on || switches.abilities.isEmpty) {
+      await _unpairAll(list);
+      notifyListeners();
+      return;
+    }
+    for (final s in list) {
+      if (await tokens.read(s.id) == null) continue;
+      var runner = _runners[s.id];
+      if (runner == null) {
+        final made = runner = await _makeRunner(s);
+        _runners[s.id] = made;
+        made.state.addListener(() {
+          states[s.id] = made.state.value;
+          notifyListeners();
+        });
+        made.start();
+      } else if (runner.state.value.phase == NodeLinkPhase.linked) {
+        // Abilities changed under a link that stays up: declared again.
+        unawaited(_pair(s).then<void>((_) {}, onError: (Object _) {}));
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> setOn(bool on) async {
+    switches = switches.copyWith(on: on);
+    await prefs.set(nodeOnPref, on ? '1' : '0');
+    notifyListeners();
+    await sync();
+  }
+
+  Future<void> setExec(bool on) async {
+    switches = switches.copyWith(exec: on);
+    await prefs.set(nodeExecPref, on ? '1' : '0');
+    notifyListeners();
+    await sync();
+  }
+
+  Future<void> setFiles(bool on) async {
+    switches = switches.copyWith(fs: on);
+    await prefs.set(nodeFilesPref, on ? '1' : '0');
+    notifyListeners();
+    await sync();
+  }
+
+  /// A RedGiant was removed from the app: best effort unpair, its key forgotten.
+  Future<void> forget(SavedServer s) async {
+    await _runners.remove(s.id)?.stop();
+    states.remove(s.id);
+    await _unpair(s);
+    await tokens.delete(_keyOf(s.id)).catchError((Object _) {});
+    notifyListeners();
+  }
+
+  /// The app ends: links closed, nothing unpaired (it pairs again at the next start).
+  Future<void> stopAll() async {
+    for (final r in _runners.values) {
+      await r.stop();
+    }
+    _runners.clear();
+  }
+
+  // ---- pairing ----
+
+  static String _keyOf(String serverId) => 'node.identity.$serverId';
+
+  Future<DeviceIdentity> _identity(String serverId) async {
+    final seed = await tokens.read(_keyOf(serverId));
+    if (seed != null) {
+      try {
+        return await DeviceIdentity.fromSeed(base64.decode(seed));
+      } on FormatException {
+        // A new one below.
+      }
+    }
+    final made = await DeviceIdentity.create();
+    await tokens.write(_keyOf(serverId), base64.encode(made.seed));
+    return made.identity;
+  }
+
+  String get _platformName => switch (platform) {
+    DevicePlatform.windows => 'windows',
+    DevicePlatform.macos => 'macos',
+    DevicePlatform.linux => 'linux',
+    DevicePlatform.android => 'android',
+    DevicePlatform.ios => 'ios',
+    DevicePlatform.other => 'other',
+  };
+
+  /// Pairs (or declares again) this computer with [s]; returns the server's fingerprint.
+  Future<String> _pair(SavedServer s) async {
+    final token = await tokens.read(s.id);
+    if (token == null) throw const ApiException(401, 'Not signed in to this RedGiant');
+    final id = await _identity(s.id);
+    final r = await clientFor(s, token).pairThisApp(
+      publicKey: base64.encode(id.raw),
+      name: deviceName,
+      platform: _platformName,
+      abilities: switches.abilities.toList()..sort(),
+    );
+    _paired.add(s.id);
+    return r.fingerprint;
+  }
+
+  Future<void> _unpair(SavedServer s) async {
+    final token = await tokens.read(s.id).then<String?>((v) => v, onError: (Object _) => null);
+    if (token == null) return;
+    try {
+      await clientFor(s, token).unpairThisApp();
+    } on Object {
+      // Offline or already gone: the server forgets it with the device.
+    }
+  }
+
+  Future<void> _unpairAll(List<SavedServer> list) async {
+    for (final s in list) {
+      if (await prefs.get('node.paired.${s.id}') == '1') {
+        await _unpair(s);
+        await prefs.set('node.paired.${s.id}', null);
+      }
+    }
+  }
+
+  Future<NodeRunner> _makeRunner(SavedServer s) async {
+    final identity = await _identity(s.id);
+    final responder = NodeResponder(
+      identity: identity,
+      serverFingerprint: s.fingerprint ?? '',
+      name: deviceName,
+      files: NodeFiles(home: home),
+      exec: NodeExec(files: NodeFiles(home: home)),
+      abilities: () => switches.abilities,
+    );
+    Future<LinkChannel> dial() async {
+      if (!_paired.contains(s.id) || responder.serverFingerprint.isEmpty) {
+        final fp = await _pair(s);
+        // A saved fingerprint wins: another key answering the pairing is not this RedGiant.
+        if (s.fingerprint != null && s.fingerprint != fp) {
+          throw const SetupChannelException(
+            SetupChannelErrorCode.fingerprintChanged,
+            'This RedGiant answered with another key than the one saved',
+          );
+        }
+        responder.serverFingerprint = fp;
+        await prefs.set('node.paired.${s.id}', '1');
+      }
+      final ca = s.caPem;
+      final client = ca != null && s.base.scheme == 'https'
+          ? HttpClient(context: pinnedContext(ca))
+          : null;
+      return LinkChannel.dial(
+        nodeChannelUrl(s.base),
+        identity: identity,
+        expect: responder.serverFingerprint,
+        httpClient: client,
+      );
+    }
+
+    return NodeRunner(
+      dial: dial,
+      responder: responder,
+      delays: delays,
+      onRefused: () => _paired.remove(s.id),
+    );
+  }
+}

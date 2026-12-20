@@ -6576,5 +6576,29 @@
   "moLmSpecAuto": "Automatico (l'MTP del modello, misurato)",
   "moLmSpecOff": "Spento",
   "attachmentSending": "Invio dell'allegato",
-  "attachmentSecondsLeft": "{n} s rimanenti"
+  "attachmentSecondsLeft": "{n} s rimanenti",
+  "thisDeviceTitle": "Questo dispositivo",
+  "thisDeviceSub": "Lascia che Rasgeth usi questo computer",
+  "thisDeviceLead": "Presta questo computer a Rasgeth: i suoi agenti potranno eseguire comandi e leggere o scrivere file qui, solo mentre l'app è aperta. Ogni richiesta passa comunque dalle tue regole e approvazioni sul server. Non si condivide nulla finché non lo accendi.",
+  "thisDeviceUse": "Rasgeth può usare questo computer",
+  "thisDeviceUseHelp": "Spento di default. Accendendolo, questo computer si accoppia al tuo Rasgeth; spegnendolo si scollega.",
+  "thisDeviceCommands": "Comandi",
+  "thisDeviceCommandsHelp": "Gli agenti possono eseguire comandi a partire dalla tua cartella personale (PowerShell su Windows, la shell altrove).",
+  "thisDeviceFiles": "File",
+  "thisDeviceFilesHelp": "Gli agenti possono leggere e scrivere file, a partire dalla tua cartella personale.",
+  "thisDeviceBothOff": "Comandi e file sono entrambi spenti: non si condivide nulla.",
+  "thisDeviceLinks": "Collegamenti",
+  "thisDeviceLinked": "Collegato",
+  "thisDeviceConnecting": "Mi collego",
+  "thisDeviceNotLinked": "Non collegato",
+  "thisDeviceError": "Errore: {why}",
+  "@thisDeviceError": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "thisDeviceNoServers": "Accedi prima a un Rasgeth: il computer viene prestato a quelli a cui hai effettuato l'accesso.",
+  "thisDeviceNotHere": "Telefoni e tablet non vengono ancora prestati a Rasgeth."
 }
