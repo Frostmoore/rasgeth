@@ -1,7 +1,8 @@
 // Android's periodic work (P.1, 3.16): every 15 minutes (the system's minimum) with a network, the
 // app wakes without its window, asks every saved RedGiant for its inbox of notices with the device
 // token and shows local notifications. No distributor app is needed; UnifiedPush stays the instant
-// path for whoever has one, and what it showed is not shown again ([PushCenter.markShown]).
+// path for whoever has one, and what it showed is not shown again ([PushCenter.markShown]). It also starts the
+// always-open link again when the system stopped it (3.18.5).
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -9,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'background.dart';
+import 'instant_service.dart';
 
 const inboxWorkName = 'rg.inbox';
 const inboxEvery = Duration(minutes: 15);
@@ -22,6 +24,8 @@ void inboxCallbackDispatcher() {
       final center = backgroundCenter();
       await center.notifier.init();
       await center.pollAll();
+      // The always-open link, if the system stopped it, starts again (3.18.5).
+      await reviveInstantLink(center);
     } on Object {
       // The next wake asks again.
     }

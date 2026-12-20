@@ -90,6 +90,30 @@ const _held = Duration(seconds: 55);
 const _bad = InboxPoll(ok: false);
 
 void main() {
+  group('the link stopped by the system (3.18.5)', () {
+    test('the periodic work starts it again, only when wanted and with a server', () async {
+      final prefs = MemoryAppPrefs();
+      final tokens = MemoryTokenStore();
+      final center = PushCenter(prefs: prefs, tokens: tokens, notifier: MemoryNotifier());
+      final link = _FakeLink();
+      // No server saved: nothing to start.
+      expect(await reviveInstantLink(center, link: link), isFalse);
+      await ServerBook(prefs)
+          .put(const SavedServer(id: 'srv1', label: 'Coder', address: 'https://x', deviceId: 'd1'));
+      await tokens.write('srv1', 'rgd_1');
+      await prefs.set('locale', 'it');
+      expect(await reviveInstantLink(center, link: link), isTrue);
+      expect(link.lastText, 'Collegato a Coder');
+      // Already running: left alone.
+      expect(await reviveInstantLink(center, link: link), isFalse);
+      expect(link.started, hasLength(1));
+      // Switched off by the person: never started again.
+      link.running = false;
+      await prefs.set(instantPref, '0');
+      expect(await reviveInstantLink(center, link: link), isFalse);
+    });
+  });
+
   group('the loop', () {
     late FakeClock clock;
     late _Asks asks;

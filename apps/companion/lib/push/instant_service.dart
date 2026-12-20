@@ -17,6 +17,7 @@ import '../api/servers.dart';
 import '../l10n/app_localizations.dart';
 import 'background.dart';
 import 'inbox_loop.dart';
+import 'push_center.dart';
 
 /// The person's switch (Settings › Notifications): saved as `instant.notices`, on unless `0`.
 const instantPref = 'instant.notices';
@@ -127,6 +128,35 @@ class ForegroundInstantLink implements InstantLink {
   @override
   Future<void> askBatteryExemption() async {
     if (supported) await FlutterForegroundTask.requestIgnoreBatteryOptimization();
+  }
+}
+
+/// The always-open link stopped by the system (a phone that saves battery hard, 3.18.5): the periodic work
+/// (`inbox_work.dart`, every 15 minutes) starts it again when the person wants it and a server is saved. Android lets
+/// an app exempt from the battery's optimization start it from the background; without the exemption the try fails
+/// and the periodic work alone brings the notices.
+Future<bool> reviveInstantLink(PushCenter center, {InstantLink? link}) async {
+  final l = link ?? ForegroundInstantLink();
+  if (!l.supported || await l.isRunning) return false;
+  if (!await instantWanted(center.prefs)) return false;
+  final names = <String>[
+    for (final s in await ServerBook(center.prefs).load())
+      if (await center.tokens.read(s.id) != null) s.label,
+  ];
+  if (names.isEmpty) return false;
+  final lang = await center.prefs.get('locale') ?? Platform.localeName.split(RegExp('[_-]')).first;
+  final words = lookupAppLocalizations(Locale(lang == 'it' ? 'it' : 'en'));
+  final unique = names.toSet().toList();
+  try {
+    await l.start(
+      text: words.instantText(
+        unique.length > 2 ? words.instantServers(unique.length) : unique.join(', '),
+      ),
+      l: words,
+    );
+    return true;
+  } on Object {
+    return false;
   }
 }
 
