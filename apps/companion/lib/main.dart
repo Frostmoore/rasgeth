@@ -19,6 +19,7 @@ import 'app_update/swap.dart' show UpdateStart;
 import 'desktop/handoff.dart';
 import 'desktop/single_instance.dart';
 import 'desktop/tray.dart';
+import 'node/screen/window.dart';
 import 'push/background.dart';
 import 'push/distributors.dart';
 import 'push/inbox_work.dart';
@@ -82,6 +83,7 @@ Future<void> main(List<String> args) async {
   final updates = await prepareAppUpdater(controller, args);
   // The computers (G42.17): the window may close into the system tray, notifications still come.
   if (computer) await SystemDesktopWindow.prepare().catchError((_) {});
+  if (computer) controller.nodes.controlWindow = SystemControlWindow();
   runApp(RGCompanionApp(controller: controller));
   if (computer) {
     final tray = TrayKeeper(controller, SystemDesktopWindow());

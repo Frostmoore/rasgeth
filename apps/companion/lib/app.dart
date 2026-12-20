@@ -9,6 +9,7 @@ import 'app_update/update_window.dart';
 import 'desktop/desktop_shell.dart';
 import 'l10n/app_localizations.dart';
 import 'mascot/mascot_source.dart';
+import 'node/screen/banner.dart';
 import 'screens/home_shell.dart';
 import 'simple/simple_shell.dart';
 import 'theme/theme.dart';
@@ -49,7 +50,10 @@ class RGCompanionApp extends StatelessWidget {
             source: controller.mascots,
             reduceMotion: controller.reduceMotion,
             agentOf: controller.agentWithId,
-            child: RgTextScale(size: controller.textSize, child: child!),
+            child: ScreenControlLayer(
+              host: controller.nodes,
+              child: RgTextScale(size: controller.textSize, child: child!),
+            ),
           ),
         ),
         home: const AppHome(),

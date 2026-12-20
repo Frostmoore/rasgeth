@@ -19,25 +19,42 @@ import '../api/types.dart';
 import 'link_channel.dart';
 import 'ops.dart';
 import 'responder.dart';
+import 'screen/driver.dart';
+import 'screen/factory.dart';
+import 'screen/guard.dart';
+import 'screen/service.dart';
+import 'screen/window.dart';
 import 'runner.dart';
 
 const nodeOnPref = 'node.on';
 const nodeExecPref = 'node.exec';
 const nodeFilesPref = 'node.fs';
+const nodeScreenPref = 'node.screen';
 
 /// The three switches. Commands and files default to on once the main one is.
 class NodeSwitches {
-  const NodeSwitches({this.on = false, this.exec = true, this.fs = true});
+  const NodeSwitches({this.on = false, this.exec = true, this.fs = true, this.screen = true});
 
   final bool on;
   final bool exec;
   final bool fs;
 
-  /// What is declared to the server and served: nothing while the main switch is off.
-  Set<String> get abilities => {if (on && exec) 'exec', if (on && fs) 'fs'};
+  /// The screen, mouse and keyboard (3.19, phase 2).
+  final bool screen;
 
-  NodeSwitches copyWith({bool? on, bool? exec, bool? fs}) =>
-      NodeSwitches(on: on ?? this.on, exec: exec ?? this.exec, fs: fs ?? this.fs);
+  /// What is declared to the server and served: nothing while the main switch is off.
+  Set<String> get abilities => {
+    if (on && exec) 'exec',
+    if (on && fs) 'fs',
+    if (on && screen) 'screen',
+  };
+
+  NodeSwitches copyWith({bool? on, bool? exec, bool? fs, bool? screen}) => NodeSwitches(
+    on: on ?? this.on,
+    exec: exec ?? this.exec,
+    fs: fs ?? this.fs,
+    screen: screen ?? this.screen,
+  );
 }
 
 typedef NodeClientFactory = RedGiantClient Function(SavedServer server, String token);
@@ -52,7 +69,14 @@ class NodeHost extends ChangeNotifier {
     required this.deviceName,
     String? home,
     this.delays = kReconnectDelays,
-  }) : home = home ?? _homeDir();
+    ScreenDriver Function()? screenDriver,
+    this.controlWindow,
+    ControlGuard? guard,
+  }) : home = home ?? _homeDir(),
+       guard = guard ?? ControlGuard() {
+    screen = NodeScreen(driver: screenDriver ?? createScreenDriver, guard: this.guard);
+    this.guard.addListener(_guardChanged);
+  }
 
   final TokenStore tokens;
   final AppPrefs prefs;
@@ -62,6 +86,27 @@ class NodeHost extends ChangeNotifier {
   final String deviceName;
   final String home;
   final List<Duration> delays;
+
+  /// The person's hand on the screen (banner, «Ferma», «Riprendi»).
+  final ControlGuard guard;
+
+  /// Makes the window a small always-on-top banner while an agent drives (computers only).
+  ControlWindow? controlWindow;
+  late final NodeScreen screen;
+  bool _compact = false;
+
+  /// True while the window is the small banner: the app shows only the banner then.
+  bool get compactWindow => _compact;
+
+  void _guardChanged() {
+    final want = guard.driving && controlWindow != null;
+    if (want != _compact) {
+      _compact = want;
+      final w = controlWindow;
+      if (w != null) unawaited((want ? w.compact() : w.restore()).catchError((Object _) {}));
+    }
+    notifyListeners();
+  }
 
   NodeSwitches switches = const NodeSwitches();
   final Map<String, NodeRunner> _runners = {};
@@ -85,6 +130,7 @@ class NodeHost extends ChangeNotifier {
       on: await prefs.get(nodeOnPref) == '1',
       exec: await prefs.get(nodeExecPref) != '0',
       fs: await prefs.get(nodeFilesPref) != '0',
+      screen: await prefs.get(nodeScreenPref) != '0',
     );
     _loaded = true;
     notifyListeners();
@@ -129,6 +175,7 @@ class NodeHost extends ChangeNotifier {
   }
 
   Future<void> setOn(bool on) async {
+    if (on) guard.resume();
     switches = switches.copyWith(on: on);
     await prefs.set(nodeOnPref, on ? '1' : '0');
     notifyListeners();
@@ -149,6 +196,14 @@ class NodeHost extends ChangeNotifier {
     await sync();
   }
 
+  Future<void> setScreen(bool on) async {
+    if (on) guard.resume();
+    switches = switches.copyWith(screen: on);
+    await prefs.set(nodeScreenPref, on ? '1' : '0');
+    notifyListeners();
+    await sync();
+  }
+
   /// A RedGiant was removed from the app: best effort unpair, its key forgotten.
   Future<void> forget(SavedServer s) async {
     await _runners.remove(s.id)?.stop();
@@ -160,6 +215,7 @@ class NodeHost extends ChangeNotifier {
 
   /// The app ends: links closed, nothing unpaired (it pairs again at the next start).
   Future<void> stopAll() async {
+    screen.dispose();
     for (final r in _runners.values) {
       await r.stop();
     }
@@ -236,6 +292,7 @@ class NodeHost extends ChangeNotifier {
       files: NodeFiles(home: home),
       exec: NodeExec(files: NodeFiles(home: home)),
       abilities: () => switches.abilities,
+      screen: screen,
     );
     Future<LinkChannel> dial() async {
       if (!_paired.contains(s.id) || responder.serverFingerprint.isEmpty) {

@@ -75,6 +75,36 @@ class ThisDeviceScreen extends StatelessWidget {
                         onChanged: (v) => n.setFiles(v),
                       ),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: KbSwitchRow(
+                        key: const Key('this-device-screen'),
+                        title: l.thisDeviceScreen,
+                        help: l.thisDeviceScreenHelp,
+                        on: sw.screen,
+                        onChanged: (v) => n.setScreen(v),
+                      ),
+                    ),
+                    if (sw.screen && n.guard.stopped)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          key: const Key('this-device-screen-stopped'),
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l.thisDeviceScreenStopped,
+                                style: TextStyle(color: c.dim, fontSize: 12.5),
+                              ),
+                            ),
+                            TextButton(
+                              key: const Key('this-device-screen-resume'),
+                              onPressed: n.guard.resume,
+                              child: Text(l.screenResume),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (sw.abilities.isEmpty)
                       NoteLine(
                         key: const Key('this-device-both-off'),

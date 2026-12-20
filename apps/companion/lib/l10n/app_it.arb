@@ -6579,14 +6579,14 @@
   "attachmentSecondsLeft": "{n} s rimanenti",
   "thisDeviceTitle": "Questo dispositivo",
   "thisDeviceSub": "Lascia che Rasgeth usi questo computer",
-  "thisDeviceLead": "Presta questo computer a Rasgeth: i suoi agenti potranno eseguire comandi e leggere o scrivere file qui, solo mentre l'app è aperta. Ogni richiesta passa comunque dalle tue regole e approvazioni sul server. Non si condivide nulla finché non lo accendi.",
+  "thisDeviceLead": "Presta questo computer a Rasgeth: i suoi agenti potranno eseguire comandi, leggere o scrivere file e usare lo schermo qui, solo mentre l'app è aperta. Ogni richiesta passa comunque dalle tue regole e approvazioni sul server. Non si condivide nulla finché non lo accendi.",
   "thisDeviceUse": "Rasgeth può usare questo computer",
   "thisDeviceUseHelp": "Spento di default. Accendendolo, questo computer si accoppia al tuo Rasgeth; spegnendolo si scollega.",
   "thisDeviceCommands": "Comandi",
   "thisDeviceCommandsHelp": "Gli agenti possono eseguire comandi a partire dalla tua cartella personale (PowerShell su Windows, la shell altrove).",
   "thisDeviceFiles": "File",
   "thisDeviceFilesHelp": "Gli agenti possono leggere e scrivere file, a partire dalla tua cartella personale.",
-  "thisDeviceBothOff": "Comandi e file sono entrambi spenti: non si condivide nulla.",
+  "thisDeviceBothOff": "Comandi, file e schermo sono tutti spenti: non si condivide nulla.",
   "thisDeviceLinks": "Collegamenti",
   "thisDeviceLinked": "Collegato",
   "thisDeviceConnecting": "Mi collego",
@@ -6600,5 +6600,13 @@
     }
   },
   "thisDeviceNoServers": "Accedi prima a un Rasgeth: il computer viene prestato a quelli a cui hai effettuato l'accesso.",
-  "thisDeviceNotHere": "Telefoni e tablet non vengono ancora prestati a Rasgeth."
+  "thisDeviceNotHere": "Telefoni e tablet non vengono ancora prestati a Rasgeth.",
+  "thisDeviceScreen": "Schermo, mouse e tastiera",
+  "thisDeviceScreenHelp": "Gli agenti possono guardare questo schermo, muovere il mouse e scrivere. Finché uno lo fa resta in primo piano un piccolo riquadro con «Ferma»; se muovi tu il mouse o premi Esc tre volte, riprendi il controllo.",
+  "screenDriving": "{agent} sta usando il computer",
+  "@screenDriving": {"placeholders": {"agent": {"type": "String"}}},
+  "screenStop": "Ferma",
+  "screenTookBack": "Hai ripreso il controllo del computer",
+  "screenResume": "Riprendi",
+  "thisDeviceScreenStopped": "Gli agenti non possono più usare mouse e tastiera: hai ripreso il controllo. Guardare lo schermo funziona ancora."
 }

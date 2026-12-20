@@ -6,6 +6,8 @@ import 'package:rgcompanion/api/servers.dart';
 import 'package:rgcompanion/api/types.dart';
 import 'package:rgcompanion/app_state.dart';
 import 'package:rgcompanion/l10n/app_localizations.dart';
+import 'package:rgcompanion/node/screen/banner.dart';
+import 'package:rgcompanion/node/screen/window.dart';
 import 'package:rgcompanion/settings/this_device_screen.dart';
 import 'package:rgcompanion/theme/theme.dart';
 
@@ -37,11 +39,16 @@ void main() {
     expect(c.nodes.switches.on, isTrue);
     expect(find.byKey(const Key('this-device-commands')), findsOneWidget);
     expect(find.byKey(const Key('this-device-files')), findsOneWidget);
-    expect(find.textContaining('Accedi prima a un Rasgeth'), findsOneWidget);
+    expect(find.byKey(const Key('this-device-screen')), findsOneWidget);
+    expect(c.nodes.switches.abilities, {'exec', 'fs', 'screen'});
+    expect(find.textContaining('Accedi prima a un Rasgeth', skipOffstage: false), findsOneWidget);
 
     await t.tap(find.byKey(const Key('this-device-files')));
     await t.pumpAndSettle();
     expect(c.nodes.switches.fs, isFalse);
+    expect(c.nodes.switches.abilities, {'exec', 'screen'});
+    await t.tap(find.byKey(const Key('this-device-screen')));
+    await t.pumpAndSettle();
     expect(c.nodes.switches.abilities, {'exec'});
     await t.tap(find.byKey(const Key('this-device-commands')));
     await t.pumpAndSettle();
@@ -50,6 +57,83 @@ void main() {
     await t.tap(find.byKey(const Key('this-device-use')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('this-device-commands')), findsNothing);
+  });
+
+  testWidgets('the person took control back: a line and «Riprendi» in Settings', (t) async {
+    final c = AppController(platform: DevicePlatform.linux);
+    await c.nodes.load();
+    await t.pumpWidget(_app(c));
+    await t.tap(find.byKey(const Key('this-device-use')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('this-device-screen-stopped')), findsNothing);
+    c.nodes.guard.beforeInput('Rasgeth', (1, 1));
+    c.nodes.guard.stop();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('this-device-screen-stopped')), findsOneWidget);
+    await t.tap(find.byKey(const Key('this-device-screen-resume')));
+    await t.pumpAndSettle();
+    expect(c.nodes.guard.stopped, isFalse);
+    expect(find.byKey(const Key('this-device-screen-stopped')), findsNothing);
+    // Switched off and on again also gives control back.
+    c.nodes.guard.stop();
+    await c.nodes.setScreen(false);
+    await c.nodes.setScreen(true);
+    expect(c.nodes.guard.stopped, isFalse);
+  });
+
+  testWidgets('the banner: who is driving, «Ferma» stops, «Riprendi» resumes', (t) async {
+    final c = AppController(platform: DevicePlatform.linux);
+    await t.pumpWidget(
+      AppScope(
+        controller: c,
+        child: MaterialApp(
+          locale: const Locale('it'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: buildTheme(Brightness.light),
+          home: ScreenControlLayer(host: c.nodes, child: const Scaffold(body: Text('app'))),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('control-banner')), findsNothing);
+    c.nodes.guard.beforeInput('Atlas', (1, 1));
+    await t.pump();
+    expect(find.text('Atlas sta usando il computer'), findsOneWidget);
+    expect(find.text('app'), findsOneWidget);
+    await t.tap(find.byKey(const Key('control-stop')));
+    await t.pump();
+    expect(c.nodes.guard.stopped, isTrue);
+    expect(find.text('Hai ripreso il controllo del computer'), findsOneWidget);
+    await t.tap(find.byKey(const Key('control-resume')));
+    await t.pump();
+    expect(find.byKey(const Key('control-banner')), findsNothing);
+  });
+
+  testWidgets('the window is the banner while an agent drives, and is given back', (t) async {
+    final w = _FakeWindow();
+    final c = AppController(platform: DevicePlatform.linux);
+    c.nodes.controlWindow = w;
+    await t.pumpWidget(
+      AppScope(
+        controller: c,
+        child: MaterialApp(
+          locale: const Locale('it'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: buildTheme(Brightness.light),
+          home: ScreenControlLayer(host: c.nodes, child: const Scaffold(body: Text('app'))),
+        ),
+      ),
+    );
+    c.nodes.guard.beforeInput('Rasgeth', (1, 1));
+    await t.pump();
+    expect(w.calls, ['compact']);
+    expect(find.text('app'), findsNothing);
+    expect(find.byKey(const Key('control-stop')), findsOneWidget);
+    c.nodes.guard.stop();
+    await t.pump();
+    expect(w.calls, ['compact', 'restore']);
+    expect(find.text('app'), findsOneWidget);
   });
 
   testWidgets('a phone: nothing to switch, a line says so', (t) async {
@@ -61,4 +145,12 @@ void main() {
     await c.nodes.sync();
     expect(c.nodes.states, isEmpty);
   });
+}
+
+class _FakeWindow implements ControlWindow {
+  final List<String> calls = [];
+  @override
+  Future<void> compact() async => calls.add('compact');
+  @override
+  Future<void> restore() async => calls.add('restore');
 }

@@ -44,8 +44,17 @@ export type ScreenInput = z.infer<typeof ScreenInput>;
 
 /** The body of the `screen` operation of the node protocol. */
 export const ScreenOpBody = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("look"), maxWidth: z.number().int().min(160).max(4096).optional() }),
-  z.object({ action: z.literal("input"), input: ScreenInput }),
+  z.object({
+    action: z.literal("look"),
+    maxWidth: z.number().int().min(160).max(4096).optional(),
+    agent: z.string().max(80).optional(),
+  }),
+  // `agent`: who asks, named on the app's «<agent> is using the computer» banner (p3.19.0).
+  z.object({
+    action: z.literal("input"),
+    input: ScreenInput,
+    agent: z.string().max(80).optional(),
+  }),
 ]);
 export type ScreenOpBody = z.infer<typeof ScreenOpBody>;
 

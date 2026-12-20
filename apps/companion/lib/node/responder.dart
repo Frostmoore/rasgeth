@@ -1,5 +1,5 @@
 // What the app answers on the node channel: checks every envelope (signed by the pinned server's
-// key, addressed to this app, fresh, never seen) and serves `status`, `fs`, `exec` and `cancel`.
+// key, addressed to this app, fresh, never seen) and serves `status`, `fs`, `exec`, `screen` and `cancel`.
 //
 // Who may do what is the app's own check, with the semantics of `nodeCan` (packages/hierarchy):
 // the server holds the right «use» here (granted at pairing), so `status` and `cancel` ("see") and
@@ -12,6 +12,7 @@ import 'dart:async';
 import '../api/setup_channel.dart';
 import 'envelope.dart';
 import 'ops.dart';
+import 'screen/service.dart';
 
 /// How long a finished operation's answer is kept: one asked again after a reconnect is not
 /// run twice.
@@ -34,6 +35,7 @@ class NodeResponder {
     required this.files,
     required this.exec,
     required this.abilities,
+    this.screen,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        guard = ReplayGuard(now: now),
@@ -47,7 +49,10 @@ class NodeResponder {
   final NodeFiles files;
   final NodeExec exec;
 
-  /// What the person switched on now: `exec`, `fs`.
+  /// The screen, mouse and keyboard (null where the app has none to lend).
+  final NodeScreen? screen;
+
+  /// What the person switched on now: `exec`, `fs`, `screen`.
   final Set<String> Function() abilities;
   final DateTime Function() _now;
   final ReplayGuard guard;
@@ -102,6 +107,7 @@ class NodeResponder {
           'value': {'stopped': stop},
         });
       case 'fs' || 'exec':
+      case 'screen' when screen != null:
         final opId = body['opId'] is String ? body['opId'] as String : env.id;
         final now = _now();
         _ops.removeWhere((_, o) => o.settled && now.difference(o.at) > kResultsKept);
@@ -133,14 +139,22 @@ class NodeResponder {
 
   Future<Map<String, Object?>> _run(String op, Map<String, dynamic> body, CancelToken c) async {
     try {
-      final need = op == 'fs' ? 'fs' : 'exec';
+      final need = op;
       if (!abilities().contains(need)) {
         throw NodeOpError(
           'refused',
-          'The person switched ${need == 'fs' ? 'files' : 'commands'} off on this computer',
+          'The person switched ${switch (op) {
+            'fs' => 'files',
+            'screen' => 'the screen, mouse and keyboard',
+            _ => 'commands',
+          }} off on this computer',
         );
       }
-      final value = op == 'fs' ? await files.run(body) : await exec.run(body, c);
+      final value = switch (op) {
+        'fs' => await files.run(body),
+        'screen' => await screen!.run(body),
+        _ => await exec.run(body, c),
+      };
       return {'ok': true, 'value': value};
     } on NodeOpError catch (e) {
       return {'ok': false, 'code': e.code, 'message': e.message};

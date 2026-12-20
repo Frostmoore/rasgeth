@@ -365,7 +365,7 @@ void main() {
       final l = await next;
       expect(calls.first, 'POST /api/nodes/app Bearer rgd_token');
       final body = jsonDecode(_lastBody) as Map<String, dynamic>;
-      expect(body['abilities'], ['exec', 'fs']);
+      expect(body['abilities'], ['exec', 'fs', 'screen']);
       expect(body['platform'], 'linux');
       expect(base64.decode(body['publicKey'] as String), hasLength(32));
       expect(pairedKey, body['publicKey']);
@@ -378,11 +378,12 @@ void main() {
       // A sub-switch off: declared again, the link stays.
       await h.setFiles(false);
       await until(() => calls.where((c) => c.startsWith('POST')).length >= 2);
-      expect(jsonDecode(_lastBody)['abilities'], ['exec']);
+      expect(jsonDecode(_lastBody)['abilities'], ['exec', 'screen']);
       expect((await l.ask('fs', {'action': 'root'}))!['code'], 'refused');
       expect(l.closed, isFalse);
 
-      // Both sub-switches off = nothing to lend: unpaired.
+      // All the sub-switches off = nothing to lend: unpaired.
+      await h.setScreen(false);
       await h.setExec(false);
       await until(() => calls.contains('DELETE /api/nodes/app Bearer rgd_token'));
       await until(() => l.closed);

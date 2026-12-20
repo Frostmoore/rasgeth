@@ -4435,16 +4435,23 @@ export class RedGiantCore implements OrchestrationHost {
       pinned: async () => (await this.nodes.placementFor(ownerId, agent.id, projectId)).commands,
       workspace: (_ctx, node) => this.nodeWorkspace(ownerId, node, projectId ?? agent.id),
       screen: (ctx, node, body, what) =>
-        this.nodes.request(ownerId, node.fingerprint, "screen", body, {
-          ...(ctx.signal && { signal: ctx.signal }),
-          timeoutMs: 30_000,
-          log: {
-            projectId: ctx.projectId,
-            agentId: ctx.agentId,
-            sessionId: ctx.sessionId,
-            what,
+        // The agent's name travels with the gesture: the app's banner says who uses the computer.
+        this.nodes.request(
+          ownerId,
+          node.fingerprint,
+          "screen",
+          { ...body, agent: agent.name },
+          {
+            ...(ctx.signal && { signal: ctx.signal }),
+            timeoutMs: 30_000,
+            log: {
+              projectId: ctx.projectId,
+              agentId: ctx.agentId,
+              sessionId: ctx.sessionId,
+              what,
+            },
           },
-        }),
+        ),
       maxMs: (owner) => this.commandSettings.get(owner).bashMaxMs,
       background: this.commands,
     };

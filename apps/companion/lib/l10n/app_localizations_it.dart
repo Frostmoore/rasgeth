@@ -22457,7 +22457,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get thisDeviceLead =>
-      'Presta questo computer a Rasgeth: i suoi agenti potranno eseguire comandi e leggere o scrivere file qui, solo mentre l\'app è aperta. Ogni richiesta passa comunque dalle tue regole e approvazioni sul server. Non si condivide nulla finché non lo accendi.';
+      'Presta questo computer a Rasgeth: i suoi agenti potranno eseguire comandi, leggere o scrivere file e usare lo schermo qui, solo mentre l\'app è aperta. Ogni richiesta passa comunque dalle tue regole e approvazioni sul server. Non si condivide nulla finché non lo accendi.';
 
   @override
   String get thisDeviceUse => 'Rasgeth può usare questo computer';
@@ -22481,7 +22481,8 @@ class AppLocalizationsIt extends AppLocalizations {
       'Gli agenti possono leggere e scrivere file, a partire dalla tua cartella personale.';
 
   @override
-  String get thisDeviceBothOff => 'Comandi e file sono entrambi spenti: non si condivide nulla.';
+  String get thisDeviceBothOff =>
+      'Comandi, file e schermo sono tutti spenti: non si condivide nulla.';
 
   @override
   String get thisDeviceLinks => 'Collegamenti';
@@ -22506,4 +22507,29 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get thisDeviceNotHere => 'Telefoni e tablet non vengono ancora prestati a Rasgeth.';
+
+  @override
+  String get thisDeviceScreen => 'Schermo, mouse e tastiera';
+
+  @override
+  String get thisDeviceScreenHelp =>
+      'Gli agenti possono guardare questo schermo, muovere il mouse e scrivere. Finché uno lo fa resta in primo piano un piccolo riquadro con «Ferma»; se muovi tu il mouse o premi Esc tre volte, riprendi il controllo.';
+
+  @override
+  String screenDriving(String agent) {
+    return '$agent sta usando il computer';
+  }
+
+  @override
+  String get screenStop => 'Ferma';
+
+  @override
+  String get screenTookBack => 'Hai ripreso il controllo del computer';
+
+  @override
+  String get screenResume => 'Riprendi';
+
+  @override
+  String get thisDeviceScreenStopped =>
+      'Gli agenti non possono più usare mouse e tastiera: hai ripreso il controllo. Guardare lo schermo funziona ancora.';
 }

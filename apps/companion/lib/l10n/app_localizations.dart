@@ -38637,7 +38637,7 @@ abstract class AppLocalizations {
   /// No description provided for @thisDeviceLead.
   ///
   /// In en, this message translates to:
-  /// **'Lend this computer to Rasgeth: its agents can then run commands and read or write files here, only while this app is running. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.'**
+  /// **'Lend this computer to Rasgeth: its agents can then run commands, read or write files and use the screen here, only while this app is running. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.'**
   String get thisDeviceLead;
 
   /// No description provided for @thisDeviceUse.
@@ -38679,7 +38679,7 @@ abstract class AppLocalizations {
   /// No description provided for @thisDeviceBothOff.
   ///
   /// In en, this message translates to:
-  /// **'Commands and files are both off: nothing is shared.'**
+  /// **'Commands, files and the screen are all off: nothing is shared.'**
   String get thisDeviceBothOff;
 
   /// No description provided for @thisDeviceLinks.
@@ -38723,6 +38723,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phones and tablets are not lent to Rasgeth yet.'**
   String get thisDeviceNotHere;
+
+  /// No description provided for @thisDeviceScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen, mouse and keyboard'**
+  String get thisDeviceScreen;
+
+  /// No description provided for @thisDeviceScreenHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents can look at this screen and move the mouse and type. While one does, a small banner stays on top with «Stop»; moving the mouse yourself or pressing Esc three times takes control back.'**
+  String get thisDeviceScreenHelp;
+
+  /// No description provided for @screenDriving.
+  ///
+  /// In en, this message translates to:
+  /// **'{agent} is using the computer'**
+  String screenDriving(String agent);
+
+  /// No description provided for @screenStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get screenStop;
+
+  /// No description provided for @screenTookBack.
+  ///
+  /// In en, this message translates to:
+  /// **'You took control of the computer back'**
+  String get screenTookBack;
+
+  /// No description provided for @screenResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get screenResume;
+
+  /// No description provided for @thisDeviceScreenStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Input from agents is stopped: you took control back. Looking at the screen still works.'**
+  String get thisDeviceScreenStopped;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
