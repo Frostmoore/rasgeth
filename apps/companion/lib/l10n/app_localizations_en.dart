@@ -22465,4 +22465,100 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get thisDeviceScreenStopped =>
       'Input from agents is stopped: you took control back. Looking at the screen still works.';
+
+  @override
+  String get thisDevicePhoneLead =>
+      'Lend this phone to Rasgeth: its agents can then read and write files, run commands and use the screen here. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.';
+
+  @override
+  String get thisDeviceUsePhone => 'Rasgeth can use this phone';
+
+  @override
+  String get thisDeviceUsePhoneHelp =>
+      'Off by default. Switching it on pairs this phone with your Rasgeth; switching it off unpairs it. The link works while the app is open: with the app closed the phone cannot be reached.';
+
+  @override
+  String get thisDeviceCommandsPhoneHelp =>
+      'Agents can run commands with the phone\'s shell, with this app\'s own permissions only.';
+
+  @override
+  String get thisDeviceFilesPhoneHelp =>
+      'Agents can read and write files on the whole storage of the phone.';
+
+  @override
+  String get thisDeviceAllFilesNeeded =>
+      'Files need «Allow access to all files» for this app. Until you allow it, files are not shared.';
+
+  @override
+  String get thisDeviceAllFilesOpen => 'Allow access to all files';
+
+  @override
+  String get thisDeviceScreenPhoneHelp =>
+      'Agents can look at the screen and tap, swipe, type and press Back, Home and Recents, through an accessibility service of this app. While one does, a bar with «Stop» stays over every app; touching the screen yourself takes control back (on some phones this detection may fail: «Stop» always works).';
+
+  @override
+  String get thisDeviceA11yNeeded =>
+      'The screen needs this app\'s accessibility service: switch it on in Android\'s Accessibility settings (Installed apps, Rasgeth). Until then the screen is not shared.';
+
+  @override
+  String get thisDeviceA11yOpen => 'Open Accessibility settings';
+
+  @override
+  String get thisDeviceScreenOldAndroid =>
+      'The screen needs Android 11 or newer: this phone does not support it.';
+
+  @override
+  String screenPhoneDriving(String agent) {
+    return '$agent is using the phone';
+  }
+
+  @override
+  String get screenPhoneTookBack => 'You took control of the phone back';
+
+  @override
+  String get thisDeviceIosLead =>
+      'Lend folders of this device to Rasgeth: its agents can read and write files only inside the folders you choose. Apple does not allow commands or screen control. It works only while this app is open. Nothing is shared until you switch it on.';
+
+  @override
+  String get thisDeviceUseIos => 'Rasgeth can use the chosen folders';
+
+  @override
+  String get thisDeviceUseIosHelp =>
+      'Off by default. The link works only while the app is open: when you leave it, iOS suspends it.';
+
+  @override
+  String get thisDeviceIosFilesHelp =>
+      'Agents can read and write files inside the folders below, which appear to them as top-level names.';
+
+  @override
+  String get thisDeviceFolders => 'Chosen folders';
+
+  @override
+  String get thisDevicePickFolders => 'Choose folders';
+
+  @override
+  String get thisDeviceNoFolders => 'No folder chosen yet: agents see nothing here.';
+
+  @override
+  String get thisDeviceRemoveFolder => 'Remove';
+
+  @override
+  String get noticesKeepAliveXiaomi =>
+      'On Xiaomi, Redmi and POCO (HyperOS) the system closes apps in the background. To keep the link open: Settings › Apps › Rasgeth › Battery › «No restrictions», and lock the app in the recents screen (pull its card down, or press the padlock). HyperOS has no «Autostart» switch: that is normal.';
+
+  @override
+  String get noticesKeepAliveGeneric =>
+      'To keep the link open, leave Rasgeth out of battery saving (Settings › Apps › Rasgeth › Battery) and do not swipe it away from the recents screen.';
+
+  @override
+  String get thisDeviceOldServer =>
+      'This Rasgeth cannot use computers yet: update it to 3.19 or later.';
+
+  @override
+  String get thisDeviceOpenFirst =>
+      'Reachable only while it is the Rasgeth in use: open it in the app and it links.';
+
+  @override
+  String get thisDeviceNoAnswer =>
+      'Not answering: it is off or cannot be reached from here. It tries again by itself.';
 }

@@ -29,7 +29,15 @@ class NodeScreen {
   /// An input is being injected: the cursor moves by itself, so it is not looked at.
   bool _busy = false;
 
-  ScreenDriver get _d => _driver ??= driver();
+  ScreenDriver get _d {
+    final made = _driver;
+    if (made != null) return made;
+    final d = _driver = driver();
+    // A phone has no cursor: the person's touch stops the agent (same as moving the mouse).
+    final Object any = d;
+    if (any is PersonTouchSource) any.onPersonTouch = guard.handTouched;
+    return d;
+  }
 
   Future<Map<String, Object?>> run(Map<String, dynamic> body) async {
     switch (body['action']) {

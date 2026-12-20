@@ -136,8 +136,8 @@ void main() {
     expect(find.text('app'), findsOneWidget);
   });
 
-  testWidgets('a phone: nothing to switch, a line says so', (t) async {
-    final c = AppController(platform: DevicePlatform.android);
+  testWidgets('a device with nothing to lend (not a computer, phone or tablet): a line says so', (t) async {
+    final c = AppController(platform: DevicePlatform.other);
     await t.pumpWidget(_app(c));
     expect(find.byKey(const Key('this-device-not-here')), findsOneWidget);
     expect(find.byKey(const Key('this-device-use')), findsNothing);

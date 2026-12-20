@@ -36,6 +36,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var pendingJoin: (() -> Unit)? = null
     private var pendingDenied: (() -> Unit)? = null
+    private var node: NodeBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -58,6 +59,9 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rgcompanion/timezone").setMethodCallHandler { call, result ->
             if (call.method == "zone") result.success(java.util.TimeZone.getDefault().id) else result.notImplemented()
         }
+        // 3.19: this phone as a node (all-files access, the accessibility service's screen).
+        node?.dispose()
+        node = NodeBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         // 3.10.1: the API level, so the keychain asks the phone's lock only where its sheet is the
         // system's own (Android 9+).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rgcompanion/device").setMethodCallHandler { call, result ->
@@ -171,6 +175,7 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
+        node?.dispose()
         leave()
         super.onDestroy()
     }

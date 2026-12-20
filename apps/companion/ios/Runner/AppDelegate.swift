@@ -1,6 +1,7 @@
 import Flutter
 import NetworkExtension
 import UIKit
+import UniformTypeIdentifiers
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -15,6 +16,9 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RGSetupWifi") {
       SetupWifi.register(messenger: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RGNodeFolders") {
+      NodeFolders.register(messenger: registrar.messenger())
     }
   }
 }
@@ -100,5 +104,133 @@ enum SetupWifi {
       NEHotspotConfigurationManager.shared.removeConfiguration(forSSID: s)
     }
     joined = nil
+  }
+}
+
+/// This device as a node (3.19, phase 3): files only. Apple forbids processes and screen control, so
+/// the person chooses folders (the system's folder picker) and the app keeps security-scoped
+/// bookmarks of them; the node serves only inside those folders and only while the app is open.
+/// Every decision is in Dart (lib/node/phone/): this class picks, remembers, resolves, opens the
+/// access and hands back real paths. Same channel as Android's: `rgcompanion/node`.
+///
+/// Untested here (the iOS build happens on the Mac): small on purpose.
+final class NodeFolders: NSObject, UIDocumentPickerDelegate {
+  static let shared = NodeFolders()
+  private static let defaultsKey = "node.folder.bookmarks"
+
+  /// Folders whose security scope is open now, by path.
+  private var opened: [String: URL] = [:]
+  private var pending: FlutterResult?
+
+  static func register(messenger: FlutterBinaryMessenger) {
+    let ch = FlutterMethodChannel(name: "rgcompanion/node", binaryMessenger: messenger)
+    ch.setMethodCallHandler { call, result in
+      switch call.method {
+      case "grants":
+        result(["allFiles": false, "accessibility": false, "sdk": 0, "manufacturer": "apple"])
+      case "folders":
+        result(shared.resolveAll())
+      case "pickFolder":
+        shared.pick(result)
+      case "removeFolder":
+        let path = (call.arguments as? [String: Any])?["path"] as? String ?? ""
+        shared.remove(path)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private var bookmarks: [Data] {
+    get { UserDefaults.standard.array(forKey: NodeFolders.defaultsKey) as? [Data] ?? [] }
+    set { UserDefaults.standard.set(newValue, forKey: NodeFolders.defaultsKey) }
+  }
+
+  /// The bookmarks resolved, their access started (kept open while the app runs); a bookmark that
+  /// no longer resolves (the folder was deleted) is dropped.
+  private func resolveAll() -> [String] {
+    var kept: [Data] = []
+    var paths: [String] = []
+    for data in bookmarks {
+      var stale = false
+      guard let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else {
+        continue
+      }
+      if opened[url.path] == nil {
+        guard url.startAccessingSecurityScopedResource() else { continue }
+        opened[url.path] = url
+      }
+      kept.append(stale ? ((try? url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)) ?? data) : data)
+      paths.append(url.path)
+    }
+    bookmarks = kept
+    return paths
+  }
+
+  private func pick(_ result: @escaping FlutterResult) {
+    guard pending == nil else {
+      result(FlutterError(code: "busy", message: "The folder picker is already open", details: nil))
+      return
+    }
+    guard let top = NodeFolders.topController() else {
+      result(FlutterError(code: "no_window", message: "No window to show the folder picker", details: nil))
+      return
+    }
+    pending = result
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder])
+    picker.delegate = self
+    picker.allowsMultipleSelection = false
+    top.present(picker, animated: true)
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    let done = pending
+    pending = nil
+    guard let url = urls.first, url.startAccessingSecurityScopedResource() else {
+      done?(nil)
+      return
+    }
+    do {
+      let data = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
+      if opened[url.path] == nil {
+        opened[url.path] = url
+        bookmarks = bookmarks + [data]
+      } else {
+        url.stopAccessingSecurityScopedResource()
+      }
+      done?(url.path)
+    } catch {
+      url.stopAccessingSecurityScopedResource()
+      done?(FlutterError(code: "bookmark", message: error.localizedDescription, details: nil))
+    }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    let done = pending
+    pending = nil
+    done?(nil)
+  }
+
+  private func remove(_ path: String) {
+    var kept: [Data] = []
+    for data in bookmarks {
+      var stale = false
+      if let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale),
+         url.path == path {
+        opened[path]?.stopAccessingSecurityScopedResource()
+        opened[path] = nil
+      } else {
+        kept.append(data)
+      }
+    }
+    bookmarks = kept
+  }
+
+  private static func topController() -> UIViewController? {
+    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+    var top = scene?.windows.first(where: { $0.isKeyWindow })?.rootViewController
+    while let presented = top?.presentedViewController { top = presented }
+    return top
   }
 }

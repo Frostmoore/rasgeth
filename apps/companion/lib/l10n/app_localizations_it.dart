@@ -22532,4 +22532,100 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get thisDeviceScreenStopped =>
       'Gli agenti non possono più usare mouse e tastiera: hai ripreso il controllo. Guardare lo schermo funziona ancora.';
+
+  @override
+  String get thisDevicePhoneLead =>
+      'Presta questo telefono a Rasgeth: i suoi agenti possono leggere e scrivere file, eseguire comandi e usare lo schermo. Ogni richiesta passa comunque dalle tue regole e approvazioni sul server. Non si condivide nulla finché non lo accendi.';
+
+  @override
+  String get thisDeviceUsePhone => 'Rasgeth può usare questo telefono';
+
+  @override
+  String get thisDeviceUsePhoneHelp =>
+      'Spento di base. Accendendolo il telefono si accoppia con il tuo Rasgeth; spegnendolo si scollega. Il collegamento funziona mentre l\'app è aperta: con l\'app chiusa il telefono non è raggiungibile.';
+
+  @override
+  String get thisDeviceCommandsPhoneHelp =>
+      'Gli agenti possono eseguire comandi con la shell del telefono, solo con i permessi dell\'app.';
+
+  @override
+  String get thisDeviceFilesPhoneHelp =>
+      'Gli agenti possono leggere e scrivere file su tutta la memoria del telefono.';
+
+  @override
+  String get thisDeviceAllFilesNeeded =>
+      'I file richiedono «Accesso a tutti i file» per quest\'app. Finché non lo concedi, i file non sono condivisi.';
+
+  @override
+  String get thisDeviceAllFilesOpen => 'Consenti l\'accesso a tutti i file';
+
+  @override
+  String get thisDeviceScreenPhoneHelp =>
+      'Gli agenti possono guardare lo schermo e toccare, scorrere, scrivere e premere Indietro, Home e Recenti, tramite un servizio di accessibilità di quest\'app. Mentre ne usano uno, una barra con «Ferma» resta sopra ogni app; se tocchi tu lo schermo riprendi il controllo (su alcuni telefoni questo riconoscimento può non funzionare: «Ferma» funziona sempre).';
+
+  @override
+  String get thisDeviceA11yNeeded =>
+      'Lo schermo richiede il servizio di accessibilità di quest\'app: accendilo nelle impostazioni di Accessibilità di Android (App installate, Rasgeth). Finché non è acceso lo schermo non è condiviso.';
+
+  @override
+  String get thisDeviceA11yOpen => 'Apri le impostazioni di Accessibilità';
+
+  @override
+  String get thisDeviceScreenOldAndroid =>
+      'Lo schermo richiede Android 11 o successivo: questo telefono non lo supporta.';
+
+  @override
+  String screenPhoneDriving(String agent) {
+    return '$agent sta usando il telefono';
+  }
+
+  @override
+  String get screenPhoneTookBack => 'Hai ripreso il controllo del telefono';
+
+  @override
+  String get thisDeviceIosLead =>
+      'Presta alcune cartelle di questo dispositivo a Rasgeth: i suoi agenti possono leggere e scrivere file solo dentro le cartelle che scegli. Apple non permette comandi né il controllo dello schermo. Funziona solo mentre quest\'app è aperta. Non si condivide nulla finché non lo accendi.';
+
+  @override
+  String get thisDeviceUseIos => 'Rasgeth può usare le cartelle scelte';
+
+  @override
+  String get thisDeviceUseIosHelp =>
+      'Spento di base. Il collegamento funziona solo mentre l\'app è aperta: quando la lasci, iOS lo sospende.';
+
+  @override
+  String get thisDeviceIosFilesHelp =>
+      'Gli agenti possono leggere e scrivere file dentro le cartelle qui sotto, che per loro sono i nomi di primo livello.';
+
+  @override
+  String get thisDeviceFolders => 'Cartelle scelte';
+
+  @override
+  String get thisDevicePickFolders => 'Scegli le cartelle';
+
+  @override
+  String get thisDeviceNoFolders => 'Nessuna cartella scelta: gli agenti qui non vedono nulla.';
+
+  @override
+  String get thisDeviceRemoveFolder => 'Togli';
+
+  @override
+  String get noticesKeepAliveXiaomi =>
+      'Su Xiaomi, Redmi e POCO (HyperOS) il sistema chiude le app in background. Per tenere aperto il collegamento: Impostazioni › App › Rasgeth › Batteria › «Nessuna restrizione», e blocca l\'app nelle recenti (tira giù la sua scheda, o premi il lucchetto). HyperOS non ha l\'interruttore «Avvio automatico»: è normale.';
+
+  @override
+  String get noticesKeepAliveGeneric =>
+      'Per tenere aperto il collegamento lascia Rasgeth fuori dal risparmio batteria (Impostazioni › App › Rasgeth › Batteria) e non chiuderla scorrendola via dalle recenti.';
+
+  @override
+  String get thisDeviceOldServer =>
+      'Questo Rasgeth non sa ancora usare i computer: aggiornalo alla 3.19 o successiva.';
+
+  @override
+  String get thisDeviceOpenFirst =>
+      'Raggiungibile solo mentre è il Rasgeth in uso: aprilo nell\'app e si collega.';
+
+  @override
+  String get thisDeviceNoAnswer =>
+      'Non risponde: è spento o non raggiungibile da qui. Riprova da solo.';
 }

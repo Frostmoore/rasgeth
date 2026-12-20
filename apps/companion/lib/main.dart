@@ -74,7 +74,14 @@ Future<void> main(List<String> args) async {
   );
   // The computers notify only while the window is behind others.
   AppLifecycleListener(
-    onStateChange: (s) => controller.setForeground(s == AppLifecycleState.resumed),
+    onStateChange: (s) {
+      controller.setForeground(s == AppLifecycleState.resumed);
+      // A phone: back from the system's pages (all-files access, accessibility) the node
+      // declares what is now granted.
+      if (s == AppLifecycleState.resumed && controller.nodes.isPhone) {
+        unawaited(controller.nodes.refreshGrants().catchError((_) {}));
+      }
+    },
   );
   // Opened by RedGiant.exe or RedGiant.app (G40.12): the local server and a token for it, read
   // (and its file deleted) before anything else.
@@ -97,7 +104,7 @@ Future<void> main(List<String> args) async {
   updates?.startChecking();
   await controller.startSystems();
   await controller.restore(handoff: handoff);
-  // 3.19: a computer that the person lent to Rasgeth links up (nothing on a phone or tablet).
-  if (computer) unawaited(controller.nodes.sync().catchError((_) {}));
+  // 3.19: a computer, phone or tablet that the person lent to Rasgeth links up (while the app runs).
+  unawaited(controller.nodes.sync().catchError((_) {}));
   unawaited(controller.takeLaunch());
 }

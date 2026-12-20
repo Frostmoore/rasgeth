@@ -2,8 +2,10 @@
 // (off until they switch it on) and, under it, commands and files. Switched on, the app pairs
 // with every RedGiant it is signed in to (`POST /api/nodes/app` with its device token and a key
 // of its own, kept in the system's keystore) and keeps a link to each one while the app runs.
-// Switched off, it unpairs (`DELETE /api/nodes/app`) and closes the links. Computers only:
-// nothing starts on a phone or a tablet.
+// Switched off, it unpairs (`DELETE /api/nodes/app`) and closes the links. Phones and tablets
+// (phase 3) follow the same path with what the system allows: Android lends files (all-files
+// access), commands (the system shell) and the screen (the accessibility service); iPhone and iPad
+// lend the folders the person chose, and only while the app is open.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -19,6 +21,10 @@ import '../api/types.dart';
 import 'link_channel.dart';
 import 'ops.dart';
 import 'responder.dart';
+import 'phone/abilities.dart';
+import 'phone/bridge.dart';
+import 'phone/folders.dart';
+import 'screen/android_driver.dart';
 import 'screen/driver.dart';
 import 'screen/factory.dart';
 import 'screen/guard.dart';
@@ -72,11 +78,40 @@ class NodeHost extends ChangeNotifier {
     ScreenDriver Function()? screenDriver,
     this.controlWindow,
     ControlGuard? guard,
-  }) : home = home ?? _homeDir(),
-       guard = guard ?? ControlGuard() {
-    screen = NodeScreen(driver: screenDriver ?? createScreenDriver, guard: this.guard);
+    PhoneBridge? phone,
+  }) : home = home ?? _homeDir(platform),
+       guard = guard ?? ControlGuard(),
+       phone =
+           phone ??
+           (platform == DevicePlatform.android || platform == DevicePlatform.ios
+               ? ChannelPhoneBridge()
+               : null) {
+    screen = NodeScreen(
+      driver:
+          screenDriver ??
+          (platform == DevicePlatform.android && this.phone != null
+              ? () => AndroidScreenDriver(this.phone!)
+              : createScreenDriver),
+      guard: this.guard,
+    );
     this.guard.addListener(_guardChanged);
+    final p = this.phone;
+    if (p != null) p.onStop = this.guard.stop;
   }
+
+  /// The phone's own system code (null on a computer).
+  final PhoneBridge? phone;
+
+  /// What the person granted this phone (all-files access, the accessibility service).
+  PhoneGrants grants = PhoneGrants.none;
+
+  /// iPhone and iPad: the folders the person chose are the file system.
+  final FolderFiles folderFiles = FolderFiles();
+
+  /// The words of the over-everything bar while an agent drives an Android phone (the screen
+  /// that is up sets them in the person's language).
+  String Function(String agent) overlayText = (a) => '$a is using the phone';
+  String overlayStop = 'Stop';
 
   final TokenStore tokens;
   final AppPrefs prefs;
@@ -99,6 +134,14 @@ class NodeHost extends ChangeNotifier {
   bool get compactWindow => _compact;
 
   void _guardChanged() {
+    if (platform == DevicePlatform.android && phone != null) {
+      unawaited(
+        (guard.driving
+                ? phone!.showOverlay(text: overlayText(guard.agent), stop: overlayStop)
+                : phone!.hideOverlay())
+            .catchError((Object _) {}),
+      );
+    }
     final want = guard.driving && controlWindow != null;
     if (want != _compact) {
       _compact = want;
@@ -113,14 +156,79 @@ class NodeHost extends ChangeNotifier {
   final Map<String, NodeLinkState> states = {};
   final Set<String> _paired = {};
   bool _loaded = false;
+  bool _grantsRead = false;
 
-  /// Computers only (Windows, macOS, Linux): the person's phone and tablet do not start this.
-  bool get supported =>
+  /// Computers, and phones and tablets with a system bridge.
+  bool get supported => isComputer || isPhone;
+
+  bool get isComputer =>
       platform == DevicePlatform.windows ||
       platform == DevicePlatform.macos ||
       platform == DevicePlatform.linux;
 
-  static String _homeDir() {
+  bool get isPhone =>
+      phone != null && (platform == DevicePlatform.android || platform == DevicePlatform.ios);
+
+  /// What is declared to the server and served: the switches, cut by what the system granted.
+  Set<String> get abilities => abilitiesFor(
+    platform: platform,
+    on: switches.on,
+    exec: switches.exec,
+    fs: switches.fs,
+    screen: switches.screen,
+    grants: grants,
+  );
+
+  /// Reads what the person granted (all-files access, the accessibility service, the chosen
+  /// folders): at the start, when the app comes back to the front and when Settings opens. Links
+  /// and the declared abilities follow when it changed.
+  Future<void> refreshGrants() async {
+    final p = phone;
+    if (p == null || !isPhone) return;
+    if (!_loaded) await load();
+    final before = abilities;
+    await _readGrants();
+    notifyListeners();
+    final after = abilities;
+    if (switches.on && (before.length != after.length || !before.containsAll(after))) {
+      await sync();
+    }
+  }
+
+  Future<void> _readGrants() async {
+    final p = phone;
+    if (p == null) return;
+    _grantsRead = true;
+    grants = await p.grants();
+    if (platform == DevicePlatform.ios) {
+      try {
+        folderFiles.setFolders(await p.folders());
+      } on Object {
+        // Kept as they were.
+      }
+    }
+  }
+
+  /// iPhone and iPad: the system's folder picker; the chosen folder joins the file system.
+  Future<void> pickFolder() async {
+    final p = phone;
+    if (p == null) return;
+    final path = await p.pickFolder();
+    if (path == null) return;
+    await refreshGrants();
+  }
+
+  Future<void> removeFolder(String name) async {
+    final path = folderFiles.folders[name];
+    if (path == null) return;
+    await phone?.removeFolder(path);
+    await refreshGrants();
+  }
+
+  /// Android: the files live on the shared storage, whose root is the same for every app.
+  static String _homeDir(DevicePlatform platform) {
+    if (platform == DevicePlatform.android) return '/storage/emulated/0';
+    if (platform == DevicePlatform.ios) return '/';
     final e = Platform.environment;
     return (Platform.isWindows ? e['USERPROFILE'] : e['HOME']) ?? Directory.current.path;
   }
@@ -141,16 +249,18 @@ class NodeHost extends ChangeNotifier {
   Future<void> sync() async {
     if (!supported) return;
     if (!_loaded) await load();
+    // A phone's first sync knows what the person granted (or it would unpair for nothing).
+    if (isPhone && !_grantsRead) await _readGrants();
     final list = servers();
     final ids = {for (final s in list) s.id};
     for (final id in _runners.keys.toList()) {
-      if (!ids.contains(id) || !switches.on || switches.abilities.isEmpty) {
+      if (!ids.contains(id) || !switches.on || abilities.isEmpty) {
         await _runners.remove(id)?.stop();
         states.remove(id);
         _paired.remove(id);
       }
     }
-    if (!switches.on || switches.abilities.isEmpty) {
+    if (!switches.on || abilities.isEmpty) {
       await _unpairAll(list);
       notifyListeners();
       return;
@@ -178,6 +288,7 @@ class NodeHost extends ChangeNotifier {
     if (on) guard.resume();
     switches = switches.copyWith(on: on);
     await prefs.set(nodeOnPref, on ? '1' : '0');
+    if (on && isPhone) await _readGrants();
     notifyListeners();
     await sync();
   }
@@ -258,7 +369,7 @@ class NodeHost extends ChangeNotifier {
       publicKey: base64.encode(id.raw),
       name: deviceName,
       platform: _platformName,
-      abilities: switches.abilities.toList()..sort(),
+      abilities: abilities.toList()..sort(),
     );
     _paired.add(s.id);
     return r.fingerprint;
@@ -285,13 +396,17 @@ class NodeHost extends ChangeNotifier {
 
   Future<NodeRunner> _makeRunner(SavedServer s) async {
     final identity = await _identity(s.id);
+    final NodeFiles files = platform == DevicePlatform.ios ? folderFiles : NodeFiles(home: home);
     final responder = NodeResponder(
       identity: identity,
       serverFingerprint: s.fingerprint ?? '',
       name: deviceName,
-      files: NodeFiles(home: home),
-      exec: NodeExec(files: NodeFiles(home: home)),
-      abilities: () => switches.abilities,
+      files: files,
+      exec: NodeExec(
+        files: files,
+        sh: platform == DevicePlatform.android ? '/system/bin/sh' : '/bin/sh',
+      ),
+      abilities: () => abilities,
       screen: screen,
     );
     Future<LinkChannel> dial() async {

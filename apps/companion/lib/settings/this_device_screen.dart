@@ -1,8 +1,12 @@
 // Settings › This device (3.19, phase 1): the person lends this computer to Rasgeth. One switch
 // (off until they switch it on), commands and files under it, and where each link stands.
-// Computers only; phones and tablets get a line saying so.
+// Phones and tablets (phase 3) show what the system allows: Android files, commands and screen with
+// the guidance to the system pages that grant them; iPhone and iPad the chosen folders.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../api/types.dart' show DevicePlatform;
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../node/runner.dart';
@@ -11,8 +15,35 @@ import '../ui/icons.dart';
 import '../ui/settings_kit.dart';
 import 'knowledge_kit.dart' show KbSwitchRow;
 
-class ThisDeviceScreen extends StatelessWidget {
+/// The link's error as words the person understands (the raw text is English and technical).
+String nodeErrorWords(AppLocalizations l, String? raw) {
+  final r = raw ?? '';
+  if (r.contains('(404)')) return l.thisDeviceOldServer;
+  if (r.contains('Plain http')) return l.thisDeviceOpenFirst;
+  if (r.contains('SocketException') ||
+      r.contains('ApiException(0)') ||
+      r.contains('refused') ||
+      r.contains('rifiutato')) {
+    return l.thisDeviceNoAnswer;
+  }
+  return l.thisDeviceError(r);
+}
+
+class ThisDeviceScreen extends StatefulWidget {
   const ThisDeviceScreen({super.key});
+
+  @override
+  State<ThisDeviceScreen> createState() => _ThisDeviceScreenState();
+}
+
+class _ThisDeviceScreenState extends State<ThisDeviceScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // What the person granted may have changed since the app last looked.
+    final host = AppScope.read(context).nodes;
+    if (host.isPhone) unawaited(host.refreshGrants().catchError((Object _) {}));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +55,9 @@ class ThisDeviceScreen extends StatelessWidget {
       builder: (context, _) {
         final n = app.nodes;
         final sw = n.switches;
+        final ios = n.platform == DevicePlatform.ios;
+        final phone = n.isPhone;
+        final android = phone && !ios;
         return SettingsScaffold(
           title: l.thisDeviceTitle,
           backKey: const Key('this-device-back'),
@@ -39,7 +73,14 @@ class ThisDeviceScreen extends StatelessWidget {
             else ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Text(l.thisDeviceLead, style: TextStyle(color: c.dim, fontSize: 12.5)),
+                child: Text(
+                  ios
+                      ? l.thisDeviceIosLead
+                      : phone
+                      ? l.thisDevicePhoneLead
+                      : l.thisDeviceLead,
+                  style: TextStyle(color: c.dim, fontSize: 12.5),
+                ),
               ),
               SettingsCard(
                 key: const Key('this-device-switches'),
@@ -48,43 +89,97 @@ class ThisDeviceScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: KbSwitchRow(
                       key: const Key('this-device-use'),
-                      title: l.thisDeviceUse,
-                      help: l.thisDeviceUseHelp,
+                      title: ios
+                          ? l.thisDeviceUseIos
+                          : phone
+                          ? l.thisDeviceUsePhone
+                          : l.thisDeviceUse,
+                      help: ios
+                          ? l.thisDeviceUseIosHelp
+                          : phone
+                          ? l.thisDeviceUsePhoneHelp
+                          : l.thisDeviceUseHelp,
                       on: sw.on,
                       onChanged: (v) => n.setOn(v),
                     ),
                   ),
                   if (sw.on) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: KbSwitchRow(
-                        key: const Key('this-device-commands'),
-                        title: l.thisDeviceCommands,
-                        help: l.thisDeviceCommandsHelp,
-                        on: sw.exec,
-                        onChanged: (v) => n.setExec(v),
+                    if (!ios)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: KbSwitchRow(
+                          key: const Key('this-device-commands'),
+                          title: l.thisDeviceCommands,
+                          help: phone ? l.thisDeviceCommandsPhoneHelp : l.thisDeviceCommandsHelp,
+                          on: sw.exec,
+                          onChanged: (v) => n.setExec(v),
+                        ),
                       ),
-                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: KbSwitchRow(
                         key: const Key('this-device-files'),
                         title: l.thisDeviceFiles,
-                        help: l.thisDeviceFilesHelp,
+                        help: ios
+                            ? l.thisDeviceIosFilesHelp
+                            : phone
+                            ? l.thisDeviceFilesPhoneHelp
+                            : l.thisDeviceFilesHelp,
                         on: sw.fs,
                         onChanged: (v) => n.setFiles(v),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: KbSwitchRow(
-                        key: const Key('this-device-screen'),
-                        title: l.thisDeviceScreen,
-                        help: l.thisDeviceScreenHelp,
-                        on: sw.screen,
-                        onChanged: (v) => n.setScreen(v),
+                    if (android && sw.fs && !n.grants.allFiles)
+                      _Guide(
+                        key: const Key('this-device-allfiles'),
+                        text: l.thisDeviceAllFilesNeeded,
+                        button: l.thisDeviceAllFilesOpen,
+                        onPressed: () => unawaited(n.phone!.openAllFilesAccess()),
                       ),
-                    ),
+                    if (ios && sw.fs) ...[
+                      for (final name in n.folderFiles.folders.keys)
+                        _FolderLine(
+                          name: name,
+                          remove: l.thisDeviceRemoveFolder,
+                          onRemove: () => unawaited(n.removeFolder(name)),
+                        ),
+                      if (n.folderFiles.folders.isEmpty)
+                        NoteLine(
+                          key: const Key('this-device-no-folders'),
+                          icon: RgIcons.folder,
+                          text: l.thisDeviceNoFolders,
+                        ),
+                      _Guide(
+                        key: const Key('this-device-pick'),
+                        text: l.thisDeviceFolders,
+                        button: l.thisDevicePickFolders,
+                        onPressed: () => unawaited(n.pickFolder()),
+                      ),
+                    ],
+                    if (!ios)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: KbSwitchRow(
+                          key: const Key('this-device-screen'),
+                          title: l.thisDeviceScreen,
+                          help: phone ? l.thisDeviceScreenPhoneHelp : l.thisDeviceScreenHelp,
+                          on: sw.screen,
+                          onChanged: (v) => n.setScreen(v),
+                        ),
+                      ),
+                    if (android && sw.screen && !n.grants.canShoot && n.grants.sdk > 0)
+                      NoteLine(
+                        key: const Key('this-device-screen-old'),
+                        icon: RgIcons.alert,
+                        text: l.thisDeviceScreenOldAndroid,
+                      )
+                    else if (android && sw.screen && !n.grants.accessibility)
+                      _Guide(
+                        key: const Key('this-device-a11y'),
+                        text: l.thisDeviceA11yNeeded,
+                        button: l.thisDeviceA11yOpen,
+                        onPressed: () => unawaited(n.phone!.openAccessibilitySettings()),
+                      ),
                     if (sw.screen && n.guard.stopped)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -140,6 +235,57 @@ class ThisDeviceScreen extends StatelessWidget {
   }
 }
 
+/// A line of guidance with the button that opens the system page that fixes it.
+class _Guide extends StatelessWidget {
+  const _Guide({super.key, required this.text, required this.button, required this.onPressed});
+
+  final String text;
+  final String button;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RgColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      child: Row(
+        spacing: 10,
+        children: [
+          Expanded(child: Text(text, style: TextStyle(color: c.dim, fontSize: 12.5))),
+          OutlinedButton(onPressed: onPressed, child: Text(button)),
+        ],
+      ),
+    );
+  }
+}
+
+class _FolderLine extends StatelessWidget {
+  const _FolderLine({required this.name, required this.remove, required this.onRemove});
+
+  final String name;
+  final String remove;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RgColors.of(context);
+    return Padding(
+      key: Key('this-device-folder-$name'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        spacing: 10,
+        children: [
+          RgIcon(RgIcons.folder, size: 18, color: c.dim),
+          Expanded(
+            child: Text(name, style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
+          ),
+          TextButton(onPressed: onRemove, child: Text(remove)),
+        ],
+      ),
+    );
+  }
+}
+
 class _LinkLine extends StatelessWidget {
   const _LinkLine({super.key, required this.name, required this.state, required this.l});
 
@@ -153,7 +299,7 @@ class _LinkLine extends StatelessWidget {
     final (icon, color, text) = switch (state.phase) {
       NodeLinkPhase.linked => (RgIcons.check, c.ok, l.thisDeviceLinked),
       NodeLinkPhase.connecting => (RgIcons.spinner, c.dim, l.thisDeviceConnecting),
-      NodeLinkPhase.error => (RgIcons.alert, c.err, l.thisDeviceError(state.message ?? '')),
+      NodeLinkPhase.error => (RgIcons.alert, c.err, nodeErrorWords(l, state.message)),
       NodeLinkPhase.off => (RgIcons.alert, c.dim, l.thisDeviceNotLinked),
     };
     return Padding(

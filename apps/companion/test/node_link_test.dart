@@ -396,8 +396,8 @@ void main() {
       expect(calls.last, 'DELETE /api/nodes/app Bearer rgd_token');
     });
 
-    test('a phone or a tablet never starts a link, whatever the switch says', () async {
-      for (final p in [DevicePlatform.android, DevicePlatform.ios]) {
+    test('a device that is no computer, phone or tablet never starts a link', () async {
+      for (final p in [DevicePlatform.other]) {
         final h = host(platform: p);
         expect(h.supported, isFalse);
         await h.load();

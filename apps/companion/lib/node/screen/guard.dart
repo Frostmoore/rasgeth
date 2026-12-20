@@ -96,6 +96,11 @@ class ControlGuard extends ChangeNotifier {
     }
   }
 
+  /// The person touched the phone's screen (no cursor there to compare): same as their hand on the mouse.
+  void handTouched() {
+    if (driving) _stop(StopReason.hand);
+  }
+
   /// «Ferma».
   void stop() => _stop(StopReason.person);
 

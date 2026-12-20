@@ -38765,6 +38765,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Input from agents is stopped: you took control back. Looking at the screen still works.'**
   String get thisDeviceScreenStopped;
+
+  /// No description provided for @thisDevicePhoneLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lend this phone to Rasgeth: its agents can then read and write files, run commands and use the screen here. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.'**
+  String get thisDevicePhoneLead;
+
+  /// No description provided for @thisDeviceUsePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Rasgeth can use this phone'**
+  String get thisDeviceUsePhone;
+
+  /// No description provided for @thisDeviceUsePhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default. Switching it on pairs this phone with your Rasgeth; switching it off unpairs it. The link works while the app is open: with the app closed the phone cannot be reached.'**
+  String get thisDeviceUsePhoneHelp;
+
+  /// No description provided for @thisDeviceCommandsPhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents can run commands with the phone\'s shell, with this app\'s own permissions only.'**
+  String get thisDeviceCommandsPhoneHelp;
+
+  /// No description provided for @thisDeviceFilesPhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents can read and write files on the whole storage of the phone.'**
+  String get thisDeviceFilesPhoneHelp;
+
+  /// No description provided for @thisDeviceAllFilesNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Files need «Allow access to all files» for this app. Until you allow it, files are not shared.'**
+  String get thisDeviceAllFilesNeeded;
+
+  /// No description provided for @thisDeviceAllFilesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access to all files'**
+  String get thisDeviceAllFilesOpen;
+
+  /// No description provided for @thisDeviceScreenPhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents can look at the screen and tap, swipe, type and press Back, Home and Recents, through an accessibility service of this app. While one does, a bar with «Stop» stays over every app; touching the screen yourself takes control back (on some phones this detection may fail: «Stop» always works).'**
+  String get thisDeviceScreenPhoneHelp;
+
+  /// No description provided for @thisDeviceA11yNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen needs this app\'s accessibility service: switch it on in Android\'s Accessibility settings (Installed apps, Rasgeth). Until then the screen is not shared.'**
+  String get thisDeviceA11yNeeded;
+
+  /// No description provided for @thisDeviceA11yOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Accessibility settings'**
+  String get thisDeviceA11yOpen;
+
+  /// No description provided for @thisDeviceScreenOldAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen needs Android 11 or newer: this phone does not support it.'**
+  String get thisDeviceScreenOldAndroid;
+
+  /// No description provided for @screenPhoneDriving.
+  ///
+  /// In en, this message translates to:
+  /// **'{agent} is using the phone'**
+  String screenPhoneDriving(String agent);
+
+  /// No description provided for @screenPhoneTookBack.
+  ///
+  /// In en, this message translates to:
+  /// **'You took control of the phone back'**
+  String get screenPhoneTookBack;
+
+  /// No description provided for @thisDeviceIosLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Lend folders of this device to Rasgeth: its agents can read and write files only inside the folders you choose. Apple does not allow commands or screen control. It works only while this app is open. Nothing is shared until you switch it on.'**
+  String get thisDeviceIosLead;
+
+  /// No description provided for @thisDeviceUseIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Rasgeth can use the chosen folders'**
+  String get thisDeviceUseIos;
+
+  /// No description provided for @thisDeviceUseIosHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default. The link works only while the app is open: when you leave it, iOS suspends it.'**
+  String get thisDeviceUseIosHelp;
+
+  /// No description provided for @thisDeviceIosFilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents can read and write files inside the folders below, which appear to them as top-level names.'**
+  String get thisDeviceIosFilesHelp;
+
+  /// No description provided for @thisDeviceFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen folders'**
+  String get thisDeviceFolders;
+
+  /// No description provided for @thisDevicePickFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folders'**
+  String get thisDevicePickFolders;
+
+  /// No description provided for @thisDeviceNoFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder chosen yet: agents see nothing here.'**
+  String get thisDeviceNoFolders;
+
+  /// No description provided for @thisDeviceRemoveFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get thisDeviceRemoveFolder;
+
+  /// No description provided for @noticesKeepAliveXiaomi.
+  ///
+  /// In en, this message translates to:
+  /// **'On Xiaomi, Redmi and POCO (HyperOS) the system closes apps in the background. To keep the link open: Settings › Apps › Rasgeth › Battery › «No restrictions», and lock the app in the recents screen (pull its card down, or press the padlock). HyperOS has no «Autostart» switch: that is normal.'**
+  String get noticesKeepAliveXiaomi;
+
+  /// No description provided for @noticesKeepAliveGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep the link open, leave Rasgeth out of battery saving (Settings › Apps › Rasgeth › Battery) and do not swipe it away from the recents screen.'**
+  String get noticesKeepAliveGeneric;
+
+  /// No description provided for @thisDeviceOldServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This Rasgeth cannot use computers yet: update it to 3.19 or later.'**
+  String get thisDeviceOldServer;
+
+  /// No description provided for @thisDeviceOpenFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Reachable only while it is the Rasgeth in use: open it in the app and it links.'**
+  String get thisDeviceOpenFirst;
+
+  /// No description provided for @thisDeviceNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answering: it is off or cannot be reached from here. It tries again by itself.'**
+  String get thisDeviceNoAnswer;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

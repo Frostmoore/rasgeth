@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="node_a11y_label">Rasgeth</string>
+    <string name="node_a11y_description">Quando accendi \"Rasgeth può usare questo telefono\" nell\'app, permette a Rasgeth di guardare lo schermo, toccare, scorrere, scrivere e premere Indietro, Home e Recenti per conto dei tuoi agenti. Altrimenti non fa nulla, e puoi fermarlo in ogni momento dalla barra che mostra o toccando lo schermo.</string>
+</resources>

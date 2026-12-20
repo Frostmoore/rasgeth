@@ -58,6 +58,12 @@ abstract class ScreenDriver {
   Future<bool> escapeDown();
 }
 
+/// A driver that learns of the person's own touches (a phone, which has no cursor to compare).
+abstract interface class PersonTouchSource {
+  /// Called when the person touches the screen while no agent gesture is in flight.
+  abstract void Function()? onPersonTouch;
+}
+
 /// Opens the right system settings pane when a permission is missing (macOS only; a no-op
 /// elsewhere). [which]: `screen` (Screen Recording) or `input` (Accessibility).
 Future<void> openPermissionPane(String which) async {

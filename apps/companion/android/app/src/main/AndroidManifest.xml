@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- The app talks to a RedGiant over the network (the template grants it only in debug). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Discovery (G40.7, bonsoir over NsdManager): RedGiants announced on the local network. -->
@@ -40,6 +41,15 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <!-- 3.19, phase 3: this phone as a node. «Accesso a tutti i file» (the APK is not on the Play
+         Store) so the person's agents can read and write the whole storage when they allow it; the
+         old storage permissions before Android 11. Commands run with the system shell and this
+         app's own permissions; the screen goes through the accessibility service below. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"
+        tools:replace="android:maxSdkVersion"/>
     <application
         android:label="Rasgeth"
         android:name="${applicationName}"
@@ -56,6 +66,20 @@
             android:exported="false"
             android:stopWithTask="false"
             android:foregroundServiceType="remoteMessaging"/>
+        <!-- 3.19: the screen as a node: screenshot, gestures, text; the person switches it on in
+             Android's Accessibility settings (the app opens the page). -->
+        <service
+            android:name=".NodeAccessibilityService"
+            android:exported="true"
+            android:label="@string/node_a11y_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/node_accessibility"/>
+        </service>
         <!-- The small drawn icon of the link's notification (the white silhouette). -->
         <meta-data
             android:name="rg.link_icon"

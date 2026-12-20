@@ -15,6 +15,10 @@ import '../theme/colors.dart';
 import '../ui/icons.dart';
 import '../ui/settings_kit.dart';
 
+/// `Build.MANUFACTURER` of Xiaomi's phones (Xiaomi, Redmi, POCO).
+bool isXiaomiFamily(String manufacturer) =>
+    const {'xiaomi', 'redmi', 'poco'}.contains(manufacturer.trim().toLowerCase());
+
 class NoticesSettingsCard extends StatefulWidget {
   const NoticesSettingsCard({super.key});
 
@@ -29,11 +33,22 @@ class _NoticesSettingsCardState extends State<NoticesSettingsCard> {
   String? _said;
   bool _saidError = false;
 
+  /// Xiaomi, Redmi and POCO phones close apps hard: they get their own advice.
+  bool _xiaomi = false;
+
   @override
   void initState() {
     super.initState();
     app = AppScope.read(context);
     unawaited(_load());
+    final p = app.nodes.phone;
+    if (p != null && app.instantSupported) {
+      unawaited(
+        p.grants().then((g) {
+          if (mounted) setState(() => _xiaomi = isXiaomiFamily(g.manufacturer));
+        }),
+      );
+    }
   }
 
   Future<void> _load() async {
@@ -152,6 +167,12 @@ class _NoticesSettingsCardState extends State<NoticesSettingsCard> {
                   (v) => unawaited(app.setInstantNotices(v)),
                 ),
                 // 3.17.7: wanted but Android keeps the app's notifications off: said, with the fix.
+                // 3.19: keeping the link alive on the phone's own battery rules (Xiaomi is the hard one).
+                NoteLine(
+                  key: const Key('notices-keepalive'),
+                  icon: RgIcons.info,
+                  text: _xiaomi ? l.noticesKeepAliveXiaomi : l.noticesKeepAliveGeneric,
+                ),
                 if (app.instantNotices && app.instantBlocked)
                   InkWell(
                     key: const Key('notices-instant-blocked'),

@@ -10,35 +10,56 @@ import '../../ui/icons.dart';
 import '../node_host.dart';
 import 'guard.dart';
 
-class ScreenControlLayer extends StatelessWidget {
+class ScreenControlLayer extends StatefulWidget {
   const ScreenControlLayer({super.key, required this.host, required this.child});
 
   final NodeHost host;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: host.guard,
-    builder: (context, _) {
-      final g = host.guard;
-      if (g.state == ControlState.idle) return child;
-      final banner = ControlBanner(guard: g);
-      // The window is the banner: nothing else is shown in it.
-      if (host.compactWindow) return Material(child: SizedBox.expand(child: banner));
-      return Stack(
-        children: [
-          child,
-          Positioned(top: 0, left: 0, right: 0, child: SafeArea(bottom: false, child: banner)),
-        ],
-      );
-    },
-  );
+  State<ScreenControlLayer> createState() => _ScreenControlLayerState();
+}
+
+class _ScreenControlLayerState extends State<ScreenControlLayer> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The over-everything bar of an Android phone speaks the person's language.
+    final l = AppLocalizations.of(context);
+    widget.host.overlayText = l.screenPhoneDriving;
+    widget.host.overlayStop = l.screenStop;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final host = widget.host;
+    final child = widget.child;
+    return ListenableBuilder(
+      listenable: host.guard,
+      builder: (context, _) {
+        final g = host.guard;
+        if (g.state == ControlState.idle) return child;
+        final banner = ControlBanner(guard: g, phone: host.isPhone);
+        // The window is the banner: nothing else is shown in it.
+        if (host.compactWindow) return Material(child: SizedBox.expand(child: banner));
+        return Stack(
+          children: [
+            child,
+            Positioned(top: 0, left: 0, right: 0, child: SafeArea(bottom: false, child: banner)),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class ControlBanner extends StatelessWidget {
-  const ControlBanner({super.key, required this.guard});
+  const ControlBanner({super.key, required this.guard, this.phone = false});
 
   final ControlGuard guard;
+
+  /// A phone says «the phone», not «the computer».
+  final bool phone;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +80,9 @@ class ControlBanner extends StatelessWidget {
             RgIcon(driving ? RgIcons.spinner : RgIcons.alert, size: 18, color: color),
             Expanded(
               child: Text(
-                driving ? l.screenDriving(guard.agent) : l.screenTookBack,
+                driving
+                    ? (phone ? l.screenPhoneDriving(guard.agent) : l.screenDriving(guard.agent))
+                    : (phone ? l.screenPhoneTookBack : l.screenTookBack),
                 style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 13),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

@@ -168,14 +168,22 @@ RegExp globToRegExp(String glob) {
 typedef Spawn = Future<Process> Function(String exe, List<String> args, {String? cwd});
 
 class NodeExec {
-  NodeExec({required this.files, bool? windows, Spawn? spawn, this.outputCap = kOutputCap})
-    : windows = windows ?? Platform.isWindows,
+  NodeExec({
+    required this.files,
+    bool? windows,
+    Spawn? spawn,
+    this.outputCap = kOutputCap,
+    this.sh = '/bin/sh',
+  }) : windows = windows ?? Platform.isWindows,
       _spawn = spawn ?? _spawnDefault;
 
   final NodeFiles files;
   final bool windows;
   final int outputCap;
   final Spawn _spawn;
+
+  /// The system's shell (Android has none at /bin/sh: `/system/bin/sh`, toybox).
+  final String sh;
 
   static Future<Process> _spawnDefault(String exe, List<String> args, {String? cwd}) =>
       Process.start(exe, args, workingDirectory: cwd);
@@ -190,7 +198,7 @@ class NodeExec {
             '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $command',
           ],
         )
-      : ('/bin/sh', ['-c', command]);
+      : (sh, ['-c', command]);
 
   Future<Map<String, Object?>> run(Map<String, dynamic> b, CancelToken cancel) async {
     final String exe;
