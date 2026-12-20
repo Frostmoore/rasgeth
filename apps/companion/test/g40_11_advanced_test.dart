@@ -210,6 +210,14 @@ void main() {
           .descendant(of: find.byKey(const Key('you-list')), matching: find.byType(Scrollable))
           .first,
     );
+    // 3.19: «This device» made the list longer; the row is brought above the box at the bottom.
+    await tester.drag(
+      find
+          .descendant(of: find.byKey(const Key('you-list')), matching: find.byType(Scrollable))
+          .first,
+      const Offset(0, -240),
+    );
+    await _settle(tester);
     expect(find.text('Interfaccia avanzata'), findsOneWidget);
     await tester.tap(find.byKey(const Key('advanced-toggle')));
     await _settle(tester);
