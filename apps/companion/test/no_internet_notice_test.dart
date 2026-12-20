@@ -1,5 +1,5 @@
 // Without internet (3.9.1, as the page's banner): what on the server waits for the network is
-// said over the home, read again while something waits, and gone once it connected.
+// said over the home, read again while something waits, and gone once it connected; the person can close it.
 import 'dart:convert';
 import 'dart:io';
 
@@ -88,7 +88,20 @@ void main() {
       );
       await tester.pump();
       expect(find.byKey(const Key('no-internet-notice')), findsOneWidget);
-      expect(find.textContaining('In attesa della rete: OpenAI, Telegram'), findsOneWidget);
+      expect(find.textContaining('Non raggiungibile da qui: OpenAI, Telegram'), findsOneWidget);
+
+      // Closed by the person (p3.18.5): gone while the same parts wait, back for a new one.
+      await tester.tap(find.byKey(const Key('no-internet-close')));
+      await tester.pump();
+      expect(find.byKey(const Key('no-internet-notice')), findsNothing);
+      waiting = [...waiting, {'id': 'key:deepseek', 'label': 'DeepSeek'}];
+      await tester.runAsync(() async {
+        for (var i = 0; i < 100 && app.noInternet.parts.length < 3; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await tester.pump();
+      expect(find.byKey(const Key('no-internet-notice')), findsOneWidget);
 
       // The network is back: the next read empties the list and the notice goes.
       waiting = [];

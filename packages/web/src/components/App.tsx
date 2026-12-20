@@ -32,12 +32,14 @@ import {
   budgets,
   chatAgentId,
   citationNote,
+  closeNoInternet,
   closeTab,
   drawerOpen,
   explorerOpen,
   firstRun,
   lastError,
   limits,
+  noInternetClosed,
   notices,
   openBoard,
   openCanvas,
@@ -57,6 +59,7 @@ import {
   toggleExplorer,
   token,
   uiMode,
+  waitingKey,
 } from "../state.js";
 import { useSwipeAway } from "../swipe.js";
 import { AgentMenuLayer } from "./AgentMenu.js";
@@ -517,12 +520,23 @@ export function App() {
           </button>
         </div>
       ))}
-      {info?.waitingNetwork && info.waitingNetwork.length > 0 && (
-        <div class="banner no-internet">
-          <IconWifi />{" "}
-          {t("noInternet", { parts: info.waitingNetwork.map((p) => p.label).join(", ") })}
-        </div>
-      )}
+      {info?.waitingNetwork &&
+        info.waitingNetwork.length > 0 &&
+        waitingKey(info.waitingNetwork) !== noInternetClosed.value && (
+          <div class="banner no-internet">
+            <IconWifi />{" "}
+            {t("noInternet", { parts: info.waitingNetwork.map((p) => p.label).join(", ") })}
+            <button
+              type="button"
+              class="icon-button"
+              title={t("close")}
+              aria-label={t("close")}
+              onClick={() => closeNoInternet(waitingKey(info.waitingNetwork ?? []))}
+            >
+              <IconClose />
+            </button>
+          </div>
+        )}
       {info?.metal && (
         <div class="banner error">
           <IconAlert /> {t("metalWarning")}

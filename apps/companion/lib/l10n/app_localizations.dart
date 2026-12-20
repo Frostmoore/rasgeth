@@ -16194,7 +16194,7 @@ abstract class AppLocalizations {
   /// The server started without internet (3.9.1, the page's noInternet): parts lists what connects once it is back (Anthropic, Telegram...).
   ///
   /// In en, this message translates to:
-  /// **'No internet. Waiting for the network: {parts} (the connection starts again by itself once it is back). Everything else works, local models included.'**
+  /// **'Cannot be reached from here: {parts}. Rasgeth tries again by itself every few minutes and connects as soon as it answers; everything else works, local models included.'**
   String noInternetNotice(String parts);
 
   /// The page's `generating_image` (packages/web/src/i18n.ts, tool/chat_words.mjs).

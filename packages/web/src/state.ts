@@ -1486,6 +1486,20 @@ export const notices = signal<
 export const questions = signal<QuestionRequestInfo[]>([]);
 export const budgets = signal<Budget[]>([]);
 export const lastError = signal<string | null>(null);
+/**
+ * The «cannot be reached» banner closed by the person (p3.18.5), for the parts it named: it stays closed while the same
+ * parts wait, and comes back when another one stops answering.
+ */
+export const noInternetClosed = signal<string | null>(localStorage.getItem("rg.noInternetClosed"));
+export const waitingKey = (parts: { id: string }[]): string =>
+  parts
+    .map((p) => p.id)
+    .sort()
+    .join(",");
+export function closeNoInternet(key: string): void {
+  noInternetClosed.value = key;
+  localStorage.setItem("rg.noInternetClosed", key);
+}
 /** The attachment being sent now, with its progress (p3.18.4: files of any size take time). */
 export const uploadProgress = signal<JobProgress | null>(null);
 /** Bumped on every board change pushed by the server: board views reload. */

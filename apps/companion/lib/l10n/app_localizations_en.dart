@@ -9431,7 +9431,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String noInternetNotice(String parts) {
-    return 'No internet. Waiting for the network: $parts (the connection starts again by itself once it is back). Everything else works, local models included.';
+    return 'Cannot be reached from here: $parts. Rasgeth tries again by itself every few minutes and connects as soon as it answers; everything else works, local models included.';
   }
 
   @override

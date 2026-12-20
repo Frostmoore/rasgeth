@@ -501,6 +501,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.18.2**: Qwen4 with the experts' cache on the card (about twice as fast), the local model asleep when unused.
 - **3.18.3**: the experts' cache always sized from the card's free memory (a fixed 6 GB could run out of it).
 - **3.18.4**: every conversation of the local engine gets the whole context again (it had a quarter of it); attachments have no limit of number or size: they go to the disk in pieces, with a progress bar, and the disk always keeps room.
+- **3.18.5**: the banner for a service that cannot be reached names it and can be closed (it comes back if another one stops answering).
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 

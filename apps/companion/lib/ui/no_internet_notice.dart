@@ -2,7 +2,8 @@
 // need it (a provider's key, Telegram, a chat, a subscription) connect once the network is back;
 // meanwhile a line says which, over the phone's home and under the computer's top bar. The server
 // lists them in `GET /api/platform` (`waitingNetwork`); read with the other lists and, while
-// something waits, every 30 seconds until the list is empty.
+// something waits, every 30 seconds until the list is empty. The person can close it (p3.18.5): it stays closed while
+// the same parts wait and comes back when another one stops answering.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,6 +19,19 @@ class NoInternetModel extends ChangeNotifier {
   List<String> parts = const [];
   Timer? _again;
   bool _reading = false;
+
+  /// The parts the person closed the notice for (none: open).
+  String? closedFor;
+
+  String get _key => ([...parts]..sort()).join('\n');
+
+  /// Something waits and the person did not close the notice for exactly these parts.
+  bool get shown => parts.isNotEmpty && closedFor != _key;
+
+  void close() {
+    closedFor = _key;
+    notifyListeners();
+  }
 
   /// How often the list is read again while something waits (tests put theirs).
   Duration every = const Duration(seconds: 30);
@@ -74,7 +88,7 @@ class NoInternetNotice extends StatelessWidget {
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
-        if (model.parts.isEmpty) return const SizedBox.shrink();
+        if (!model.shown) return const SizedBox.shrink();
         final l = AppLocalizations.of(context);
         final c = RgColors.of(context);
         return Container(
@@ -97,6 +111,18 @@ class NoInternetNotice extends StatelessWidget {
                 child: Text(
                   l.noInternetNotice(model.parts.join(', ')),
                   style: TextStyle(color: c.text, fontSize: 13),
+                ),
+              ),
+              InkWell(
+                key: const Key('no-internet-close'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: model.close,
+                child: Tooltip(
+                  message: l.close,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: RgIcon(RgIcons.x, size: 16, color: c.dim),
+                  ),
                 ),
               ),
             ],

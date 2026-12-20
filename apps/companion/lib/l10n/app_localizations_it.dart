@@ -9460,7 +9460,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String noInternetNotice(String parts) {
-    return 'Senza internet. In attesa della rete: $parts (il collegamento riparte da solo appena torna). Tutto il resto funziona, modelli locali compresi.';
+    return 'Non raggiungibile da qui: $parts. Rasgeth riprova da solo ogni pochi minuti e si ricollega appena risponde; tutto il resto funziona, modelli locali compresi.';
   }
 
   @override

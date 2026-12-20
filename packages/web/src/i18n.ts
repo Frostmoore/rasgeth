@@ -4605,7 +4605,7 @@ const en = {
   keyRenew: "Renew or remove the key",
   keyRefusedCard: "Key refused on {when}",
   noInternet:
-    "No internet. Waiting for the network: {parts} (the connection starts again by itself once it is back). Everything else works, local models included.",
+    "Cannot be reached from here: {parts}. {product} tries again by itself every few minutes and connects as soon as it answers; everything else works, local models included.",
   openSetup: "Open the configuration",
   effort_low: "Low",
   effort_medium: "Medium",
@@ -14322,7 +14322,7 @@ const it: Record<Key, string> = {
   keyRenew: "Rinnova o rimuovi la chiave",
   keyRefusedCard: "Chiave rifiutata il {when}",
   noInternet:
-    "Senza internet. In attesa della rete: {parts} (il collegamento riparte da solo appena torna). Tutto il resto funziona, modelli locali compresi.",
+    "Non raggiungibile da qui: {parts}. {product} riprova da solo ogni pochi minuti e si ricollega appena risponde; tutto il resto funziona, modelli locali compresi.",
   openSetup: "Apri la configurazione",
   effort_low: "Basso",
   effort_medium: "Medio",
