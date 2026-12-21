@@ -154,6 +154,7 @@ describe("Claude Code transcripts read as a stream (no size limit)", () => {
     // The long line is kept only up to what is brought in.
     expect(last?.text.length).toBeLessThanOrEqual(60_001 + 1000);
     // Memory is not proportional to the file (60 MB): well under what holding it would take.
-    expect(peak - base).toBeLessThan(120 * 1024 ** 2);
+    // Measured on Linux only: RSS on Windows and macOS is released lazily and says nothing here (3.19.2 CI).
+    if (process.platform === "linux") expect(peak - base).toBeLessThan(120 * 1024 ** 2);
   }, 60_000);
 });

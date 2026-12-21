@@ -196,7 +196,7 @@ const en = {
   impNote_worktree: "A working copy of another project (git worktree): left out.",
   "impNote_missing-folder": "Its folder is not there any more.",
   "impNote_not-a-project": "No instructions and no repository: maybe not a project.",
-  "impNote_secrets-out": "{arg} secret files stay out: put what is needed in the keychain.",
+  "impNote_secrets-out": "{arg} files with secrets (like .env): copying the project brings them as they are; a clone from the repository leaves them out.",
   "impNote_machine-lines":
     "{arg} lines speak of this computer: its orchestrator will offer to adapt them.",
   "impNote_no-remote": "No repository address: it can stay where it is or be copied, not cloned.",
@@ -9890,7 +9890,7 @@ const it: Record<Key, string> = {
   "impNote_missing-folder": "La sua cartella non c'è più.",
   "impNote_not-a-project": "Nessuna istruzione e nessun repository: forse non è un progetto.",
   "impNote_secrets-out":
-    "{arg} file segreti restano fuori: metti nel Portachiavi quello che serve.",
+    "{arg} file con segreti (come .env): copiando il progetto vengono portati così come sono; un clone dal repository li lascia fuori.",
   "impNote_machine-lines":
     "{arg} righe parlano di questo computer: il suo orchestratore proporrà come adattarle.",
   "impNote_no-remote":

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { ImportPreview, ImportRecord, Job } from "@redgiant/protocol";
 import type { CompletionRequest } from "@redgiant/providers";
 import { afterEach, describe, expect, it } from "vitest";
-import { Importer, parseFacts } from "../src/import.js";
+import { Importer, parseFacts, rewriteOriginUrl } from "../src/import.js";
 import { readChatExports } from "../src/import-chats.js";
 import { claudeSlug } from "../src/import-projects.js";
 import { type FoundFile, parseJsonc, readAgentFiles, skillName } from "../src/import-readers.js";
@@ -605,7 +605,8 @@ describe("whole projects from Claude Code (alpha 4.0)", () => {
     // Copied: the files and the history, not the secret nor node_modules.
     expect(await readFile(join(project?.path ?? "", "index.html"), "utf8")).toBe("<p>hi</p>");
     expect(await stat(join(project?.path ?? "", ".git", "HEAD")).then(() => true)).toBe(true);
-    expect(await stat(join(project?.path ?? "", ".env")).catch(() => null)).toBeNull();
+    // Secret files come as they are (the person's decision of 2026-12-21).
+    expect(await readFile(join(project?.path ?? "", ".env"), "utf8")).toBe("API_KEY=secret\n");
     expect(await stat(join(project?.path ?? "", "node_modules")).catch(() => null)).toBeNull();
     // Its orchestrator, with the project's instructions and the line tied to the old computer.
     const orchestrator = s.core.registry
@@ -711,5 +712,38 @@ describe("whole projects from Claude Code (alpha 4.0)", () => {
       ]),
     ).toHaveLength(0);
     expect((await s.core.projects.get("me", project?.id ?? ""))?.archivedAt).toBeTruthy();
+  });
+});
+
+describe("an imported repository's origin (3.19.2)", () => {
+  it('rewrites only the url of [remote "origin"], byte for byte elsewhere', () => {
+    const route = (u: string) =>
+      u === "https://github.com/Frostmoore/GSVmove.git"
+        ? "http://egress:3128/route/github/Frostmoore/GSVmove.git"
+        : undefined;
+    const cfg = [
+      "[core]",
+      "\trepositoryformatversion = 0",
+      '[remote "upstream"]',
+      "\turl = https://github.com/Frostmoore/GSVmove.git",
+      '[remote "origin"]',
+      "\turl = https://github.com/Frostmoore/GSVmove.git",
+      "\tfetch = +refs/heads/*:refs/remotes/origin/*",
+      '[branch "main"]',
+      "\tremote = origin",
+      "",
+    ].join("\r\n");
+    const out = rewriteOriginUrl(cfg, route);
+    expect(out).toBe(
+      cfg.replace(
+        '[remote "origin"]\r\n\turl = https://github.com/Frostmoore/GSVmove.git',
+        '[remote "origin"]\r\n\turl = http://egress:3128/route/github/Frostmoore/GSVmove.git',
+      ),
+    );
+    // Not GitHub/Gitea, no origin, already routed: unchanged.
+    expect(rewriteOriginUrl('[remote "origin"]\n\turl = https://example.com/x.git\n', route)).toBe(
+      '[remote "origin"]\n\turl = https://example.com/x.git\n',
+    );
+    expect(rewriteOriginUrl("[core]\n\tbare = false\n", route)).toBe("[core]\n\tbare = false\n");
   });
 });

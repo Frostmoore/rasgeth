@@ -27,7 +27,6 @@ import {
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
 import type { Readable } from "node:stream";
-import { promisify } from "node:util";
 import { loadSkills } from "@redgiant/extensions";
 import {
   type ClaudeCodeSource,
@@ -69,7 +68,6 @@ import {
   findClaudeProjects,
   findProjectsIn,
   homeLayout,
-  isSecretFile,
   readProject,
 } from "./import-projects.js";
 import {
@@ -1115,14 +1113,18 @@ export class Importer {
     return { ...base, ok: true, ref: project.id, ...(notes.length && { note: notes.join("; ") }) };
   }
 
-  /** `origin` of the repository in a folder, pointed at the egress credential route when GitHub/Gitea is connected. */
+  /**
+   * `origin` of the repository in a folder, pointed at the egress credential route when GitHub/Gitea is connected.
+   * The repository's own config file is edited (its `[remote "origin"]` url line), never through a `git` program:
+   * on macOS a spawned git hung until its timeout in CI (3.19.2), and nothing here needs more than one line changed.
+   */
   private async routeProjectOrigin(path: string): Promise<void> {
-    if (!this.o.routeOrigin || !(await stat(join(path, ".git")).catch(() => undefined))) return;
-    const run = promisify(execFile);
-    const git = (...a: string[]) => run("git", ["-C", path, ...a], { timeout: 30_000 });
-    const url = (await git("remote", "get-url", "origin")).stdout.trim();
-    const route = this.o.routeOrigin(url);
-    if (route && route !== url) await git("remote", "set-url", "origin", route);
+    if (!this.o.routeOrigin) return;
+    const config = join(path, ".git", "config");
+    const text = await readFile(config, "utf8").catch(() => undefined);
+    if (text === undefined) return;
+    const next = rewriteOriginUrl(text, (url) => this.o.routeOrigin?.(url));
+    if (next !== text) await writeFile(config, next);
   }
 
   /**
@@ -1457,12 +1459,38 @@ const COPY_SKIP = new Set([
   ".turbo",
   ".cache",
 ]);
+/**
+ * A git config's `[remote "origin"]` url changed by [route] (undefined or the same url: unchanged). Only the first url
+ * line of that section is touched; everything else in the file stays byte for byte.
+ */
+export function rewriteOriginUrl(text: string, route: (url: string) => string | undefined): string {
+  const lines = text.split(/(\r?\n)/);
+  let inOrigin = false;
+  for (let i = 0; i < lines.length; i += 2) {
+    const line = lines[i] ?? "";
+    const section = /^\s*\[\s*remote\s+"([^"]*)"\s*\]\s*$/.exec(line);
+    if (section) {
+      inOrigin = section[1] === "origin";
+      continue;
+    }
+    if (/^\s*\[/.test(line)) {
+      inOrigin = false;
+      continue;
+    }
+    const m = inOrigin ? /^(\s*url\s*=\s*)(.*?)\s*$/.exec(line) : null;
+    if (m) {
+      const to = route(m[2] ?? "");
+      if (to && to !== m[2]) lines[i] = `${m[1]}${to}`;
+      break;
+    }
+  }
+  return lines.join("");
+}
+
 async function copyProject(from: string, to: string): Promise<void> {
   await cp(from, to, {
     recursive: true,
-    filter: (src) => {
-      const name = basename(src);
-      return !COPY_SKIP.has(name) && !isSecretFile(name);
-    },
+    // Secret files (.env…) come as they are: the person's decision of 2026-12-21 («col cazzo che mi escludi env»).
+    filter: (src) => !COPY_SKIP.has(basename(src)),
   });
 }
