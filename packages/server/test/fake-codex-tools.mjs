@@ -48,8 +48,10 @@ async function runTurn(threadId) {
   const th = threads.get(threadId);
   for (;;) {
     const n = th.calls.length;
-    if (n === 0) await call(threadId, "request_tool", { tool: "knowledge", why: "to look at them" });
-    else if (n === 1 && th.tools.includes("knowledge_status")) await call(threadId, "knowledge_status", {});
+    if (n === 0)
+      await call(threadId, "request_tool", { tool: "knowledge", why: "to look at them" });
+    else if (n === 1 && th.tools.includes("knowledge_status"))
+      await call(threadId, "knowledge_status", {});
     else if (n === 1)
       await call(threadId, "request_tool", { tool: "knowledge_status", why: "it is not callable" });
     else break;
