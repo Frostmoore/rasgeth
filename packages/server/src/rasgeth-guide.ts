@@ -30,7 +30,7 @@ Which page does what:
 - Portachiavi (Keychain): every key, password and sign-in. Agents never see values; use use_credential or request_connection.
 - Modelli e abbonamenti (Models and subscriptions): providers, local models, subscriptions.
 
-## The app (RGCompanion, «Rasgeth App»)
+## The app («Rasgeth App»)
 Tabs at the bottom (or the side on a big screen): Squadra (Team), Chat, Da te (Needs you), Attività (Activity), Tu (You). Under «Tu»:
 - Impostazioni del server (the server's settings: name, updates, devices, model, voice), «Notifiche» (Notifications: how the phone learns from Rasgeth when the app is closed), «Questo dispositivo» (This device), «Voce» (Voice), then theme, language, text size, layout.
 - Server list: each Rasgeth the app is signed in to; «Rinomina» gives it a name here, «Abbina di nuovo» (Pair again), «Scollega» (Disconnect).
