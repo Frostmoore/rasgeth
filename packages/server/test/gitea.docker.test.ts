@@ -80,8 +80,31 @@ describe.skipIf(!on)("Gitea", () => {
     );
     // A push straight to Gitea with the token (the sandboxes go through the egress route).
     await writeFile(join(path, "README.md"), "# sito\n");
+    // Isolated from the person's own git: no global config, and an empty credential helper, so the token in the
+    // push URL is never saved to their ~/.git-credentials (a `store` helper would write it there).
+    const env = {
+      ...process.env,
+      HOME: dir,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_SYSTEM: "/dev/null",
+      GIT_TERMINAL_PROMPT: "0",
+    };
     const git = (...args: string[]) =>
-      run("git", ["-C", path, "-c", "user.name=t", "-c", "user.email=t@t", ...args]);
+      run(
+        "git",
+        [
+          "-C",
+          path,
+          "-c",
+          "credential.helper=",
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@t",
+          ...args,
+        ],
+        { env },
+      );
     await git("add", "-A");
     await git("commit", "-m", "first");
     const url = internalUrl.replace("http://", `http://mario:${token}@`);

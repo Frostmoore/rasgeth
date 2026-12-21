@@ -295,7 +295,6 @@ class FakeSetup {
           'memory': 2,
           'conversations': 4,
           'conversationBytes': 2500000,
-          'conversationsTooBig': 0,
           'secrets': ['.env'],
           'machine': [
             {'file': 'CLAUDE.md', 'line': 2, 'text': 'Deploy with ssh web1.', 'why': 'ssh'},

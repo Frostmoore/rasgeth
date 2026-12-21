@@ -26,6 +26,8 @@ import {
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, normalize, resolve, sep } from "node:path";
+import type { Readable } from "node:stream";
+import { promisify } from "node:util";
 import { loadSkills } from "@redgiant/extensions";
 import {
   type ClaudeCodeSource,
@@ -41,12 +43,13 @@ import {
   type ImportSource,
 } from "@redgiant/protocol";
 import { complete, streamWithFallback } from "@redgiant/providers";
-import { unzip } from "fflate";
 import { BadRequestError, type RedGiantCore } from "./core.js";
+import { DiskFullError, diskOf, diskReserve } from "./files.js";
 import {
   ARCHIVE_LIMITS,
   type ArchiveLimits,
   extractArchive,
+  streamBodyToFile,
   sweepImportTmp,
   uploadFolder,
 } from "./import-archive.js";
@@ -96,6 +99,8 @@ export interface ImporterOptions {
   tmpDir?: string;
   /** Caps for archives (tests make them small). */
   archiveLimits?: ArchiveLimits;
+  /** The credential route for a repository address (GitHub or Gitea connected), so an imported `origin` works in sandboxes. */
+  routeOrigin?: (remote: string) => string | undefined;
   gitAccess?: () => { gitea?: { url: string; token: string }; github?: { token: string } };
 }
 
@@ -129,7 +134,6 @@ interface OpenedClaude {
 
 const PREVIEW_MS = 60 * 60_000;
 const INSTRUCTIONS_MAX = 20_000;
-const UPLOAD_MAX = 2 * 1024 ** 3;
 
 /** Folders under the home where each agent keeps its files. */
 const HOME_BASES = [
@@ -310,36 +314,36 @@ export class Importer {
    * One picked file (its path inside the folder picked, `a/b/c.md`); a `.zip` is opened and only
    * the files the readers want are kept (a chat export's pictures stay out).
    */
-  async addFile(id: string, path: string, body: Uint8Array): Promise<number> {
+  async addFile(
+    id: string,
+    path: string,
+    body: ReadableStream<Uint8Array> | Readable | null,
+    declared?: number,
+  ): Promise<number> {
     const root = this.uploadDir(id);
     const rel = path.replace(/\\/g, "/").replace(/^\/+/, "");
     if (!rel || rel.split("/").some((p) => p === ".." || p === ""))
       throw new BadRequestError("Bad file name");
-    if (body.byteLength > UPLOAD_MAX) throw new BadRequestError("The file is too big");
+    if (!body) throw new BadRequestError("No file");
+    const limits = this.o.archiveLimits ?? ARCHIVE_LIMITS;
+    // No size cap: the body flows to disk, and only the disk's room (with its reserve) can stop it.
     if (/\.zip$/i.test(rel)) {
-      const entries = await new Promise<Record<string, Uint8Array>>((ok, no) =>
-        unzip(
-          body,
-          { filter: (f) => !f.name.endsWith("/") && f.originalSize <= 1024 ** 3 && wanted(f.name) },
-          (err, data) =>
-            err ? no(new BadRequestError(`Not a zip that opens: ${err.message}`)) : ok(data),
-        ),
-      );
-      let n = 0;
-      const base = rel.replace(/\.zip$/i, "");
-      for (const [name, data] of Object.entries(entries)) {
-        if (name.split("/").some((p) => p === "..")) continue;
-        const to = join(root, base, ...name.split("/"));
-        await mkdir(dirname(to), { recursive: true });
-        await writeFile(to, data);
-        n++;
+      const part = join(root, `.zip-${randomUUID().slice(0, 8)}.part`);
+      try {
+        await streamBodyToFile(part, body, declared, limits, rel);
+        const done = await extractArchive(
+          part,
+          join(root, rel.replace(/\.zip$/i, "")),
+          limits,
+          wanted,
+        );
+        return done.files;
+      } finally {
+        await rm(part, { force: true });
       }
-      return n;
     }
     if (!wanted(rel)) return 0;
-    const to = join(root, ...rel.split("/"));
-    await mkdir(dirname(to), { recursive: true });
-    await writeFile(to, body);
+    await streamBodyToFile(join(root, ...rel.split("/")), body, declared, limits, rel);
     return 1;
   }
 
@@ -568,8 +572,16 @@ export class Importer {
       sha256: string;
       refused?: string[];
     };
-    if (!(packed.size > 0) || packed.size > UPLOAD_MAX)
-      throw new BadRequestError("The Claude Code files on that machine are too big to bring");
+    if (!(packed.size > 0))
+      throw new BadRequestError("There are no Claude Code files to bring on that machine");
+    // No size cap: only the disk's room (the same reserve as attachments) decides.
+    await mkdir(this.tmpDir, { recursive: true });
+    const disk = await diskOf(this.tmpDir);
+    const room = disk.free - diskReserve(disk.total);
+    if (packed.size > room)
+      throw new DiskFullError(
+        `Not enough room on the disk for the Claude Code files of that machine (${Math.round(packed.size / 1024 ** 2)} MB)`,
+      );
     const uploadId = `ar_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
     const dir = uploadFolder(this.tmpDir, uploadId);
     await mkdir(dir, { recursive: true });
@@ -588,7 +600,7 @@ export class Importer {
           if (!out.write(buf)) await new Promise((ok) => out.once("drain", ok));
           at += buf.length;
           if (piece.done || buf.length === 0) break;
-          if (at > UPLOAD_MAX) throw new BadRequestError("The archive is too big");
+          if (at > room) throw new DiskFullError("The disk is almost full: the copy was stopped");
         }
       } finally {
         await new Promise((ok) => out.end(ok));
@@ -1035,6 +1047,8 @@ export class Importer {
           );
     undo.push({ kind: "project", projectId: project.id });
     const notes: string[] = [];
+    // A repository that came with the project: its origin goes through the egress credential route.
+    if (mode !== "adopt") await this.routeProjectOrigin(project.path).catch(() => undefined);
     // Its orchestrator, with the project's instructions and the lines tied to the computer it came from.
     const god = this.core.registry
       .list({ ownerId, activeOnly: true })
@@ -1099,6 +1113,16 @@ export class Importer {
     }
     if (p.secrets.length) notes.push(`${p.secrets.length} secret files left out`);
     return { ...base, ok: true, ref: project.id, ...(notes.length && { note: notes.join("; ") }) };
+  }
+
+  /** `origin` of the repository in a folder, pointed at the egress credential route when GitHub/Gitea is connected. */
+  private async routeProjectOrigin(path: string): Promise<void> {
+    if (!this.o.routeOrigin || !(await stat(join(path, ".git")).catch(() => undefined))) return;
+    const run = promisify(execFile);
+    const git = (...a: string[]) => run("git", ["-C", path, ...a], { timeout: 30_000 });
+    const url = (await git("remote", "get-url", "origin")).stdout.trim();
+    const route = this.o.routeOrigin(url);
+    if (route && route !== url) await git("remote", "set-url", "origin", route);
   }
 
   /**
@@ -1366,8 +1390,6 @@ function projectCandidate(p: FoundProject): Candidate {
   if (p.out === "worktree") notes.push({ code: "worktree" });
   if (p.out === "missing") notes.push({ code: "missing-folder" });
   if (!p.out && !p.git && p.instructions.length === 0) notes.push({ code: "not-a-project" });
-  if (p.conversationsTooBig)
-    notes.push({ code: "conversations-too-big", arg: String(p.conversationsTooBig) });
   if (p.secrets.length) notes.push({ code: "secrets-out", arg: String(p.secrets.length) });
   if (p.machine.length) notes.push({ code: "machine-lines", arg: String(p.machine.length) });
   if (!p.out && !p.remote) notes.push({ code: "no-remote" });
@@ -1398,7 +1420,6 @@ function projectCandidate(p: FoundProject): Candidate {
       memory: p.memory.length,
       conversations: p.conversations,
       conversationBytes: p.conversationBytes,
-      conversationsTooBig: p.conversationsTooBig,
       secrets: p.secrets,
       machine: p.machine,
       bytes: p.bytes,

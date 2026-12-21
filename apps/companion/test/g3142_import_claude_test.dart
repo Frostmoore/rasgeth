@@ -27,7 +27,6 @@ Map<String, dynamic> _conv(String id, String title, [Map<String, Object?> over =
   'assistantMessages': 4,
   'approximate': false,
   'size': 40000,
-  'tooBig': false,
   'imported': false,
   ...over,
 };
@@ -74,7 +73,6 @@ void main() {
             'onThisComputer': true,
             'conversations': 4,
             'conversationBytes': 3000000,
-            'tooBig': 1,
             'memory': 2,
           },
           {
@@ -84,7 +82,6 @@ void main() {
             'onThisComputer': false,
             'conversations': 1,
             'conversationBytes': 20000,
-            'tooBig': 0,
             'memory': 0,
           },
         ],
@@ -95,7 +92,7 @@ void main() {
           _conv('c1', 'Sistemare il menu', {'lastAt': '2026-03-05T10:00:00Z'}),
           _conv('c2', 'Pagina contatti', {'approximate': true, 'userMessages': 100}),
           _conv('c3', 'Già portata', {'imported': true}),
-          _conv('c4', 'Enorme', {'tooBig': true, 'size': 60000000}),
+          _conv('c4', 'Enorme', {'size': 235000000}),
         ]);
     r['GET /api/import/claude/cl_1/projects/-vecchio-shop/conversations'] = (q) =>
         server.answer(q, 200, [_conv('s1', 'Carrello')]);
@@ -134,7 +131,6 @@ void main() {
               'memory': 2,
               'conversations': 4,
               'conversationBytes': 3000000,
-              'conversationsTooBig': 1,
               'secrets': [],
               'machine': [],
               'bytes': 3000000,
@@ -159,7 +155,6 @@ void main() {
               'memory': 0,
               'conversations': 1,
               'conversationBytes': 20000,
-              'conversationsTooBig': 0,
               'secrets': [],
               'machine': [],
               'bytes': 20000,
@@ -271,41 +266,43 @@ void main() {
       .widget<RgSwitch>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(RgSwitch)))
       .on;
 
-  testWidgets('a folder: shape, refused, projects; conversations none at first, too big fixed', (
-    tester,
-  ) async {
-    await start(tester);
-    await openFolder(tester);
-    expect(seen, contains('open {"kind":"folder","path":"/mnt/disco/anna/.claude"}'));
-    expect(find.textContaining('Ho riconosciuto una cartella .claude'), findsOneWidget);
-    expect(find.text('link-a-niente'), findsOneWidget);
-    expect(find.text('sito'), findsOneWidget);
-    expect(find.text('La cartella del progetto non è su questo computer.'), findsOneWidget);
-    await tap(tester, 'impcl-open--home-anna-sito');
-    expect(find.text('Sistemare il menu'), findsOneWidget);
-    expect(find.textContaining('circa 104 messaggi'), findsOneWidget);
-    expect(find.textContaining('già importata'), findsOneWidget);
-    expect(find.textContaining('troppo grande'), findsOneWidget);
-    expect(isOn(tester, 'impcl-conv-c1'), isFalse);
-    // Too big: tapping changes nothing.
-    await tap(tester, 'impcl-conv-c4');
-    expect(isOn(tester, 'impcl-conv-c4'), isFalse);
-    // One by one; «All» leaves out the imported and the too big; «None» clears.
-    await tap(tester, 'impcl-conv-c2');
-    expect(isOn(tester, 'impcl-conv-c2'), isTrue);
-    expect(find.textContaining('· scelte: 1'), findsOneWidget);
-    await tap(tester, 'impcl-all--home-anna-sito');
-    expect(isOn(tester, 'impcl-conv-c1'), isTrue);
-    expect(isOn(tester, 'impcl-conv-c3'), isFalse);
-    expect(isOn(tester, 'impcl-conv-c4'), isFalse);
-    await tap(tester, 'impcl-none--home-anna-sito');
-    expect(isOn(tester, 'impcl-conv-c1'), isFalse);
-    // Read one as a chat.
-    await tap(tester, 'impcl-read-c1');
-    expect(find.text('Fatto, ho cambiato il menu'), findsOneWidget);
-    expect(find.text('Tu'), findsOneWidget);
-    await done(tester);
-  });
+  testWidgets(
+    'a folder: shape, refused, projects; conversations none at first, any size can be chosen',
+    (tester) async {
+      await start(tester);
+      await openFolder(tester);
+      expect(seen, contains('open {"kind":"folder","path":"/mnt/disco/anna/.claude"}'));
+      expect(find.textContaining('Ho riconosciuto una cartella .claude'), findsOneWidget);
+      expect(find.text('link-a-niente'), findsOneWidget);
+      expect(find.text('sito'), findsOneWidget);
+      expect(find.text('La cartella del progetto non è su questo computer.'), findsOneWidget);
+      await tap(tester, 'impcl-open--home-anna-sito');
+      expect(find.text('Sistemare il menu'), findsOneWidget);
+      expect(find.textContaining('circa 104 messaggi'), findsOneWidget);
+      expect(find.textContaining('già importata'), findsOneWidget);
+      expect(isOn(tester, 'impcl-conv-c1'), isFalse);
+      // No size limit: a huge conversation is chosen like any other.
+      await tap(tester, 'impcl-conv-c4');
+      expect(isOn(tester, 'impcl-conv-c4'), isTrue);
+      await tap(tester, 'impcl-conv-c4');
+      expect(isOn(tester, 'impcl-conv-c4'), isFalse);
+      // One by one; «All» leaves out the imported; «None» clears.
+      await tap(tester, 'impcl-conv-c2');
+      expect(isOn(tester, 'impcl-conv-c2'), isTrue);
+      expect(find.textContaining('· scelte: 1'), findsOneWidget);
+      await tap(tester, 'impcl-all--home-anna-sito');
+      expect(isOn(tester, 'impcl-conv-c1'), isTrue);
+      expect(isOn(tester, 'impcl-conv-c3'), isFalse);
+      expect(isOn(tester, 'impcl-conv-c4'), isTrue);
+      await tap(tester, 'impcl-none--home-anna-sito');
+      expect(isOn(tester, 'impcl-conv-c1'), isFalse);
+      // Read one as a chat.
+      await tap(tester, 'impcl-read-c1');
+      expect(find.text('Fatto, ho cambiato il menu'), findsOneWidget);
+      expect(find.text('Tu'), findsOneWidget);
+      await done(tester);
+    },
+  );
 
   testWidgets('the choice goes to the import with its ids, the project from afar empty', (
     tester,

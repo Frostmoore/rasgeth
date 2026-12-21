@@ -14825,9 +14825,6 @@ button.vw-archive-row:hover {
 .imp-conv.on {
   border-color: var(--accent);
 }
-.imp-conv.big {
-  opacity: 0.65;
-}
 .imp-conv-hd {
   display: flex;
   align-items: center;

@@ -23,6 +23,8 @@ import type {
 } from "@redgiant/protocol";
 import { zipSync } from "fflate";
 import { afterEach, describe, expect, it } from "vitest";
+import { DiskFullError, diskReserve } from "../src/files.js";
+import { routeForRemote } from "../src/git-hosts.js";
 import { Importer } from "../src/import.js";
 import { saveUpload, sweepImportTmp } from "../src/import-archive.js";
 import { claudeSlug } from "../src/import-projects.js";
@@ -170,7 +172,6 @@ describe("Claude Code's folders (I.6)", () => {
       path: site,
       onThisComputer: true,
       conversations: 2,
-      tooBig: 0,
     });
     const empty = await temp();
     await expect(importer.openClaude("me", { kind: "folder", path: empty })).rejects.toThrow(
@@ -207,11 +208,11 @@ describe("Claude Code's folders (I.6)", () => {
 });
 
 describe("the explorer (I.6)", () => {
-  it("lists conversations cheaply, keeps what it learned, and says what is too big or already in", async () => {
+  it("lists conversations cheaply, keeps what it learned, and says what is already in", async () => {
     const { importer } = await importerOn();
     const { home, site } = await fakeHome();
     const dir = join(home, ".claude", "projects", claudeSlug(site));
-    // A transcript over the cap: listed from its ends, never parsed whole.
+    // A very big transcript: listed from its ends, never parsed whole (and never refused).
     await writeFile(join(dir, "big.jsonl"), SESSION_B);
     await truncate(join(dir, "big.jsonl"), 41_000_000);
     // A date to the second, so it can be put back exactly.
@@ -219,7 +220,6 @@ describe("the explorer (I.6)", () => {
     const o = await importer.openClaude("me", { kind: "folder", path: home });
     expect(o.projects.find((p) => p.id === claudeSlug(site))).toMatchObject({
       conversations: 3,
-      tooBig: 1,
     });
     const list = await importer.claudeConversationList("me", o.id, claudeSlug(site));
     expect(list.map((c) => c.id).sort()).toEqual(["aaa", "bbb", "big"]);
@@ -229,7 +229,6 @@ describe("the explorer (I.6)", () => {
       firstAt: "2026-10-01T09:00:00.000Z",
       userMessages: 2,
       approximate: false,
-      tooBig: false,
       imported: false,
       size: SESSION_A.length,
     });
@@ -242,7 +241,7 @@ describe("the explorer (I.6)", () => {
       lastAt: "2026-10-05T18:00:03.000Z",
     });
     const big = list.find((c) => c.id === "big") as ClaudeConversationInfo;
-    expect(big).toMatchObject({ tooBig: true, approximate: true, size: 41_000_000 });
+    expect(big).toMatchObject({ approximate: true, size: 41_000_000 });
     // Newest first.
     expect(list[0]?.id).toBe("bbb");
 
@@ -287,7 +286,7 @@ describe("the explorer (I.6)", () => {
     expect(short.truncated).toBe(true);
   });
 
-  it("brings only the conversations chosen, refuses the too big ones, and takes them back", async () => {
+  it("brings only the conversations chosen, however big, and takes them back", async () => {
     const { s, importer } = await importerOn();
     const { home, site } = await fakeHome();
     const dir = join(home, ".claude", "projects", claudeSlug(site));
@@ -314,7 +313,7 @@ describe("the explorer (I.6)", () => {
       }),
     );
     expect(rec.done.map((d) => d.error)).toEqual([undefined, undefined]);
-    expect(rec.done[0]?.note).toBe("1 conversations, 1 left out");
+    expect(rec.done[0]?.note).toBe("2 conversations");
     const rows = async (id: string) =>
       (
         await s.core.db.query<{ title: string }>(
@@ -322,7 +321,9 @@ describe("the explorer (I.6)", () => {
           [id],
         )
       ).map((r) => r.title);
-    expect(await rows(rec.done[0]?.ref ?? "")).toEqual(["Fix the deploy script"]);
+    expect(await rows(rec.done[0]?.ref ?? "")).toEqual(
+      expect.arrayContaining(["Fix the deploy script"]),
+    );
     expect(await rows(rec.done[1]?.ref ?? "")).toEqual(["Where did the shop go?"]);
     const empty = await s.core.projects.get("me", rec.done[1]?.ref ?? "");
     expect(await stat(empty?.path ?? "").then((x) => x.isDirectory())).toBe(true);
@@ -355,7 +356,9 @@ describe("the explorer (I.6)", () => {
     expect(rec3.done[0]?.error).toBeUndefined();
     expect(rec3.done[0]?.ref).not.toBe(rec.done[0]?.ref);
     expect((await s.core.projects.get("me", rec3.done[0]?.ref ?? ""))?.name).toBe("site 2");
-    expect(await rows(rec3.done[0]?.ref ?? "")).toEqual(["Fix the deploy script"]);
+    expect(await rows(rec3.done[0]?.ref ?? "")).toEqual(
+      expect.arrayContaining(["Fix the deploy script"]),
+    );
   });
 
   it("puts Claude's memory of a project in its Knowledge, with the imports inside Rasgeth's data (Docker)", async () => {
@@ -411,6 +414,50 @@ describe("the explorer (I.6)", () => {
     expect(await readFile(join(dir, "MEMORY.md"), "utf8")).toBe("The shop sold teapots.\n");
     const sources = await (k as KnowledgeService).sources("me", col?.id ?? "");
     expect(sources.some((x) => x.spec.kind === "folder" && x.state !== "failed")).toBe(true);
+  });
+
+  it("points an imported repository's origin at the egress credential route (copy)", async () => {
+    // git runs isolated from the person's own config and credential helper.
+    const saved = { ...process.env };
+    const gitHome = await temp();
+    process.env.HOME = gitHome;
+    process.env.GIT_CONFIG_GLOBAL = "/dev/null";
+    process.env.GIT_CONFIG_SYSTEM = "/dev/null";
+    try {
+      const s = await startServer(() => ({ text: "ok" }));
+      cleanup.push(s.close);
+      await s.api("POST", "/api/agents", { kind: "god", parentId: null, name: "God" });
+      const importer = new Importer(s.core, {
+        dir: join(s.dir, "imports"),
+        routeOrigin: (r) => routeForRemote(r, { github: { token: "t" } }, "http://egress:3128"),
+      });
+      const { home, site } = await fakeHome();
+      await put(site, {
+        ".git/HEAD": "ref: refs/heads/main\n",
+        ".git/config":
+          '[core]\n\trepositoryformatversion = 0\n[remote "origin"]\n\turl = https://github.com/Frostmoore/GSVmove.git\n',
+      });
+      await mkdir(join(site, ".git", "objects"), { recursive: true });
+      await mkdir(join(site, ".git", "refs"), { recursive: true });
+      const o = await importer.openClaude("me", { kind: "folder", path: home });
+      const pv = await importer.scanOpened("me", o.id);
+      const item = pv.items.find((i) => i.name === "site");
+      const rec = await finish(
+        s,
+        importer.apply("me", {
+          id: pv.id,
+          choices: [{ id: item?.id ?? "", on: true, mode: "copy" }],
+        }),
+      );
+      const made = await s.core.projects.get("me", rec.done[0]?.ref ?? "");
+      const cfg = await readFile(join(made?.path ?? "", ".git", "config"), "utf8");
+      expect(cfg).toContain("url = http://egress:3128/route/github/Frostmoore/GSVmove.git");
+      expect(cfg).not.toContain("https://github.com");
+    } finally {
+      for (const k of ["HOME", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"])
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+    }
   });
 
   it("brings nothing of the conversations unless they are chosen", async () => {
@@ -556,19 +603,13 @@ describe("an uploaded archive (I.6)", () => {
     expect(o2.refused).toEqual(["p/.claude/projects/-a-b/link.jsonl"]);
     expect(o2.projects[0]?.conversations).toBe(1);
 
-    // Not an archive, no Claude Code files, and the caps.
+    // Not an archive, no Claude Code files, and the number of files.
     await expect(bad(enc("just text"))).rejects.toThrow(/zip or a .tar.gz/);
     await expect(bad(zipSync({ "readme.md": enc("hi") }))).rejects.toThrow(/No Claude Code files/);
     const { s } = await importerOn();
     const tight = new Importer(s.core, {
       dir: join(s.dir, "imports"),
-      archiveLimits: {
-        archiveBytes: 1e9,
-        fileBytes: 50,
-        totalBytes: 1e9,
-        files: 2,
-        scanBytes: 1e9,
-      },
+      archiveLimits: { files: 2 },
     });
     const many = zipSync({
       "p/.claude/projects/-a-b/1.jsonl": enc("{}"),
@@ -578,25 +619,96 @@ describe("an uploaded archive (I.6)", () => {
     await expect(
       tight.openClaude("me", { kind: "archive", uploadId: await upload(tight, many) }),
     ).rejects.toThrow(/too many files/);
-    const fat = zipSync({ "p/.claude/projects/-a-b/1.jsonl": enc("x".repeat(100)) });
-    await expect(
-      tight.openClaude("me", { kind: "archive", uploadId: await upload(tight, fat) }),
-    ).rejects.toThrow(/too big/);
-    const fatTar = tarGz([["p/.claude/projects/-a-b/1.jsonl", "x".repeat(100)]]);
-    await expect(
-      tight.openClaude("me", { kind: "archive", uploadId: await upload(tight, fatTar) }),
-    ).rejects.toThrow(/too big/);
-    // The upload itself is capped while it streams.
-    await expect(
-      saveUpload(tight.tmpDir, new Response(enc("x".repeat(100))).body, undefined, {
-        archiveBytes: 10,
-        fileBytes: 1,
-        totalBytes: 1,
-        files: 1,
-        scanBytes: 1,
-      }),
-    ).rejects.toThrow(/too big/);
     expect(await tmpEntries(tight)).toEqual([]);
+    // No size cap: a file of any size comes out while the disk has room.
+    const fat = zipSync({ "p/.claude/projects/-a-b/1.jsonl": enc("x".repeat(100_000)) });
+    const roomy = new Importer(s.core, { dir: join(s.dir, "imports") });
+    await expect(
+      roomy.openClaude("me", { kind: "archive", uploadId: await upload(roomy, fat) }),
+    ).resolves.toBeDefined();
+  });
+
+  it("streams picked files and zips to disk, stopping on a full disk and cleaning up", async () => {
+    const { s } = await importerOn();
+    const total = 100 * 1024 ** 3;
+    const disk = async () => ({ free: diskReserve(total) + 1000, total });
+    const roomy = new Importer(s.core, { dir: join(s.dir, "imports") });
+    const tight = new Importer(s.core, {
+      dir: join(s.dir, "imports"),
+      archiveLimits: { files: 100, disk },
+    });
+    const stream = (data: Uint8Array) => new Response(data).body;
+    const idA = await roomy.newUpload();
+    // A big picked file and a zip with a big entry: no size cap.
+    expect(await roomy.addFile(idA, "a/CLAUDE.md", stream(enc("x".repeat(3_000_000))))).toBe(1);
+    expect(await roomy.addFile(idA, "a/skip.bin", stream(enc("no")))).toBe(0);
+    const zip = zipSync({ "CLAUDE.md": enc("y".repeat(2_000_000)), "pic.png": enc("p") });
+    expect(await roomy.addFile(idA, "export.zip", stream(zip))).toBe(1);
+    expect((await stat(join(s.dir, "imports", idA, "a", "CLAUDE.md"))).size).toBe(3_000_000);
+    expect((await stat(join(s.dir, "imports", idA, "export", "CLAUDE.md"))).size).toBe(2_000_000);
+    expect(await readdir(join(s.dir, "imports", idA))).not.toContain(
+      expect.stringMatching(/part$/),
+    );
+    // A full disk: refused up front from the declared length, stopped midway otherwise, nothing left.
+    const idB = await tight.newUpload();
+    await expect(
+      tight.addFile(idB, "CLAUDE.md", stream(enc("x".repeat(100))), 5000),
+    ).rejects.toThrow(DiskFullError);
+    await expect(tight.addFile(idB, "CLAUDE.md", stream(enc("x".repeat(5000))))).rejects.toThrow(
+      DiskFullError,
+    );
+    await expect(
+      tight.addFile(idB, "e.zip", stream(zipSync({ "CLAUDE.md": enc("y".repeat(50_000)) }))),
+    ).rejects.toThrow(DiskFullError);
+    const left: string[] = [];
+    const walk = async (d: string) => {
+      for (const e of await readdir(d, { withFileTypes: true }))
+        e.isDirectory() ? await walk(join(d, e.name)) : left.push(e.name);
+    };
+    await walk(join(s.dir, "imports", idB));
+    expect(left).toEqual([]);
+    // Paths that leave the folder are still refused.
+    await expect(roomy.addFile(idA, "../x.md", stream(enc("x")))).rejects.toThrow(/Bad file name/);
+  });
+
+  it("stops an archive that would eat the disk's reserve, and cleans up", async () => {
+    const { s } = await importerOn();
+    // A fake disk with 1000 bytes of room above the reserve.
+    const total = 100 * 1024 ** 3;
+    const disk = async () => ({ free: diskReserve(total) + 1000, total });
+    const small = new Importer(s.core, {
+      dir: join(s.dir, "imports"),
+      archiveLimits: { files: 100, disk },
+    });
+    const bigZip = zipSync({ "p/.claude/projects/-a-b/1.jsonl": enc("x".repeat(100_000)) });
+    await expect(
+      small.openClaude("me", { kind: "archive", uploadId: await upload(small, bigZip) }),
+    ).rejects.toThrow(DiskFullError);
+    const bigTar = tarGz([["p/.claude/projects/-a-b/1.jsonl", "x".repeat(100_000)]]);
+    await expect(
+      small.openClaude("me", { kind: "archive", uploadId: await upload(small, bigTar) }),
+    ).rejects.toThrow(DiskFullError);
+    // Two files that fit one by one but not together: the second stops it.
+    const two = zipSync({
+      "p/.claude/projects/-a-b/1.jsonl": enc("x".repeat(600)),
+      "p/.claude/projects/-a-b/2.jsonl": enc("y".repeat(600)),
+    });
+    await expect(
+      small.openClaude("me", { kind: "archive", uploadId: await upload(small, two) }),
+    ).rejects.toThrow(DiskFullError);
+    // Nothing is left of any of them.
+    expect(await tmpEntries(small)).toEqual([]);
+    // The upload: refused up front when its declared size does not fit, stopped midway otherwise.
+    const limits = { files: 1, disk };
+    await expect(
+      saveUpload(small.tmpDir, new Response(enc("x".repeat(100))).body, 5000, limits),
+    ).rejects.toThrow(DiskFullError);
+    await expect(
+      saveUpload(small.tmpDir, new Response(enc("x".repeat(5000))).body, undefined, limits),
+    ).rejects.toThrow(DiskFullError);
+    expect(await tmpEntries(small)).toEqual([]);
+    const ok = await saveUpload(small.tmpDir, new Response(enc("x".repeat(100))).body, 100, limits);
+    expect(ok.bytes).toBe(100);
   });
 });
 

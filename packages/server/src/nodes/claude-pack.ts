@@ -11,12 +11,12 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
-import { ARCHIVE_LIMITS, keepName } from "../import-archive.js";
+import { keepName } from "../import-archive.js";
 import { fileHash } from "./pieces.js";
 import { NodeError } from "./service.js";
 
-/** What the node will pack at most (the same as an upload). */
-export const CLAUDE_PACK_MAX = ARCHIVE_LIMITS.archiveBytes;
+/** `.claude.json` is read whole to keep only its project paths: a file past this is left out (it is no conversation). */
+const CLAUDE_JSON_READ_MAX = 256 * 1024 ** 2;
 const MAX_DEPTH = 5;
 
 export interface ClaudePacked {
@@ -49,14 +49,10 @@ export function claudeJsonProjects(text: string): Buffer | undefined {
   }
 }
 
-/** The files to pack and what was refused (links, too big files). */
-export async function claudeFiles(
-  home: string,
-  max = CLAUDE_PACK_MAX,
-): Promise<{ files: Entry[]; refused: string[] }> {
+/** The files to pack (any size: the pack is streamed) and what was refused (links). */
+export async function claudeFiles(home: string): Promise<{ files: Entry[]; refused: string[] }> {
   const files: Entry[] = [];
   const refused: string[] = [];
-  let total = 0;
   const refuse = (name: string) => {
     if (refused.length < 20) refused.push(name.slice(0, 120));
   };
@@ -65,13 +61,6 @@ export async function claudeFiles(
     if (!s) return;
     if (s.isSymbolicLink()) return refuse(name);
     if (!s.isFile()) return;
-    if (s.size > ARCHIVE_LIMITS.fileBytes) return refuse(name);
-    total += s.size;
-    if (total > max)
-      throw new NodeError(
-        "invalid",
-        "The Claude Code files on that machine are over 2 GB: too big to bring",
-      );
     files.push({ name, path, size: s.size });
   };
   const walk = async (dir: string, prefix: string, depth: number) => {
@@ -86,7 +75,7 @@ export async function claudeFiles(
   const json = join(home, ".claude.json");
   const js = await lstat(json).catch(() => undefined);
   if (js?.isSymbolicLink()) refuse(".claude.json");
-  else if (js?.isFile() && js.size <= ARCHIVE_LIMITS.fileBytes) {
+  else if (js?.isFile() && js.size <= CLAUDE_JSON_READ_MAX) {
     const data = claudeJsonProjects(await readFile(json, "utf8").catch(() => ""));
     if (data) files.push({ name: ".claude.json", path: json, size: data.length, data });
   }

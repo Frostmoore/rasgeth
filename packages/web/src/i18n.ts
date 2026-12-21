@@ -136,7 +136,6 @@ const en = {
   impClMsgs: "{n} messages",
   impClMsgsApprox: "about {n} messages",
   impClImported: "already imported",
-  impClTooBig: "too big",
   impClRead: "Read",
   impClHide: "Close",
   impClNoMatch: "No conversation with these words.",
@@ -201,7 +200,6 @@ const en = {
   "impNote_machine-lines":
     "{arg} lines speak of this computer: its orchestrator will offer to adapt them.",
   "impNote_no-remote": "No repository address: it can stay where it is or be copied, not cloned.",
-  "impNote_conversations-too-big": "{arg} conversations are too big to come in and stay out.",
   impMessages: "{n} messages",
   impSame: "already here",
   impTaken: "name in use",
@@ -9827,7 +9825,6 @@ const it: Record<Key, string> = {
   impClMsgs: "{n} messaggi",
   impClMsgsApprox: "circa {n} messaggi",
   impClImported: "già importata",
-  impClTooBig: "troppo grande",
   impClRead: "Leggi",
   impClHide: "Chiudi",
   impClNoMatch: "Nessuna conversazione con queste parole.",
@@ -9895,8 +9892,6 @@ const it: Record<Key, string> = {
     "{arg} righe parlano di questo computer: il suo orchestratore proporrà come adattarle.",
   "impNote_no-remote":
     "Nessun indirizzo del repository: può restare dov'è o essere copiato, non clonato.",
-  "impNote_conversations-too-big":
-    "{arg} conversazioni sono troppo grandi per entrare e restano fuori.",
   impMessages: "{n} messaggi",
   impSame: "c'è già",
   impTaken: "nome già usato",

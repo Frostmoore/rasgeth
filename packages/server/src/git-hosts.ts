@@ -88,8 +88,64 @@ const GITHUB_API = "https://api.github.com";
 const basic = (user: string, pass: string) =>
   `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}`;
 
+/**
+ * The credential route an existing remote should use (an imported repository's `origin`): a GitHub address, or one
+ * of the configured Gitea, becomes `<egress>/route/<github|gitea>/<owner>/<repo>.git`, so the sandbox's git works
+ * with the token the egress proxy holds (never in the URL). undefined when the remote is not one of those, or
+ * the matching host is not configured.
+ */
+export function routeForRemote(
+  remote: string,
+  access: { gitea?: { url: string }; github?: unknown },
+  egress: string,
+): string | undefined {
+  const text = remote.trim();
+  let host: string;
+  let path: string;
+  const scp = /^[\w.-]+@([^:/\s]+):(?!\/\/)(.+)$/.exec(text);
+  if (scp) {
+    host = (scp[1] ?? "").toLowerCase();
+    path = `/${scp[2] ?? ""}`;
+  } else {
+    try {
+      const u = new URL(text);
+      if (!["http:", "https:", "ssh:", "git:"].includes(u.protocol)) return undefined;
+      host = u.host.toLowerCase();
+      path = u.pathname;
+    } catch {
+      return undefined;
+    }
+  }
+  const tail = (base: string) => {
+    const rest = path.startsWith(base) ? path.slice(base.length) : path;
+    const m = /^\/+([^/]+)\/([^/]+?)(?:\.git)?\/*$/.exec(rest);
+    return m ? `${m[1]}/${m[2]}.git` : undefined;
+  };
+  if (access.github && (host === "github.com" || host === "www.github.com")) {
+    const t = tail("");
+    return t && `${egress}/route/github/${t}`;
+  }
+  if (access.gitea) {
+    try {
+      const g = new URL(access.gitea.url);
+      if (g.host.toLowerCase() === host) {
+        const t = tail(g.pathname.replace(/\/+$/, ""));
+        return t && `${egress}/route/gitea/${t}`;
+      }
+    } catch {
+      // not an address: no route
+    }
+  }
+  return undefined;
+}
+
 export class GitHosts {
   constructor(private readonly o: GitHostsOptions = {}) {}
+
+  /** The egress proxy as the sandboxes reach it. */
+  get egress(): string {
+    return this.o.egressUrl ?? "http://egress:3128";
+  }
 
   private get f(): typeof fetch {
     return this.o.fetch ?? globalThis.fetch;

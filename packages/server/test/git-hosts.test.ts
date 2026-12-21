@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
-import { giteaBase } from "../src/git-hosts.js";
+import { giteaBase, routeForRemote } from "../src/git-hosts.js";
 import { GitHosts, type SetupHooks, SetupService, type SetupState } from "../src/index.js";
 import { startServer } from "./helpers.js";
 
@@ -375,3 +375,22 @@ describe("a Gitea the person already has (p3.7.2)", () => {
 function s1Stop(setup: SetupService | undefined) {
   setup?.stop();
 }
+
+describe("routeForRemote: an imported origin goes through the credential route", () => {
+  const egress = "http://egress:3128";
+  const both = { github: { token: "t" }, gitea: { url: "https://git.home.example/gitea" } };
+  it.each([
+    [
+      "https://github.com/Frostmoore/GSVmove.git",
+      both,
+      `${egress}/route/github/Frostmoore/GSVmove.git`,
+    ],
+    ["https://ana:tok@github.com/ana/site", both, `${egress}/route/github/ana/site.git`],
+    ["git@github.com:ana/site.git", both, `${egress}/route/github/ana/site.git`],
+    ["https://git.home.example/gitea/ana/site.git", both, `${egress}/route/gitea/ana/site.git`],
+    ["https://github.com/ana/site.git", { gitea: both.gitea }, undefined],
+    ["https://gitlab.com/ana/site.git", both, undefined],
+    [`${egress}/route/github/ana/site.git`, both, undefined],
+    ["/local/path/repo.git", both, undefined],
+  ])("%s", (remote, access, want) => expect(routeForRemote(remote, access, egress)).toBe(want));
+});

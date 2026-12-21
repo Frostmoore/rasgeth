@@ -76,7 +76,7 @@ function ConversationRow({
   const from = day(c.firstAt);
   const to = day(c.lastAt);
   return (
-    <div class={`imp-conv${on ? " on" : ""}${c.tooBig ? " big" : ""}`}>
+    <div class={`imp-conv${on ? " on" : ""}`}>
       <div class="imp-conv-hd">
         <div class="imp-item-text">
           <b>{c.title}</b>
@@ -89,13 +89,12 @@ function ConversationRow({
           </small>
           <span class="imp-pills">
             {c.imported && <span class="imp-pill">{t("impClImported")}</span>}
-            {c.tooBig && <span class="imp-pill warn">{t("impClTooBig")}</span>}
           </span>
         </div>
         <button type="button" class="wz-btn small quiet" aria-expanded={opened} onClick={onOpen}>
           {opened ? t("impClHide") : t("impClRead")}
         </button>
-        <Switch on={on} label={c.title} disabled={c.tooBig} onChange={onToggle} />
+        <Switch on={on} label={c.title} onChange={onToggle} />
       </div>
       {opened && (
         <div class="imp-conv-body">
@@ -176,7 +175,7 @@ function ProjectBox({
       const d = (b.lastAt ?? "").localeCompare(a.lastAt ?? "");
       return newest ? d : -d;
     });
-  const selectable = rows.filter((c) => !c.tooBig && !c.imported);
+  const selectable = rows.filter((c) => !c.imported);
   return (
     <div class={`imp-item imp-proj${ids.length > 0 || empty ? " on" : ""}`}>
       <button

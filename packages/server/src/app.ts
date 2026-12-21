@@ -1069,6 +1069,8 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
     if (err instanceof AgentInactiveError)
       return c.json({ error: err.message, code: err.code }, 423);
     if (err instanceof SessionBusyError) return c.json({ error: err.message }, 409);
+    // The disk has no room (an import's archive or upload): nothing is kept, the reserve stays free.
+    if (err instanceof DiskFullError) return c.json({ error: err.message, code: "disk_full" }, 507);
     if (err instanceof NoModelError) return c.json({ error: err.message, code: err.code }, 400);
     // A project at its agent limit (2026-11-18): the page and the app say it in the person's words.
     if (err instanceof AgentLimitError)

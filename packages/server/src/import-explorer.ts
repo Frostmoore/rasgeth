@@ -12,7 +12,7 @@ import {
   hideSecrets,
 } from "@redgiant/protocol";
 import { BadRequestError } from "./core.js";
-import { MAX_TRANSCRIPT_BYTES, parseTranscript } from "./import-claude-code.js";
+import { parseTranscript, parseTranscriptFile } from "./import-claude-code.js";
 import {
   type ClaudeLayout,
   claudeSlug,
@@ -25,7 +25,6 @@ import {
 export const FULL_PARSE_BYTES = 16_000_000;
 const HEAD_BYTES = 1_000_000;
 const TAIL_BYTES = 256_000;
-const PREVIEW_HEAD_BYTES = 2_000_000;
 const PREVIEW_TEXT_MAX = 2_000;
 const PREVIEW_DEFAULT = 12;
 const PREVIEW_MAX = 50;
@@ -155,13 +154,11 @@ export async function exploreProjects(layout: ClaudeLayout): Promise<ClaudeProje
     if (homeNorm && path?.replace(/[\\/]+$/, "") === homeNorm) continue;
     let conversations = 0;
     let conversationBytes = 0;
-    let tooBig = 0;
     for (const e of await readdir(dir, { withFileTypes: true }).catch(() => []))
       if (e.isFile() && e.name.endsWith(".jsonl") && !isSecretFile(e.name)) {
         conversations++;
         const size = (await stat(join(dir, e.name)).catch(() => undefined))?.size ?? 0;
-        if (size > MAX_TRANSCRIPT_BYTES) tooBig++;
-        else conversationBytes += size;
+        conversationBytes += size;
       }
     const memory = (
       await readdir(join(dir, "memory"), { withFileTypes: true }).catch(() => [])
@@ -173,7 +170,6 @@ export async function exploreProjects(layout: ClaudeLayout): Promise<ClaudeProje
       onThisComputer: path ? await isDir(path) : false,
       conversations,
       conversationBytes,
-      tooBig,
       memory,
     });
   }
@@ -220,13 +216,12 @@ const unJson = (s: string | undefined) => {
 };
 
 async function describe(path: string, id: string, size: number): Promise<Listed> {
-  const tooBig = size > MAX_TRANSCRIPT_BYTES;
   const count = (t: ReturnType<typeof parseTranscript>, scale = 1) => ({
     userMessages: Math.round(t.messages.filter((m) => m.role === "user").length * scale),
     assistantMessages: Math.round(t.messages.filter((m) => m.role === "assistant").length * scale),
   });
   if (size <= FULL_PARSE_BYTES) {
-    const t = parseTranscript(await readFile(path, "utf8"), id);
+    const t = await parseTranscriptFile(path, id);
     return {
       id,
       title: t.title,
@@ -235,7 +230,6 @@ async function describe(path: string, id: string, size: number): Promise<Listed>
       ...count(t),
       approximate: false,
       size,
-      tooBig,
     };
   }
   // A big file: its start for the title, the first day and a sample of the counts, its end for the last day.
@@ -259,7 +253,6 @@ async function describe(path: string, id: string, size: number): Promise<Listed>
     ...count(t, scale),
     approximate: true,
     size,
-    tooBig,
   };
 }
 
@@ -302,7 +295,6 @@ export class ConversationExplorer {
             assistantMessages: 0,
             approximate: false,
             size: s.size,
-            tooBig: s.size > MAX_TRANSCRIPT_BYTES,
           }),
         );
         if (this.cache.size >= CACHE_MAX) this.cache.clear();
@@ -331,11 +323,8 @@ export class ConversationExplorer {
     if (!s?.isFile() || isSecretFile(conversationId))
       throw new BadRequestError("No such conversation");
     const n = Math.max(1, Math.min(limit, PREVIEW_MAX));
-    const chunked = s.size > PREVIEW_HEAD_BYTES;
-    const text = chunked
-      ? wholeLines(await slice(path, 0, PREVIEW_HEAD_BYTES), false, true)
-      : await readFile(path, "utf8");
-    const t = parseTranscript(text, conversationId);
+    // Read as a stream and stopped as soon as there are enough messages: a huge file costs no more.
+    const t = await parseTranscriptFile(path, conversationId, n);
     let clipped = false;
     const messages = t.messages.slice(0, n).map((m) => {
       const over = m.text.length > PREVIEW_TEXT_MAX;
@@ -350,7 +339,7 @@ export class ConversationExplorer {
       id: conversationId,
       title: this.hide(t.title),
       messages,
-      truncated: clipped || t.messages.length > n || chunked,
+      truncated: clipped || t.messages.length > n || t.more,
     };
   }
 }

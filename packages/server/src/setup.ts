@@ -51,7 +51,13 @@ import { EngineSleep } from "./engine-sleep.js";
 import { ensureFfmpeg } from "./ffmpeg.js";
 import { firstAccessBanner } from "./first-access.js";
 import type { FirstBoot } from "./firstboot.js";
-import { GitHostError, type GitHosts, type GitHostsConfig, giteaBase } from "./git-hosts.js";
+import {
+  GitHostError,
+  type GitHosts,
+  type GitHostsConfig,
+  giteaBase,
+  routeForRemote,
+} from "./git-hosts.js";
 import { detectHardware, type EngineVariant, type Hardware } from "./hardware.js";
 import { IMAGE_MODEL } from "./images.js";
 import { JobFailure, type JobHandle } from "./jobs.js";
@@ -918,6 +924,10 @@ export class SetupService {
       ...(url && this.secrets.giteaToken && { gitea: { url, token: this.secrets.giteaToken } }),
       ...(this.secrets.githubToken && { github: { token: this.secrets.githubToken } }),
     };
+  }
+  /** The credential route of a repository's address, when GitHub or Gitea is connected (imports rewrite `origin`). */
+  routeOrigin(remote: string): string | undefined {
+    return routeForRemote(remote, this.gitAccess(), this.o.git?.egress ?? "http://egress:3128");
   }
   private retention: NodeJS.Timeout | undefined;
 

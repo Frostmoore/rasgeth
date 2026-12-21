@@ -3,12 +3,12 @@
 // the main chain (no sidechains) of the person's words and the assistant's words. Tool calls and their
 // results become short readable notes inside the assistant's message, thinking is dropped, pictures are
 // said in a note. Every text passes the redactor before it can become an event.
-import { readdir, readFile, stat } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { hideSecrets } from "@redgiant/protocol";
 
-/** A transcript above this size is left out, with the reason in the preview. */
-export const MAX_TRANSCRIPT_BYTES = 40_000_000;
 const TOOL_INPUT_MAX = 140;
 const TOOL_RESULT_MAX = 300;
 const TEXT_MAX = 60_000;
@@ -77,39 +77,44 @@ const toolResultNote = (b: Block): string => {
   return `[${b.is_error ? "error" : "result"}${t ? `: ${clip(t, TOOL_RESULT_MAX)}` : ""}]`;
 };
 
-/** The transcript's lines (file order = the main chain), as the person would read the conversation. */
-export function parseTranscript(raw: string, originalId: string): ParsedTranscript {
-  const messages: ParsedMessage[] = [];
-  let summary: string | undefined;
-  let aiTitle: string | undefined;
-  let model: string | undefined;
-  let first: string | undefined;
-  let last: string | undefined;
-  for (const row of raw.split("\n")) {
-    if (!row.trim()) continue;
+/**
+ * Builds a transcript line by line, so a file of any size can be read as a stream: only what is kept (the
+ * main chain's words, short tool notes, the title) is held, never the file. A message's text stops growing
+ * past what `redactTranscript` keeps anyway.
+ */
+class TranscriptBuilder {
+  readonly messages: ParsedMessage[] = [];
+  private summary: string | undefined;
+  private aiTitle: string | undefined;
+  private model: string | undefined;
+  private first: string | undefined;
+  private last: string | undefined;
+
+  push(row: string): void {
+    if (!row.trim()) return;
     let l: Line;
     try {
       l = JSON.parse(row) as Line;
     } catch {
-      continue;
+      return;
     }
-    if (l.type === "summary" && typeof l.summary === "string") summary ??= l.summary;
-    else if (l.type === "ai-title" && typeof l.aiTitle === "string") aiTitle = l.aiTitle;
+    if (l.type === "summary" && typeof l.summary === "string") this.summary ??= l.summary;
+    else if (l.type === "ai-title" && typeof l.aiTitle === "string") this.aiTitle = l.aiTitle;
     if (
       (l.type !== "user" && l.type !== "assistant") ||
       l.isSidechain === true ||
       l.isMeta === true
     )
-      continue;
+      return;
     const m = l.message as { content?: unknown; model?: unknown } | undefined;
-    if (!m) continue;
+    if (!m) return;
     const at =
       typeof l.timestamp === "string" && !Number.isNaN(Date.parse(l.timestamp))
         ? l.timestamp
         : undefined;
     if (at) {
-      first ??= at;
-      last = at;
+      this.first ??= at;
+      this.last = at;
     }
     const content: Block[] =
       typeof m.content === "string"
@@ -131,25 +136,69 @@ export function parseTranscript(raw: string, originalId: string): ParsedTranscri
     // A tool result is not the person speaking.
     const asAssistant = l.type === "assistant" || words.length === 0;
     if (l.type === "assistant" && typeof m.model === "string" && m.model !== "<synthetic>")
-      model = m.model;
+      this.model = m.model;
     const parts = [...words, ...notes].join("\n");
-    if (!parts) continue;
+    if (!parts) return;
     // The assistant's lines come one block at a time: they join the message that is open.
-    const prev = messages.at(-1);
-    if (asAssistant && prev?.role === "assistant") prev.text += `\n${parts}`;
-    else
-      messages.push({ role: asAssistant ? "assistant" : "user", text: parts, ...(at && { at }) });
+    const prev = this.messages.at(-1);
+    if (asAssistant && prev?.role === "assistant") {
+      if (prev.text.length <= TEXT_MAX) prev.text = `${prev.text}\n${parts}`.slice(0, TEXT_MAX + 1);
+    } else
+      this.messages.push({
+        role: asAssistant ? "assistant" : "user",
+        text: parts.slice(0, TEXT_MAX + 1),
+        ...(at && { at }),
+      });
   }
-  const firstUser = messages.find((x) => x.role === "user")?.text;
-  const title = clip(oneLine(aiTitle ?? summary ?? firstUser ?? originalId), 120);
-  return {
-    originalId,
-    title,
-    ...(first && { createdAt: first }),
-    ...(last && { updatedAt: last }),
-    ...(model && { model }),
-    messages,
-  };
+
+  finish(originalId: string): ParsedTranscript {
+    const firstUser = this.messages.find((x) => x.role === "user")?.text;
+    const title = clip(oneLine(this.aiTitle ?? this.summary ?? firstUser ?? originalId), 120);
+    return {
+      originalId,
+      title,
+      ...(this.first && { createdAt: this.first }),
+      ...(this.last && { updatedAt: this.last }),
+      ...(this.model && { model: this.model }),
+      messages: this.messages,
+    };
+  }
+}
+
+/** The transcript's lines (file order = the main chain), as the person would read the conversation. */
+export function parseTranscript(raw: string, originalId: string): ParsedTranscript {
+  const b = new TranscriptBuilder();
+  for (const row of raw.split("\n")) b.push(row);
+  return b.finish(originalId);
+}
+
+/**
+ * A transcript file read as a stream of lines (any size: only the kept words are held in memory, and a very
+ * long line is just one more line). With `maxMessages` it stops reading once more than that many messages
+ * exist (a preview) and says so in `more`.
+ */
+export async function parseTranscriptFile(
+  path: string,
+  originalId: string,
+  maxMessages?: number,
+): Promise<ParsedTranscript & { more: boolean }> {
+  const b = new TranscriptBuilder();
+  const stream = createReadStream(path, { encoding: "utf8", highWaterMark: 1 << 20 });
+  const rl = createInterface({ input: stream, crlfDelay: Number.POSITIVE_INFINITY });
+  let more = false;
+  try {
+    for await (const row of rl) {
+      b.push(row);
+      if (maxMessages !== undefined && b.messages.length > maxMessages) {
+        more = true;
+        break;
+      }
+    }
+  } finally {
+    rl.close();
+    stream.destroy();
+  }
+  return { ...b.finish(originalId), more };
 }
 
 /** Secrets out of every text, with the keychain's own redactor first when there is one. */
@@ -182,14 +231,16 @@ export async function listTranscripts(claudeDir: string): Promise<TranscriptFile
   return out.sort((a, b) => a.file.localeCompare(b.file));
 }
 
-/** One transcript read and parsed (undefined when it is above the cap or has no words). */
+/** One transcript read as a stream and parsed (undefined when it has no words). */
 export async function readTranscript(
   claudeDir: string,
   f: TranscriptFile,
 ): Promise<ParsedTranscript | undefined> {
-  if (f.size > MAX_TRANSCRIPT_BYTES) return undefined;
-  const raw = await readFile(join(claudeDir, f.file), "utf8").catch(() => undefined);
-  if (!raw) return undefined;
-  const t = parseTranscript(raw, f.file.replace(/\.jsonl$/, ""));
-  return t.messages.length ? t : undefined;
+  const t = await parseTranscriptFile(
+    join(claudeDir, f.file),
+    f.file.replace(/\.jsonl$/, ""),
+  ).catch(() => undefined);
+  if (!t?.messages.length) return undefined;
+  const { more: _more, ...parsed } = t;
+  return parsed;
 }

@@ -1,10 +1,11 @@
 // An archive of Claude Code's files (a zip or a tar.gz of `~/.claude`, `~/.claude.json` or `~/.claude/projects`)
 // uploaded by the person, opened into a temporary folder of the data folder (p3.14.2, I.6). The archive is
 // not trusted: only `.jsonl`, `.md` and `.claude.json` are kept, no path may leave the folder (absolute
-// paths and `..` refuse the whole archive), links and encrypted entries are never extracted, and the size
-// of the archive, of each file, of everything extracted and the number of files are capped. The upload is
-// streamed to disk (never held in memory); a zip is read by its central directory and each entry streamed
-// out, a tar.gz as a stream.
+// paths and `..` refuse the whole archive), links and encrypted entries are never extracted. There is no cap on
+// sizes (2026-12-21: «la dimensione deve poter essere infinita»): the only limit is the disk, which always keeps
+// `diskReserve` free, so an archive that expands without end (a zip bomb) stops when the room is gone and what
+// was written is removed. The upload is streamed to disk (never held in memory); a zip is read by its central
+// directory and each entry streamed out, a tar.gz as a stream.
 
 import { randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
@@ -14,27 +15,33 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createInflateRaw } from "node:zlib";
 import { BadRequestError } from "./core.js";
+import { DiskFullError, diskOf, diskReserve } from "./files.js";
 import { isSecretFile } from "./import-projects.js";
 
 export interface ArchiveLimits {
-  /** The upload. */
-  archiveBytes: number;
-  /** One extracted file. */
-  fileBytes: number;
-  /** Everything extracted. */
-  totalBytes: number;
-  /** Files extracted. */
+  /**
+   * How many files one archive may hold. Not a size cap: only a defence against inode exhaustion (millions of
+   * tiny entries use no room by the byte count but can still fill the file system's table).
+   */
   files: number;
-  /** A tar.gz is read through, including what is not kept. */
-  scanBytes: number;
+  /** Free and total bytes of the disk a folder is on (the real one by default; tests pass a fake). */
+  disk?: (dir: string) => Promise<{ free: number; total: number }>;
 }
 export const ARCHIVE_LIMITS: ArchiveLimits = {
-  archiveBytes: 2 * 1024 ** 3,
-  fileBytes: 1024 ** 3,
-  totalBytes: 8 * 1024 ** 3,
-  files: 50_000,
-  scanBytes: 64 * 1024 ** 3,
+  files: 1_000_000,
 };
+
+const gb = (n: number) => `${(n / 1024 ** 3).toFixed(1)} GB`;
+
+/** How many bytes may still be written in `dir` (free room minus the reserve), and the reserve. */
+async function roomIn(
+  dir: string,
+  limits: ArchiveLimits,
+): Promise<{ room: number; reserve: number }> {
+  const d = await (limits.disk ?? diskOf)(dir);
+  const reserve = diskReserve(d.total);
+  return { room: d.free - reserve, reserve };
+}
 
 export interface Extracted {
   files: number;
@@ -67,19 +74,49 @@ export async function sweepImportTmp(tmpRoot: string, maxAgeMs = DAY_MS): Promis
   return n;
 }
 
-/** Counts what passes and fails the stream when a cap is passed. */
-function limiter(over: (n: number) => string | undefined): Transform {
-  let n = 0;
-  return new Transform({
-    transform(chunk: Buffer, _enc, cb) {
-      n += chunk.length;
-      const why = over(n);
-      cb(why ? new BadRequestError(why) : null, chunk);
+/**
+ * A body streamed to `to` (never held in memory). Refused up front when its declared size does not fit the
+ * disk room, stopped midway when the room runs out; a partial file is removed. Returns the bytes written.
+ */
+export async function streamBodyToFile(
+  to: string,
+  body: ReadableStream<Uint8Array> | Readable,
+  declared: number | undefined,
+  limits: ArchiveLimits = ARCHIVE_LIMITS,
+  what = "the archive",
+): Promise<number> {
+  await mkdir(dirname(to), { recursive: true });
+  const { room, reserve } = await roomIn(dirname(to), limits);
+  if (declared !== undefined && declared > room)
+    throw new DiskFullError(
+      `Not enough room on the disk for ${what}: it needs ${gb(declared)}, ${gb(Math.max(0, room))} can be used (${gb(reserve)} always stay free)`,
+    );
+  let bytes = 0;
+  const count = new Transform({
+    transform(chunk: Buffer, _e, cb) {
+      bytes += chunk.length;
+      cb(
+        bytes > room
+          ? new DiskFullError(`The disk is almost full: ${what} was stopped at ${gb(bytes)}`)
+          : null,
+        chunk,
+      );
     },
   });
+  const source =
+    body instanceof Readable
+      ? body
+      : Readable.fromWeb(body as import("node:stream/web").ReadableStream);
+  try {
+    await pipeline(source, count, createWriteStream(to));
+  } catch (err) {
+    await rm(to, { force: true });
+    throw err;
+  }
+  return bytes;
 }
 
-/** Saves an upload as it arrives, refusing it as soon as it is over the cap. Returns the id and the size. */
+/** Saves an upload as it arrives (see `streamBodyToFile`; its folder goes on failure). Returns the id and the size. */
 export async function saveUpload(
   tmpRoot: string,
   body: ReadableStream<Uint8Array> | null,
@@ -87,33 +124,15 @@ export async function saveUpload(
   limits: ArchiveLimits = ARCHIVE_LIMITS,
 ): Promise<{ id: string; bytes: number }> {
   if (!body) throw new BadRequestError("No file");
-  if (declared !== undefined && declared > limits.archiveBytes)
-    throw new BadRequestError("The archive is too big");
   const id = `ar_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
   const dir = uploadFolder(tmpRoot, id);
-  await mkdir(dir, { recursive: true });
-  const to = join(dir, "upload.bin");
-  let bytes = 0;
   try {
-    const count = new Transform({
-      transform(chunk: Buffer, _e, cb) {
-        bytes += chunk.length;
-        cb(
-          bytes > limits.archiveBytes ? new BadRequestError("The archive is too big") : null,
-          chunk,
-        );
-      },
-    });
-    await pipeline(
-      Readable.fromWeb(body as import("node:stream/web").ReadableStream),
-      count,
-      createWriteStream(to),
-    );
+    const bytes = await streamBodyToFile(join(dir, "upload.bin"), body, declared, limits);
+    return { id, bytes };
   } catch (err) {
     await rm(dir, { recursive: true, force: true });
     throw err;
   }
-  return { id, bytes };
 }
 
 // ---- what is kept, and where ------------------------------------------------------------------
@@ -137,30 +156,60 @@ export function safeTarget(dest: string, name: string): string | undefined {
   return join(dest, ...parts);
 }
 
-/** What an extraction is doing: the caps and what has been written. */
+/** What an extraction is doing: the disk room left and what has been written. */
 class Budget {
   files = 0;
   bytes = 0;
+  /** Bytes that may be written in all (re-measured on the disk every `REMEASURE` bytes). */
+  private room = 0;
+  private reserve = 0;
   readonly refused: string[] = [];
-  constructor(readonly limits: ArchiveLimits) {}
+  constructor(
+    readonly limits: ArchiveLimits,
+    private readonly dest: string,
+  ) {}
+  async start(): Promise<void> {
+    const r = await roomIn(this.dest, this.limits);
+    this.room = r.room;
+    this.reserve = r.reserve;
+  }
   refuse(name: string) {
     if (this.refused.length < 20) this.refused.push(name.slice(0, 120));
   }
-  /** Room for one more file; `write` streams it out, counting. */
+  private full(): DiskFullError {
+    return new DiskFullError(
+      `The disk is almost full: the archive was stopped after ${gb(this.bytes)} (${gb(this.reserve)} always stay free)`,
+    );
+  }
+  /** One file out of the archive: streamed to disk, stopped when the next bytes would eat the reserve. */
   async write(to: string, source: NodeJS.ReadableStream, ...through: Transform[]): Promise<void> {
     if (++this.files > this.limits.files)
       throw new BadRequestError("The archive has too many files");
     await mkdir(dirname(to), { recursive: true });
     const before = this.bytes;
-    const counter = limiter((n) => {
-      this.bytes = before + n;
-      if (n > this.limits.fileBytes) return "A file in the archive is too big";
-      if (this.bytes > this.limits.totalBytes) return "The archive holds too much";
-      return undefined;
+    let measured = before;
+    const counter = new Transform({
+      transform: (chunk: Buffer, _enc, cb) => {
+        this.bytes += chunk.length;
+        if (this.bytes - measured >= REMEASURE) {
+          // The disk has other users too: look again at what is really left.
+          measured = this.bytes;
+          roomIn(this.dest, this.limits).then(
+            (r) => {
+              this.room = this.bytes + r.room;
+              cb(this.bytes > this.room ? this.full() : null, chunk);
+            },
+            () => cb(null, chunk),
+          );
+          return;
+        }
+        cb(this.bytes > this.room ? this.full() : null, chunk);
+      },
     });
     await pipeline(source, ...through, counter, createWriteStream(to, { flags: "wx" }));
   }
 }
+const REMEASURE = 256 * 1024 ** 2;
 
 // ---- zip ---------------------------------------------------------------------------------------
 
@@ -259,7 +308,12 @@ async function zipEntries(fh: Awaited<ReturnType<typeof open>>, size: number): P
   return out;
 }
 
-async function extractZip(file: string, dest: string, b: Budget): Promise<void> {
+async function extractZip(
+  file: string,
+  dest: string,
+  b: Budget,
+  keep: (name: string) => boolean,
+): Promise<void> {
   const size = (await stat(file)).size;
   const fh = await open(file, "r");
   try {
@@ -275,13 +329,11 @@ async function extractZip(file: string, dest: string, b: Budget): Promise<void> 
         b.refuse(e.name);
         continue;
       }
-      if (!keepName(e.name)) continue;
+      if (!keep(e.name)) continue;
       if (e.flags & 1 || (e.method !== 0 && e.method !== 8)) {
         b.refuse(e.name);
         continue;
       }
-      if (e.size > b.limits.fileBytes)
-        throw new BadRequestError("A file in the archive is too big");
       const head = await readAt(fh, e.offset, 30);
       if (head.length < 30 || head.readUInt32LE(0) !== 0x04034b50)
         throw new BadRequestError("Not a zip that opens");
@@ -305,10 +357,7 @@ class TarReader {
   private readonly it: AsyncIterator<Buffer>;
   private ended = false;
   scanned = 0;
-  constructor(
-    src: AsyncIterable<Buffer>,
-    private readonly cap: number,
-  ) {
+  constructor(src: AsyncIterable<Buffer>) {
     this.it = src[Symbol.asyncIterator]();
   }
   private async more(): Promise<boolean> {
@@ -319,7 +368,6 @@ class TarReader {
       return false;
     }
     this.scanned += r.value.length;
-    if (this.scanned > this.cap) throw new BadRequestError("The archive holds too much");
     this.buf = this.buf.length ? Buffer.concat([this.buf, r.value]) : r.value;
     return true;
   }
@@ -394,12 +442,17 @@ function paxFields(text: string): Record<string, string> {
   return out;
 }
 
-async function extractTarGz(file: string, dest: string, b: Budget): Promise<void> {
+async function extractTarGz(
+  file: string,
+  dest: string,
+  b: Budget,
+  keep: (name: string) => boolean,
+): Promise<void> {
   const gunzip = createGunzip();
   const src = createReadStream(file);
   src.on("error", (err) => gunzip.destroy(err));
   src.pipe(gunzip);
-  const r = new TarReader(gunzip as unknown as AsyncIterable<Buffer>, b.limits.scanBytes);
+  const r = new TarReader(gunzip as unknown as AsyncIterable<Buffer>);
   let longName: string | undefined;
   let pax: Record<string, string> = {};
   try {
@@ -439,11 +492,10 @@ async function extractTarGz(file: string, dest: string, b: Budget): Promise<void
         await r.skip(padded);
         continue;
       }
-      if (!keepName(name)) {
+      if (!keep(name)) {
         await r.skip(padded);
         continue;
       }
-      if (size > b.limits.fileBytes) throw new BadRequestError("A file in the archive is too big");
       await b.write(to, r.body(size));
       await r.skip(padded - size);
     }
@@ -458,6 +510,7 @@ export async function extractArchive(
   file: string,
   dest: string,
   limits: ArchiveLimits = ARCHIVE_LIMITS,
+  keep: (name: string) => boolean = keepName,
 ): Promise<Extracted> {
   const fh = await open(file, "r");
   const magic = await readAt(fh, 0, 4).finally(() => fh.close());
@@ -466,13 +519,14 @@ export async function extractArchive(
   const gz = magic[0] === 0x1f && magic[1] === 0x8b;
   if (!zip && !empty && !gz) throw new BadRequestError("The archive must be a .zip or a .tar.gz");
   await mkdir(dest, { recursive: true });
-  const budget = new Budget(limits);
+  const budget = new Budget(limits, dest);
   try {
-    if (gz) await extractTarGz(file, dest, budget);
-    else await extractZip(file, dest, budget);
+    await budget.start();
+    if (gz) await extractTarGz(file, dest, budget, keep);
+    else await extractZip(file, dest, budget, keep);
   } catch (err) {
     await rm(dest, { recursive: true, force: true });
-    if (err instanceof BadRequestError) throw err;
+    if (err instanceof BadRequestError || err instanceof DiskFullError) throw err;
     throw new BadRequestError(`The archive does not open: ${(err as Error).message.slice(0, 120)}`);
   }
   return { files: budget.files, bytes: budget.bytes, refused: budget.refused };

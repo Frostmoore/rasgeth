@@ -5,9 +5,9 @@
 // stay out and the lines tied to this machine an agent will offer to adapt. Nothing changes here: the
 // preview says what an import would bring, the person chooses.
 
-import { readdir, readFile, stat } from "node:fs/promises";
+import { open, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { listTranscripts, MAX_TRANSCRIPT_BYTES } from "./import-claude-code.js";
+import { listTranscripts } from "./import-claude-code.js";
 
 /** Claude Code's folder name for a project: its path with every other character than a-z, 0-9 as «-». */
 export function claudeSlug(path: string): string {
@@ -96,11 +96,10 @@ export interface FoundProject {
   notes: { file: string; size: number }[];
   /** Claude's own memory of it (`~/.claude/projects/<slug>/memory/*.md`). */
   memory: { file: string; text: string }[];
-  /** Conversations Claude Code kept that can be brought (not above the size cap). */
+  /** Conversations Claude Code kept that can be brought (any size). */
   conversations: number;
-  /** Their size together, and how many were left out for being too big. */
+  /** Their size together. */
   conversationBytes: number;
-  conversationsTooBig: number;
   /** Where they are (Claude Code's folder of the project), read only when the person brings them. */
   claudeDir?: string;
   /** Secret files found (relative paths): they stay out. */
@@ -161,12 +160,10 @@ async function readClaudeSide(claudeDir: string) {
       if (text?.trim()) memory.push({ file: e.name, text });
     }
   const transcripts = await listTranscripts(claudeDir);
-  const fitting = transcripts.filter((t) => t.size <= MAX_TRANSCRIPT_BYTES);
   return {
     memory,
-    conversations: fitting.length,
-    conversationBytes: fitting.reduce((n, t) => n + t.size, 0),
-    conversationsTooBig: transcripts.length - fitting.length,
+    conversations: transcripts.length,
+    conversationBytes: transcripts.reduce((n, t) => n + t.size, 0),
     ...(transcripts.length > 0 && { claudeDir }),
   };
 }
@@ -187,7 +184,6 @@ export async function readProject(path: string, claudeDir: string): Promise<Foun
     memory: [],
     conversations: 0,
     conversationBytes: 0,
-    conversationsTooBig: 0,
     secrets: [],
     machine: [],
     bytes: 0,
@@ -231,6 +227,21 @@ export async function readProject(path: string, claudeDir: string): Promise<Foun
   };
 }
 
+/** The first `n` bytes of a file as text (never the whole file). */
+async function readHead(path: string, n: number): Promise<string> {
+  const fh = await open(path, "r").catch(() => undefined);
+  if (!fh) return "";
+  try {
+    const b = Buffer.alloc(n);
+    const { bytesRead } = await fh.read(b, 0, n, 0);
+    return b.subarray(0, bytesRead).toString("utf8");
+  } catch {
+    return "";
+  } finally {
+    await fh.close();
+  }
+}
+
 /** The folder a project's conversations were held in: the `cwd` of the first lines of its newest transcript. */
 export async function cwdOf(claudeDir: string): Promise<string | undefined> {
   const files = (await readdir(claudeDir).catch(() => [] as string[])).filter((f) =>
@@ -243,7 +254,7 @@ export async function cwdOf(claudeDir: string): Promise<string | undefined> {
     })),
   );
   for (const { f } of dated.sort((a, b) => b.t - a.t).slice(0, 3)) {
-    const head = (await readFile(join(claudeDir, f), "utf8").catch(() => "")).slice(0, 200_000);
+    const head = await readHead(join(claudeDir, f), 200_000);
     const cwd = /"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(head)?.[1];
     if (cwd) return JSON.parse(`"${cwd}"`) as string;
   }

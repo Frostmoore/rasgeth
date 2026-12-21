@@ -29,7 +29,6 @@ const opened: ClaudeOpened = {
       onThisComputer: true,
       conversations: 4,
       conversationBytes: 3_000_000,
-      tooBig: 1,
       memory: 2,
     },
     {
@@ -39,7 +38,6 @@ const opened: ClaudeOpened = {
       onThisComputer: false,
       conversations: 1,
       conversationBytes: 20_000,
-      tooBig: 0,
       memory: 0,
     },
   ],
@@ -53,7 +51,6 @@ const conv = (id: string, title: string, over: Partial<ClaudeConversationInfo> =
   assistantMessages: 4,
   approximate: false,
   size: 40_000,
-  tooBig: false,
   imported: false,
   ...over,
 });
@@ -62,7 +59,7 @@ const lists: Record<string, ClaudeConversationInfo[]> = {
     conv("c1", "Sistemare il menu", { lastAt: "2026-03-05T10:00:00Z" }),
     conv("c2", "Pagina contatti", { approximate: true, userMessages: 100 }),
     conv("c3", "Già portata", { imported: true }),
-    conv("c4", "Enorme", { tooBig: true, size: 60_000_000 }),
+    conv("c4", "Enorme", { size: 235_000_000 }),
   ],
   "-vecchio-pc-shop": [conv("s1", "Carrello")],
 };
@@ -89,7 +86,6 @@ const preview: ImportPreview = {
         memory: 2,
         conversations: 4,
         conversationBytes: 3_000_000,
-        conversationsTooBig: 1,
         secrets: [],
         machine: [],
         bytes: 3_000_000,
@@ -114,7 +110,6 @@ const preview: ImportPreview = {
         memory: 0,
         conversations: 1,
         conversationBytes: 20_000,
-        conversationsTooBig: 0,
         secrets: [],
         machine: [],
         bytes: 20_000,
@@ -324,22 +319,22 @@ describe("Claude Code explorer", () => {
     expect(calls.open).toEqual([{ kind: "archive", uploadId: "up_1" }]);
   });
 
-  it("lists conversations, none chosen; too big cannot be chosen; all and none work", async () => {
+  it("lists conversations, none chosen; any size can be chosen; all and none work", async () => {
     const r = await openFolder();
     fireEvent.click(r.getByText("sito"));
     await r.findByText("Sistemare il menu");
     expect(document.body.textContent).toContain("circa 104 messaggi");
     expect(document.body.textContent).toContain("già importata");
-    expect(document.body.textContent).toContain("troppo grande");
+    expect(document.body.textContent).not.toContain("troppo grande");
     expect(document.querySelectorAll('[role="switch"][aria-checked="true"]').length).toBe(0);
-    expect((switchOf("Enorme") as HTMLButtonElement).disabled).toBe(true);
+    expect((switchOf("Enorme") as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(switchOf("Pagina contatti"));
     expect(switchOf("Pagina contatti").getAttribute("aria-checked")).toBe("true");
     expect(document.body.textContent).toContain("scelte: 1");
     fireEvent.click(btn("Tutte"));
     expect(switchOf("Sistemare il menu").getAttribute("aria-checked")).toBe("true");
     expect(switchOf("Già portata").getAttribute("aria-checked")).toBe("false");
-    expect(switchOf("Enorme").getAttribute("aria-checked")).toBe("false");
+    expect(switchOf("Enorme").getAttribute("aria-checked")).toBe("true");
     fireEvent.click(btn("Nessuna"));
     expect(document.querySelectorAll('[role="switch"][aria-checked="true"]').length).toBe(0);
   });

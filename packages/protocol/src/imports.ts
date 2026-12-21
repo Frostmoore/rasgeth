@@ -73,8 +73,6 @@ export const IMPORT_NOTES = [
   "machine-lines",
   /** No repository address: it can be left where it is or copied, not cloned. */
   "no-remote",
-  /** Claude Code conversations above the size cap (`arg`: how many) stay out. */
-  "conversations-too-big",
 ] as const;
 export type ImportNoteCode = (typeof IMPORT_NOTES)[number];
 export interface ImportNote {
@@ -117,10 +115,9 @@ export interface ImportItem {
     notes: number;
     /** Claude's own memory of it. */
     memory: number;
-    /** Its Claude Code conversations that can come (brought only when chosen), their size and those left out. */
+    /** Its Claude Code conversations that can come (brought only when chosen, any size) and their size. */
     conversations: number;
     conversationBytes: number;
-    conversationsTooBig: number;
     secrets: string[];
     machine: { file: string; line: number; text: string; why: string }[];
     bytes: number;
@@ -234,10 +231,9 @@ export interface ClaudeProjectInfo {
   path?: string;
   /** False: the folder is not on this computer (another disk or machine): conversations and notes only. */
   onThisComputer: boolean;
-  /** Conversations (`.jsonl`), their size together, and how many are above the size cap. */
+  /** Conversations (`.jsonl`) and their size together. */
   conversations: number;
   conversationBytes: number;
-  tooBig: number;
   /** Claude's own memory of it (`memory/*.md`). */
   memory: number;
 }
@@ -267,8 +263,6 @@ export interface ClaudeConversationInfo {
   /** True for big files: the counts are an estimate from the start of the file. */
   approximate: boolean;
   size: number;
-  /** Above the size cap (40 MB): it is listed but cannot be chosen. */
-  tooBig: boolean;
   /** Brought in before (an original `claude-code:<id>` is there already). */
   imported: boolean;
 }

@@ -692,7 +692,7 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
         });
     final selectable = [
       for (final x in rows)
-        if (x['tooBig'] != true && x['imported'] != true) '${x['id']}',
+        if (x['imported'] != true) '${x['id']}',
     ];
     return [
       Padding(
@@ -725,7 +725,6 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
     Set<String> ids,
   ) {
     final cid = '${x['id']}';
-    final big = x['tooBig'] == true;
     final on = ids.contains(cid);
     final msgs = (x['userMessages'] as num? ?? 0) + (x['assistantMessages'] as num? ?? 0);
     final from = _day(x['firstAt']);
@@ -733,65 +732,61 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
     final dim = TextStyle(color: c.dim, fontSize: 12);
     final reading = _looking[project] == cid;
     final pv = _previews[cid];
-    return Opacity(
-      opacity: big ? 0.6 : 1,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text(
-                        '${x['title']}',
-                        style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
-                      ),
-                      Text(
-                        [
-                          if (from.isNotEmpty && to.isNotEmpty && from != to)
-                            w('impClDates', {'from': from, 'to': to})
-                          else
-                            from + to,
-                          w(x['approximate'] == true ? 'impClMsgsApprox' : 'impClMsgs', {
-                            'n': '${msgs.toInt()}',
-                          }),
-                          _size(x['size'] as num? ?? 0),
-                          if (x['imported'] == true) w('impClImported'),
-                          if (big) w('impClTooBig'),
-                        ].join(' · '),
-                        style: dim,
-                      ),
-                    ],
-                  ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      '${x['title']}',
+                      style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      [
+                        if (from.isNotEmpty && to.isNotEmpty && from != to)
+                          w('impClDates', {'from': from, 'to': to})
+                        else
+                          from + to,
+                        w(x['approximate'] == true ? 'impClMsgsApprox' : 'impClMsgs', {
+                          'n': '${msgs.toInt()}',
+                        }),
+                        _size(x['size'] as num? ?? 0),
+                        if (x['imported'] == true) w('impClImported'),
+                      ].join(' · '),
+                      style: dim,
+                    ),
+                  ],
                 ),
-                TextButton(
-                  key: Key('impcl-read-$cid'),
-                  onPressed: () => unawaited(_read(project, cid)),
-                  child: Text(reading ? w('impClHide') : w('impClRead')),
-                ),
-                InkWell(
-                  key: Key('impcl-conv-$cid'),
-                  onTap: big ? null : () => _pick(p, on ? ({...ids}..remove(cid)) : {...ids, cid}),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: RgSwitch(on: on),
-                  ),
-                ),
-              ],
-            ),
-            if (reading)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: pv == null ? Text(w('impLooking'), style: dim) : _chat(c, pv),
               ),
-          ],
-        ),
+              TextButton(
+                key: Key('impcl-read-$cid'),
+                onPressed: () => unawaited(_read(project, cid)),
+                child: Text(reading ? w('impClHide') : w('impClRead')),
+              ),
+              InkWell(
+                key: Key('impcl-conv-$cid'),
+                onTap: () => _pick(p, on ? ({...ids}..remove(cid)) : {...ids, cid}),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: RgSwitch(on: on),
+                ),
+              ),
+            ],
+          ),
+          if (reading)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: pv == null ? Text(w('impLooking'), style: dim) : _chat(c, pv),
+            ),
+        ],
       ),
     );
   }
