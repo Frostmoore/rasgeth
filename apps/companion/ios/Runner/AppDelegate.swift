@@ -128,6 +128,8 @@ final class NodeFolders: NSObject, UIDocumentPickerDelegate {
       switch call.method {
       case "grants":
         result(["allFiles": false, "accessibility": false, "sdk": 0, "manufacturer": "apple"])
+      case "machine":
+        result(machineFacts())
       case "folders":
         result(shared.resolveAll())
       case "pickFolder":
@@ -140,6 +142,37 @@ final class NodeFolders: NSObject, UIDocumentPickerDelegate {
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  /// What this iPhone or iPad is, as raw facts (machine.dart puts the words together). Untested here.
+  private static func machineFacts() -> [String: Any] {
+    var info = utsname()
+    uname(&info)
+    let identifier = withUnsafePointer(to: &info.machine) {
+      $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) }
+    }
+    let device = UIDevice.current
+    var facts: [String: Any] = [
+      "model": identifier,
+      "systemName": device.systemName,
+      "release": device.systemVersion,
+      "totalMb": Int(ProcessInfo.processInfo.physicalMemory / (1024 * 1024)),
+      "cores": ProcessInfo.processInfo.processorCount,
+    ]
+    if let attrs = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory()) {
+      if let total = attrs[.systemSize] as? NSNumber { facts["diskTotalBytes"] = total.int64Value }
+      if let free = attrs[.systemFreeSize] as? NSNumber { facts["diskFreeBytes"] = free.int64Value }
+    }
+    let screen = UIScreen.main
+    facts["width"] = Int(screen.nativeBounds.width)
+    facts["height"] = Int(screen.nativeBounds.height)
+    facts["density"] = Double(screen.scale)
+    device.isBatteryMonitoringEnabled = true
+    if device.batteryLevel >= 0 {
+      facts["batteryPercent"] = Int((device.batteryLevel * 100).rounded())
+      facts["charging"] = device.batteryState == .charging || device.batteryState == .full
+    }
+    return facts
   }
 
   private var bookmarks: [Data] {

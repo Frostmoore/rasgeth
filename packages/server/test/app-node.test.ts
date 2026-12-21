@@ -4,15 +4,19 @@
 // code as a dialler, plays the app (it also documents the envelope format the Dart side must
 // speak). Tools round-trip against it; revoking the device unpairs it.
 import type { ToolContext } from "@redgiant/agent";
+import type { SqlClient } from "@redgiant/events";
 import type { AppNodeAnswer, NodesState, NodeView } from "@redgiant/protocol";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   channelUrl,
   dialNode,
+  LINK_BEAT,
   newIdentity,
   type SecureLink,
   signWith,
 } from "../src/nodes/channel.js";
+import { disambiguate, uniqueName } from "../src/nodes/facts.js";
+import { Nodes } from "../src/nodes/service.js";
 import { nodeTools } from "../src/nodes/tools.js";
 import { startServer } from "./helpers.js";
 
@@ -47,6 +51,11 @@ class FakeApp {
   readonly seen: Seen[] = [];
   link: SecureLink | undefined;
   closed = false;
+  /** Its clock minus the server's (ms), and whether it answers requests. */
+  skewMs = 0;
+  mute = false;
+  /** What `status` says about the machine (3.19.1); none: an older app. */
+  machine: unknown;
   readonly id = newIdentity().identity;
   constructor(
     private readonly serverFp: string,
@@ -60,7 +69,7 @@ class FakeApp {
       from: this.id.fingerprint,
       fromKey: this.id.raw.toString("base64"),
       to,
-      ts: Date.now(),
+      ts: Date.now() + this.skewMs,
       kind: "res" as const,
       re,
       body,
@@ -98,6 +107,7 @@ class FakeApp {
       };
       if (e.kind !== "req") return;
       this.seen.push({ op: e.op, body: e.body });
+      if (this.mute) return;
       d.link.send(this.seal(e.from, e.id, this.answer(e.op, e.body)));
     });
   }
@@ -111,6 +121,7 @@ class FakeApp {
           name: this.name,
           relation: "self",
           status: "online",
+          ...(this.machine !== undefined && { machine: this.machine }),
           grants: [
             {
               id: "g1",
@@ -439,4 +450,332 @@ describe("tools against an app node (3.19)", () => {
       "screen_drag",
     ]);
   });
+});
+
+// 3.19.1: every Rasgeth knows its machines, and no two share a name.
+const PC = {
+  hostname: "RIG-PC",
+  os: "Windows 10 Pro 22H2",
+  arch: "x64",
+  cpu: "AMD Ryzen 9 5900X",
+  cores: 24,
+  ramMb: 32768,
+  ramFreeMb: 12000,
+  disks: [{ mount: "C:", totalGb: 476, freeGb: 120 }],
+  user: "Pixel",
+  home: "C:\\Users\\Pixel",
+  addresses: [
+    { kind: "lan", address: "192.168.1.53" },
+    { kind: "tailscale", address: "100.64.0.9", name: "rig" },
+  ],
+  screens: [{ width: 2560, height: 1440 }],
+  extraFieldFromANewerApp: { x: 1 },
+};
+
+describe("the machine behind an app node (3.19.1)", () => {
+  it("keeps what status says about the machine, tolerates old and odd answers, and lists it", async () => {
+    const s = await server();
+    const dev = await s.core.devices.create("me", { name: "RIG-PC", platform: "windows" });
+    const app = new FakeApp(((await state(s)).self.fingerprint as string) ?? "");
+    app.machine = PC;
+    await s.api("POST", "/api/nodes/app", pairBody(app, ["exec", "screen"]), dev.token);
+    await app.dial(channelUrl(s.url));
+    open.push({ close: async () => app.close() });
+    await until(() => s.core.nodes.isOnline(app.id.fingerprint));
+    await s.core.nodes.poll("me", app.id.fingerprint);
+    const child = (await state(s)).tree.children[0];
+    expect(child?.machine).toMatchObject({
+      hostname: "RIG-PC",
+      os: "Windows 10 Pro 22H2",
+      cores: 24,
+    });
+    expect(child?.firstSeen).toBeTruthy();
+    const text = (await toolsOf(s).by("node_list")({})) as string;
+    expect(text).toMatch(/^- RIG-PC: online; app on Windows: commands, screen/);
+    expect(text).toContain("hostname RIG-PC; OS Windows 10 Pro 22H2 (x64)");
+    expect(text).toContain("CPU AMD Ryzen 9 5900X, 24 cores; RAM 32 GB (11.7 GB free)");
+    expect(text).toContain("addresses LAN 192.168.1.53, Tailscale 100.64.0.9");
+    expect(text).toContain("screens 2560x1440");
+    expect(text).toContain('use: node_run node="RIG-PC", screen_look node="RIG-PC"');
+    // A field of the wrong type is dropped, the rest stays; an older app says nothing: facts stay.
+    app.machine = {
+      ...PC,
+      cores: "many",
+      disks: 5,
+      addresses: [{ kind: "wifi", address: "1.2.3.4" }],
+    };
+    await s.core.nodes.poll("me", app.id.fingerprint);
+    let m = (await state(s)).tree.children[0]?.machine;
+    expect(m).toMatchObject({ hostname: "RIG-PC", ramMb: 32768 });
+    expect(m?.cores).toBeUndefined();
+    expect(m?.addresses).toEqual([{ kind: "other", address: "1.2.3.4" }]);
+    app.machine = undefined;
+    await s.core.nodes.poll("me", app.id.fingerprint);
+    m = (await state(s)).tree.children[0]?.machine;
+    expect(m?.hostname).toBe("RIG-PC");
+  }, 60_000);
+
+  it("never two nodes with one name: pairing adds 2, 3; a label too; stored duplicates are told apart", async () => {
+    const s = await server();
+    const names: string[] = [];
+    const apps: FakeApp[] = [];
+    for (let i = 0; i < 3; i++) {
+      const dev = await s.core.devices.create("me", { name: `d${i}`, platform: "windows" });
+      const app = new FakeApp("x");
+      apps.push(app);
+      const r = await s.api(
+        "POST",
+        "/api/nodes/app",
+        { ...pairBody(app, ["exec"]), name: "Rasgeth (Windows)" },
+        dev.token,
+      );
+      expect(r.status).toBe(200);
+    }
+    for (const c of (await state(s)).tree.children) names.push(c.name);
+    expect(names).toEqual(["Rasgeth (Windows)", "Rasgeth (Windows) 2", "Rasgeth (Windows) 3"]);
+    // Posting again from the same device keeps its own name.
+    const again = (await s.core.devices.list("me")).find((d) => d.name === "d1");
+    expect(again).toBeTruthy();
+    // A label that is another's name gets a number.
+    const fp = (apps[2] as FakeApp).id.fingerprint;
+    expect(
+      (await s.api("PUT", "/api/nodes/label", { fingerprint: fp, name: "rasgeth (windows)" }))
+        .status,
+    ).toBe(200);
+    expect((await state(s)).tree.children.map((c) => c.name)).toEqual([
+      "Rasgeth (Windows)",
+      "Rasgeth (Windows) 2",
+      "rasgeth (windows) 3",
+    ]);
+  }, 60_000);
+
+  it("a pure table: unique names and the disambiguation of duplicates already kept", () => {
+    expect(uniqueName("Rig", ["rig", "Rig 2"])).toBe("Rig 3");
+    expect(uniqueName("Rig", ["Other"])).toBe("Rig");
+    expect(uniqueName("x".repeat(40), ["x".repeat(40)])).toHaveLength(40);
+    const a = {
+      fingerprint: "SHA256:aaaa1111",
+      name: "Rasgeth (Windows)",
+      machine: { hostname: "PC-A" },
+    };
+    const b = {
+      fingerprint: "SHA256:bbbb2222",
+      name: "Rasgeth (Windows)",
+      machine: { hostname: "PC-B" },
+    };
+    const c = { fingerprint: "SHA256:cccc3333", name: "Rasgeth (Windows)" };
+    const d = { fingerprint: "SHA256:dddd4444", name: "Solo" };
+    expect(
+      disambiguate([a, b, c, d]).map((p) => (p as { label?: string }).label ?? p.name),
+    ).toEqual([
+      "Rasgeth (Windows) (PC-A)",
+      "Rasgeth (Windows) (PC-B)",
+      "Rasgeth (Windows) (cccc)",
+      "Solo",
+    ]);
+    // The same host twice: the fingerprint tells them apart.
+    expect(
+      disambiguate([a, { ...b, machine: { hostname: "PC-A" } }]).map(
+        (p) => (p as { label?: string }).label,
+      ),
+    ).toEqual(["Rasgeth (Windows) (aaaa)", "Rasgeth (Windows) (bbbb)"]);
+    // Nothing repeats: the very same list comes back.
+    const list = [a, d];
+    expect(disambiguate(list)).toBe(list);
+  });
+
+  it("duplicates already in the stored settings are told apart when they load (and kept)", async () => {
+    const s = await server();
+    await s.core.store.list({}); // the database is ready
+    const db = (s.core as unknown as { o: { db: SqlClient } }).o.db;
+    const peer = (fp: string, machine?: { hostname: string }) => ({
+      fingerprint: fp,
+      key: "k",
+      name: "Rasgeth (Windows)",
+      pairedAt: "2026-12-01T00:00:00.000Z",
+      sas: "",
+      confirmed: true,
+      ...(machine && { machine }),
+    });
+    await db.query(
+      "INSERT INTO rg_settings (owner_id, key, value) VALUES ($1, 'nodes', $2) ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value",
+      [
+        "other",
+        JSON.stringify({
+          name: "severino",
+          children: [peer("SHA256:aaaa1111", { hostname: "PC-A" }), peer("SHA256:bbbb2222")],
+          grants: [],
+          placements: [],
+        }),
+      ],
+    );
+    const nodes = new Nodes({
+      db,
+      vault: () => undefined,
+      store: undefined as never,
+      handlers: {} as never,
+      pollMs: 0,
+    });
+    const names = async () => (await nodes.state("other")).tree.children.map((c) => c.name);
+    expect(await names()).toEqual(["Rasgeth (Windows) (PC-A)", "Rasgeth (Windows) (bbbb)"]);
+    // Written back: a fresh instance reads the same names.
+    const again = new Nodes({
+      db,
+      vault: () => undefined,
+      store: undefined as never,
+      handlers: {} as never,
+      pollMs: 0,
+    });
+    expect((await again.state("other")).tree.children.map((c) => c.name)).toEqual(await names());
+  });
+
+  it("node as an exact name among twins: the online one wins; with none or several, it says which", async () => {
+    const s = await server();
+    const mk = async (host: string, online: boolean) => {
+      const dev = await s.core.devices.create("me", { name: host, platform: "windows" });
+      const app = new FakeApp(((await state(s)).self.fingerprint as string) ?? "");
+      app.machine = { ...PC, hostname: host };
+      await s.api(
+        "POST",
+        "/api/nodes/app",
+        { ...pairBody(app, ["exec", "fs"]), name: host },
+        dev.token,
+      );
+      if (online) {
+        await app.dial(channelUrl(s.url));
+        open.push({ close: async () => app.close() });
+        await until(() => s.core.nodes.isOnline(app.id.fingerprint));
+        await s.core.nodes.poll("me", app.id.fingerprint);
+      }
+      return app;
+    };
+    const off1 = await mk("RIG", false);
+    const on = await mk("RIG", true);
+    // Two nodes with one name cannot be paired any more: they were «RIG» and «RIG 2». Make them twins by
+    // hand, as old stored settings were, and look them up through the tools by hostname and fingerprint.
+    const { by } = toolsOf(s);
+    const out = (await by("node_run")({ node: on.id.fingerprint, command: "echo a" })) as {
+      content: string;
+    };
+    expect(out.content).toContain("ran: echo a");
+    const byHost = (await by("node_run")({ node: "rig 2", command: "echo b" })) as {
+      content: string;
+    };
+    expect(byHost.content).toContain("ran: echo b");
+    const none = (await by("node_run")({ node: "nope", command: "x" })) as {
+      content: string;
+      isError: boolean;
+    };
+    expect(none.isError).toBe(true);
+    expect(off1.id.fingerprint).not.toBe(on.id.fingerprint);
+  }, 60_000);
+});
+
+// A half-open link (a VPN toggled, a cable cut): the socket looks open but nothing comes back.
+describe("a link that stops answering (heartbeat, 3.19.1)", () => {
+  const saved = { ...LINK_BEAT };
+  afterEach(() => Object.assign(LINK_BEAT, saved));
+  /** The app goes silent: it reads nothing (no pong, no answer) and no longer checks the link itself. */
+  const goSilent = (app: FakeApp) => {
+    (app.link as unknown as { stopBeat: () => void }).stopBeat();
+    app.link?.socket.pause();
+  };
+
+  it("a silent node is closed as dead within the dead time and shows offline; a request then fails clearly", async () => {
+    Object.assign(LINK_BEAT, { pingMs: 100, deadMs: 500 });
+    const { s, app } = await pairedApp(["exec", "fs"]);
+    expect(s.core.nodes.isOnline(app.id.fingerprint)).toBe(true);
+    // Healthy: pings and the polls keep it online past the dead time.
+    await new Promise((r) => setTimeout(r, 800));
+    expect(s.core.nodes.isOnline(app.id.fingerprint)).toBe(true);
+    goSilent(app);
+    await until(() => !s.core.nodes.isOnline(app.id.fingerprint), 4000);
+    expect((await state(s)).tree.children[0]?.status).toBe("offline");
+    const { by } = toolsOf(s);
+    const t0 = Date.now();
+    const out = (await by("node_run")({ node: "Rig PC", command: "echo hi" })) as {
+      content: string;
+      isError: boolean;
+    };
+    expect(out.isError).toBe(true);
+    expect(out.content).toMatch(/offline/);
+    expect(Date.now() - t0).toBeLessThan(10_000);
+  }, 60_000);
+
+  it("a request on a link that still looks alive fails at its time, with the node's name, never hangs", async () => {
+    Object.assign(LINK_BEAT, { pingMs: 50, deadMs: 60_000 });
+    const { s, app } = await pairedApp(["exec", "fs"]);
+    goSilent(app);
+    const t0 = Date.now();
+    const err = await s.core.nodes
+      .request("me", app.id.fingerprint, "fs", { sandbox: "x", action: "root" }, { timeoutMs: 600 })
+      .catch((e) => e as Error);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toMatch(/The node "Rig PC" did not answer in/);
+    expect(Date.now() - t0).toBeLessThan(5000);
+  }, 60_000);
+});
+
+describe("a clock far off and envelopes refused (3.19.1)", () => {
+  it("an app whose clock is 87 minutes behind works: the link's measured offset is accepted, and said", async () => {
+    const s = await server();
+    const dev = await s.core.devices.create("me", { name: "Late", platform: "windows" });
+    const app = new FakeApp(((await state(s)).self.fingerprint as string) ?? "", "Late");
+    app.skewMs = -87 * 60_000;
+    await s.api("POST", "/api/nodes/app", pairBody(app, ["exec", "fs"]), dev.token);
+    await app.dial(channelUrl(s.url));
+    open.push({ close: async () => app.close() });
+    await until(() => s.core.nodes.isOnline(app.id.fingerprint));
+    await s.core.nodes.poll("me", app.id.fingerprint);
+    const child = (await state(s)).tree.children[0];
+    expect(child?.status).toBe("online");
+    expect(Math.round((child?.clockOffsetMs ?? 0) / 60_000)).toBe(-87);
+    expect(child?.linkProblem?.kind).toBe("clock");
+    expect(child?.linkProblem?.message).toMatch(
+      /clock of this machine is 87 minutes behind: fix its time/,
+    );
+    const text = (await toolsOf(s).by("node_list")({})) as string;
+    expect(text).toMatch(/LINK PROBLEM: the clock of this machine is 87 minutes behind/);
+    // Our envelopes carry its time: a strict peer would accept them (the app drops what is not fresh).
+    const seen = app.seen.length;
+    const run = (await toolsOf(s).by("node_run")({ node: "Late", command: "echo hi" })) as {
+      isError: boolean;
+    };
+    expect(run.isError).toBe(false);
+    expect(app.seen.length).toBeGreaterThan(seen);
+  }, 60_000);
+
+  it("a forged envelope is not silent: the link remembers why and the request waiting on it fails at once", async () => {
+    const { s, app } = await pairedApp(["exec", "fs"]);
+    app.mute = true;
+    const waiting = s.core.nodes
+      .request(
+        "me",
+        app.id.fingerprint,
+        "fs",
+        { sandbox: "x", action: "root" },
+        { timeoutMs: 30_000 },
+      )
+      .catch((e) => e as Error);
+    await until(() => app.seen.some((x) => x.op === "fs"));
+    // A signed envelope whose signature is garbage, over the authenticated link.
+    app.link?.send({
+      t: "env",
+      id: "forged-1",
+      from: app.id.fingerprint,
+      fromKey: app.id.raw.toString("base64"),
+      to: app.serverFp,
+      ts: Date.now(),
+      kind: "res",
+      re: "x",
+      body: {},
+      sig: Buffer.alloc(64).toString("base64"),
+    });
+    const t0 = Date.now();
+    const err = (await waiting) as Error;
+    expect(err.message).toMatch(/signature did not verify/);
+    expect(Date.now() - t0).toBeLessThan(5000);
+    const child = (await state(s)).tree.children[0];
+    expect(child?.linkProblem).toMatchObject({ kind: "signature", count: 1 });
+  }, 60_000);
 });

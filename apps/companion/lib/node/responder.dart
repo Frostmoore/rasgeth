@@ -36,6 +36,7 @@ class NodeResponder {
     required this.exec,
     required this.abilities,
     this.screen,
+    this.machine,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        guard = ReplayGuard(now: now),
@@ -45,12 +46,18 @@ class NodeResponder {
 
   /// The only machine whose envelopes count (set once pairing says who it is, when not known).
   String serverFingerprint;
-  final String name;
+
+  /// This machine's name on the server (the computer's name, or the person's own for it); the
+  /// person may rename it while the link is up.
+  String name;
   final NodeFiles files;
   final NodeExec exec;
 
   /// The screen, mouse and keyboard (null where the app has none to lend).
   final NodeScreen? screen;
+
+  /// The machine's facts for `status.machine` (null: the answer carries none).
+  final Future<Map<String, Object?>?> Function()? machine;
 
   /// What the person switched on now: `exec`, `fs`, `screen`.
   final Set<String> Function() abilities;
@@ -71,14 +78,23 @@ class NodeResponder {
     'grantedFrom': identity.fingerprint,
   };
 
-  Map<String, Object?> status() => {
-    'fingerprint': identity.fingerprint,
-    'name': name,
-    'relation': 'self',
-    'status': 'online',
-    'grants': [_grant],
-    'children': <Object?>[],
-  };
+  Future<Map<String, Object?>> status() async {
+    Map<String, Object?>? facts;
+    try {
+      facts = await machine?.call();
+    } on Object {
+      // The facts are a courtesy: a failing probe never fails the answer.
+    }
+    return {
+      'fingerprint': identity.fingerprint,
+      'name': name,
+      'relation': 'self',
+      'status': 'online',
+      'grants': [_grant],
+      'children': <Object?>[],
+      'machine': ?facts,
+    };
+  }
 
   /// A message from the link. [send] puts a signed envelope back on it. Anything that is not a
   /// fresh request, signed by the pinned server, for this app, is dropped without an answer.
@@ -97,7 +113,7 @@ class NodeResponder {
         : <String, dynamic>{};
     switch (op) {
       case 'status':
-        return reply({'ok': true, 'value': status()});
+        return reply({'ok': true, 'value': await status()});
       case 'cancel':
         final r = _ops['${body['target'] ?? ''}'];
         final stop = r != null && !r.settled;

@@ -16,6 +16,7 @@ import 'package:rgcompanion/api/transport.dart';
 import 'package:rgcompanion/api/types.dart';
 import 'package:rgcompanion/node/envelope.dart';
 import 'package:rgcompanion/node/link_channel.dart';
+import 'package:rgcompanion/node/machine.dart';
 import 'package:rgcompanion/node/node_host.dart';
 import 'package:rgcompanion/node/ops.dart';
 import 'package:rgcompanion/node/responder.dart';
@@ -34,7 +35,7 @@ Future<T> until<T>(FutureOr<T?> Function() f, {int ms = 10000}) async {
 }
 
 class _Rig {
-  _Rig(this.server, this.identity, this.home, this.responder, this.runner);
+  _Rig(this.server, this.identity, this.home, this.responder, this.runner, this.net);
 
   final FakeNodeServer server;
   final DeviceIdentity identity;
@@ -42,6 +43,8 @@ class _Rig {
   final NodeResponder responder;
   final NodeRunner runner;
   Set<String> abilities = {'exec', 'fs'};
+  Map<String, Object?>? machine;
+  final StreamController<void> net;
 
   static Future<_Rig> start({List<Duration>? delays}) async {
     final identity = (await DeviceIdentity.create()).identity;
@@ -49,6 +52,7 @@ class _Rig {
     final home = await Directory.systemTemp.createTemp('rg-node-link');
     final files = NodeFiles(home: home.path);
     late _Rig rig;
+    final net = StreamController<void>.broadcast();
     final responder = NodeResponder(
       identity: identity,
       serverFingerprint: server.fingerprint,
@@ -56,6 +60,7 @@ class _Rig {
       files: files,
       exec: NodeExec(files: files),
       abilities: () => rig.abilities,
+      machine: () async => rig.machine,
     );
     final runner = NodeRunner(
       dial: () => LinkChannel.dial(
@@ -65,8 +70,9 @@ class _Rig {
       ),
       responder: responder,
       delays: delays ?? const [Duration(milliseconds: 50)],
+      networkChanges: net.stream,
     );
-    rig = _Rig(server, identity, home, responder, runner);
+    rig = _Rig(server, identity, home, responder, runner, net);
     return rig;
   }
 
@@ -99,6 +105,53 @@ void main() {
     if (!rigUp) return;
     rigUp = false;
     await rig.stop();
+  });
+
+  test('a network change closes the link and dials again at once, without the wait', () async {
+    await up(delays: const [Duration(minutes: 5)]);
+    final again = rig.server.nextLink();
+    rig.net.add(null);
+    final second = await again.timeout(const Duration(seconds: 5));
+    await until(() => rig.runner.state.value.phase == NodeLinkPhase.linked);
+    expect(second, isNot(same(link)));
+    final r = (await second.ask('status', {}))!;
+    expect(r['ok'], true);
+  });
+
+  test('the idle watchdog: touched links live, a silent one dies once', () {
+    var now = DateTime(2026, 12, 21, 10);
+    var dead = 0;
+    final w = IdleWatchdog(
+      limit: const Duration(seconds: 45),
+      onDead: () => dead++,
+      now: () => now,
+    );
+    now = now.add(const Duration(seconds: 44));
+    expect(w.check(), isFalse);
+    w.touch();
+    now = now.add(const Duration(seconds: 44));
+    expect(w.check(), isFalse);
+    now = now.add(const Duration(seconds: 2));
+    expect(w.check(), isTrue);
+    expect(w.check(), isTrue);
+    expect(dead, 1);
+  });
+
+  test('status carries the machine when the app has its facts, and none when it has not', () async {
+    await up();
+    var v = (await link.ask('status', {}))!['value'] as Map<String, dynamic>;
+    expect(v.containsKey('machine'), isFalse);
+    rig.machine = {
+      'hostname': 'DESKTOP-DH869G4',
+      'os': 'Windows 10 Pro 22H2',
+      'ramMb': 16384,
+      'disks': [
+        {'mount': 'C:\\', 'totalGb': 476, 'freeGb': 120},
+      ],
+    };
+    v = (await link.ask('status', {}))!['value'] as Map<String, dynamic>;
+    expect((v['machine'] as Map)['hostname'], 'DESKTOP-DH869G4');
+    expect((v['machine'] as Map)['ramMb'], 16384);
   });
 
   test('status: who it is, and the right «use» held by the server only', () async {
@@ -347,6 +400,79 @@ void main() {
       delays: const [Duration(milliseconds: 50)],
     );
 
+    test('pairing names the machine after the computer, not «Rasgeth (Windows)»', () async {
+      final h = NodeHost(
+        tokens: tokens,
+        prefs: prefs,
+        servers: () => [saved],
+        clientFor: (s, t) => RedGiantClient(
+          s.base,
+          token: t,
+          transport: _PairTransport(server, calls, (k) async {
+            server.allow(await fingerprintOf(base64.decode(k)));
+          }),
+        ),
+        platform: DevicePlatform.windows,
+        deviceName: 'Rasgeth (Windows)',
+        home: home.path,
+        delays: const [Duration(milliseconds: 50)],
+        probe: MachineProbe(
+          platform: DevicePlatform.windows,
+          hostname: 'DESKTOP-DH869G4',
+          run: (exe, args) async => null,
+          addresses: () async => const [],
+          screens: () => const [],
+        ),
+      );
+      await h.load();
+      final next = server.nextLink();
+      await h.setOn(true);
+      await next;
+      final body = jsonDecode(_lastBody) as Map<String, dynamic>;
+      expect(body['name'], 'DESKTOP-DH869G4');
+      await h.stopAll();
+    });
+
+    test('rename: kept, sent to the server as the node label, used by the next pairing', () async {
+      final h = NodeHost(
+        tokens: tokens,
+        prefs: prefs,
+        servers: () => [saved],
+        clientFor: (s, t) => RedGiantClient(
+          s.base,
+          token: t,
+          transport: _PairTransport(server, calls, (k) async {
+            pairedKey = k;
+            server.allow(await fingerprintOf(base64.decode(k)));
+          }),
+        ),
+        platform: DevicePlatform.linux,
+        deviceName: 'Rasgeth (Linux)',
+        home: home.path,
+        delays: const [Duration(milliseconds: 50)],
+        probe: MachineProbe(
+          platform: DevicePlatform.linux,
+          hostname: 'box',
+          run: (exe, args) async => null,
+          addresses: () async => const [],
+          screens: () => const [],
+        ),
+      );
+      await h.load();
+      expect(await h.nodeName(), 'box');
+      final next = server.nextLink();
+      await h.setOn(true);
+      await next;
+      await h.rename('Studio PC');
+      expect(calls.last, 'PUT /api/nodes/label Bearer rgd_token');
+      final put = jsonDecode(_lastBody) as Map<String, dynamic>;
+      expect(put['name'], 'Studio PC');
+      expect(put['fingerprint'], await fingerprintOf(base64.decode(pairedKey)));
+      expect(await prefs.get(nodeNamePref), 'Studio PC');
+      expect(await h.nodeName(), 'Studio PC');
+      await h.stopAll();
+    });
+
     test('off by default: nothing is paired, nothing is dialled', () async {
       final h = host();
       await h.load();
@@ -444,8 +570,8 @@ class _PairTransport implements Transport {
     Duration timeout = const Duration(seconds: 20),
   }) async {
     calls.add('$method $pathAndQuery ${headers['authorization']}');
+    if (method == 'POST' || method == 'PUT') _lastBody = utf8.decode(body!);
     if (method == 'POST') {
-      _lastBody = utf8.decode(body!);
       await onKey((jsonDecode(_lastBody) as Map<String, dynamic>)['publicKey'] as String);
     }
     Uint8List bytes(Object o) => Uint8List.fromList(utf8.encode(jsonEncode(o)));

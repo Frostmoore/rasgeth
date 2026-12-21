@@ -9,8 +9,11 @@ import 'package:flutter/material.dart';
 import '../api/types.dart' show DevicePlatform;
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
+import '../node/machine.dart';
+import '../node/node_host.dart' show NodeHost;
 import '../node/runner.dart';
 import '../theme/colors.dart';
+import '../ui/dialogs.dart' show askText;
 import '../ui/icons.dart';
 import '../ui/settings_kit.dart';
 import 'knowledge_kit.dart' show KbSwitchRow;
@@ -227,6 +230,8 @@ class _ThisDeviceScreenState extends State<ThisDeviceScreen> {
                   ],
                 ),
               ],
+              SectionHead(l.thisMachineTitle),
+              MachineCard(key: const Key('this-machine'), host: n),
             ],
           ],
         );
@@ -327,6 +332,195 @@ class _LinkLine extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// «123 GB» for a size given in MB (RAM) or GB (disks), as the person reads it.
+String _gbText(int gb) => '$gb GB';
+
+String _ramText(AppLocalizations l, int? freeMb, int? totalMb) {
+  if (totalMb == null) return '';
+  final total = _gbText((totalMb / 1024).round());
+  if (freeMb == null) return total;
+  return l.thisMachineFreeOf(_gbText((freeMb / 1024).round()), total);
+}
+
+/// «Questa macchina»: what Rasgeth knows about this computer or phone, and its name on Rasgeth
+/// with «Rinomina» (the person's own name, told to every Rasgeth this machine is paired with).
+class MachineCard extends StatefulWidget {
+  const MachineCard({super.key, required this.host});
+
+  final NodeHost host;
+
+  @override
+  State<MachineCard> createState() => _MachineCardState();
+}
+
+class _MachineCardState extends State<MachineCard> {
+  late final Future<MachineFacts> _facts = widget.host.machine.get(fresh: true);
+  late Future<String> _name = widget.host.nodeName();
+  String? _error;
+
+  Future<void> _rename(String current) async {
+    final l = AppLocalizations.of(context);
+    final name = await askText(
+      context,
+      title: l.thisMachineRenameTitle,
+      initial: current,
+      yes: l.thisMachineRenameSave,
+      fieldKey: const Key('this-machine-rename-field'),
+    );
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    String? error;
+    try {
+      await widget.host.rename(name);
+    } on Object catch (e) {
+      error = l.thisMachineRenameFailed('$e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _error = error;
+      _name = widget.host.nodeName();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    return SettingsCard(
+      children: [
+        FutureBuilder<MachineFacts>(
+          future: _facts,
+          builder: (context, snap) {
+            final f = snap.data;
+            if (f == null) {
+              return NoteLine(
+                key: const Key('this-machine-loading'),
+                icon: RgIcons.spinner,
+                text: l.thisMachineLoading,
+              );
+            }
+            final rows = <(String, String)>[
+              (l.thisMachineHostname, f.hostname),
+              (l.thisMachineSystem, f.os),
+              if (f.model != null) (l.thisMachineModel, f.model!),
+              if (f.cpu != null)
+                (
+                  l.thisMachineProcessor,
+                  f.cores == null ? f.cpu! : '${f.cpu} (${l.thisMachineCores(f.cores!)})',
+                ),
+              if (f.ramMb != null) (l.thisMachineMemory, _ramText(l, f.ramFreeMb, f.ramMb)),
+              if (f.disks.isNotEmpty)
+                (
+                  l.thisMachineDisks,
+                  [
+                    for (final d in f.disks)
+                      '${d.mount}  ${l.thisMachineFreeOf(_gbText(d.freeGb), _gbText(d.totalGb))}',
+                  ].join('\n'),
+                ),
+              if (f.addresses.isNotEmpty)
+                (
+                  l.thisMachineAddresses,
+                  [
+                    for (final a in f.addresses)
+                      switch (a.kind) {
+                        'lan' => '${a.address}  (${l.thisMachineLan})',
+                        'tailscale' => '${a.address}  (${l.thisMachineTailscale})',
+                        _ => a.address,
+                      },
+                  ].join('\n'),
+                ),
+              if (f.screens.isNotEmpty)
+                (
+                  l.thisMachineScreens,
+                  [for (final s in f.screens) '${s.width} x ${s.height}'].join('\n'),
+                ),
+              if (f.batteryPercent != null)
+                (
+                  l.thisMachineBattery,
+                  f.charging ? l.thisMachineCharging(f.batteryPercent!) : '${f.batteryPercent}%',
+                ),
+              if (f.user != null) (l.thisMachineUser, f.user!),
+            ];
+            return Column(
+              key: const Key('this-machine-facts'),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      RgIcon(
+                        widget.host.isPhone ? RgIcons.phone : RgIcons.monitor,
+                        size: 20,
+                        color: c.dim,
+                      ),
+                      Expanded(
+                        child: FutureBuilder<String>(
+                          future: _name,
+                          builder: (context, n) => Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(l.thisMachineName, style: TextStyle(color: c.dim, fontSize: 12)),
+                              Text(
+                                n.data ?? '',
+                                key: const Key('this-machine-name'),
+                                style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      FutureBuilder<String>(
+                        future: _name,
+                        builder: (context, n) => OutlinedButton(
+                          key: const Key('this-machine-rename'),
+                          onPressed: n.hasData ? () => unawaited(_rename(n.data!)) : null,
+                          child: Text(l.thisMachineRename),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _error!,
+                        key: const Key('this-machine-error'),
+                        style: TextStyle(color: c.err, fontSize: 12.5),
+                      ),
+                    ),
+                  ),
+                for (final (label, value) in rows)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 118,
+                          child: Text(label, style: TextStyle(color: c.dim, fontSize: 12.5)),
+                        ),
+                        Expanded(
+                          child: SelectableText(
+                            value,
+                            style: TextStyle(color: c.text, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 8),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }

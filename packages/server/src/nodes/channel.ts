@@ -202,7 +202,17 @@ function keysOf(secret: Buffer, th: Buffer): { d2l: Buffer; l2d: Buffer } {
 }
 
 /** An open link: JSON messages in, JSON messages out, encrypted and in order. */
+/**
+ * The link's heartbeat: a WebSocket ping every `pingMs`; a link that has received nothing at all (a frame,
+ * a ping or a pong) for `deadMs` is dead (a cable cut, a VPN toggled: the socket still looks open) and is
+ * closed, so the node shows offline and the dialler reconnects. Ping and pong are the WebSocket's own, which
+ * every implementation answers by itself: the apps need no change. Tests lower the numbers.
+ */
+export const LINK_BEAT = { pingMs: 15_000, deadMs: 45_000 };
+
 export class SecureLink {
+  private lastHeard = Date.now();
+  private beat: NodeJS.Timeout | undefined;
   private sendCounter = 0n;
   private recvCounter = 0n;
   private readonly listeners = new Set<(m: unknown) => void>();
@@ -228,20 +238,51 @@ export class SecureLink {
     };
     this.backlog = pending;
     this.take = take;
+    const heard = () => {
+      this.lastHeard = Date.now();
+    };
+    ws.on("ping", heard);
+    ws.on("pong", heard);
+    this.beat = setInterval(() => {
+      if (this.closed) return this.stopBeat();
+      if (Date.now() - this.lastHeard > LINK_BEAT.deadMs) {
+        this.close(4008, "no answer: the link is dead");
+        try {
+          this.ws.terminate();
+        } catch {}
+        return;
+      }
+      try {
+        this.ws.ping();
+      } catch {}
+    }, LINK_BEAT.pingMs);
+    this.beat.unref();
     ws.on("message", (data: Buffer | string, isBinary: boolean) => {
+      heard();
       const b = Buffer.isBuffer(data) ? data : Buffer.from(data as string);
       if (this.backlog) this.backlog.push({ data: b, binary: isBinary });
       else take(b, isBinary);
     });
     ws.on("close", (code: number, reason: Buffer) => {
+      this.stopBeat();
       this.closed = true;
       for (const c of this.closers) c(code, reason.toString());
     });
     ws.on("error", () => {});
   }
 
+  private stopBeat() {
+    if (this.beat) clearInterval(this.beat);
+    this.beat = undefined;
+  }
+
+  /** Open, and heard from within the dead time (not just a socket object that exists). */
   get isOpen(): boolean {
-    return !this.closed && this.ws.readyState === WebSocket.OPEN;
+    return (
+      !this.closed &&
+      this.ws.readyState === WebSocket.OPEN &&
+      Date.now() - this.lastHeard <= LINK_BEAT.deadMs
+    );
   }
 
   private nonce(n: bigint): Buffer {
@@ -305,6 +346,7 @@ export class SecureLink {
   close(code = 1000, reason = ""): void {
     if (this.closed) return;
     this.closed = true;
+    this.stopBeat();
     try {
       this.ws.close(code, reason);
     } catch {}

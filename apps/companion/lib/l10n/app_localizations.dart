@@ -38628,6 +38628,144 @@ abstract class AppLocalizations {
   /// **'This device'**
   String get thisDeviceTitle;
 
+  /// No description provided for @thisMachineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This machine'**
+  String get thisMachineTitle;
+
+  /// No description provided for @thisMachineName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name on Rasgeth'**
+  String get thisMachineName;
+
+  /// No description provided for @thisMachineRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get thisMachineRename;
+
+  /// No description provided for @thisMachineRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of this machine'**
+  String get thisMachineRenameTitle;
+
+  /// No description provided for @thisMachineRenameSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get thisMachineRenameSave;
+
+  /// No description provided for @thisMachineRenameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rasgeth did not accept the new name: {why}'**
+  String thisMachineRenameFailed(String why);
+
+  /// No description provided for @thisMachineRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed'**
+  String get thisMachineRenamed;
+
+  /// No description provided for @thisMachineHostname.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer name'**
+  String get thisMachineHostname;
+
+  /// No description provided for @thisMachineSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get thisMachineSystem;
+
+  /// No description provided for @thisMachineModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get thisMachineModel;
+
+  /// No description provided for @thisMachineProcessor.
+  ///
+  /// In en, this message translates to:
+  /// **'Processor'**
+  String get thisMachineProcessor;
+
+  /// No description provided for @thisMachineMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get thisMachineMemory;
+
+  /// No description provided for @thisMachineDisks.
+  ///
+  /// In en, this message translates to:
+  /// **'Disks'**
+  String get thisMachineDisks;
+
+  /// No description provided for @thisMachineAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get thisMachineAddresses;
+
+  /// No description provided for @thisMachineScreens.
+  ///
+  /// In en, this message translates to:
+  /// **'Screens'**
+  String get thisMachineScreens;
+
+  /// No description provided for @thisMachineBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get thisMachineBattery;
+
+  /// No description provided for @thisMachineUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get thisMachineUser;
+
+  /// No description provided for @thisMachineCores.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} threads'**
+  String thisMachineCores(int n);
+
+  /// No description provided for @thisMachineFreeOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{free} free of {total}'**
+  String thisMachineFreeOf(String free, String total);
+
+  /// No description provided for @thisMachineCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}% charging'**
+  String thisMachineCharging(int n);
+
+  /// No description provided for @thisMachineLan.
+  ///
+  /// In en, this message translates to:
+  /// **'home network'**
+  String get thisMachineLan;
+
+  /// No description provided for @thisMachineTailscale.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailscale'**
+  String get thisMachineTailscale;
+
+  /// No description provided for @thisMachineLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading this machine'**
+  String get thisMachineLoading;
+
   /// No description provided for @thisDeviceSub.
   ///
   /// In en, this message translates to:

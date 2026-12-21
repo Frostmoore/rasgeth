@@ -224,6 +224,15 @@ jobs:
         shell: bash
         run: echo "RG_APP_VERSION=$(node -p "require('../../packaging/release-kind.json').version")" >> "$GITHUB_ENV"
       - run: flutter build windows --release --dart-define=RG_APP_VERSION=${{ env.RG_APP_VERSION }}
+      # The Visual C++ runtime must travel with the app (a clean Windows 10 has none: «VCRUNTIME140_1.dll
+      # not found»); windows/CMakeLists.txt installs it, this makes a missing file fail the job.
+      - name: The bundle carries the Visual C++ runtime
+        shell: pwsh
+        run: |
+          $dir = "build/windows/x64/runner/Release"
+          foreach ($f in "rasgeth-app.exe", "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll") {
+            if (-not (Test-Path (Join-Path $dir $f))) { "missing from the bundle: $f"; exit 1 }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: rasgeth-app-windows-x64

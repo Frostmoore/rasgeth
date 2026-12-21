@@ -19,6 +19,7 @@ import {
   wakeRequestOf,
 } from "@redgiant/tools";
 import { z } from "zod";
+import { describeFacts, factsOfNode, type MachineFacts } from "./facts.js";
 import type { NodeWorkspace } from "./remote.js";
 import { describeApp, NodeError } from "./service.js";
 
@@ -34,6 +35,11 @@ export interface NodeToolsHost {
       rights?: NodeRight[];
     }[]
   >;
+  /**
+   * The machines that are not nodes (3.19.1): this server's own host and the SSH machines the agent
+   * may use, as facts, listed after the nodes by node_list.
+   */
+  others?(ctx: ToolContext): Promise<MachineFacts[]>;
   /** The node the person pinned for this agent or its project. */
   pinned(ctx: ToolContext): Promise<string | undefined>;
   /** This project's sandbox on the node (made once, reused). */
@@ -62,13 +68,34 @@ const fail = (err: unknown) => ({ content: (err as Error).message, isError: true
 
 const size = (b?: number) => (b === undefined ? "?" : `${Math.round(b / 1024 ** 3)} GB`);
 
+/** A node in a few words for telling it from others with the same name. */
+function describeOne(n: {
+  name: string;
+  fingerprint: string;
+  online: boolean;
+  view?: NodeView;
+}): string {
+  const v = n.view;
+  return `"${n.name}" (${[
+    v?.app ? describeApp(v.app).split(":")[0] : "Rasgeth server",
+    v?.machine ? `hostname ${v.machine.hostname}` : undefined,
+    n.online
+      ? "online"
+      : `offline${v?.lastSeen ? `, last seen ${v.lastSeen.slice(0, 16).replace("T", " ")}` : ""}`,
+    `fingerprint ${n.fingerprint.replace(/^SHA256:/, "").slice(0, 8)}`,
+  ]
+    .filter(Boolean)
+    .join(", ")})`;
+}
+
 function line(
   n: { name: string; online: boolean; view?: NodeView; rights?: NodeRight[] },
   pinned: boolean,
 ): string {
   const c = n.view?.capabilities;
+  const seen = n.view?.lastSeen;
   const parts = [
-    `${n.name}${pinned ? " (pinned for you)" : ""}: ${n.online ? "online" : "offline"}`,
+    `${n.name}${pinned ? " (pinned for you)" : ""}: ${n.online ? "online" : `offline${seen ? `, last seen ${seen.slice(0, 16).replace("T", " ")} UTC` : ""}`}`,
   ];
   // Paired, but its person took away what this machine could do there: still shown, as such.
   if (n.rights && !n.rights.length) {
@@ -77,6 +104,8 @@ function line(
     );
     return `- ${parts.join("; ")}`;
   }
+  // The link refuses what it gets (a clock far off, a bad signature): said, never silent (3.19.1).
+  if (n.view?.linkProblem) parts.push(`LINK PROBLEM: ${n.view.linkProblem.message}`);
   const manages = n.rights?.includes("admin") ?? false;
   // An app (3.19): what it declared, not what a container would say.
   if (n.view?.app) parts.push(describeApp(n.view.app));
@@ -116,9 +145,29 @@ export function nodeTools(
   ): Promise<{ fingerprint: string; name: string; view?: NodeView }> => {
     const all = await host.nodes(ctx);
     if (named) {
-      const want = named.toLowerCase();
+      const want = named.trim().toLowerCase();
+      const same = (xs: typeof all) => {
+        if (xs.length <= 1) return xs[0];
+        // Several machines called the same: the one online if only one is; else the person decides.
+        const up = xs.filter((n) => n.online);
+        if (up.length === 1) return up[0];
+        throw new NodeError(
+          "invalid",
+          `Several nodes match "${named}" and it is not clear which: ${xs.map(describeOne).join("; ")}. Name one exactly (its fingerprint or hostname also work), and the person can rename a node in Settings > Nodes.`,
+        );
+      };
       const hit =
-        all.find((n) => n.name === named) ?? all.find((n) => n.name.toLowerCase() === want);
+        same(all.filter((n) => n.name === named)) ??
+        same(all.filter((n) => n.name.toLowerCase() === want)) ??
+        same(
+          all.filter(
+            (n) =>
+              n.fingerprint === named ||
+              n.fingerprint === `SHA256:${named}` ||
+              n.view?.app?.deviceId === named,
+          ),
+        ) ??
+        same(all.filter((n) => n.view?.machine?.hostname.toLowerCase() === want));
       if (!hit)
         throw new NodeError(
           "not-found",
@@ -144,16 +193,25 @@ export function nodeTools(
   const list: Tool<Record<string, never>> = {
     def: {
       name: "node_list",
-      description: `List the person's nodes (other ${PRODUCT_NAME} machines paired with this one, and the app on their computers and phones): whether each is online and what it offers (commands, models, storage, load; for an app: commands, files, screen). Run commands on one with node_run; look at an app's screen with screen_look.`,
+      description: `List every machine you can reach, one block each: the person's nodes (other ${PRODUCT_NAME} servers paired with this one, and the app on their computers and phones), this machine and the SSH machines. For each: its kind, online or offline (and when last seen), host name, system, CPU, RAM, disks, addresses (home network and Tailscale), user and home folder, what it can do (commands, files, screen) and how to use it. This is the live state; the system prompt has the facts as they were when the conversation began. Run commands on a node with node_run, look at an app's screen with screen_look, use SSH machines with ssh_run.`,
       inputSchema: { type: "object", properties: {} },
     },
     schema: z.object({}).strict() as unknown as z.ZodType<Record<string, never>>,
     async run(_input, ctx) {
       const all = await host.nodes(ctx);
-      if (!all.length)
+      const others = (await host.others?.(ctx).catch(() => [])) ?? [];
+      if (!all.length && !others.length)
         return `There are no nodes: the person pairs other ${PRODUCT_NAME} machines in Settings > Nodes.`;
       const pin = await host.pinned(ctx);
-      return all.map((n) => line(n, n.fingerprint === pin)).join("\n");
+      const blocks = all.map((n) => describeFacts(factsOfNode(n), line(n, n.fingerprint === pin)));
+      for (const f of others)
+        blocks.push(
+          describeFacts(
+            f,
+            `- ${f.name}: ${f.what}${f.kind === "this" ? "" : f.kind === "ssh" ? "" : "; online"}`,
+          ),
+        );
+      return blocks.join("\n");
     },
   };
 

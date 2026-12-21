@@ -254,7 +254,13 @@ describe("tools switched off (G34.5)", () => {
     // What the agent starts with is exactly what is on in its view (outside the catalog: none
     // here); what is off by default it can switch on.
     const onNames = mine.entries.filter((e) => e.state === "on").flatMap((e) => e.tools);
-    expect(sent.map((t) => t.name).sort()).toEqual(onNames.sort());
+    // The skill tools (the built-in guide to Rasgeth, 3.19.1) are not catalog entries.
+    expect(
+      sent
+        .map((t) => t.name)
+        .filter((n) => !n.startsWith("skill_"))
+        .sort(),
+    ).toEqual(onNames.sort());
     expect(mine.total).toBe(
       mine.entries.filter((e) => e.state === "on").reduce((n, e) => n + e.tokens, 0),
     );

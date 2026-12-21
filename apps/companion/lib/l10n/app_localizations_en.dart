@@ -22387,6 +22387,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thisDeviceTitle => 'This device';
 
   @override
+  String get thisMachineTitle => 'This machine';
+
+  @override
+  String get thisMachineName => 'Name on Rasgeth';
+
+  @override
+  String get thisMachineRename => 'Rename';
+
+  @override
+  String get thisMachineRenameTitle => 'Name of this machine';
+
+  @override
+  String get thisMachineRenameSave => 'Save';
+
+  @override
+  String thisMachineRenameFailed(String why) {
+    return 'Rasgeth did not accept the new name: $why';
+  }
+
+  @override
+  String get thisMachineRenamed => 'Renamed';
+
+  @override
+  String get thisMachineHostname => 'Computer name';
+
+  @override
+  String get thisMachineSystem => 'System';
+
+  @override
+  String get thisMachineModel => 'Model';
+
+  @override
+  String get thisMachineProcessor => 'Processor';
+
+  @override
+  String get thisMachineMemory => 'Memory';
+
+  @override
+  String get thisMachineDisks => 'Disks';
+
+  @override
+  String get thisMachineAddresses => 'Addresses';
+
+  @override
+  String get thisMachineScreens => 'Screens';
+
+  @override
+  String get thisMachineBattery => 'Battery';
+
+  @override
+  String get thisMachineUser => 'User';
+
+  @override
+  String thisMachineCores(int n) {
+    return '$n threads';
+  }
+
+  @override
+  String thisMachineFreeOf(String free, String total) {
+    return '$free free of $total';
+  }
+
+  @override
+  String thisMachineCharging(int n) {
+    return '$n% charging';
+  }
+
+  @override
+  String get thisMachineLan => 'home network';
+
+  @override
+  String get thisMachineTailscale => 'Tailscale';
+
+  @override
+  String get thisMachineLoading => 'Reading this machine';
+
+  @override
   String get thisDeviceSub => 'Let Rasgeth use this device';
 
   @override

@@ -108,6 +108,77 @@ export interface AppNodeAnswer {
   rights: NodeRight[];
 }
 
+/**
+ * What a machine says about itself (3.19.1): the app's `status` answer carries it, a Rasgeth server
+ * builds it from its own host. Everything but the host name and the system is optional, and a field
+ * that is missing or malformed (an older app, a newer one) is dropped, never an error.
+ */
+const opt = <T extends z.ZodTypeAny>(t: T) => t.optional().catch(undefined);
+export const AppMachine = z.object({
+  hostname: z.string().trim().min(1).max(200),
+  /** «Windows 10 Pro 22H2», «Android 15 (HyperOS)». */
+  os: z.string().trim().min(1).max(200),
+  osVersion: opt(z.string().max(200)),
+  arch: opt(z.string().max(40)),
+  /** The phone's or the PC's model, when known. */
+  model: opt(z.string().max(200)),
+  cpu: opt(z.string().max(200)),
+  cores: opt(z.number().int().min(1).max(4096)),
+  ramMb: opt(z.number().min(0)),
+  ramFreeMb: opt(z.number().min(0)),
+  disks: opt(
+    z
+      .array(
+        z.object({
+          mount: z.string().max(200),
+          totalGb: z.number().min(0),
+          freeGb: z.number().min(0),
+        }),
+      )
+      .max(32),
+  ),
+  user: opt(z.string().max(200)),
+  home: opt(z.string().max(500)),
+  addresses: opt(
+    z
+      .array(
+        z.object({
+          kind: z.enum(["lan", "tailscale", "other"]).catch("other"),
+          address: z.string().max(200),
+          name: opt(z.string().max(100)),
+        }),
+      )
+      .max(16),
+  ),
+  screens: opt(
+    z
+      .array(
+        z.object({
+          width: z.number().min(0),
+          height: z.number().min(0),
+          scale: opt(z.number().min(0)),
+        }),
+      )
+      .max(16),
+  ),
+  battery: opt(z.object({ percent: z.number().min(0).max(100), charging: z.boolean() })),
+});
+export type AppMachine = z.infer<typeof AppMachine>;
+
+/** A machine's own account of itself, or undefined when there is none worth keeping. */
+export function parseAppMachine(raw: unknown): AppMachine | undefined {
+  const r = AppMachine.safeParse(raw);
+  return r.success ? r.data : undefined;
+}
+
+/** What went wrong on a link, in English words the tools show (the page has its own). */
+export interface LinkProblem {
+  kind: "clock" | "signature" | "replay";
+  message: string;
+  at: string;
+  count: number;
+}
+
 /** An app node as the page and the tools see it. */
 export interface NodeApp {
   deviceId: string;
@@ -173,6 +244,17 @@ export interface NodeView {
   capabilities?: NodeCapabilities;
   /** Set when it is RGCompanion on a device of the person (3.19): what it declared. */
   app?: NodeApp;
+  /** What it says about its machine (3.19.1): host name, system, hardware, disks, addresses. */
+  machine?: AppMachine;
+  /** The first time this machine was seen here. */
+  firstSeen?: string;
+  /**
+   * Why this link drops what the machine sends (3.19.1): a clock too far off, a bad signature, a replay.
+   * The page and `node_list` say it in words; the requests to the node fail with it at once.
+   */
+  linkProblem?: LinkProblem;
+  /** The machine's clock minus this one's, in ms, as measured on its link (only when it is far off). */
+  clockOffsetMs?: number;
   /** Who may command it (its own list, as it reported it). */
   grants: NodeGrant[];
   children: NodeView[];

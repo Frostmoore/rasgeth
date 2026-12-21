@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rgcompanion/api/servers.dart';
 import 'package:rgcompanion/api/types.dart';
+import 'package:rgcompanion/api/token_store.dart';
 import 'package:rgcompanion/app_state.dart';
+import 'package:rgcompanion/node/machine.dart';
+import 'package:rgcompanion/node/node_host.dart';
 import 'package:rgcompanion/l10n/app_localizations.dart';
 import 'package:rgcompanion/node/screen/banner.dart';
 import 'package:rgcompanion/node/screen/window.dart';
@@ -23,6 +26,50 @@ Widget _app(AppController c) => AppScope(
 );
 
 void main() {
+  testWidgets('«Questa macchina»: the facts, the computer name, and «Rinomina»', (t) async {
+    final prefs = MemoryAppPrefs();
+    final host = NodeHost(
+      tokens: MemoryTokenStore(),
+      prefs: prefs,
+      servers: () => const [],
+      clientFor: (s, tk) => throw StateError('no server here'),
+      platform: DevicePlatform.windows,
+      deviceName: 'Rasgeth (Windows)',
+      probe: MachineProbe(
+        platform: DevicePlatform.windows,
+        hostname: 'DESKTOP-DH869G4',
+        run: (exe, args) async =>
+            '{"caption":"Microsoft Windows 10 Pro","display":"22H2","cpu":"Ryzen","cores":16,'
+            '"totalKb":16777216,"freeKb":8388608,"disks":{"id":"C:","size":536870912000,"free":107374182400}}',
+        addresses: () async => const [
+          MachineAddress('lan', '192.168.1.53', 'Ethernet'),
+          MachineAddress('tailscale', '100.100.1.2', 'Tailscale'),
+        ],
+        screens: () => const [],
+      ),
+    );
+    final c = AppController(platform: DevicePlatform.windows, nodeHost: host);
+    await host.load();
+    await t.pumpWidget(_app(c));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.byKey(const Key('this-machine-name')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('DESKTOP-DH869G4'), findsWidgets);
+    expect(find.text('Windows 10 Pro 22H2'), findsOneWidget);
+    expect(find.textContaining('100.100.1.2'), findsOneWidget);
+    expect(find.text('C:\\  100 GB liberi su 500 GB'), findsOneWidget);
+    await t.tap(find.byKey(const Key('this-machine-rename')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('this-machine-rename-field')), 'Studio');
+    await t.tap(find.text('Salva'));
+    await t.pumpAndSettle();
+    expect(find.text('Studio'), findsOneWidget);
+    expect(await prefs.get(nodeNamePref), 'Studio');
+  });
+
   testWidgets('off by default; switching on shows commands and files, off hides them', (t) async {
     final c = AppController(platform: DevicePlatform.linux);
     await c.nodes.load();

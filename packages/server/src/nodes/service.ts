@@ -28,8 +28,10 @@ import {
 } from "@redgiant/hierarchy";
 import {
   type AppAbility,
+  type AppMachine,
   type AppNodeAnswer,
   type AppNodeBody,
+  type LinkProblem,
   type NodeApp,
   type NodeCapabilities,
   type NodeGrant,
@@ -43,6 +45,7 @@ import {
   type PairCode,
   type PendingPair,
   PRODUCT_NAME,
+  parseAppMachine,
 } from "@redgiant/protocol";
 import type WebSocket from "ws";
 import type { Vault } from "../vault.js";
@@ -61,6 +64,7 @@ import {
   signWith,
   verifyWith,
 } from "./channel.js";
+import { disambiguate, hostMachine, uniqueName } from "./facts.js";
 
 const SETTING = "nodes";
 const IDENTITY_KEY = "node:identity";
@@ -89,6 +93,11 @@ interface Peer {
    * device id, its platform and what it declared it can do.
    */
   app?: NodeApp;
+  /** What it last said about its machine (3.19.1), kept so offline machines are still known. */
+  machine?: AppMachine;
+  /** The first time it was seen here, and the last time kept (written every few minutes). */
+  firstSeen?: string;
+  lastSeen?: string;
 }
 
 /** The name a machine shows here: the person's, else its own. */
@@ -248,6 +257,10 @@ interface LiveLink {
   ownerId: string;
   relation: "parent" | "child";
   since: string;
+  /** The peer's clock minus ours, measured on its envelopes received straight from it (ms). */
+  offsetMs?: number;
+  /** The last thing dropped on this link, and why: never silent. */
+  problem?: LinkProblem;
 }
 
 interface Pending {
@@ -266,9 +279,43 @@ interface Status {
   reason?: string;
   lastSeen?: string;
   capabilities?: NodeCapabilities;
+  machine?: AppMachine;
   grants?: NodeGrant[];
   children?: NodeView[];
 }
+
+/** «the clock of this machine is 87 minutes behind». */
+function clockWords(deltaMs: number): string {
+  const min = Math.round(Math.abs(deltaMs) / 60_000);
+  return `the clock of this machine is ${min < 120 ? `${min} minutes` : `${Math.round(min / 60)} hours`} ${deltaMs < 0 ? "behind" : "ahead"}`;
+}
+
+/** How long a request waits for the answer when its caller gave no time (ms): none: the heartbeat bounds it. */
+const DEFAULT_WAIT_MS: Partial<Record<NodeOp, number>> = {
+  fs: 60_000,
+  // A command without a time of its own: an hour and the way back.
+  exec: 3_610_000,
+  screen: 60_000,
+  status: 30_000,
+  cancel: 15_000,
+  "grant.set": 30_000,
+  "grant.revoke": 30_000,
+  unpair: 30_000,
+};
+
+/** How long a machine's facts stay as written before the poll writes them again. */
+const FACTS_WRITE_MS = 10 * 60_000;
+
+/** The parts of a machine's facts that do not change by the minute (what decides a new write). */
+const stableFacts = (m: AppMachine | undefined) =>
+  JSON.stringify(
+    m && {
+      ...m,
+      ramFreeMb: undefined,
+      battery: undefined,
+      disks: m.disks?.map((d) => ({ mount: d.mount, totalGb: d.totalGb })),
+    },
+  );
 
 /** The nodes of every person of this server. */
 export class Nodes {
@@ -323,12 +370,39 @@ export class Nodes {
       [ownerId, SETTING],
     );
     const v = row ? (typeof row.value === "string" ? JSON.parse(row.value) : row.value) : undefined;
-    const s: Stored = { ...empty(), ...(v && typeof v === "object" ? (v as Stored) : {}) };
+    const raw: Stored = { ...empty(), ...(v && typeof v === "object" ? (v as Stored) : {}) };
+    const s = this.unique(raw);
     this.cache.set(ownerId, s);
+    // Duplicate names found in what was kept are told apart for good (3.19.1).
+    if (s !== raw) await this.save(ownerId, s);
     return s;
   }
 
-  private async save(ownerId: string, s: Stored): Promise<void> {
+  /** No two machines of one person show the same name: the ones that do get a distinguishing label. */
+  private unique(s: Stored): Stored {
+    const all = [...(s.parent ? [s.parent] : []), ...s.children];
+    const fixed = disambiguate(all, [s.name ?? (this.o.hostName ?? hostname()).slice(0, 40)]);
+    if (fixed.every((p, i) => p === all[i])) return s;
+    const by = new Map(fixed.map((p) => [p.fingerprint, p]));
+    return {
+      ...s,
+      ...(s.parent && { parent: by.get(s.parent.fingerprint) as Peer & { address: string } }),
+      children: s.children.map((c) => by.get(c.fingerprint) as Peer),
+    };
+  }
+
+  /** The names the machines of a person show now, but for one (so it can keep or change its own). */
+  private namesBut(s: Stored, fingerprint: string): string[] {
+    return [
+      s.name ?? (this.o.hostName ?? hostname()).slice(0, 40),
+      ...[...(s.parent ? [s.parent] : []), ...s.children]
+        .filter((p) => p.fingerprint !== fingerprint)
+        .map(shown),
+    ];
+  }
+
+  private async save(ownerId: string, s0: Stored): Promise<void> {
+    const s = this.unique(s0);
     await this.o.db.query(
       `INSERT INTO rg_settings (owner_id, key, value) VALUES ($1, $2, $3)
        ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value`,
@@ -419,7 +493,9 @@ export class Nodes {
    */
   async setLabel(ownerId: string, fingerprint: string, name: string): Promise<void> {
     const s = await this.load(ownerId);
-    const clean = name.trim().slice(0, 40);
+    // Never the name of another machine of this person (3.19.1): «Rig», then «Rig 2», «Rig 3»…
+    const wanted = name.trim().slice(0, 40);
+    const clean = wanted ? uniqueName(wanted, this.namesBut(s, fingerprint)) : "";
     const named = (p: Peer): Peer => {
       const { label: _old, ...rest } = p;
       return clean ? { ...rest, label: clean } : rest;
@@ -774,6 +850,20 @@ export class Nodes {
       const st = this.status.get(fp);
       this.status.set(fp, { ...st, status: "offline", lastSeen: this.now().toISOString() });
       this.changed(ownerId);
+      // When it was last here is kept (3.19.1): an offline machine says when it went.
+      if (relation === "child")
+        void this.load(ownerId)
+          .then((st2) => {
+            const at = this.status.get(fp)?.lastSeen;
+            if (at && st2.children.some((c) => c.fingerprint === fp))
+              return this.save(ownerId, {
+                ...st2,
+                children: st2.children.map((c) =>
+                  c.fingerprint === fp ? { ...c, lastSeen: at } : c,
+                ),
+              });
+          })
+          .catch(() => {});
     });
     for (const w of [...this.linkWaiters]) w();
     // What was waiting for this machine is asked again (same operation ids).
@@ -900,7 +990,9 @@ export class Nodes {
       from: id.fingerprint,
       fromKey: id.raw.toString("base64"),
       to: e.to,
-      ts: this.now().getTime(),
+      // For a machine linked straight to this one the time is written on its clock (as measured on
+      // the link): one whose clock is far off would drop every envelope of ours.
+      ts: this.now().getTime() + (this.links.get(e.to)?.offsetMs ?? 0),
       kind: e.kind,
       ...(e.re && { re: e.re }),
       ...(e.op && { op: e.op }),
@@ -921,13 +1013,56 @@ export class Nodes {
     const env = m as Envelope;
     if (env?.t !== "env" || typeof env.id !== "string") return;
     const raw = Buffer.from(String(env.fromKey), "base64");
-    // Signed by the machine it says, recently, and only once.
-    if (fingerprintOf(raw) !== env.from) return;
-    if (!verifyWith(raw, signed(env), Buffer.from(String(env.sig), "base64"))) return;
+    const live = this.links.get(link.peer.fingerprint);
+    const mine = live?.link === link ? live : undefined;
+    // Signed by the machine it says, recently, and only once. Nothing is dropped without a trace
+    // (3.19.1: a laptop's clock 87 minutes behind made every answer vanish).
+    if (fingerprintOf(raw) !== env.from) {
+      this.drop(ownerId, mine, "signature", "an envelope came with a key that is not its sender's");
+      return;
+    }
+    if (!verifyWith(raw, signed(env), Buffer.from(String(env.sig), "base64"))) {
+      this.drop(ownerId, mine, "signature", "an envelope's signature did not verify");
+      return;
+    }
     const nowMs = this.now().getTime();
-    if (Math.abs(nowMs - Number(env.ts)) > CLOCK_SKEW_MS) return;
+    const delta = Number(env.ts) - nowMs;
+    if (mine && env.from === link.peer.fingerprint) {
+      // Straight from the machine on this link: the link already gives freshness and replay
+      // protection (its counters), so a clock that is off by a steady amount is accepted as measured.
+      const fits =
+        Math.abs(delta) <= CLOCK_SKEW_MS ||
+        mine.offsetMs === undefined ||
+        Math.abs(delta - mine.offsetMs) <= CLOCK_SKEW_MS;
+      if (!fits) {
+        this.drop(ownerId, mine, "clock", `${clockWords(delta)}: it changed since the link opened`);
+        return;
+      }
+      mine.offsetMs = delta;
+      if (Math.abs(delta) > CLOCK_SKEW_MS) {
+        if (mine.problem?.kind !== "clock")
+          mine.problem = {
+            kind: "clock",
+            message: `${clockWords(delta)}: fix its time. Accepted on this link, but other machines may refuse it.`,
+            at: this.now().toISOString(),
+            count: 1,
+          };
+      } else if (mine.problem?.kind === "clock") delete mine.problem;
+    } else if (Math.abs(delta) > CLOCK_SKEW_MS) {
+      // Passed on by a neighbour from another machine: the strict window, and said why.
+      this.drop(
+        ownerId,
+        mine,
+        "clock",
+        `an envelope from ${this.nameOf(await this.load(ownerId), env.from)} passed on by this node: ${clockWords(delta)}`,
+      );
+      return;
+    }
     for (const [k, until] of this.seen) if (until < nowMs) this.seen.delete(k);
-    if (this.seen.has(env.id)) return;
+    if (this.seen.has(env.id)) {
+      this.drop(ownerId, mine, "replay", "an envelope that was already received came again", false);
+      return;
+    }
     this.seen.set(env.id, nowMs + 2 * CLOCK_SKEW_MS);
     const s = await this.load(ownerId);
     const self = (await this.identity(ownerId)).fingerprint;
@@ -948,6 +1083,30 @@ export class Nodes {
       return p.done(env.body);
     }
     await this.serve(ownerId, s, self, env);
+  }
+
+  /**
+   * An envelope was refused: remember why on its link (shown in the tree and `node_list`) and, for a
+   * reason that will not mend itself, fail what waits for that link at once with the same words.
+   */
+  private drop(
+    ownerId: string,
+    live: LiveLink | undefined,
+    kind: LinkProblem["kind"],
+    what: string,
+    failPending = true,
+  ) {
+    if (!live) return;
+    const count = (live.problem?.kind === kind ? live.problem.count : 0) + 1;
+    live.problem = { kind, message: what, at: this.now().toISOString(), count };
+    this.changed(ownerId);
+    if (!failPending) return;
+    const fp = live.link.peer.fingerprint;
+    for (const p of [...this.pending.values()])
+      if (this.hopFor(p.ownerId, p.to) === fp)
+        p.fail(
+          new NodeError("refused", `${what}. The link refused it, so the request is not waiting.`),
+        );
   }
 
   private async answer(ownerId: string, req: Envelope, kind: "res" | "chunk", body: unknown) {
@@ -1138,6 +1297,7 @@ export class Nodes {
       status: "online",
       lastSeen: this.now().toISOString(),
       capabilities: await this.o.handlers.capabilities(ownerId).catch(() => undefined as never),
+      machine: await hostMachine().catch(() => undefined as never),
       grants: s.grants,
       children: s.children.filter((c) => c.confirmed).map((c) => this.childView(c)),
     };
@@ -1151,9 +1311,17 @@ export class Nodes {
       name: shown(c),
       relation: "child",
       status: online ? "online" : "offline",
-      ...(st?.lastSeen && { lastSeen: st.lastSeen }),
+      ...((st?.lastSeen ?? c.lastSeen) && { lastSeen: (st?.lastSeen ?? c.lastSeen) as string }),
       pairedAt: c.pairedAt,
+      firstSeen: c.firstSeen ?? c.pairedAt,
+      ...(this.links.get(c.fingerprint)?.problem && {
+        linkProblem: this.links.get(c.fingerprint)?.problem as LinkProblem,
+      }),
+      ...(Math.abs(this.links.get(c.fingerprint)?.offsetMs ?? 0) > CLOCK_SKEW_MS && {
+        clockOffsetMs: this.links.get(c.fingerprint)?.offsetMs as number,
+      }),
       ...(st?.capabilities && { capabilities: st.capabilities }),
+      ...((st?.machine ?? c.machine) && { machine: (st?.machine ?? c.machine) as AppMachine }),
       ...(c.app && { app: c.app }),
       grants: st?.grants ?? [],
       children: (st?.children ?? []).map((x) => ({ ...x, relation: "tree" as const })),
@@ -1171,21 +1339,46 @@ export class Nodes {
         { timeoutMs: 10_000, waitMs: 0 },
       )) as NodeView;
       const prev = this.status.get(fp);
+      const at = this.now().toISOString();
+      // Its machine as it says it now (an older one says nothing: what was known stays).
+      const said = parseAppMachine(r.machine);
       this.status.set(fp, {
         ...prev,
         status: "online",
-        lastSeen: this.now().toISOString(),
+        lastSeen: at,
         ...(r.capabilities && { capabilities: r.capabilities }),
+        ...((said ?? prev?.machine) && { machine: (said ?? prev?.machine) as AppMachine }),
         grants: r.grants ?? [],
         children: r.children ?? [],
       });
       const s = await this.load(ownerId);
-      // The child's own name follows what it says.
       const c = s.children.find((x) => x.fingerprint === fp);
-      if (c && r.name && r.name !== c.name)
+      // The child's own name follows what it says (an app's name is fixed when it pairs: the
+      // name is told apart from the others there, and must not flip back on every poll).
+      const rename = c && !c.app && r.name && r.name !== c.name ? r.name : undefined;
+      // Its facts are kept for when it is offline: written when they change, else every ten minutes.
+      const keep =
+        c &&
+        said &&
+        (stableFacts(said) !== stableFacts(c.machine) ||
+          !c.lastSeen ||
+          Date.parse(at) - Date.parse(c.lastSeen) > FACTS_WRITE_MS);
+      if (c && (rename || keep))
         await this.save(ownerId, {
           ...s,
-          children: s.children.map((x) => (x === c ? { ...c, name: r.name } : x)),
+          children: s.children.map((x) =>
+            x === c
+              ? {
+                  ...c,
+                  ...(rename && { name: rename }),
+                  ...(keep && {
+                    machine: said,
+                    lastSeen: at,
+                    firstSeen: c.firstSeen ?? c.pairedAt,
+                  }),
+                }
+              : x,
+          ),
         });
       else this.changed(ownerId);
     } catch {}
@@ -1322,7 +1515,7 @@ export class Nodes {
               p.fail(
                 new NodeError(
                   "lost",
-                  `The node "${peerName}" went offline while working and did not come back in ${Math.round(waitMs / 1000)} s: its result is not known here. Nothing is retried by itself; ask again when it is back.`,
+                  `The node "${peerName}" went offline (its link was closed) while working and did not come back in ${Math.round(waitMs / 1000)} s: its result is not known here. Nothing is retried by itself; ask again when it is back.`,
                 ),
               ),
             Math.max(waitMs, 1000),
@@ -1330,16 +1523,25 @@ export class Nodes {
         });
         if (!link?.send(env)) offClose?.();
       };
-      if (o.timeoutMs)
+      // Nothing waits for ever (3.19.1: a half-open link hung every node_run): the file operations
+      // and the like get a minute, a command its own time and the way back; the long jobs (renders,
+      // models, copies) are bounded by the link's heartbeat, which closes a dead link.
+      const limit = o.timeoutMs ?? DEFAULT_WAIT_MS[op];
+      if (limit)
         timer = setTimeout(() => {
-          finish();
-          reject(
-            new NodeError(
-              "timeout",
-              `The node "${peerName}" did not answer in ${Math.round((o.timeoutMs ?? 0) / 1000)} s`,
-            ),
+          const hop = this.hopFor(ownerId, to);
+          const closed = !(hop && this.isOnline(hop));
+          const e = new NodeError(
+            "timeout",
+            `The node "${peerName}" did not answer in ${Math.round(limit / 1000)} s${closed ? "; its link was closed (no sign of life): it shows offline until it reconnects" : ""}`,
           );
-        }, o.timeoutMs);
+          // Still asked again after a reconnect? No: this request is over.
+          if (env) this.pending.delete(env.id);
+          finish();
+          reject(e);
+          // Silent for too long: the link is not kept as «online».
+          if (closed && hop) this.links.get(hop)?.link.close(4008, "no answer");
+        }, limit);
       void send();
     }).catch(async (err) => {
       const e = err as NodeError;
@@ -1495,8 +1697,12 @@ export class Nodes {
     const peer: Peer = {
       fingerprint,
       key: b.publicKey,
-      name: (b.name ?? device.name).slice(0, 40),
+      // Never the name of another machine of this person: three «Rasgeth (Windows)» became one
+      // agent's guess; now they are «Rasgeth (Windows)», «Rasgeth (Windows) 2»… (3.19.1).
+      name: uniqueName((b.name ?? device.name).slice(0, 40), this.namesBut(s, fingerprint)),
       pairedAt: same?.pairedAt ?? this.now().toISOString(),
+      ...(same?.firstSeen && { firstSeen: same.firstSeen }),
+      ...(same?.machine && { machine: same.machine }),
       sas: "",
       confirmed: true,
       ...(same?.label && { label: same.label }),
@@ -1763,6 +1969,7 @@ export class Nodes {
       ...(ready && {
         capabilities: await this.o.handlers.capabilities(ownerId).catch(() => undefined as never),
       }),
+      machine: await hostMachine().catch(() => undefined as never),
       children: s.children.filter((c) => c.confirmed).map((c) => this.childView(c)),
     };
     const ps = this.parentStatus.get(ownerId);

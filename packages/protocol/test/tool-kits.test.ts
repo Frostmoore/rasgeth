@@ -69,6 +69,9 @@ describe("the catalog's kits", () => {
   it("starts core on, the profile's kits on, the rest off by default", () => {
     expect(kitDefault("core")).toBe("on");
     expect(kitDefault("images")).toBe("auto");
+    // The machines (3.19.1): on from the start for every kind of agent.
+    for (const kind of [undefined, "god", "orchestrator", "agent", "assistant", "subagent"])
+      expect(kitDefault("machines", kind)).toBe("on");
     expect(kitDefault("team", "god")).toBe("on");
     expect(kitDefault("platform", "god")).toBe("on");
     expect(kitDefault("team", "orchestrator")).toBe("on");

@@ -149,6 +149,19 @@ function AppLine({ app }: { app: NonNullable<NodeView["app"]> }) {
   );
 }
 
+/** What a machine says about itself (3.19.1): host name, system, model, addresses; tells apart machines with one name. */
+function MachineLine({ v }: { v: NodeView }) {
+  const m = v.machine;
+  if (!m) return null;
+  const parts = [
+    m.hostname,
+    m.os,
+    m.model,
+    ...(m.addresses ?? []).filter((a) => a.kind !== "other").map((a) => a.address),
+  ].filter(Boolean);
+  return <div class="nd-caps dim">{parts.join(" · ")}</div>;
+}
+
 /** One machine of the tree and, under it, its own nodes. */
 function NodeRow({
   v,
@@ -191,6 +204,7 @@ function NodeRow({
             )}
           </div>
           {v.app ? <AppLine app={v.app} /> : <Caps v={v} />}
+          <MachineLine v={v} />
           <div class="nd-who">
             <span class="wz-lb">{t("ndWho")}</span> <GrantChips grants={v.grants} />
           </div>
@@ -735,6 +749,13 @@ export function Nodes() {
               )}
             </div>
             <div class="nd-acts">
+              <button
+                type="button"
+                class="wz-btn small quiet"
+                onClick={() => void rename(s.parent as NodeView)}
+              >
+                {t("ndRename")}
+              </button>
               <button
                 type="button"
                 class="wz-btn small quiet"

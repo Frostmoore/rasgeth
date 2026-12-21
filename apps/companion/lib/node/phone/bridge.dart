@@ -51,6 +51,10 @@ class PhoneGrants {
 abstract class PhoneBridge {
   Future<PhoneGrants> grants();
 
+  /// Raw facts about this phone (model, system, memory, disk, screen, battery); `machine.dart`
+  /// puts the words together. Empty when the system code has none.
+  Future<Map<String, Object?>> machine();
+
   /// Opens «Accesso a tutti i file» for this app.
   Future<void> openAllFilesAccess();
 
@@ -151,6 +155,15 @@ class ChannelPhoneBridge implements PhoneBridge {
       );
     } on Object {
       return PhoneGrants.none;
+    }
+  }
+
+  @override
+  Future<Map<String, Object?>> machine() async {
+    try {
+      return await _ch.invokeMapMethod<String, Object?>('machine') ?? const {};
+    } on Object {
+      return const {};
     }
   }
 

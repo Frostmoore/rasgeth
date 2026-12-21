@@ -69,7 +69,7 @@ function KitRow({
           <span>{kitDoes(k.id)}</span>
           <small class="tl-weight">
             {t("kitWeight", { n: aboutTokens(k.tokens) })}
-            {k.default === "on" && k.id !== "core" ? ` · ${t("kitRole")}` : ""}
+            {k.default === "on" && k.id !== "core" && k.id !== "machines" ? ` · ${t("kitRole")}` : ""}
           </small>
           {forAgent && (
             <small class="tl-kit-tools">

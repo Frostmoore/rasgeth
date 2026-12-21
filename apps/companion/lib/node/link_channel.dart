@@ -22,6 +22,38 @@ Uri nodeChannelUrl(Uri base) => base.replace(
   query: null,
 );
 
+/// How often the WebSocket pings: a peer that stops answering (a VPN that went away, a sleeping
+/// router) closes the socket from inside dart:io within two intervals, so a half-open link never
+/// stays «linked».
+const Duration kLinkPingInterval = Duration(seconds: 15);
+
+/// Notices a link that went silent: [touch] on every frame received, [check] now and then; after
+/// [limit] without a frame [onDead] fires once. Pure over an injectable clock (tested with a
+/// fake one).
+class IdleWatchdog {
+  IdleWatchdog({required this.limit, required this.onDead, DateTime Function()? now})
+    : _now = now ?? DateTime.now {
+    _seen = _now();
+  }
+
+  final Duration limit;
+  final void Function() onDead;
+  final DateTime Function() _now;
+  late DateTime _seen;
+  bool _fired = false;
+
+  void touch() => _seen = _now();
+
+  /// True when the link is dead (and [onDead] has been called, once).
+  bool check() {
+    if (_fired) return true;
+    if (_now().difference(_seen) < limit) return false;
+    _fired = true;
+    onDead();
+    return true;
+  }
+}
+
 class LinkChannel {
   LinkChannel._(this._ws, this._sendKey, this._recvKey, this.peerFingerprint, this.peerKey);
 
@@ -54,6 +86,10 @@ class LinkChannel {
     required String expect,
     Duration timeout = const Duration(seconds: 15),
     HttpClient? httpClient,
+
+    /// Closes the link when nothing at all arrived for this long (null: never). The server must
+    /// then send something now and then (its own pings are invisible here, below the frames).
+    Duration? idleLimit,
   }) async {
     WebSocket ws;
     try {
@@ -66,6 +102,7 @@ class LinkChannel {
     } on Object catch (e) {
       throw SetupChannelException(SetupChannelErrorCode.unreachable, 'Cannot reach $url: $e');
     }
+    ws.pingInterval = kLinkPingInterval;
     final inbox = StreamQueue(ws);
     try {
       final eph = await _x25519.newKeyPair();
@@ -126,6 +163,7 @@ class LinkChannel {
       final k = await channelKeys(await secret.extractBytes(), th);
       final ch = LinkChannel._(ws, k.d2l, k.l2d, fp, peerRaw);
       ch._listen(inbox);
+      if (idleLimit != null) ch._watch(idleLimit);
       return ch;
     } on Object {
       await ws.close(1000);
@@ -142,7 +180,19 @@ class LinkChannel {
       ..onDone(() => unawaited(_receiving.then((_) => _shut())));
   }
 
+  Timer? _idleTimer;
+  IdleWatchdog? _idle;
+
+  void _watch(Duration limit) {
+    final w = _idle = IdleWatchdog(
+      limit: limit,
+      onDead: () => _fail('nothing received for $limit'),
+    );
+    _idleTimer = Timer.periodic(limit ~/ 3, (_) => w.check());
+  }
+
   void _take(dynamic data) {
+    _idle?.touch();
     // Frames are opened one after the other: the counters must stay in order.
     _receiving = _receiving.then((_) async {
       if (_closed) return;
@@ -162,6 +212,7 @@ class LinkChannel {
   void _shut() {
     if (_closed) return;
     _closed = true;
+    _idleTimer?.cancel();
     unawaited(_messages.close());
     if (!_done.isCompleted) _done.complete();
   }

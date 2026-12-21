@@ -15498,6 +15498,60 @@
     }
   },
   "thisDeviceTitle": "This device",
+  "thisMachineTitle": "This machine",
+  "thisMachineName": "Name on Rasgeth",
+  "thisMachineRename": "Rename",
+  "thisMachineRenameTitle": "Name of this machine",
+  "thisMachineRenameSave": "Save",
+  "thisMachineRenameFailed": "Rasgeth did not accept the new name: {why}",
+  "@thisMachineRenameFailed": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "thisMachineRenamed": "Renamed",
+  "thisMachineHostname": "Computer name",
+  "thisMachineSystem": "System",
+  "thisMachineModel": "Model",
+  "thisMachineProcessor": "Processor",
+  "thisMachineMemory": "Memory",
+  "thisMachineDisks": "Disks",
+  "thisMachineAddresses": "Addresses",
+  "thisMachineScreens": "Screens",
+  "thisMachineBattery": "Battery",
+  "thisMachineUser": "User",
+  "thisMachineCores": "{n} threads",
+  "@thisMachineCores": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "thisMachineFreeOf": "{free} free of {total}",
+  "@thisMachineFreeOf": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "thisMachineCharging": "{n}% charging",
+  "@thisMachineCharging": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "thisMachineLan": "home network",
+  "thisMachineTailscale": "Tailscale",
+  "thisMachineLoading": "Reading this machine",
   "thisDeviceSub": "Let Rasgeth use this device",
   "thisDeviceLead": "Lend this computer to Rasgeth: its agents can then run commands, read or write files and use the screen here, only while this app is running. Every request still goes through your rules and approvals on the server. Nothing is shared until you switch it on.",
   "thisDeviceUse": "Rasgeth can use this computer",

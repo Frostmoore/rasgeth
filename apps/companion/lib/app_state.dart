@@ -20,6 +20,9 @@ import 'api/live_model.dart';
 import 'api/names.dart';
 import 'api/legacy_data.dart';
 import 'api/servers.dart';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+
 import 'node/node_host.dart';
 import 'api/settings_types.dart';
 import 'api/setup_channel.dart';
@@ -203,6 +206,7 @@ class AppController extends ChangeNotifier {
         },
         platform: platform,
         deviceName: deviceName,
+        networkChanges: () => Connectivity().onConnectivityChanged.map((_) {}),
       );
 
   // The notifications, the voice and the Share sheet (G40.10).
@@ -614,6 +618,16 @@ class AppController extends ChangeNotifier {
     DevicePlatform.other => kAppName,
   };
 
+  /// The name a new sign-in gives this device: the computer's name, or the phone's model (the
+  /// app's own default when the system will not say).
+  Future<String> chosenDeviceName() async {
+    try {
+      return await nodes.machine.name() ?? deviceName;
+    } on Object {
+      return deviceName;
+    }
+  }
+
   RedGiantClient _clientFor(SavedServer s, String? token, {Transport? transport}) {
     final f = _clientFactory;
     if (transport == null && f != null) return f(s, token);
@@ -788,7 +802,7 @@ class AppController extends ChangeNotifier {
       final h = await _clientFor(draft, null).hello();
       final session = await _clientFor(draft, null).setupCodeSession(setupCode.trim());
       final c = _clientFor(draft, session);
-      final created = await c.createDevice(name: deviceName, platform: platform);
+      final created = await c.createDevice(name: await chosenDeviceName(), platform: platform);
       final saved = draft.copyWith(
         label: h.machine,
         fingerprint: h.nodeFingerprint,
@@ -832,7 +846,7 @@ class AppController extends ChangeNotifier {
       final created = await c.pair(
         password: password,
         code: code,
-        name: deviceName,
+        name: await chosenDeviceName(),
         platform: platform,
       );
       final saved = draft.copyWith(
@@ -894,7 +908,7 @@ class AppController extends ChangeNotifier {
           code: body['code'] is String ? body['code'] as String : null,
         );
       }
-      final device = await ch.device(deviceName, platform.name);
+      final device = await ch.device(await chosenDeviceName(), platform.name);
       final host = channelBase.host;
       var saved = SavedServer(
         id: known?.id ?? _newId(),

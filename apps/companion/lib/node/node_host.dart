@@ -18,7 +18,9 @@ import '../api/setup_channel.dart';
 import '../api/token_store.dart';
 import '../api/transport.dart';
 import '../api/types.dart';
+import '../settings/api/system_api.dart';
 import 'link_channel.dart';
+import 'machine.dart';
 import 'ops.dart';
 import 'responder.dart';
 import 'phone/abilities.dart';
@@ -33,6 +35,9 @@ import 'screen/window.dart';
 import 'runner.dart';
 
 const nodeOnPref = 'node.on';
+
+/// The name the person gave this machine (unset: the computer's own name).
+const nodeNamePref = 'node.name';
 const nodeExecPref = 'node.exec';
 const nodeFilesPref = 'node.fs';
 const nodeScreenPref = 'node.screen';
@@ -79,7 +84,11 @@ class NodeHost extends ChangeNotifier {
     this.controlWindow,
     ControlGuard? guard,
     PhoneBridge? phone,
-  }) : home = home ?? _homeDir(platform),
+    MachineProbe? probe,
+    this.networkChanges,
+    this.idleLimit,
+  }) : _probe = probe,
+       home = home ?? _homeDir(platform),
        guard = guard ?? ControlGuard(),
        phone =
            phone ??
@@ -97,6 +106,50 @@ class NodeHost extends ChangeNotifier {
     this.guard.addListener(_guardChanged);
     final p = this.phone;
     if (p != null) p.onStop = this.guard.stop;
+  }
+
+  /// The device's network changes (connectivity_plus in the app); null in tests.
+  final Stream<void> Function()? networkChanges;
+
+  final MachineProbe? _probe;
+
+  /// What this machine is (cached a minute): the facts `status` carries and «Questa macchina» shows.
+  late final MachineProbe machine = _probe ?? MachineProbe(platform: platform, phone: phone);
+
+  /// The name the person gave this machine on purpose (null: the computer's own name).
+  String? customName;
+
+  /// The name on the server: the person's own, else the computer's name (the phone's model),
+  /// else the app's default.
+  Future<String> nodeName() async {
+    final own = customName;
+    if (own != null && own.trim().isNotEmpty) return own.trim();
+    return await machine.name() ?? deviceName;
+  }
+
+  /// The person renames this machine here: kept, told to every Rasgeth it is paired with
+  /// (`PUT /api/nodes/label`) and used by the links from now on. Throws what the server refused.
+  Future<void> rename(String name) async {
+    final n = name.trim();
+    if (n.isEmpty) return;
+    customName = n;
+    await prefs.set(nodeNamePref, n);
+    for (final r in _runners.values) {
+      r.responder.name = n;
+    }
+    notifyListeners();
+    Object? failed;
+    for (final s in servers()) {
+      final token = await tokens.read(s.id);
+      if (token == null || await prefs.get('node.paired.${s.id}') != '1') continue;
+      try {
+        final id = await _identity(s.id);
+        await clientFor(s, token).setNodeLabel(id.fingerprint, n);
+      } on Object catch (e) {
+        failed = e;
+      }
+    }
+    if (failed != null) throw failed;
   }
 
   /// The phone's own system code (null on a computer).
@@ -120,6 +173,9 @@ class NodeHost extends ChangeNotifier {
   final DevicePlatform platform;
   final String deviceName;
   final String home;
+
+  /// Close a link that received nothing for this long (null: only the WebSocket pings decide).
+  final Duration? idleLimit;
   final List<Duration> delays;
 
   /// The person's hand on the screen (banner, «Ferma», «Riprendi»).
@@ -240,6 +296,7 @@ class NodeHost extends ChangeNotifier {
       fs: await prefs.get(nodeFilesPref) != '0',
       screen: await prefs.get(nodeScreenPref) != '0',
     );
+    customName = await prefs.get(nodeNamePref);
     _loaded = true;
     notifyListeners();
   }
@@ -367,7 +424,7 @@ class NodeHost extends ChangeNotifier {
     final id = await _identity(s.id);
     final r = await clientFor(s, token).pairThisApp(
       publicKey: base64.encode(id.raw),
-      name: deviceName,
+      name: await nodeName(),
       platform: _platformName,
       abilities: abilities.toList()..sort(),
     );
@@ -400,7 +457,7 @@ class NodeHost extends ChangeNotifier {
     final responder = NodeResponder(
       identity: identity,
       serverFingerprint: s.fingerprint ?? '',
-      name: deviceName,
+      name: await nodeName(),
       files: files,
       exec: NodeExec(
         files: files,
@@ -408,6 +465,7 @@ class NodeHost extends ChangeNotifier {
       ),
       abilities: () => abilities,
       screen: screen,
+      machine: () async => (await machine.get()).toJson(),
     );
     Future<LinkChannel> dial() async {
       if (!_paired.contains(s.id) || responder.serverFingerprint.isEmpty) {
@@ -431,6 +489,7 @@ class NodeHost extends ChangeNotifier {
         identity: identity,
         expect: responder.serverFingerprint,
         httpClient: client,
+        idleLimit: idleLimit,
       );
     }
 
@@ -439,6 +498,7 @@ class NodeHost extends ChangeNotifier {
       responder: responder,
       delays: delays,
       onRefused: () => _paired.remove(s.id),
+      networkChanges: networkChanges?.call(),
     );
   }
 }

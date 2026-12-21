@@ -36,6 +36,9 @@ class FakeBridge implements PhoneBridge {
   @override
   Future<PhoneGrants> grants() async => g;
   @override
+  Future<Map<String, Object?>> machine() async => machineFacts;
+  Map<String, Object?> machineFacts = {};
+  @override
   Future<void> openAllFilesAccess() async => log.add('allfiles');
   @override
   Future<void> openAccessibilitySettings() async => log.add('a11y');

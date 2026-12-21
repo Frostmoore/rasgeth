@@ -132,7 +132,7 @@ export class NodeWorkspace implements Workspace {
         signal: o.signal,
         ...(log && { log }),
         // The command's own time, and the way back.
-        ...(Number.isFinite(o.timeoutMs) && { timeoutMs: o.timeoutMs + 30_000 }),
+        ...(Number.isFinite(o.timeoutMs) && { timeoutMs: o.timeoutMs + 10_000 }),
       },
     )) as ExecResult;
     if (o.onOutput) {

@@ -37,13 +37,17 @@ afterEach(async () => {
 
 type Step = { tool: string; input: unknown } | { text: string };
 
-/** The model of the story: machines on, then ssh_list if it can, else ask again; then done. */
+/** The model of the story: knowledge on (the machines are on from the start since 3.19.1), then knowledge_status if it can, else ask again; then done. */
 function model(visible: readonly string[], calls: readonly string[]): Step {
   if (calls.length === 0)
-    return { tool: "request_tool", input: { tool: "machines", why: "to look at the machines" } };
-  if (calls.length === 1 && visible.includes("ssh_list")) return { tool: "ssh_list", input: {} };
+    return {
+      tool: "request_tool",
+      input: { tool: "knowledge", why: "to look at the collections" },
+    };
+  if (calls.length === 1 && visible.includes("knowledge_status"))
+    return { tool: "knowledge_status", input: {} };
   if (calls.length === 1)
-    return { tool: "request_tool", input: { tool: "ssh_list", why: "it is not callable" } };
+    return { tool: "request_tool", input: { tool: "knowledge_status", why: "it is not callable" } };
   return { text: `done: ${calls.join(", ")}` };
 }
 
@@ -203,12 +207,12 @@ describe.each([
     const calls = log.flatMap((e) =>
       e.type === "tool.call" && e.payload ? [(e.payload as { tool: string }).tool] : [],
     );
-    expect(calls).toEqual(["request_tool", "ssh_list"]);
+    expect(calls).toEqual(["request_tool", "knowledge_status"]);
     const results = log.flatMap((e) =>
       e.type === "tool.result" && e.payload ? [e.payload as { output: string; ok: boolean }] : [],
     );
-    expect(results[0]?.output).toMatch(/machines is on \(.*ssh_list.*\)/);
-    // ssh_list itself answered (no machine yet), not «unknown tool».
+    expect(results[0]?.output).toMatch(/knowledge is on \(.*knowledge_status.*\)/);
+    // knowledge_status itself answered, not «unknown tool».
     expect(results[1]?.output).not.toMatch(/Unknown tool|is off in this conversation/);
     // Resumed, the conversation has the same tools.
     const added = log.filter((e) => e.type === "session.tools_added");

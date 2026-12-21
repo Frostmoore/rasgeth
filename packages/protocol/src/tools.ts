@@ -288,9 +288,13 @@ export interface ToolStateFor {
   kind?: string | undefined;
 }
 
-/** A kit's state when the person chose nothing: `core` and the profile's kits on, the rest auto. */
+/**
+ * A kit's state when the person chose nothing: `core`, `machines` and the profile's kits on, the
+ * rest auto. Machines (3.19.1) are on for every agent: every Rasgeth knows the machines it can
+ * reach from the start, so no agent has to ask for node_list or the screen and SSH tools first.
+ */
 export function kitDefault(kit: ToolKit, kind?: string): KitState {
-  if (kit === "core") return "on";
+  if (kit === "core" || kit === "machines") return "on";
   return kind && KIT_PROFILES[kind]?.includes(kit) ? "on" : "auto";
 }
 

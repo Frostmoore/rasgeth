@@ -16,6 +16,8 @@ export interface Skill {
   metadata?: Record<string, string>;
   /** The spec's `allowed-tools` (space-separated, experimental): kept, not enforced. */
   allowedTools?: string;
+  /** Part of the product, not a folder on disk (3.19.1): no files to list or read. */
+  builtin?: boolean;
 }
 
 /**
@@ -227,9 +229,9 @@ export function skillTools(skills: Skill[]): Tool[] {
       schema: z.object({ name: z.string() }),
       async run({ name }: { name: string }) {
         const s = find(name);
-        const files = (await new LocalWorkspace(s.dir, true).glob("**/*")).filter(
-          (f) => f !== "SKILL.md",
-        );
+        const files = s.builtin
+          ? []
+          : (await new LocalWorkspace(s.dir, true).glob("**/*")).filter((f) => f !== "SKILL.md");
         return `${s.body}${files.length ? `\n\nFiles of this skill (read them with skill_file): ${files.join(", ")}` : ""}`;
       },
     } as Tool,
@@ -245,7 +247,9 @@ export function skillTools(skills: Skill[]): Tool[] {
       },
       schema: z.object({ name: z.string(), path: z.string() }),
       async run({ name, path }: { name: string; path: string }) {
-        return new LocalWorkspace(find(name).dir, true).readText(path);
+        const s = find(name);
+        if (s.builtin) throw new Error(`The skill "${name}" has no other files`);
+        return new LocalWorkspace(s.dir, true).readText(path);
       },
     } as Tool,
     {

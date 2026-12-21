@@ -195,7 +195,7 @@ class _KitCard extends StatelessWidget {
               child: Text(
                 [
                   l.tkWeight(aboutTokens(l, k.tokens)),
-                  if (k.byDefault == 'on' && k.id != 'core') l.tkRole,
+                  if (k.byDefault == 'on' && k.id != 'core' && k.id != 'machines') l.tkRole,
                 ].join(' · '),
                 style: TextStyle(color: c.dim, fontSize: 11.5),
               ),

@@ -334,6 +334,14 @@ import { BLENDER_MODEL_SCRIPT, tidyGlb } from "./model-generation.js";
 import type { CatalogWatcher } from "./models-catalog.js";
 import { imageTextHook, nativeSection, sendFileMissing, sniffImage } from "./native-media.js";
 import {
+  factsOfHere,
+  factsOfNode,
+  factsOfSsh,
+  hostMachine,
+  type MachineFacts,
+  machinesSection,
+} from "./nodes/facts.js";
+import {
   fileLabel,
   NodeProvider,
   NodeSandboxProvider,
@@ -389,6 +397,7 @@ import {
 } from "./prompts.js";
 import { migratePush, type PushOptions, PushService } from "./push/service.js";
 import { askHuman, HumanQuestions, questionTools } from "./questions.js";
+import { rasgethGuideSkill } from "./rasgeth-guide.js";
 import { remindMeTool } from "./remind-tool.js";
 import {
   PERMISSION_SECTION,
@@ -3006,12 +3015,20 @@ export class RedGiantCore implements OrchestrationHost {
       agent.kind === "demigod" || preview === "dry"
         ? []
         : await this.skillsOffFor(ownerId, sessionId, resume);
+    // The guide to Rasgeth itself (3.19.1) is in every agent's index; the person's own skill of the
+    // same name replaces it, (it is not in the Skills page).
+    const own = agent.kind === "demigod" ? [] : await loadSkills(roots);
+    const guide = rasgethGuideSkill();
     const skills =
       agent.kind === "demigod"
         ? []
-        : (await loadSkills(roots)).filter(
-            (s) => (!agent.skills || agent.skills.includes(s.name)) && !skillsOff.includes(s.name),
-          );
+        : [...(own.some((o) => o.name === guide.name) ? [] : [guide]), ...own]
+            .filter(
+              (s) =>
+                (!agent.skills || agent.skills.includes(s.name) || s.builtin === true) &&
+                !skillsOff.includes(s.name),
+            )
+            .sort((a, b) => a.name.localeCompare(b.name));
     tools.push(...skillTools(skills));
     if (agent.kind !== "demigod" && agent.kind !== "inspector") {
       // Always offered (only the person's tools page takes tools away, G34.5); without a key it says so.
@@ -3400,6 +3417,14 @@ export class RedGiantCore implements OrchestrationHost {
           ? await this.notes.prompt(
               this.noteOwner(agent, assignedTo),
               await this.memoryContext(agent, sessionId, resume, assignedTo),
+            )
+          : "",
+        // Every machine it knows (3.19.1): this one first, then the nodes, apps and SSH machines.
+        // Facts only, nothing that changes by the minute: fixed with the conversation's start.
+        agent.kind !== "demigod" && agent.kind !== "inspector"
+          ? await this.machinesFor(agent, assignedTo).then(
+              (m) => machinesSection(m.here, [...m.nodes, ...m.ssh]),
+              () => "",
             )
           : "",
         // The person's portrait (3.9.4), for the agents they chose; read once, like the notes.
@@ -4432,6 +4457,10 @@ export class RedGiantCore implements OrchestrationHost {
     const projectId = assignedTo ?? agent.projectId;
     return {
       nodes: () => this.nodes.known(ownerId),
+      others: async () => {
+        const m = await this.machinesFor(agent, assignedTo);
+        return [...(m.here ? [m.here] : []), ...m.ssh];
+      },
       pinned: async () => (await this.nodes.placementFor(ownerId, agent.id, projectId)).commands,
       workspace: (_ctx, node) => this.nodeWorkspace(ownerId, node, projectId ?? agent.id),
       screen: (ctx, node, body, what) =>
@@ -4455,6 +4484,33 @@ export class RedGiantCore implements OrchestrationHost {
       maxMs: (owner) => this.commandSettings.get(owner).bashMaxMs,
       background: this.commands,
     };
+  }
+
+  /**
+   * Every machine an agent knows (3.19.1): this server's own host, the nodes (servers and apps) and the
+   * SSH machines it may use, as facts. The system prompt's «Machines» section is built from them.
+   */
+  private async machinesFor(
+    agent: AgentRecord,
+    assignedTo?: string,
+  ): Promise<{ here?: MachineFacts; nodes: MachineFacts[]; ssh: MachineFacts[] }> {
+    const ownerId = agent.ownerId;
+    const machine = await hostMachine(this.dataDir).catch(() => undefined);
+    const here =
+      machine &&
+      factsOfHere(await this.nodes.machineName(ownerId).catch(() => machine.hostname), machine);
+    const nodes = (await this.nodes.known(ownerId).catch(() => [])).map(factsOfNode);
+    const ssh = (
+      await this.machines
+        .allowed(ownerId, {
+          id: agent.id,
+          kind: agent.kind,
+          parentId: agent.parentId,
+          projectId: assignedTo ?? agent.projectId,
+        })
+        .catch(() => [])
+    ).map(factsOfSsh);
+    return { ...(here && { here }), nodes, ssh };
   }
 
   /** A project's sandbox on a node: created once through `sandboxFor`, like every sandbox. */

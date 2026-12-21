@@ -113,3 +113,22 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# The Visual C++ runtime travels with the app (3.19.1): a clean Windows 10 has none, and the app
+# then fails with «VCRUNTIME140_1.dll not found». The redistributable DLLs of the Visual Studio
+# that builds it (vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll...) are copied next to
+# rasgeth-app.exe, app-local, in every build (CI and a developer's machine alike).
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION "${INSTALL_BUNDLE_LIB_DIR}")
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_COMPONENT Runtime)
+include(InstallRequiredSystemLibraries)
+
+# A release bundle without them is a build error, not a surprise on somebody's computer.
+install(CODE "
+  if(\"\${CMAKE_INSTALL_CONFIG_NAME}\" MATCHES \"^(Release|Profile)\$\")
+    foreach(f vcruntime140.dll vcruntime140_1.dll msvcp140.dll)
+      if(NOT EXISTS \"${INSTALL_BUNDLE_LIB_DIR}/\${f}\")
+        message(FATAL_ERROR \"The bundle lacks \${f} (the Visual C++ runtime must travel with the app)\")
+      endif()
+    endforeach()
+  endif()
+  " COMPONENT Runtime)

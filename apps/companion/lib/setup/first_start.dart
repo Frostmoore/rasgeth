@@ -363,7 +363,7 @@ class FirstStartFlow extends ChangeNotifier {
   Future<void> _afterSignIn() async {
     final ch = _ch!;
     if (saved == null) {
-      final d = await ch.device(app.deviceName, app.platform.name);
+      final d = await ch.device(await app.chosenDeviceName(), app.platform.name);
       final base = _base!.toString();
       final s = SavedServer(
         id: app.servers.where((x) => x.fingerprint == d.fingerprint).firstOrNull?.id ?? _newId(),

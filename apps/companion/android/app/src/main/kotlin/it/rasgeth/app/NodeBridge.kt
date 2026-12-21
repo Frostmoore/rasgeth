@@ -42,6 +42,7 @@ class NodeBridge(private val activity: Activity, messenger: BinaryMessenger) {
                     "manufacturer" to Build.MANUFACTURER,
                 ),
             )
+            "machine" -> result.success(machineFacts())
             "openAllFiles" -> {
                 openAllFiles()
                 result.success(null)
@@ -103,6 +104,52 @@ class NodeBridge(private val activity: Activity, messenger: BinaryMessenger) {
             // Some makers lack the per-app page: the list of all apps instead.
             activity.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
         }
+    }
+
+    /** A system property (`getprop`), or null when it is unset or unreadable. */
+    private fun prop(name: String): String? = try {
+        val p = Runtime.getRuntime().exec(arrayOf("/system/bin/getprop", name))
+        p.inputStream.bufferedReader().readText().trim().ifEmpty { null }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** What this phone is: raw facts, every word of them put together in Dart (machine.dart). */
+    private fun machineFacts(): Map<String, Any?> {
+        val am = activity.getSystemService(Activity.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val mem = android.app.ActivityManager.MemoryInfo()
+        am.getMemoryInfo(mem)
+        val data = android.os.StatFs(Environment.getDataDirectory().path)
+        val m = android.util.DisplayMetrics()
+        val b = screenBounds()
+        @Suppress("DEPRECATION")
+        activity.windowManager.defaultDisplay.getRealMetrics(m)
+        val bat = activity.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = bat?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = bat?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val status = bat?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ?: -1
+        return mapOf(
+            "model" to Build.MODEL,
+            "manufacturer" to Build.MANUFACTURER,
+            "marketName" to (prop("ro.product.marketname") ?: prop("ro.product.vendor.marketname")),
+            "release" to Build.VERSION.RELEASE,
+            "sdk" to Build.VERSION.SDK_INT,
+            "hyperOs" to prop("ro.mi.os.version.name"),
+            "miui" to prop("ro.miui.ui.version.name"),
+            "abi" to (Build.SUPPORTED_ABIS.firstOrNull() ?: ""),
+            "hardware" to Build.HARDWARE,
+            "cores" to Runtime.getRuntime().availableProcessors(),
+            "totalMb" to (mem.totalMem / (1024 * 1024)).toInt(),
+            "freeMb" to (mem.availMem / (1024 * 1024)).toInt(),
+            "diskTotalBytes" to data.totalBytes,
+            "diskFreeBytes" to data.availableBytes,
+            "width" to b.width(),
+            "height" to b.height(),
+            "density" to m.density.toDouble(),
+            "batteryPercent" to if (level >= 0 && scale > 0) level * 100 / scale else null,
+            "charging" to (status == android.os.BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == android.os.BatteryManager.BATTERY_STATUS_FULL),
+        )
     }
 
     private fun accessibilityOn(): Boolean {
