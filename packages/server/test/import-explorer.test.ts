@@ -417,10 +417,9 @@ describe("the explorer (I.6)", () => {
   });
 
   it("points an imported repository's origin at the egress credential route (copy)", async () => {
-    // git runs isolated from the person's own config and credential helper.
+    // git never runs with credentials here (nothing is pushed); HOME is left alone: on macOS /usr/bin/git goes
+    // through xcrun, which hung with an empty HOME and held the other imports in this file (3.19.2 CI).
     const saved = { ...process.env };
-    const gitHome = await temp();
-    process.env.HOME = gitHome;
     process.env.GIT_CONFIG_GLOBAL = "/dev/null";
     process.env.GIT_CONFIG_SYSTEM = "/dev/null";
     try {
@@ -454,7 +453,7 @@ describe("the explorer (I.6)", () => {
       expect(cfg).toContain("url = http://egress:3128/route/github/Frostmoore/GSVmove.git");
       expect(cfg).not.toContain("https://github.com");
     } finally {
-      for (const k of ["HOME", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"])
+      for (const k of ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM"])
         if (saved[k] === undefined) delete process.env[k];
         else process.env[k] = saved[k];
     }
