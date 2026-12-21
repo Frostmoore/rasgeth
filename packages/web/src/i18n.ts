@@ -2861,6 +2861,9 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3192Import: "Import anything, of any size",
+  news3192ImportText:
+    "Conversations and archives from Claude Code come in whatever their size: they are read piece by piece, never whole in memory, and the only limit is the free space on the disk. A project imported with its GitHub or Gitea repository can commit and push at once.",
   news3191Machines: "Your agents know every machine",
   news3191MachinesText:
     "Every conversation starts knowing the machine {product} runs on and every machine it can reach: name, system, processor, memory, disks, home and Tailscale addresses, what it can do. Each computer or phone appears with its own name (and «Rename» in «This device»), never two with the same name; a connection that dies or a machine with the wrong clock is noticed and said at once, instead of commands hanging. The Windows app now carries the Visual C++ libraries.",
@@ -12587,6 +12590,9 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3192Import: "Importi tutto, di qualunque dimensione",
+  news3192ImportText:
+    "Conversazioni e archivi di Claude Code entrano qualunque sia la loro dimensione: si leggono un pezzo alla volta, mai interi in memoria, e l'unico limite è lo spazio libero sul disco. Un progetto importato con il suo repository GitHub o Gitea può fare subito commit e push.",
   news3191Machines: "I tuoi agenti conoscono ogni macchina",
   news3191MachinesText:
     "Ogni conversazione parte sapendo la macchina su cui gira {product} e tutte quelle che può raggiungere: nome, sistema, processore, memoria, dischi, indirizzi di casa e Tailscale, cosa può fare. Ogni computer o telefono compare con il suo nome (e «Rinomina» in «Questo dispositivo»), mai due con lo stesso nome; un collegamento che muore o una macchina con l'orologio sbagliato vengono notati e detti subito, invece di comandi appesi. L'app per Windows ora porta con sé le librerie di Visual C++.",

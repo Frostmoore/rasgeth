@@ -4,10 +4,11 @@
 import 'general_types.dart';
 
 /// The release whose news the page shows last (WhatsNew.tsx's NEWS_VERSION).
-const newsVersion = '3.19.1';
+const newsVersion = '3.19.2';
 
 /// Every item, in the page's order (newest release first).
 const newsRows = <NewsRow>[
+  NewsRow('3.19.2', 'news3192Import', 'news3192ImportText'),
   NewsRow('3.19.1', 'news3191Machines', 'news3191MachinesText'),
   NewsRow('3.19.0', 'news3190Devices', 'news3190DevicesText'),
   NewsRow('3.18.4', 'news3184Files', 'news3184FilesText'),
@@ -626,6 +627,8 @@ const generalWords = <String, Map<String, String>>{
     'news3190DevicesText': 'Accendi «Questo dispositivo» nell\'app (Tu) e i tuoi agenti possono eseguire comandi, leggere e scrivere file e usare schermo, mouse e tastiera di quel computer, oppure i file, i comandi e lo schermo del tuo telefono Android. Ogni azione segue le tue regole delle richieste; mentre un agente usa lo schermo una piccola barra lo dice, e «Ferma», il mouse mosso da te o Esc tre volte ti ridanno il comando. Sul telefono funziona con l\'app aperta.',
     'news3191Machines': 'I tuoi agenti conoscono ogni macchina',
     'news3191MachinesText': 'Ogni conversazione parte sapendo la macchina su cui gira Rasgeth e tutte quelle che può raggiungere: nome, sistema, processore, memoria, dischi, indirizzi di casa e Tailscale, cosa può fare. Ogni computer o telefono compare con il suo nome (e «Rinomina» in «Questo dispositivo»), mai due con lo stesso nome; un collegamento che muore o una macchina con l\'orologio sbagliato vengono notati e detti subito, invece di comandi appesi. L\'app per Windows ora porta con sé le librerie di Visual C++.',
+    'news3192Import': 'Importi tutto, di qualunque dimensione',
+    'news3192ImportText': 'Conversazioni e archivi di Claude Code entrano qualunque sia la loro dimensione: si leggono un pezzo alla volta, mai interi in memoria, e l\'unico limite è lo spazio libero sul disco. Un progetto importato con il suo repository GitHub o Gitea può fare subito commit e push.',
     'news321Linux': 'Strato dopo in anticipo anche su Linux',
     'news321LinuxText': 'L\'interruttore sperimentale «Strato dopo in anticipo» di SSD stream ora funziona anche su Linux con una scheda NVIDIA, con un\'immagine del motore tutta sua scaricata solo quando lo accendi.',
     'news321Settings': 'Le Impostazioni nello stile della configurazione',
@@ -1110,6 +1113,8 @@ const generalWords = <String, Map<String, String>>{
     'news3190DevicesText': 'Switch on «This device» in the app (You) and your agents can run commands, read and write files and use the screen, mouse and keyboard of that computer, or the files, commands and screen of your Android phone. Every action follows your rules for requests; while an agent uses the screen a small bar says so, and «Stop», moving the mouse or Esc three times takes control back. On a phone it works while the app is open.',
     'news3191Machines': 'Your agents know every machine',
     'news3191MachinesText': 'Every conversation starts knowing the machine Rasgeth runs on and every machine it can reach: name, system, processor, memory, disks, home and Tailscale addresses, what it can do. Each computer or phone appears with its own name (and «Rename» in «This device»), never two with the same name; a connection that dies or a machine with the wrong clock is noticed and said at once, instead of commands hanging. The Windows app now carries the Visual C++ libraries.',
+    'news3192Import': 'Import anything, of any size',
+    'news3192ImportText': 'Conversations and archives from Claude Code come in whatever their size: they are read piece by piece, never whole in memory, and the only limit is the free space on the disk. A project imported with its GitHub or Gitea repository can commit and push at once.',
     'news321Linux': 'Next layer ahead on Linux too',
     'news321LinuxText': 'The experimental «Next layer ahead» switch of SSD stream now works on Linux with an NVIDIA card too, with an engine image of its own downloaded only when you turn it on.',
     'news321Settings': 'Settings in the setup\'s style',

@@ -504,6 +504,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.18.5**: the banner for a service that cannot be reached names it and can be closed (it comes back if another one stops answering).
 - **3.19.0**: the app is a node: agents use your computer (commands, files, screen, mouse and keyboard) and your Android phone (files, commands, screen), under your rules for requests, with a bar and «Stop» while they do.
 - **3.19.1**: every agent knows the machine it runs on and every machine it can reach (name, system, hardware, addresses); each device appears with its own name; dead links and wrong clocks are noticed; the Windows app carries the Visual C++ libraries.
+- **3.19.2**: imports have no size limit (read piece by piece, only the free disk space counts); imported repositories can push at once.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
