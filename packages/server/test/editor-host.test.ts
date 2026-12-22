@@ -555,8 +555,9 @@ describe("EditorHost: the disk", () => {
     const read = await h2.read(ME, file);
     expect(read.revision).toBe(2);
     expect(read.model?.toString()).toBe("1\ntwo\nthree\n4\nfive");
-    // The history is back too: the agent's revision can be undone.
-    expect((await h2.undo(ME, file, { revision: 1 }, PERSONA)).ok).toBe(true);
+    // The history is back too: the agent's revision can be undone (by the agent: its edits are written; the
+    // person's own undo would wait for Save since 3.20.0, which made this line depend on timing in CI).
+    expect((await h2.undo(ME, file, { revision: 1 }, ADA)).ok).toBe(true);
     await h2.flush();
     expect(await disk()).toBe("1\ntwo\nthree\nfour\nfive");
     // Nothing was recorded as a change from outside.
