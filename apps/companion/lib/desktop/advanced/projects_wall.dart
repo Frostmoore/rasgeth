@@ -68,7 +68,10 @@ class _ProjectsWallState extends State<ProjectsWall> {
     final feed = widget.feed;
     return ListenableBuilder(
       listenable: Listenable.merge([app.live, feed]),
-      builder: (context, _) {
+      // The stream listens to the same sources itself and comes in as the builder's child: a new
+      // row rebuilds the stream, never the grid, and the grid's rebuild never the stream.
+      child: RepaintBoundary(child: EventStream(feed: feed)),
+      builder: (context, stream) {
         final all = app.projects.where((p) => !p.archived).toList();
         bool waits(Project p) =>
             app.live.requests.any((r) => projectAgents(app, p.id).any((a) => a.id == r.agentId));
@@ -205,7 +208,7 @@ class _ProjectsWallState extends State<ProjectsWall> {
                       decoration: BoxDecoration(
                         border: Border(left: BorderSide(color: c.line)),
                       ),
-                      child: EventStream(feed: feed),
+                      child: stream,
                     ),
                   ],
                 ),
@@ -767,6 +770,19 @@ class _EventStreamState extends State<EventStream> {
     final desk = DeskScope.of(context);
     final l = AppLocalizations.of(context);
     final c = RgColors.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([app.live, widget.feed]),
+      builder: (context, _) => _stream(context, app, desk, l, c),
+    );
+  }
+
+  Widget _stream(
+    BuildContext context,
+    AppController app,
+    DeskController desk,
+    AppLocalizations l,
+    RgColors c,
+  ) {
     final events = _frozen ?? widget.feed.recent();
     final mono = TextStyle(
       fontFamily: monoFamily,

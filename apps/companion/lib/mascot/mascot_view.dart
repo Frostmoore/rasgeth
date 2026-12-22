@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:path_drawing/path_drawing.dart';
 
@@ -111,9 +112,10 @@ class _MascotViewState extends State<MascotView> {
     return widget.animate ?? !reduced;
   }
 
-  void _tick() {
-    if (mounted) setState(() {});
-  }
+  // The clock only needs a listener to count this mascot as a user (it runs while some mascot
+  // moves); the drawing follows it through its own ListenableBuilder, so a tick rebuilds only the
+  // moving layers and never this State, the FutureBuilder or anything above.
+  void _tick() {}
 
   /// A sub-agent has no mascot (decision of 2026-11-19): its parent, when the scope knows the
   /// agents and [MascotView.agentId] is a sub-agent; null for every other agent.
@@ -220,33 +222,222 @@ class _MascotViewState extends State<MascotView> {
     // have their own `fill-opacity` (the sleep bubble); the layers leave hidden groups out.
     final layers = splitMascotSvg(widget.signs ? svg : withoutSign(svg), table.elements);
     if (!_moving) return MascotLayersView(layers: layers, size: s);
-    final t = widget.seconds ?? MascotClock.instance.seconds + _shift;
-    final poses = table.poses(widget.state, t, _rhythmOf(layers, svg), tiny: widget.tiny);
-    return MascotLayersView(layers: layers, poses: poses, size: s);
+    final rhythm = _rhythmOf(layers, svg);
+    final state = widget.state;
+    final tiny = widget.tiny;
+    final fixed = widget.seconds;
+    // A fixed moment, or not on the clock (hidden tab): drawn once.
+    if (fixed != null || !_listening) {
+      final t = fixed ?? MascotClock.instance.seconds + _shift;
+      return RepaintBoundary(
+        child: MascotLayersView(
+          layers: layers,
+          poses: table.poses(state, t, rhythm, tiny: tiny),
+          size: s,
+        ),
+      );
+    }
+    // On the clock: the layers move at paint time, in a layer of their own. A tick builds
+    // nothing (no widget, no layout) and repaints this mascot only, never the page around it.
+    final live = MascotPoses(
+      clock: MascotClock.instance,
+      seconds: () => MascotClock.instance.seconds + _shift,
+      poses: (t) => table.poses(state, t, rhythm, tiny: tiny),
+    );
+    return RepaintBoundary(
+      child: MascotLayersView(layers: layers, size: s, live: live),
+    );
   }
 }
 
+/// The poses of one mascot at the clock's moment, worked out once per tick and shared by all its
+/// layers (they read them while painting).
+class MascotPoses {
+  MascotPoses({required this.clock, required this.seconds, required this.poses});
+
+  final Listenable clock;
+  final double Function() seconds;
+  final Map<String, MotionPose> Function(double t) poses;
+  double? _at;
+  Map<String, MotionPose> _now = const {};
+
+  Map<String, MotionPose> get now {
+    final t = seconds();
+    if (t != _at) {
+      _at = t;
+      _now = poses(t);
+    }
+    return _now;
+  }
+}
+
+/// Paints [child] moved by the pose of group [el] (and its opacity), read at paint time.
+class _Posed extends SingleChildRenderObjectWidget {
+  const _Posed({
+    required this.live,
+    required this.el,
+    required this.origin,
+    required this.k,
+    this.parent,
+    this.restOpacity,
+    super.child,
+  });
+
+  final MascotPoses live;
+  final List<String> el;
+  final Offset origin;
+  final double k;
+  final Matrix4? parent;
+
+  /// Null: the opacity is not worked on (the body's wrappers).
+  final double? restOpacity;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPosed(this);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPosed r) => r.config = this;
+}
+
+class _RenderPosed extends RenderProxyBox {
+  _RenderPosed(this._c);
+
+  _Posed _c;
+
+  set config(_Posed c) {
+    if (!identical(c.live, _c.live)) {
+      if (attached) _c.live.clock.removeListener(markNeedsPaint);
+      _c = c;
+      if (attached) c.live.clock.addListener(markNeedsPaint);
+    } else {
+      _c = c;
+    }
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _c.live.clock.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _c.live.clock.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => false;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    final poses = _c.live.now;
+    Matrix4 m = Matrix4.identity();
+    var moved = false;
+    var opacity = _c.restOpacity ?? 1.0;
+    // Outermost first: «core» wraps «ev», as the page's groups nest.
+    for (final el in _c.el.reversed) {
+      final p = poses[el];
+      if (p == null) continue;
+      if (_c.restOpacity != null && p.opacity != null) opacity = p.opacity!;
+      if (!p.movesNothing) {
+        m = m.multiplied(_screen(p, _c.origin, _c.parent, _c.k));
+        moved = true;
+      }
+    }
+    if (opacity <= 0.004) return;
+    void paintMoved(PaintingContext c, Offset o) {
+      if (!moved) {
+        c.paintChild(child, o);
+      } else {
+        c.pushTransform(needsCompositing, o, m, (c2, o2) => c2.paintChild(child, o2));
+      }
+    }
+
+    if (opacity >= 0.996) {
+      paintMoved(context, offset);
+    } else {
+      context.pushOpacity(offset, (opacity.clamp(0.0, 1.0) * 255).round(), paintMoved);
+    }
+  }
+}
+
+/// The page's `translate rotate scale` around [origin], inside the groups' [parent] transform, in
+/// screen units ([k] pixels per box unit).
+Matrix4 _screen(MotionPose p, Offset origin, Matrix4? parent, double k) {
+  final a = Matrix4.identity()
+    ..translateByDouble(origin.dx + p.dx, origin.dy + p.dy, 0, 1)
+    ..rotateZ(p.rotate * math.pi / 180)
+    ..scaleByDouble(p.sx, p.sy, 1, 1)
+    ..translateByDouble(-origin.dx, -origin.dy, 0, 1);
+  var m = a;
+  if (parent != null) {
+    m = parent.clone()
+      ..multiply(a)
+      ..multiply(Matrix4.inverted(parent));
+  }
+  return Matrix4.diagonal3Values(k, k, 1)
+    ..multiply(m)
+    ..multiply(Matrix4.diagonal3Values(1 / k, 1 / k, 1));
+}
+
 /// The layers of one drawing in one pose ([poses] by group; none: the drawing at rest).
-class MascotLayersView extends StatelessWidget {
+/// The parsed pictures are built once per drawing and size and handed back as the same widgets
+/// on every frame, so a new pose moves transforms without rebuilding any SVG.
+class MascotLayersView extends StatefulWidget {
   const MascotLayersView({
     super.key,
     required this.layers,
     required this.size,
     this.poses = const {},
+    this.live,
   });
 
   final MascotLayers layers;
   final double size;
   final Map<String, MotionPose> poses;
 
+  /// Poses read while painting, on the clock ([poses] is then ignored).
+  final MascotPoses? live;
+
+  @override
+  State<MascotLayersView> createState() => _MascotLayersViewState();
+}
+
+class _MascotLayersViewState extends State<MascotLayersView> {
+  MascotLayers? _for;
+  double? _forSize;
+  final _pictures = <int, Widget>{};
+
+  Widget _picture(int i, MascotLayer l) {
+    if (!identical(_for, widget.layers) || _forSize != widget.size) {
+      _for = widget.layers;
+      _forSize = widget.size;
+      _pictures.clear();
+    }
+    return _pictures[i] ??= SvgPicture.string(
+      l.svg,
+      width: widget.size,
+      height: widget.size,
+      allowDrawingOutsideViewBox: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final layers = widget.layers;
+    final size = widget.size;
+    final poses = widget.poses;
     final k = size / 100;
+    final live = widget.live;
     final inner = <Widget>[];
     final children = <Widget>[];
     var coreAt = -1;
-    for (final l in layers.layers) {
-      final w = _layer(l, k);
+    for (final (i, l) in layers.layers.indexed) {
+      final w = live != null ? _posedLayer(i, l, k, live) : _layer(i, l, k, poses);
       if (w == null) continue;
       if (l.inCore) {
         if (coreAt < 0) coreAt = children.length;
@@ -258,9 +449,13 @@ class MascotLayersView extends StatelessWidget {
     if (coreAt >= 0) {
       Widget core = Stack(alignment: Alignment.topLeft, clipBehavior: Clip.none, children: inner);
       final o = layers.coreOrigin;
-      for (final el in const ['ev', 'core']) {
-        final p = poses[el];
-        if (p != null && !p.movesNothing) core = _moved(core, p, o, null, k);
+      if (live != null) {
+        core = _Posed(live: live, el: const ['ev', 'core'], origin: o, k: k, child: core);
+      } else {
+        for (final el in const ['ev', 'core']) {
+          final p = poses[el];
+          if (p != null && !p.movesNothing) core = _moved(core, p, o, null, k);
+        }
       }
       children.insert(coreAt, core);
     }
@@ -271,38 +466,29 @@ class MascotLayersView extends StatelessWidget {
     );
   }
 
-  Widget? _layer(MascotLayer l, double k) {
+  Widget _posedLayer(int i, MascotLayer l, double k, MascotPoses live) => _Posed(
+    live: live,
+    el: l.el == null ? const [] : [l.el!],
+    origin: l.origin,
+    parent: l.parent,
+    restOpacity: l.restOpacity,
+    k: k,
+    child: _picture(i, l),
+  );
+
+  Widget? _layer(int i, MascotLayer l, double k, Map<String, MotionPose> poses) {
     final p = l.el == null ? null : poses[l.el];
     final opacity = p?.opacity ?? l.restOpacity;
     if (opacity <= 0.004) return null;
-    Widget w = SvgPicture.string(
-      l.svg,
-      width: size,
-      height: size,
-      allowDrawingOutsideViewBox: true,
-    );
+    Widget w = _picture(i, l);
     if (p != null && !p.movesNothing) w = _moved(w, p, l.origin, l.parent, k);
     if (opacity < 0.996) w = Opacity(opacity: opacity.clamp(0.0, 1.0), child: w);
     return w;
   }
 
   /// The page's `translate rotate scale` around [origin], inside the groups' [parent] transform.
-  static Widget _moved(Widget child, MotionPose p, Offset origin, Matrix4? parent, double k) {
-    final a = Matrix4.identity()
-      ..translateByDouble(origin.dx + p.dx, origin.dy + p.dy, 0, 1)
-      ..rotateZ(p.rotate * math.pi / 180)
-      ..scaleByDouble(p.sx, p.sy, 1, 1)
-      ..translateByDouble(-origin.dx, -origin.dy, 0, 1);
-    var m = a;
-    if (parent != null)
-      m = parent.clone()
-        ..multiply(a)
-        ..multiply(Matrix4.inverted(parent));
-    final screen = Matrix4.diagonal3Values(k, k, 1)
-      ..multiply(m)
-      ..multiply(Matrix4.diagonal3Values(1 / k, 1 / k, 1));
-    return Transform(transform: screen, child: child);
-  }
+  static Widget _moved(Widget child, MotionPose p, Offset origin, Matrix4? parent, double k) =>
+      Transform(transform: _screen(p, origin, parent, k), child: child);
 }
 
 /// The spec's own drawing: the body outline in its colours (the shape and hue of the face), shown

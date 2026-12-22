@@ -92,6 +92,42 @@ Future<void> _settle(WidgetTester tester, [int rounds = 10]) async {
 }
 
 void main() {
+  test('p3.20.2: the Linux tray icon is a theme name when installed, else the bundle path', () {
+    const bundle = 'assets/tray/tray.png';
+    expect(linuxTrayIcon(installed: true, bundlePath: bundle), (
+      icon: 'rasgeth-app-tray',
+      byName: true,
+    ));
+    expect(linuxTrayIcon(installed: false, bundlePath: bundle), (icon: bundle, byName: false));
+    // Where it looks: XDG_DATA_HOME, else ~/.local/share, then XDG_DATA_DIRS (or its defaults).
+    expect(trayIconRoots({'HOME': '/h', 'XDG_DATA_HOME': '/x'}).first, '/x/icons/hicolor');
+    expect(trayIconRoots({'HOME': '/h'}), [
+      '/h/.local/share/icons/hicolor',
+      '/usr/local/share/icons/hicolor',
+      '/usr/share/icons/hicolor',
+    ]);
+    expect(trayIconRoots({'HOME': '/h', 'XDG_DATA_DIRS': '/a:/b'}), [
+      '/h/.local/share/icons/hicolor',
+      '/a/icons/hicolor',
+      '/b/icons/hicolor',
+    ]);
+    // (files present, installed?)
+    final table = <(List<String>, bool)>[
+      (const [], false),
+      (['/h/.local/share/icons/hicolor/64x64/apps/rasgeth-app-tray.png'], true),
+      (['/usr/share/icons/hicolor/22x22/apps/rasgeth-app-tray.png'], true),
+      (['/h/.local/share/icons/hicolor/512x512/apps/rasgeth-app.png'], false),
+      (['/elsewhere/icons/hicolor/64x64/apps/rasgeth-app-tray.png'], false),
+    ];
+    for (final (files, want) in table) {
+      expect(
+        trayIconInTheme(trayIconRoots({'HOME': '/h'}), files.contains),
+        want,
+        reason: '$files',
+      );
+    }
+  });
+
   AppController app0({Locale locale = const Locale('it'), MemoryNotifier? notes}) =>
       AppController(
           tokens: MemoryTokenStore(),

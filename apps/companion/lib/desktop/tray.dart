@@ -3,16 +3,51 @@
 // task reports still arrive as the system's notifications; the tray icon's menu opens the window
 // again or quits. Behind [DesktopWindow], so the rule is tested without a real window.
 import 'dart:async';
-import 'dart:io' show Platform, Process;
+import 'dart:io' show File, Platform, Process;
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../app_state.dart';
 import '../brand.dart';
 import '../l10n/app_localizations.dart';
+
+/// The tray icon's name in the icon theme (installed by `install-app.sh`).
+const linuxTrayIconName = 'rasgeth-app-tray';
+
+/// What the tray icon is set with on Linux: the theme icon's name when it is installed, else the
+/// bundle's file (the current behaviour, a generic gear on recent GNOME).
+/// [bundlePath] is the asset's path inside the bundle's `flutter_assets`.
+({String icon, bool byName}) linuxTrayIcon({required bool installed, required String bundlePath}) =>
+    installed ? (icon: linuxTrayIconName, byName: true) : (icon: bundlePath, byName: false);
+
+/// The theme folders to look in, from the environment (`XDG_DATA_HOME`, `HOME`, `XDG_DATA_DIRS`).
+List<String> trayIconRoots(Map<String, String> env) {
+  final home = env['HOME'] ?? '';
+  final dataHome = (env['XDG_DATA_HOME'] ?? '').isNotEmpty
+      ? env['XDG_DATA_HOME']!
+      : (home.isEmpty ? '' : '$home/.local/share');
+  final dirs = (env['XDG_DATA_DIRS'] ?? '').isNotEmpty
+      ? env['XDG_DATA_DIRS']!.split(':')
+      : const ['/usr/local/share', '/usr/share'];
+  return [
+    if (dataHome.isNotEmpty) '$dataHome/icons/hicolor',
+    for (final d in dirs)
+      if (d.isNotEmpty) '$d/icons/hicolor',
+  ];
+}
+
+const _traySizes = ['64x64', '48x48', '32x32', '24x24', '22x22', '16x16', '128x128', '256x256'];
+
+/// Whether `rasgeth-app-tray.png` is in one of the theme folders [roots] (in a size folder).
+bool trayIconInTheme(List<String> roots, bool Function(String path) exists) =>
+    roots.any((r) => _traySizes.any((s) => exists('$r/$s/apps/$linuxTrayIconName.png')));
+
+bool linuxTrayIconInstalled(Map<String, String> env) =>
+    trayIconInTheme(trayIconRoots(env), (p) => File(p).existsSync());
 
 /// The window and the tray icon, as [TrayKeeper] needs them.
 abstract class DesktopWindow {
@@ -145,7 +180,28 @@ class SystemDesktopWindow with WindowListener, TrayListener implements DesktopWi
     windowManager.addListener(this);
     if (Platform.isLinux && !await linuxHasTray()) return false;
     trayManager.addListener(this);
-    await trayManager.setIcon(Platform.isWindows ? 'assets/tray/tray.ico' : 'assets/tray/tray.png');
+    final byName =
+        Platform.isLinux &&
+        linuxTrayIcon(
+          installed: linuxTrayIconInstalled(Platform.environment),
+          bundlePath: 'assets/tray/tray.png',
+        ).byName;
+    if (byName) {
+      // By name: GNOME's appindicator shows a generic gear for a file path (p3.20.2).
+      // tray_manager's Dart API always joins the name to the assets folder, so the plugin's
+      // channel is called directly (same arguments as `TrayManager.setIcon`).
+      await const MethodChannel('tray_manager').invokeMethod<bool>('setIcon', {
+        'id': 'rasgeth-app-tray',
+        'iconPath': linuxTrayIconName,
+        'isTemplate': false,
+        'iconPosition': 'left',
+        'iconSize': 18,
+      });
+    } else {
+      await trayManager.setIcon(
+        Platform.isWindows ? 'assets/tray/tray.ico' : 'assets/tray/tray.png',
+      );
+    }
     await relabel(tip: tip, open: open, quit: quit);
     return true;
   }

@@ -88,9 +88,8 @@ class _SubagentSignState extends State<SubagentSign> {
   /// Asleep, awake and blocked nothing moves.
   static const _still = {MascotState.idle, MascotState.active, MascotState.error};
 
-  void _tick() {
-    if (mounted) setState(() {});
-  }
+  // Counted as a clock user only; the painter follows the clock in its own builder below.
+  void _tick() {}
 
   void _syncClock() {
     final want = _moving && widget.seconds == null && TickerMode.valuesOf(context).enabled;
@@ -122,14 +121,20 @@ class _SubagentSignState extends State<SubagentSign> {
     final theme =
         widget.theme ??
         (Theme.of(context).brightness == Brightness.dark ? MascotTheme.dark : MascotTheme.light);
-    final t = _moving ? (widget.seconds ?? MascotClock.instance.seconds) : null;
-    final box = CustomPaint(
+    final moving = _moving;
+    final colors = SubagentSignColors.of(widget.parent, theme);
+    Widget paint() => CustomPaint(
       size: Size.square(widget.size),
       painter: SubagentSignPainter(
-        colors: SubagentSignColors.of(widget.parent, theme),
+        colors: colors,
         state: widget.state,
-        seconds: t,
+        seconds: moving ? (widget.seconds ?? MascotClock.instance.seconds) : null,
       ),
+    );
+    final box = RepaintBoundary(
+      child: moving && widget.seconds == null && _listening
+          ? ListenableBuilder(listenable: MascotClock.instance, builder: (_, _) => paint())
+          : paint(),
     );
     final label = widget.label;
     return label == null

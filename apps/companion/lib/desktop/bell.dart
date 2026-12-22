@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../api/conversation.dart';
 import '../app_state.dart';
@@ -81,15 +82,10 @@ class _DeskBellState extends State<DeskBell> with SingleTickerProviderStateMixin
               clipBehavior: Clip.none,
               alignment: Alignment.center,
               children: [
-                // A short nod twice, then a pause: the bell hangs from its top.
-                AnimatedBuilder(
-                  animation: _nod,
-                  builder: (_, child) {
-                    final t = _nod.value;
-                    final a = t < .4 ? math.sin(t / .4 * math.pi * 4) * (1 - t / .4) * .28 : 0.0;
-                    return Transform.rotate(angle: a, alignment: Alignment.topCenter, child: child);
-                  },
-                  child: bell,
+                // A short nod twice, then a pause: the bell hangs from its top. Turned while painting
+                // (no build, no layout): each frame repaints the bell's own layer, never the page.
+                RepaintBoundary(
+                  child: _Nod(animation: _nod, child: bell),
                 ),
                 if (n > 0)
                   Positioned(
@@ -640,5 +636,62 @@ class _NoticeLine extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The bell's nod angle at [t] of the controller's run (0..1): two shakes in the first 40%.
+double nodAngle(double t) => t < .4 ? math.sin(t / .4 * math.pi * 4) * (1 - t / .4) * .28 : 0.0;
+
+/// Turns [child] around its top centre by [nodAngle] of [animation], at paint time only.
+class _Nod extends SingleChildRenderObjectWidget {
+  const _Nod({required this.animation, super.child});
+
+  final Animation<double> animation;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderNod(animation);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderNod r) => r.animation = animation;
+}
+
+class _RenderNod extends RenderProxyBox {
+  _RenderNod(this._animation);
+
+  Animation<double> _animation;
+
+  set animation(Animation<double> a) {
+    if (identical(a, _animation)) return;
+    if (attached) _animation.removeListener(markNeedsPaint);
+    _animation = a;
+    if (attached) a.addListener(markNeedsPaint);
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _animation.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _animation.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    final a = nodAngle(_animation.value);
+    if (a == 0) {
+      context.paintChild(child, offset);
+      return;
+    }
+    final m = Matrix4.rotationZ(a);
+    context.pushTransform(needsCompositing, offset + Offset(size.width / 2, 0), m, (c, o) {
+      c.paintChild(child, o - Offset(size.width / 2, 0));
+    });
   }
 }

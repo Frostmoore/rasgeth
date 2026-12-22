@@ -17,13 +17,17 @@ data=${XDG_DATA_HOME:-$HOME/.local/share}
 dest="$data/rasgeth-app"
 entry="$data/applications/rasgeth-app.desktop"
 icon="$data/icons/hicolor/512x512/apps/rasgeth-app.png"
+# The tray icon as a theme icon (p3.20.2): GNOME's appindicator shows a generic gear for a file
+# path, it wants an icon name from the icon theme. The app asks for «rasgeth-app-tray».
+tray_icon="$data/icons/hicolor/64x64/apps/rasgeth-app-tray.png"
 # Before 3.9.0 (plan 3.9.0, N5): the same app under its old name.
 old_dir="$data/rgcompanion"
 old_entry="$data/applications/rgcompanion.desktop"
 old_icon="$data/icons/hicolor/512x512/apps/rgcompanion.png"
 
 if [ "${1:-}" = "--uninstall" ]; then
-  rm -rf "$dest" "$entry" "$icon" "$old_dir" "$old_entry" "$old_icon"
+  rm -rf "$dest" "$entry" "$icon" "$tray_icon" "$old_dir" "$old_entry" "$old_icon"
+  command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$data/icons/hicolor" >/dev/null 2>&1 || true
   echo "Rasgeth App removed."
   exit 0
 fi
@@ -51,6 +55,13 @@ cp -R "$here/bundle/." "$dest.new/"
 rm -rf "$dest"
 mv "$dest.new" "$dest"
 cp "$here/rasgeth-app.png" "$icon"
+tray_src="$dest/data/flutter_assets/assets/tray/tray.png"
+if [ -f "$tray_src" ]; then
+  mkdir -p "$(dirname "$tray_icon")"
+  cp "$tray_src" "$tray_icon"
+fi
+# Refresh the theme's cache (ignored when the tool is missing or fails).
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$data/icons/hicolor" >/dev/null 2>&1 || true
 sed "s|@EXEC@|$dest/rasgeth-app|" "$here/rasgeth-app.desktop" > "$entry"
 chmod 644 "$entry"
 rm -rf "$old_dir" "$old_entry" "$old_icon"
