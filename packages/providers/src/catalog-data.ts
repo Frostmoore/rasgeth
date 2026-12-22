@@ -4,7 +4,7 @@ import type { ModelsCatalog } from "@redgiant/protocol";
 
 export const BUILTIN_CATALOG: ModelsCatalog = {
   format: 1,
-  version: 3,
+  version: 4,
   updatedAt: "2026-12-22",
   providers: {
     anthropic: {
@@ -36,7 +36,6 @@ export const BUILTIN_CATALOG: ModelsCatalog = {
         },
         "claude-opus-5-6": {
           name: "Claude Opus 5.6",
-          subscription: false,
           contextWindow: 1000000,
           maxOutputTokens: 128000,
           effort: true,
@@ -73,7 +72,6 @@ export const BUILTIN_CATALOG: ModelsCatalog = {
         },
         "claude-sonnet-5-6": {
           name: "Claude Sonnet 5.6",
-          subscription: false,
           contextWindow: 1000000,
           maxOutputTokens: 128000,
           effort: true,

@@ -552,7 +552,9 @@ describe("Claude on a subscription", () => {
     const before = await p.models();
     expect(before).toEqual([
       "claude-fable-5-2",
+      "claude-opus-5-6",
       "claude-opus-5-5",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
     ]);
