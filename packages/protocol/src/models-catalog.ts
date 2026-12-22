@@ -44,6 +44,11 @@ export const CatalogModel = z.object({
   pricing: CatalogPricing.optional(),
   /** "current": offered in the menus; "legacy": still works when named, not offered. */
   status: z.enum(["current", "legacy"]),
+  /**
+   * False: through the API only for now (3.20.0, Opus/Sonnet 5.6 came to the API first). A subscription offers it once
+   * its own engine says the plan has it; absent: as every current model.
+   */
+  subscription: z.boolean().optional(),
   /** The day it was released, when the source says it. */
   released: Day.optional(),
 });

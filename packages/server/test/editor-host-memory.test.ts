@@ -16,6 +16,8 @@ let store: EventStore;
 let hosts: EditorHost[] = [];
 const ME = "me";
 const PERSONA = { id: PERSON };
+/** An agent's edit: written as before (only the person's typing waits for Save, 3.20.0). */
+const AGENTA = { id: "agent_mem", name: "Agent" };
 
 function host(o: Partial<ConstructorParameters<typeof EditorHost>[0]> = {}) {
   const h = new EditorHost({
@@ -93,11 +95,30 @@ describe("EditorHost's memory (3.5.11)", () => {
     expect(h.stats()).toMatchObject({ docs: 2, idle: 1 });
   });
 
-  it("writes a file before it leaves memory and brings it back with its revisions", async () => {
+  it("keeps the person's unsaved typing in memory instead of writing it when the file would leave", async () => {
     let now = 1_000_000;
     const h = host({ maxIdleDocs: 0, idleGraceMs: 1000, now: () => now });
     const out = await h.apply(ME, fileN(0), {
       author: PERSONA,
+      baseRevision: 0,
+      ops: [insert("file 0", 6, "!")],
+      groupId: "p",
+    });
+    expect(out.ok).toBe(true);
+    now += 5000;
+    await h.open(ME, fileN(1));
+    await settle();
+    // 3.20.0: only Save writes the person's typing; it stays, unsaved, rather than being lost or written.
+    expect(await readFile(join(dir, "ws", "f0.txt"), "utf8")).toBe("file 0");
+    expect(h.stats().docs).toBe(2);
+    expect((await h.read(ME, fileN(0))).model?.toString()).toBe("file 0!");
+  });
+
+  it("writes a file before it leaves memory and brings it back with its revisions", async () => {
+    let now = 1_000_000;
+    const h = host({ maxIdleDocs: 0, idleGraceMs: 1000, now: () => now });
+    const out = await h.apply(ME, fileN(0), {
+      author: AGENTA,
       baseRevision: 0,
       ops: [insert("file 0", 6, "!")],
       groupId: "p",
@@ -112,7 +133,7 @@ describe("EditorHost's memory (3.5.11)", () => {
     expect(back.model?.toString()).toBe("file 0!");
     expect(back.revision).toBe(1);
     // Its revision can still be undone: the log keeps it.
-    expect((await h.undo(ME, fileN(0), { revision: 1 }, PERSONA)).ok).toBe(true);
+    expect((await h.undo(ME, fileN(0), { revision: 1 }, AGENTA)).ok).toBe(true);
   });
 
   it("caps a file's undo history by weight: the oldest revisions go, the newest stay", async () => {

@@ -103,30 +103,22 @@ function MoveWindow({
         <Field label={t("kcMoveToService")}>
           <input
             class="wz-field"
-            list="kc-move-services"
+            data-kc="move-service"
             value={service}
             onInput={(e) => setService((e.target as HTMLInputElement).value)}
           />
         </Field>
-        <datalist id="kc-move-services">
-          {services.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
+        <PathSuggestions paths={services} onPick={setService} />
         <Field label={t("kcMoveToGroup")} help={t("kcGroupHelp")}>
           <input
             class="wz-field"
-            list="kc-move-groups"
+            data-kc="move-group"
             value={group}
             placeholder={t("kcGroupPlaceholder")}
             onInput={(e) => setGroup((e.target as HTMLInputElement).value)}
           />
         </Field>
-        <datalist id="kc-move-groups">
-          {groupPaths(all, service).map((g) => (
-            <option key={g} value={g} />
-          ))}
-        </datalist>
+        <PathSuggestions paths={groupPaths(all, service)} onPick={setGroup} />
         {error && <p class="notice error">{error}</p>}
       </div>
     </Modal>
@@ -438,6 +430,26 @@ export function KeychainTree({
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Values already used, as small buttons under a field: a click fills it (our own control, never a datalist). */
+export function PathSuggestions({
+  paths,
+  onPick,
+}: {
+  paths: string[];
+  onPick: (p: string) => void;
+}) {
+  if (!paths.length) return null;
+  return (
+    <div class="kc-suggest">
+      {paths.slice(0, 24).map((p) => (
+        <button key={p} type="button" class="chip" onClick={() => onPick(p)}>
+          {p}
+        </button>
+      ))}
     </div>
   );
 }

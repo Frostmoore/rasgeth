@@ -45,7 +45,7 @@ import { groupPaths } from "../keychain-tree.js";
 import { agents, getApi, openTab, type SettingsSection, vaultDraft } from "../state.js";
 import { explain } from "./Brain.js";
 import { KeychainBrowsers } from "./KeychainBrowsers.js";
-import { KeychainTree } from "./KeychainTree.js";
+import { KeychainTree, PathSuggestions } from "./KeychainTree.js";
 import { Acts, Box, Chips, Head, Seg, Slider, Sub, SwitchRow, WzPage } from "./SettingsKit.js";
 import { Advanced, Field, Modal } from "./ui.js";
 
@@ -489,7 +489,6 @@ export function CredentialWindow({
           <Field label={t("kcGroup")} help={t("kcGroupHelp")}>
             <input
               class="wz-field"
-              list="kc-groups"
               value={f.group}
               placeholder={t("kcGroupPlaceholder")}
               onInput={(e) => {
@@ -510,11 +509,11 @@ export function CredentialWindow({
             />
           </Field>
         </div>
-        <datalist id="kc-groups">
-          {groupPaths(all ?? [], f.service).map((g) => (
-            <option key={g} value={g} />
-          ))}
-        </datalist>
+        {/* Paths already used under this service, as our buttons (no native datalist). */}
+        <PathSuggestions
+          paths={groupPaths(all ?? [], f.service)}
+          onPick={(g) => set({ group: g, ...named({ ...f, group: g }) })}
+        />
         <span class="wz-lb">{t("kcCategory")}</span>
         <Chips
           options={CATEGORIES.map((c) => ({ id: c, label: t(`kcCat_${c}`) }))}

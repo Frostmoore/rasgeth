@@ -929,11 +929,13 @@ export class ClaudeSubscriptionProvider implements Provider {
    */
   async models(): Promise<string[]> {
     const current = catalogModels("anthropic")
-      .filter(([, m]) => m.status === "current")
+      .filter(([, m]) => m.status === "current" && m.subscription !== false)
       .map(([id]) => id);
-    const extra = this.engine.offered.filter(
-      (id) => !catalogModel("anthropic", id) && !current.includes(id),
-    );
+    // Unknown to the catalog, or known but API-only so far: offered as soon as the engine says the plan has it.
+    const extra = this.engine.offered.filter((id) => {
+      const known = catalogModel("anthropic", id);
+      return (!known || known.subscription === false) && !current.includes(id);
+    });
     return [...current, ...extra];
   }
 

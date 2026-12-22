@@ -27833,3 +27833,11 @@ fieldset.smp-decide {
   padding-left: 14px;
   border-left: 2px solid var(--line);
 }
+
+/* Paths already used, offered under a keychain field (3.20.0). */
+.kc-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 10px;
+}

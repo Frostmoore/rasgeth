@@ -132,7 +132,7 @@ describe("keychain tree", () => {
     fireEvent.click(r.getByLabelText("Sposta o rinomina: Cliente Rossi / PC"));
     const inputs = await waitFor(() => {
       const f =
-        r.container.ownerDocument.querySelectorAll<HTMLInputElement>("input[list^=kc-move]");
+        r.container.ownerDocument.querySelectorAll<HTMLInputElement>("input[data-kc^=move]");
       expect(f.length).toBe(2);
       return f;
     });
