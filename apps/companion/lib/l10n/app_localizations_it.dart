@@ -22705,4 +22705,111 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get thisDeviceNoAnswer =>
       'Non risponde: è spento o non raggiungibile da qui. Riprova da solo.';
+
+  @override
+  String get cvUnsaved => 'Da salvare';
+
+  @override
+  String get cvSave => 'Salva';
+
+  @override
+  String get cvDontSave => 'Non salvare';
+
+  @override
+  String cvCloseUnsavedTitle(String name) {
+    return 'Salvare le modifiche a $name?';
+  }
+
+  @override
+  String get cvCloseUnsavedBody => 'Se non le salvi, quello che hai scritto va perso.';
+
+  @override
+  String get cmNewWindow => 'Apri in una nuova finestra';
+
+  @override
+  String get soloWindowNoServer =>
+      'Questa finestra non raggiunge il server. Chiudila e riapri la conversazione dalla finestra principale.';
+
+  @override
+  String get vkKcGroup => 'Gruppo';
+
+  @override
+  String get vkKcGroupHelp =>
+      'Un percorso sotto il servizio, come Server o PC/Ufficio. Vuoto: direttamente sotto il servizio.';
+
+  @override
+  String get vkKcGroupPlaceholder => 'Server, oppure PC/Ufficio';
+
+  @override
+  String get vkKcLabel => 'Etichetta';
+
+  @override
+  String get vkKcLabelHelp => 'Come la chiami qui, per esempio PC03 o router.';
+
+  @override
+  String get vkKcLabelExample => 'PC03';
+
+  @override
+  String get vkKcCountOne => '1 credenziale';
+
+  @override
+  String vkKcCountMany(String n) {
+    return '$n credenziali';
+  }
+
+  @override
+  String get vkKcGroupMove => 'Sposta o rinomina';
+
+  @override
+  String get vkKcGroupAllow => 'Chi può usarle';
+
+  @override
+  String get vkKcGroupDelete => 'Elimina';
+
+  @override
+  String vkKcMoveGroupTitle(String what) {
+    return 'Sposta $what';
+  }
+
+  @override
+  String vkKcMoveGroupText(String n) {
+    return '$n credenziali vanno insieme nel nuovo posto, con tutto quello che sta sotto.';
+  }
+
+  @override
+  String get vkKcMoveGroupYes => 'Sposta';
+
+  @override
+  String get vkKcMoveToService => 'Nel servizio';
+
+  @override
+  String get vkKcMoveToGroup => 'Nel gruppo (vuoto: in cima al servizio)';
+
+  @override
+  String vkKcDelGroupTitle(String what) {
+    return 'Eliminare $what?';
+  }
+
+  @override
+  String vkKcDelGroupText(String n) {
+    return '$n credenziali saranno cancellate per sempre. Le chiavi che usa il prodotto stesso restano.';
+  }
+
+  @override
+  String get vkKcDelGroupYes => 'Eliminale';
+
+  @override
+  String vkKcAllowGroupTitle(String what) {
+    return 'Chi può usare $what';
+  }
+
+  @override
+  String vkKcAllowGroupText(String n) {
+    return 'La scelta vale per tutte le $n credenziali e sostituisce quella che ognuna aveva.';
+  }
+
+  @override
+  String vkKcAllowGroupYes(String n) {
+    return 'Applica a $n credenziali';
+  }
 }

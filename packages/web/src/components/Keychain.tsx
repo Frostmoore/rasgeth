@@ -16,7 +16,7 @@ import type {
   VaultUsedBy,
   VaultView,
 } from "@redgiant/protocol";
-import { PRODUCT_NAME, VAULT_NAME_RE } from "@redgiant/protocol";
+import { PRODUCT_NAME, VAULT_NAME_RE, vaultNameFor } from "@redgiant/protocol";
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { Installed } from "../api.js";
@@ -41,9 +41,11 @@ import {
   IconUser,
   IconWallet,
 } from "../icons.js";
+import { groupPaths } from "../keychain-tree.js";
 import { agents, getApi, openTab, type SettingsSection, vaultDraft } from "../state.js";
 import { explain } from "./Brain.js";
 import { KeychainBrowsers } from "./KeychainBrowsers.js";
+import { KeychainTree } from "./KeychainTree.js";
 import { Acts, Box, Chips, Head, Seg, Slider, Sub, SwitchRow, WzPage } from "./SettingsKit.js";
 import { Advanced, Field, Modal } from "./ui.js";
 
@@ -268,6 +270,10 @@ function useReveal(id: string | undefined) {
 
 interface Form {
   service: string;
+  /** The path under the service (`Server`, `PC/Ufficio`); empty: the top of it. */
+  group: string;
+  /** What it is called on the page; empty: its name. */
+  label: string;
   name: string;
   nameTouched: boolean;
   category: VaultCategory;
@@ -303,6 +309,8 @@ const hostsOf = (text: string) =>
 
 const formOf = (e?: VaultEntry, draft?: typeof vaultDraft.value): Form => ({
   service: e?.service ?? draft?.service ?? "",
+  group: e?.group ?? "",
+  label: e?.label ?? "",
   name: e?.name ?? draft?.name ?? (draft?.service ? vaultName(draft.service) : ""),
   nameTouched: Boolean(e || draft?.name),
   category: e?.category ?? "api",
@@ -328,11 +336,14 @@ export function CredentialWindow({
   entry,
   draft,
   uses,
+  all,
   onClose,
 }: {
   entry?: VaultEntry | undefined;
   draft?: typeof vaultDraft.value;
   uses?: VaultUse[];
+  /** Every credential: the groups to suggest and the names taken. */
+  all?: readonly VaultEntry[];
   onClose: (changed: boolean) => void;
 }) {
   const [f, setF] = useState<Form>(() => formOf(entry, draft));
@@ -355,6 +366,19 @@ export function CredentialWindow({
       .catch(() => {});
   }, []);
   const set = (p: Partial<Form>) => setF((x) => ({ ...x, ...p }));
+  // A name from service, group and label, unique among the credentials (-2, -3… when taken).
+  const named = (x: Form) =>
+    x.nameTouched
+      ? {}
+      : {
+          // A bare service keeps the plain name it always had (`revolut_business`).
+          name:
+            !x.group.trim() && !x.label.trim()
+              ? vaultName(x.service)
+              : vaultNameFor(x.service, x.group, x.label, (n) =>
+                  (all ?? []).some((e) => e.name === n),
+                ),
+        };
   const [homeOn, setHomeOn] = useState(f.address !== "");
   const nameOk = VAULT_NAME_RE.test(f.name);
   const hosts = hostsOf(f.hosts);
@@ -366,6 +390,8 @@ export function CredentialWindow({
     const body: VaultInput = {
       name: f.name,
       service: f.service.trim(),
+      group: f.group,
+      label: f.label.trim(),
       ...(brand && { brand }),
       category: f.category,
       tags: f.tags
@@ -440,7 +466,7 @@ export function CredentialWindow({
               placeholder={t("kcServiceExample")}
               onInput={(e) => {
                 const v = (e.target as HTMLInputElement).value;
-                set({ service: v, ...(!f.nameTouched && { name: vaultName(v) }) });
+                set({ service: v, ...named({ ...f, service: v }) });
               }}
             />
           </Field>
@@ -459,6 +485,36 @@ export function CredentialWindow({
             />
           </Field>
         </div>
+        <div class="kc-grid">
+          <Field label={t("kcGroup")} help={t("kcGroupHelp")}>
+            <input
+              class="wz-field"
+              list="kc-groups"
+              value={f.group}
+              placeholder={t("kcGroupPlaceholder")}
+              onInput={(e) => {
+                const v = (e.target as HTMLInputElement).value;
+                set({ group: v, ...named({ ...f, group: v }) });
+              }}
+            />
+          </Field>
+          <Field label={t("kcLabel")} help={t("kcLabelHelp")}>
+            <input
+              class="wz-field"
+              value={f.label}
+              placeholder={t("kcLabelExample")}
+              onInput={(e) => {
+                const v = (e.target as HTMLInputElement).value;
+                set({ label: v, ...named({ ...f, label: v }) });
+              }}
+            />
+          </Field>
+        </div>
+        <datalist id="kc-groups">
+          {groupPaths(all ?? [], f.service).map((g) => (
+            <option key={g} value={g} />
+          ))}
+        </datalist>
         <span class="wz-lb">{t("kcCategory")}</span>
         <Chips
           options={CATEGORIES.map((c) => ({ id: c, label: t(`kcCat_${c}`) }))}
@@ -1021,9 +1077,9 @@ function Item({ e, onOpen }: { e: VaultEntry; onOpen: () => void }) {
     <button type="button" class={`kc-item${left ? " warn" : ""}`} onClick={onOpen}>
       <span class="kc-ico">{iconOf(e)}</span>
       <span class="kc-item-text">
-        <b>{e.service}</b>
+        <b>{e.label || (e.group ? e.name : e.service)}</b>
         <small>
-          <code>{e.name}</code>
+          {(e.label || !e.group) && <code>{e.name}</code>}
           {e.username && ` · ${e.username}`}
         </small>
         {e.usedBy && (
@@ -1104,7 +1160,9 @@ export function Keychain() {
       (view?.entries ?? []).filter(
         (e) =>
           (filter === "all" || filter === e.category || (filter === "system" && e.usedBy)) &&
-          match(`${e.service} ${e.name} ${e.username} ${e.url} ${e.tags.join(" ")} ${e.notes}`),
+          match(
+            `${e.service} ${e.group ?? ""} ${e.label ?? ""} ${e.name} ${e.username} ${e.url} ${e.tags.join(" ")} ${e.notes}`,
+          ),
       ),
     [view, filter, words],
   );
@@ -1132,6 +1190,7 @@ export function Keychain() {
               entry={open.entry}
               draft={open.draft}
               uses={view?.uses ?? []}
+              all={view?.entries ?? []}
               onClose={(changed) => {
                 setOpen(undefined);
                 if (changed) void load();
@@ -1226,11 +1285,14 @@ export function Keychain() {
                   <p>{view.entries.length === 0 ? t("kcEmpty") : t("kcNoMatch")}</p>
                 </div>
               ) : (
-                <div class="kc-list">
-                  {entries.map((e) => (
-                    <Item key={e.id} e={e} onOpen={() => setOpen({ entry: e })} />
-                  ))}
-                </div>
+                <KeychainTree
+                  entries={entries}
+                  all={view.entries}
+                  search={words !== ""}
+                  row={(e) => <Item e={e} onOpen={() => setOpen({ entry: e })} />}
+                  onChanged={() => void load()}
+                  onError={setError}
+                />
               ))}
             {system.length > 0 && (
               <>

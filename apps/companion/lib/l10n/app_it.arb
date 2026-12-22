@@ -6658,5 +6658,41 @@
   "noticesKeepAliveGeneric": "Per tenere aperto il collegamento lascia Rasgeth fuori dal risparmio batteria (Impostazioni › App › Rasgeth › Batteria) e non chiuderla scorrendola via dalle recenti.",
   "thisDeviceOldServer": "Questo Rasgeth non sa ancora usare i computer: aggiornalo alla 3.19 o successiva.",
   "thisDeviceOpenFirst": "Raggiungibile solo mentre è il Rasgeth in uso: aprilo nell'app e si collega.",
-  "thisDeviceNoAnswer": "Non risponde: è spento o non raggiungibile da qui. Riprova da solo."
+  "thisDeviceNoAnswer": "Non risponde: è spento o non raggiungibile da qui. Riprova da solo.",
+  "cvUnsaved": "Da salvare",
+  "cvSave": "Salva",
+  "cvDontSave": "Non salvare",
+  "cvCloseUnsavedTitle": "Salvare le modifiche a {name}?",
+  "@cvCloseUnsavedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cvCloseUnsavedBody": "Se non le salvi, quello che hai scritto va perso.",
+  "cmNewWindow": "Apri in una nuova finestra",
+  "soloWindowNoServer": "Questa finestra non raggiunge il server. Chiudila e riapri la conversazione dalla finestra principale.",
+  "vkKcGroup": "Gruppo",
+  "vkKcGroupHelp": "Un percorso sotto il servizio, come Server o PC/Ufficio. Vuoto: direttamente sotto il servizio.",
+  "vkKcGroupPlaceholder": "Server, oppure PC/Ufficio",
+  "vkKcLabel": "Etichetta",
+  "vkKcLabelHelp": "Come la chiami qui, per esempio PC03 o router.",
+  "vkKcLabelExample": "PC03",
+  "vkKcCountOne": "1 credenziale",
+  "vkKcCountMany": "{n} credenziali",
+  "vkKcGroupMove": "Sposta o rinomina",
+  "vkKcGroupAllow": "Chi può usarle",
+  "vkKcGroupDelete": "Elimina",
+  "vkKcMoveGroupTitle": "Sposta {what}",
+  "vkKcMoveGroupText": "{n} credenziali vanno insieme nel nuovo posto, con tutto quello che sta sotto.",
+  "vkKcMoveGroupYes": "Sposta",
+  "vkKcMoveToService": "Nel servizio",
+  "vkKcMoveToGroup": "Nel gruppo (vuoto: in cima al servizio)",
+  "vkKcDelGroupTitle": "Eliminare {what}?",
+  "vkKcDelGroupText": "{n} credenziali saranno cancellate per sempre. Le chiavi che usa il prodotto stesso restano.",
+  "vkKcDelGroupYes": "Eliminale",
+  "vkKcAllowGroupTitle": "Chi può usare {what}",
+  "vkKcAllowGroupText": "La scelta vale per tutte le {n} credenziali e sostituisce quella che ognuna aveva.",
+  "vkKcAllowGroupYes": "Applica a {n} credenziali"
 }

@@ -45,6 +45,7 @@ void main() {
       'title a.xlsx sheet 2048',
       'title b null null',
       'save saving null',
+      'save unsaved null',
       'save error disk full',
       'saveAs a.pdf /api/files/raw?x=1 null',
       'saveAs a.txt null aGVsbG8=',

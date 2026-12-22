@@ -8,6 +8,125 @@ import { z } from "zod";
 /** A credential's name, what agents and tools write in `{{vault:<name>}}`. */
 export const VAULT_NAME_RE = /^[a-z0-9][a-z0-9_-]{1,47}$/;
 
+/** The deepest a credential's group path goes under its service (2026-12-22). */
+export const VAULT_GROUP_DEPTH = 6;
+export const VAULT_GROUP_SEGMENT = 60;
+
+/**
+ * A group path under a service («Server», «PC/Ufficio»): segments of 1-60 characters separated by
+ * `/`, at most 6 deep, trimmed. Empty: the top of the service.
+ */
+export function normalizeGroup(raw: string): string {
+  return raw
+    .split("/")
+    .map((x) => x.trim().replace(/\s+/g, " "))
+    .filter(Boolean)
+    .join("/");
+}
+
+/** Why a group path is not valid, or undefined when it is (empty is valid). */
+export function groupProblem(raw: string): string | undefined {
+  const parts = raw.split("/").map((x) => x.trim());
+  if (raw.trim() === "") return undefined;
+  if (parts.some((x) => x === "")) return "a group has an empty part";
+  if (parts.length > VAULT_GROUP_DEPTH) return `a group goes at most ${VAULT_GROUP_DEPTH} deep`;
+  if (parts.some((x) => x.length > VAULT_GROUP_SEGMENT))
+    return `each part of a group has at most ${VAULT_GROUP_SEGMENT} characters`;
+  return undefined;
+}
+
+/** A group path as written (any spacing), checked and normalized by the schema. */
+export const VaultGroup = z
+  .string()
+  .max(VAULT_GROUP_DEPTH * (VAULT_GROUP_SEGMENT + 1))
+  .superRefine((g, ctx) => {
+    const problem = groupProblem(g);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  })
+  .transform(normalizeGroup);
+
+/** True when `group` is `under` or inside it (`PC/Ufficio` is inside `PC`; the empty path holds all). */
+export function groupWithin(group: string, under: string): boolean {
+  return under === "" || group === under || group.startsWith(`${under}/`);
+}
+
+/** `group` with the path `from` replaced by `to` (a whole group moved or renamed). */
+export function regroup(group: string, from: string, to: string): string {
+  if (!groupWithin(group, from)) return group;
+  return normalizeGroup(`${to}/${group.slice(from.length)}`);
+}
+
+const slug = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/**
+ * A name for a credential from what it is (`cliente-rossi-pc-ufficio-pc03`): service, group and
+ * label slugged, cut to fit `VAULT_NAME_RE`, and `-2`, `-3`… when `taken` has it already.
+ */
+export function vaultNameFor(
+  service: string,
+  group: string,
+  label: string,
+  taken: (name: string) => boolean,
+): string {
+  const parts = [service, ...group.split("/"), label].map(slug).filter(Boolean);
+  let base = parts.join("-").slice(0, 40).replace(/-+$/g, "");
+  if (base.length < 2) base = `key-${base}`.replace(/-$/, "");
+  if (base.length < 2) base = "key";
+  if (!taken(base)) return base;
+  for (let n = 2; ; n++) {
+    const name = `${base}-${n}`;
+    if (!taken(name)) return name;
+  }
+}
+
+/** What an agent's `keychain_save` batch holds, as the person is told: never a value. */
+export interface KeychainSavePlan {
+  service: string;
+  total: number;
+  groups: { group: string; labels: string[] }[];
+}
+
+/** The services, groups and labels of a `keychain_save` input (read defensively: it is a model's). */
+export function keychainSavePlan(input: unknown): KeychainSavePlan {
+  const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const text = (v: unknown) => (typeof v === "string" ? v : "");
+  const top = normalizeGroup(text(i.group));
+  const by = new Map<string, string[]>();
+  let total = 0;
+  for (const raw of Array.isArray(i.entries) ? i.entries : []) {
+    const e = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+    const g = normalizeGroup([top, text(e.group)].filter(Boolean).join("/"));
+    const list = by.get(g) ?? [];
+    list.push(text(e.label).trim() || "?");
+    by.set(g, list);
+    total++;
+  }
+  return {
+    service: text(i.service).trim(),
+    total,
+    groups: [...by].map(([group, labels]) => ({ group, labels })),
+  };
+}
+
+/** The input of `keychain_save` as it is recorded, asked and sent back to a model: every value hidden. */
+export function redactKeychainSave(input: unknown): unknown {
+  if (!input || typeof input !== "object") return input;
+  const i = input as Record<string, unknown>;
+  if (!Array.isArray(i.entries)) return { ...i };
+  return {
+    ...i,
+    entries: i.entries.map((e) =>
+      e && typeof e === "object" && "value" in e ? { ...e, value: "•••" } : e,
+    ),
+  };
+}
+
 /** When the person is asked before a use: every time, once per conversation, or never. */
 export const VaultAsk = z.enum(["always", "session", "never"]);
 export type VaultAsk = z.infer<typeof VaultAsk>;
@@ -45,6 +164,10 @@ export type VaultAllow = z.infer<typeof VaultAllow>;
 export const VaultInput = z.object({
   name: z.string().regex(VAULT_NAME_RE),
   service: z.string().min(1).max(80),
+  /** The path of sub-services under the service (`Server`, `PC/Ufficio`); empty: the top of it. */
+  group: VaultGroup.default(""),
+  /** What the credential is called on the page («PC03», «router»); empty: its name. */
+  label: z.string().trim().max(120).default(""),
   /** An icon of `brands.tsx`, when the service has one. */
   brand: z.string().max(40).optional(),
   category: VaultCategory.default("api"),
@@ -88,6 +211,10 @@ export interface VaultEntry {
   id: string;
   name: string;
   service: string;
+  /** The sub-services path under the service, `/` separated; empty: the top. */
+  group?: string | undefined;
+  /** What it is called on the page; empty: its name. */
+  label?: string | undefined;
   brand?: string | undefined;
   category: VaultCategory;
   tags: string[];

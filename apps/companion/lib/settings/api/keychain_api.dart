@@ -29,6 +29,12 @@ class VaultEntry {
   String get id => _s(j['id']) ?? '';
   String get name => _s(j['name']) ?? '';
   String get service => _s(j['service']) ?? '';
+
+  /// 2026-12-22: the path of sub-services under the service (`Server`, `PC/Ufficio`); '' = the top.
+  String get group => _s(j['group']) ?? '';
+
+  /// What it is called in the list; '' = its name.
+  String get label => _s(j['label']) ?? '';
   String? get brand => _s(j['brand']);
   String get category => _s(j['category']) ?? 'api';
   List<String> get tags => _strings(j['tags']);
@@ -140,6 +146,53 @@ extension KeychainApi on RedGiantClient {
   Future<void> editVault(String id, Json body) => callJson('PUT', '/api/vault/${_e(id)}', body);
 
   Future<void> removeVault(String id) => callJson('DELETE', '/api/vault/${_e(id)}');
+
+  /// A whole service or group moved or renamed (`POST /api/vault-group`); returns how many moved.
+  Future<int> moveVaultGroup(
+    String service,
+    String group,
+    String toService,
+    String toGroup,
+  ) async =>
+      _n(
+        objectOf(
+          await callJson('POST', '/api/vault-group', {
+            'action': 'move',
+            'service': service,
+            'group': group,
+            'toService': toService,
+            'toGroup': toGroup,
+          }),
+        )['count'],
+      ) ??
+      0;
+
+  /// A whole service or group deleted; returns how many went (the keys the server uses stay).
+  Future<int> removeVaultGroup(String service, String group) async =>
+      _n(
+        objectOf(
+          await callJson('POST', '/api/vault-group', {
+            'action': 'delete',
+            'service': service,
+            'group': group,
+          }),
+        )['removed'],
+      ) ??
+      0;
+
+  /// Who may use every credential of a service or group (the same `allow` as one's own).
+  Future<int> allowVaultGroup(String service, String group, Json allow) async =>
+      _n(
+        objectOf(
+          await callJson('POST', '/api/vault-group', {
+            'action': 'allow',
+            'service': service,
+            'group': group,
+            'allow': allow,
+          }),
+        )['count'],
+      ) ??
+      0;
 
   /// The value, on the person's own request (confirmed in the app first).
   Future<String> revealVault(String id) async =>

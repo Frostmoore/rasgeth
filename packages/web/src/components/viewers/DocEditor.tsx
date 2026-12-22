@@ -2,8 +2,9 @@
 // the rule for the agents' edits, the panel «Modifiche» with «Annulla questa modifica» and
 // «Annulla tutto il turno», the proposals to accept, the differences of a change, a turn or a
 // proposal) around the family's own editor. Text and code are the first (TextEditor.tsx, G37.2):
-// code, Markdown, JSON/YAML/XML and plain text. Nothing is saved from here: the host writes the file
-// after a pause, or at once on Ctrl+S (Cmd+S), and the bar says «Salvato» (p3.5.1).
+// code, Markdown, JSON/YAML/XML and plain text. Text is saved only on «Salva» or Ctrl+S (Cmd+S):
+// until then the bar says «Da salvare» (p3.20.0); the other families are written by the host after
+// a pause. The bar says «Salvato» (p3.5.1).
 
 import type { EditorView } from "@codemirror/view";
 import type { DocChange, DocFile, DocSummary } from "@redgiant/protocol";
@@ -20,6 +21,7 @@ import {
   IconEye,
   IconList,
   IconPencil,
+  IconSave,
   IconUndo,
   IconUser,
   IconX,
@@ -30,6 +32,7 @@ import {
   agents,
   attempt,
   type DocView as DocViewState,
+  discardDoc,
   dismissHeld,
   dismissOutside,
   dismissRefusal,
@@ -38,7 +41,7 @@ import {
   HELD_NOTICE_MS,
   keepMarks,
   markedChanges,
-  saveDoc,
+  requestSave,
   sendDoc,
   setDocMode,
 } from "../../state.js";
@@ -220,10 +223,11 @@ export function groupChanges(
 
 /** What the bar says of the file on disk (p3.5.1): saving, saved, not yet, or why not. */
 export function saveState(
-  v: Pick<DocViewState, "revision" | "saved" | "opened" | "saving">,
+  v: Pick<DocViewState, "revision" | "saved" | "opened" | "saving"> & { unsaved?: boolean },
 ): "saving" | "saved" | "unsaved" | "failed" | undefined {
   if (v.saved?.error) return "failed";
   if (v.saving) return "saving";
+  if (v.unsaved) return "unsaved";
   const onDisk = v.saved?.revision ?? v.opened;
   if (onDisk === undefined) return undefined;
   if (v.revision > onDisk) return "unsaved";
@@ -437,6 +441,12 @@ export function DocEditor({
   );
   const defaultLabel = defaultModeLabel(proposing);
   const modeHint = v.modeOwn ? undefined : defaultLabel;
+  // The app's «Non salvare» when it closes the tab (p3.20.0): the typing is let go.
+  useEffect(() => {
+    const on = () => discardDoc(file);
+    window.addEventListener("rg-embed-discard", on);
+    return () => window.removeEventListener("rg-embed-discard", on);
+  }, [file.scope, file.path]);
   // Ctrl+S anywhere in the tab saves now; the text editor sends its last keystrokes first (its
   // own key binding, which marks the event as handled).
   const shell = useRef<HTMLDivElement>(null);
@@ -447,10 +457,25 @@ export function DocEditor({
       if (!isSaveKey(e)) return;
       const handled = e.defaultPrevented;
       e.preventDefault();
-      if (!handled) saveDoc(file);
+      if (!handled) requestSave(file);
     };
     el.addEventListener("keydown", onKey);
-    return () => el.removeEventListener("keydown", onKey);
+    // With the focus nowhere (a question just closed, a click on the page), Ctrl+S still belongs
+    // to the file in front, never to the browser's «Save page» (p3.20.0).
+    const onWindow = (e: KeyboardEvent) => {
+      if (!isSaveKey(e) || e.defaultPrevented || el.contains(e.target as Node)) return;
+      const inField = (e.target as Element | null)?.closest?.(
+        "input, textarea, select, .doc-shell",
+      );
+      if (inField || el.offsetParent === null || document.querySelector(".ui-modal-back")) return;
+      e.preventDefault();
+      requestSave(file);
+    };
+    window.addEventListener("keydown", onWindow);
+    return () => {
+      el.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onWindow);
+    };
   });
   // The host cannot edit it (too big, not text): the viewer instead, and why.
   if (fallback && v.status === "loading" && v.refusal?.clientId === "open")
@@ -478,6 +503,18 @@ export function DocEditor({
                   ? t("docUnsaved")
                   : t("docSaveFailed", { reason: v.saved?.error ?? "" })}
           </span>
+        )}
+        {v.family === "text" && (
+          <button
+            type="button"
+            class="vw-btn small doc-save-btn"
+            title={t("docSaveHintText")}
+            disabled={!v.unsaved || save === "saving"}
+            onClick={() => requestSave(file)}
+          >
+            <IconSave size={13} />
+            {t("docSave")}
+          </button>
         )}
         {people > 1 && (
           <span class="doc-who dim">
@@ -521,6 +558,18 @@ export function DocEditor({
           {v.proposals.length > 0 && <span class="doc-badge">{v.proposals.length}</span>}
         </button>
       </div>
+      {v.conflict && (
+        <div class="doc-notice doc-conflict" role="alert">
+          <IconAlert size={14} />
+          <span>{t("docConflict", { name })}</span>
+          <button type="button" class="vw-btn small" onClick={() => requestSave(file, true)}>
+            {t("docOverwrite")}
+          </button>
+          <button type="button" class="vw-btn small" onClick={() => discardDoc(file)}>
+            {t("docReload")}
+          </button>
+        </div>
+      )}
       {v.outside && (
         <div class="doc-notice doc-outside" role="alert">
           <IconAlert size={14} />

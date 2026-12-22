@@ -39059,6 +39059,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not answering: it is off or cannot be reached from here. It tries again by itself.'**
   String get thisDeviceNoAnswer;
+
+  /// No description provided for @cvUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get cvUnsaved;
+
+  /// No description provided for @cvSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get cvSave;
+
+  /// No description provided for @cvDontSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not save'**
+  String get cvDontSave;
+
+  /// No description provided for @cvCloseUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the changes to {name}?'**
+  String cvCloseUnsavedTitle(String name);
+
+  /// No description provided for @cvCloseUnsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you do not save them, what you typed is lost.'**
+  String get cvCloseUnsavedBody;
+
+  /// No description provided for @cmNewWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in a new window'**
+  String get cmNewWindow;
+
+  /// No description provided for @soloWindowNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This window cannot reach the server. Close it and open the conversation again from the main window.'**
+  String get soloWindowNoServer;
+
+  /// No description provided for @vkKcGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get vkKcGroup;
+
+  /// No description provided for @vkKcGroupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A path under the service, like Server or PC/Office. Empty: directly under the service.'**
+  String get vkKcGroupHelp;
+
+  /// No description provided for @vkKcGroupPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Server, or PC/Office'**
+  String get vkKcGroupPlaceholder;
+
+  /// No description provided for @vkKcLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get vkKcLabel;
+
+  /// No description provided for @vkKcLabelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What you call it here, like PC03 or router.'**
+  String get vkKcLabelHelp;
+
+  /// No description provided for @vkKcLabelExample.
+  ///
+  /// In en, this message translates to:
+  /// **'PC03'**
+  String get vkKcLabelExample;
+
+  /// No description provided for @vkKcCountOne.
+  ///
+  /// In en, this message translates to:
+  /// **'1 credential'**
+  String get vkKcCountOne;
+
+  /// No description provided for @vkKcCountMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} credentials'**
+  String vkKcCountMany(String n);
+
+  /// No description provided for @vkKcGroupMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move or rename'**
+  String get vkKcGroupMove;
+
+  /// No description provided for @vkKcGroupAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may use them'**
+  String get vkKcGroupAllow;
+
+  /// No description provided for @vkKcGroupDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get vkKcGroupDelete;
+
+  /// No description provided for @vkKcMoveGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {what}'**
+  String vkKcMoveGroupTitle(String what);
+
+  /// No description provided for @vkKcMoveGroupText.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} credentials go to the new place together, with everything below.'**
+  String vkKcMoveGroupText(String n);
+
+  /// No description provided for @vkKcMoveGroupYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get vkKcMoveGroupYes;
+
+  /// No description provided for @vkKcMoveToService.
+  ///
+  /// In en, this message translates to:
+  /// **'To the service'**
+  String get vkKcMoveToService;
+
+  /// No description provided for @vkKcMoveToGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'To the group (empty: the top of the service)'**
+  String get vkKcMoveToGroup;
+
+  /// No description provided for @vkKcDelGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {what}?'**
+  String vkKcDelGroupTitle(String what);
+
+  /// No description provided for @vkKcDelGroupText.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} credentials will be deleted for good. The keys the product itself uses stay.'**
+  String vkKcDelGroupText(String n);
+
+  /// No description provided for @vkKcDelGroupYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete them'**
+  String get vkKcDelGroupYes;
+
+  /// No description provided for @vkKcAllowGroupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may use {what}'**
+  String vkKcAllowGroupTitle(String what);
+
+  /// No description provided for @vkKcAllowGroupText.
+  ///
+  /// In en, this message translates to:
+  /// **'The choice is applied to all {n} credentials, replacing what each one had.'**
+  String vkKcAllowGroupText(String n);
+
+  /// No description provided for @vkKcAllowGroupYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to {n} credentials'**
+  String vkKcAllowGroupYes(String n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

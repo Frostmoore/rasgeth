@@ -331,6 +331,29 @@ export type AsideResult = Extract<EventBody, { type: "aside" }>["payload"] & {
   at: string;
 };
 
+/**
+ * A provider's own copy of a message with the arguments of some calls replaced (Anthropic's
+ * `tool_use`, the Responses API's `function_call`). Content in a shape this does not know is
+ * dropped: the provider then builds the message from its parts.
+ */
+function hideNative(
+  native: Completion["message"]["native"],
+  shown: ReadonlyMap<string, unknown>,
+): Completion["message"]["native"] {
+  if (!native) return native;
+  if (!Array.isArray(native.content)) return undefined;
+  const content = (native.content as Record<string, unknown>[]).map((item) => {
+    const id =
+      item.type === "tool_use" ? item.id : item.type === "function_call" ? item.call_id : undefined;
+    if (typeof id !== "string" || !shown.has(id)) return item;
+    const input = shown.get(id) ?? {};
+    return item.type === "tool_use"
+      ? { ...item, input }
+      : { ...item, arguments: JSON.stringify(input) };
+  });
+  return { ...native, content };
+}
+
 const answerOf = (c: Completion) =>
   c.message.parts
     .flatMap((p) => (p.type === "text" ? [p.text] : []))
@@ -943,9 +966,17 @@ export class AgentSession {
               ...(info.preTokens !== undefined && { preTokens: info.preTokens }),
             },
           }).catch(() => {}),
-        onMessage: async (m) => {
+        onMessage: async (rawMessage) => {
           watch.touch();
           said();
+          const m = {
+            ...rawMessage,
+            parts: rawMessage.parts.map((p) =>
+              p.type === "tool_call" && this.redacts(p.name)
+                ? { ...p, input: this.shownInput(p.name, p.input), rawInput: "" }
+                : p,
+            ),
+          };
           this.lastMetrics = m.metrics;
           const e = await this.record({
             type: "message.assistant",
@@ -968,7 +999,11 @@ export class AgentSession {
           said();
           await this.record({
             type: "tool.call",
-            payload: { callId: call.callId, tool: call.name, input: call.input },
+            payload: {
+              callId: call.callId,
+              tool: call.name,
+              input: this.shownInput(call.name, call.input),
+            },
           });
         },
         onExternalResult: async (result) => {
@@ -1008,7 +1043,11 @@ export class AgentSession {
           try {
             await this.record({
               type: "tool.call",
-              payload: { callId: call.callId, tool: call.name, input: call.input },
+              payload: {
+                callId: call.callId,
+                tool: call.name,
+                input: this.shownInput(call.name, call.input),
+              },
             });
             const before = new Set(this.callable.map((t) => t.def.name));
             const r = await this.runOne(
@@ -1284,10 +1323,55 @@ export class AgentSession {
       this.request(),
       signal,
     )) {
-      if (e.type === "done") return e.completion;
-      this.o.live?.(e);
+      if (e.type === "done") return this.hideSecrets(e.completion);
+      this.o.live?.(e.type === "tool_call" ? this.hideEvent(e) : e);
     }
     throw new Error("Model stream ended without a completion");
+  }
+
+  /** What a tool with secrets in its input shows (the log, the history, the requests). */
+  private shownInput(name: string, input: unknown): unknown {
+    const tool =
+      this.callable.find((t) => t.def.name === name) ??
+      this.shelved.find((t) => t.def.name === name);
+    if (!tool?.redact) return input;
+    try {
+      return tool.redact(input);
+    } catch {
+      return {};
+    }
+  }
+
+  private redacts(name: string): boolean {
+    return [...this.callable, ...this.shelved].some((t) => t.def.name === name && t.redact);
+  }
+
+  /** The real arguments of calls whose recorded form is redacted, until the call runs. */
+  private readonly kept = new Map<string, { input: unknown; rawInput: string }>();
+
+  private hideEvent(e: Extract<StreamEvent, { type: "tool_call" }>): StreamEvent {
+    if (!this.redacts(e.name)) return e;
+    const input = e.input === undefined ? undefined : this.shownInput(e.name, e.input);
+    return { ...e, input, rawInput: input === undefined ? "" : JSON.stringify(input) };
+  }
+
+  /**
+   * A model's answer with the secrets of its calls blanked (keychain_save): what is recorded,
+   * kept in the history and sent back to the model never holds them; the real arguments wait in
+   * memory for the call to run. Native blocks (the provider's own copy of the calls) are blanked too.
+   */
+  private hideSecrets(c: Completion): Completion {
+    const hidden = c.message.parts.filter((p) => p.type === "tool_call" && this.redacts(p.name));
+    if (hidden.length === 0) return c;
+    const shown = new Map<string, unknown>();
+    const parts = c.message.parts.map((p) => {
+      if (p.type !== "tool_call" || !this.redacts(p.name)) return p;
+      this.kept.set(p.callId, { input: p.input, rawInput: p.rawInput });
+      const input = p.input === undefined ? undefined : this.shownInput(p.name, p.input);
+      shown.set(p.callId, input);
+      return { ...p, input, rawInput: input === undefined ? "" : JSON.stringify(input) };
+    });
+    return { ...c, message: { ...c.message, parts, native: hideNative(c.message.native, shown) } };
   }
 
   /** A stop hook's message in the log: the person's to see, or RedGiant's quiet note. */
@@ -1562,16 +1646,27 @@ export class AgentSession {
           ? `"${call.name}" is off in this conversation: switch its group on with request_tool first.`
           : `Unknown tool "${call.name}".`,
       );
-    let input: unknown = call.input;
+    // A tool with secrets in its input: the recorded call is redacted, the real arguments are here.
+    const real = this.kept.get(call.callId);
+    this.kept.delete(call.callId);
+    if (real) rawInput = real.rawInput;
+    let input: unknown = real ? real.input : call.input;
     if (input === undefined) {
       // Small models often write almost-JSON; repair it when that needs no guessing.
       input = repairJson(rawInput);
       if (input === undefined) {
-        return fail(`The arguments are not valid JSON. Received: ${rawInput.slice(0, 2000)}`);
+        return fail(
+          `The arguments are not valid JSON.${tool.redact ? "" : ` Received: ${rawInput.slice(0, 2000)}`}`,
+        );
       }
     }
+    // What hooks and the permission request see: never the secrets.
+    const seen = () => ({
+      ...call,
+      input: tool.redact ? this.shownInput(call.name, input) : input,
+    });
     for (const h of this.o.hooks?.preToolUse ?? []) {
-      const r = await h({ ...call, input }, ctx);
+      const r = await h(seen(), ctx);
       if (r.action === "block") {
         await this.record({
           type: "hook.blocked",
@@ -1598,7 +1693,7 @@ export class AgentSession {
       input = parsed.data;
     }
     if (this.o.permission) {
-      const d = await this.o.permission({ ...call, input }, ctx);
+      const d = await this.o.permission(seen(), ctx);
       if (!d.allow) return fail(`Permission denied${d.reason ? `: ${d.reason}` : ""}.`);
     }
 
@@ -1617,7 +1712,7 @@ export class AgentSession {
       result = fail(`Tool failed: ${err instanceof Error ? err.message : String(err)}`);
     }
     for (const h of this.o.hooks?.postToolUse ?? []) {
-      result = (await h({ ...call, input }, result, ctx)) ?? result;
+      result = (await h(seen(), result, ctx)) ?? result;
     }
     return {
       ...result,

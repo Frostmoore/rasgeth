@@ -172,6 +172,39 @@ class FakeVault {
       entries.add(e);
       return ok(e, 201);
     }
+    if (m == 'POST' && path == '/api/vault-group') {
+      // A whole service or group at once (2026-12-22), as the server's moveScope/removeScope/allowScope.
+      bool within(Json e) {
+        final g = '${b['group'] ?? ''}';
+        final eg = '${e['group'] ?? ''}';
+        return e['service'] == b['service'] && (g.isEmpty || eg == g || eg.startsWith('$g/'));
+      }
+
+      final mine = entries.where(within).toList();
+      switch (b['action']) {
+        case 'move':
+          final from = '${b['group'] ?? ''}';
+          final to = '${b['toGroup'] ?? ''}'.trim();
+          for (final e in mine) {
+            final eg = '${e['group'] ?? ''}';
+            final rest = from.isEmpty ? eg : eg.substring(from.length);
+            final moved = [to, rest].where((x) => x.isNotEmpty).join('/').replaceAll('//', '/');
+            e['service'] = b['toService'];
+            e['group'] = moved.startsWith('/') ? moved.substring(1) : moved;
+          }
+          return ok({'count': mine.length});
+        case 'delete':
+          final gone = mine.where((e) => e['usedBy'] == null).toList();
+          entries.removeWhere(gone.contains);
+          return ok({'removed': gone.length, 'kept': mine.length - gone.length});
+        case 'allow':
+          for (final e in mine) {
+            e['allow'] = b['allow'];
+          }
+          return ok({'count': mine.length});
+      }
+      return ok({'error': 'Unknown action'}, 400);
+    }
     final reveal = RegExp(r'^/api/vault/([^/]+)/reveal$').firstMatch(path);
     if (m == 'POST' && reveal != null) {
       reveals++;

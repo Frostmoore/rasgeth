@@ -108,7 +108,7 @@ Map<String, Object?>? embedToApp(Object? m) {
           _optCount(x['size']),
     'saveState' =>
       _only(x, {'t', 'state', 'error'}) &&
-          const ['saved', 'saving', 'error'].contains(x['state']) &&
+          const ['saved', 'saving', 'unsaved', 'error'].contains(x['state']) &&
           _optStr(x['error'], max: 500),
     'saveAs' =>
       _only(x, {'t', 'name', 'url', 'data', 'mime'}) &&
@@ -234,6 +234,7 @@ bool appToEmbedOk(Map<String, Object?> m) {
       _only(m, {'t', 'text', 'files'}) &&
           _optStr(m['text'], max: 1000000) &&
           (m['files'] == null || files(m['files'])),
+    'discard' => _only(m, {'t'}),
     'action' => _only(m, {'t', 'id'}) && _id(m['id']),
     'drop' =>
       _only(m, {'t', 'scope', 'path', 'x', 'y'}) &&
@@ -454,6 +455,9 @@ class EmbedBridge {
   Future<void> paste({String? text, List<Map<String, Object?>>? files}) =>
       send({'t': 'paste', 'text': ?text, 'files': ?files});
   Future<void> action(String id) => send({'t': 'action', 'id': id});
+
+  /// «Non salvare»: the page lets go of the typing not saved (p3.20.0).
+  Future<void> discard() => send({'t': 'discard'});
 
   /// A project's file dragged from the app's tree and dropped on the page at ([x], [y]), in the
   /// page's pixels (G42.18).

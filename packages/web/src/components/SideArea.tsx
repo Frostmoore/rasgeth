@@ -16,7 +16,7 @@ import {
   type CanvasTarget,
   CHAT_MIN,
   clampSideWidth,
-  closeSide,
+  isUnsaved,
   resetSideWidth,
   SIDE_MIN,
   setSideWidth,
@@ -29,6 +29,7 @@ import {
 } from "../state.js";
 import { sysWhat } from "../systems.js";
 import { placeOf, restoreTab } from "../viewers/live.js";
+import { closeSideSafely, fileOfView } from "../viewers/unsaved.js";
 import { placeDo, touch, warmTabs } from "../viewers/warm.js";
 import { DeviceScreen } from "./DeviceScreen.js";
 import { lazy } from "./lazy.js";
@@ -207,7 +208,7 @@ export function SideArea() {
     if (id && e.key === "Delete") {
       e.preventDefault();
       const at = views.findIndex((v) => v.id === id);
-      closeSide(id);
+      void closeSideSafely(id);
       // The focus stays in the strip, on the tab that took its place.
       requestAnimationFrame(() =>
         strip.current
@@ -288,6 +289,12 @@ export function SideArea() {
                   <IconCanvas size={13} />
                 )}
                 <span>{v.title}</span>
+                {(() => {
+                  const f = fileOfView(v);
+                  return f && isUnsaved(f) ? (
+                    <span class="side-tab-dot" role="img" aria-label={t("docTabUnsaved")} />
+                  ) : null;
+                })()}
               </button>
               {/* Out of the tab order and of the tab list (a tab list holds tabs only): from the
                   keyboard, Delete on the tab closes it (p3.5.11). */}
@@ -297,7 +304,7 @@ export function SideArea() {
                 title={`${t("close")} (${t("kDelete")})`}
                 aria-hidden="true"
                 tabIndex={-1}
-                onClick={() => closeSide(v.id)}
+                onClick={() => void closeSideSafely(v.id)}
               >
                 <IconClose size={12} />
               </button>

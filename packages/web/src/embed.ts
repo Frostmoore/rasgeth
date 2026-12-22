@@ -214,7 +214,7 @@ export function reportSave(
   s: "saving" | "saved" | "unsaved" | "failed" | undefined,
   error?: string,
 ): void {
-  if (s === "saving" || s === "saved") toApp({ t: "saveState", state: s });
+  if (s === "saving" || s === "saved" || s === "unsaved") toApp({ t: "saveState", state: s });
   else if (s === "failed")
     toApp({ t: "saveState", state: "error", ...(error && { error: error.slice(0, 500) }) });
 }
@@ -290,6 +290,10 @@ export function handleAppInput(m: AppToEmbed): boolean {
         cancelable: true,
       }),
     );
+    return true;
+  }
+  if (m.t === "discard") {
+    window.dispatchEvent(new CustomEvent("rg-embed-discard"));
     return true;
   }
   if (m.t === "drop") {

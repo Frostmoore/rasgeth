@@ -167,6 +167,13 @@
       }
     },
     {
+      "raw": "{\"rg\":\"embed\",\"n\":\"n0nce-n0nce_n0nce\",\"m\":{\"t\":\"saveState\",\"state\":\"unsaved\"}}",
+      "message": {
+        "t": "saveState",
+        "state": "unsaved"
+      }
+    },
+    {
       "raw": "{\"rg\":\"embed\",\"n\":\"n0nce-n0nce_n0nce\",\"m\":{\"t\":\"saveState\",\"state\":\"error\",\"error\":\"disk full\"}}",
       "message": {
         "t": "saveState",
@@ -531,7 +538,7 @@
       "message": null
     },
     {
-      "raw": "{\"rg\":\"embed\",\"n\":\"n0nce-n0nce_n0nce\",\"m\":{\"t\":\"saveState\",\"state\":\"unsaved\"}}",
+      "raw": "{\"rg\":\"embed\",\"n\":\"n0nce-n0nce_n0nce\",\"m\":{\"t\":\"saveState\",\"state\":\"dirty\"}}",
       "message": null
     },
     {
@@ -618,6 +625,9 @@
     },
     {
       "t": "back"
+    },
+    {
+      "t": "discard"
     },
     {
       "t": "key",

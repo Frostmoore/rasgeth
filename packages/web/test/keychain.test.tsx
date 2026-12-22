@@ -134,7 +134,11 @@ describe("the keychain page (G33.4)", () => {
   it("shows a value only after the person confirms, and never asks the server before", async () => {
     const r = render(<Keychain />);
     await waitFor(() => r.getAllByText("Revolut Business"));
-    fireEvent.click(r.container.querySelector(".kc-item") as HTMLElement);
+    fireEvent.click(
+      [...r.container.querySelectorAll(".kc-item")].find((i) =>
+        i.textContent?.includes("Revolut"),
+      ) as HTMLElement,
+    );
     await waitFor(() => r.getByText("Mostra"));
     expect(calls.some(([n]) => n === "revealVault")).toBe(false);
     fireEvent.click(r.getByText("Mostra"));

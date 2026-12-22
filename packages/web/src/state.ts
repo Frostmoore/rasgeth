@@ -1882,7 +1882,31 @@ export const loadTabs = (
   return { tabs: [], active: null };
 };
 
-const initialTabs = loadTabs();
+/**
+ * A conversation in a window of its own (p3.20.0): the address carries `#session=<id>`. That window
+ * shows this conversation alone, starts with no saved tabs and never writes them (the main window's
+ * layout, in the same browser storage, stays as it is). Read once, before the address is cleaned.
+ */
+export const soloSession: string | null = (() => {
+  try {
+    const id = new URLSearchParams(location.hash.slice(1)).get("session")?.trim() ?? "";
+    return /^[\w.:-]{1,120}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+})();
+
+/** The address that opens a conversation alone in a new window of this page. */
+export function sessionWindowUrl(sessionId: string): string {
+  return `${location.origin}${location.pathname}#session=${encodeURIComponent(sessionId)}`;
+}
+
+/** Opens a conversation in a new window (a tab of the browser): signed in through the same storage. */
+export function openSessionWindow(sessionId: string): void {
+  window.open(sessionWindowUrl(sessionId), "_blank", "noopener");
+}
+
+const initialTabs = soloSession ? { tabs: [] as Tab[], active: null } : loadTabs();
 export const tabs = signal<Tab[]>(initialTabs.tabs);
 export const activeTab = signal<string | null>(initialTabs.active);
 /**
@@ -1912,7 +1936,7 @@ const loadCanvas = (): { views: SideView[]; active: string | null } => {
     return { views: [], active: null };
   }
 };
-const initialCanvas = loadCanvas();
+const initialCanvas = soloSession ? { views: [] as SideView[], active: null } : loadCanvas();
 /** Files and terminals open on the right (terminals never survive a reload: their shells are gone). */
 export const sideViews = signal<SideView[]>(initialCanvas.views);
 export const activeSide = signal<string | null>(
@@ -1988,7 +2012,7 @@ export function sideWidthByKey(
 
 function persistCanvas(): void {
   // Inside RGCompanion the app keeps the tabs (G42.6): the page's own reopening stays as it was.
-  if (embedded()) return;
+  if (embedded() || soloSession) return;
   const views = sideViews.value.filter((v) => v.type === "canvas");
   try {
     localStorage.setItem(
@@ -2008,6 +2032,7 @@ export const explorerOpen = signal(localStorage.getItem("rg.explorer") === "1");
 export const drawerOpen = signal(false);
 
 const persistTabs = () =>
+  !soloSession &&
   localStorage.setItem("rg.tabs", JSON.stringify({ tabs: tabs.value, active: activeTab.value }));
 
 /** The advice on NVIDIA's «CUDA Sysmem Fallback» closed by the person (G32.1): shown once. */
@@ -2755,6 +2780,12 @@ export interface DocView {
   opened?: number | undefined;
   /** Ctrl+S asked, the host has not answered yet (p3.5.1). */
   saving?: boolean | undefined;
+  /** The file's family (`text`: the person's typing waits for Save, p3.20.0). */
+  family?: string | undefined;
+  /** Text: the person typed and has not saved (the tab's dot, «Salva» enabled). */
+  unsaved?: boolean | undefined;
+  /** Save found the file changed on disk under the typing: overwrite or read it again. */
+  conflict?: boolean | undefined;
   /** The file changed on disk from outside the editor (p3.5.1): told until the person closes it. */
   outside?: { revision: number; ts: string } | undefined;
   /**
@@ -2900,17 +2931,29 @@ export function reduceDoc(v: DocView, m: DocMessage): DocView {
         modeOwn: m.modeOwn,
         agentsPropose: m.agentsPropose,
         opened: m.revision,
+        family: m.family,
+        ...(m.unsaved && { unsaved: true }),
         // Read again because the page had drifted (p3.5.7): still said after the new text.
         ...(v.resynced && { resynced: v.resynced }),
       };
     case "doc.changed":
-      return { ...v, revision: m.revision, changes: withChange(v.changes, m.change) };
-    case "doc.replaced":
       return {
         ...v,
         revision: m.revision,
         changes: withChange(v.changes, m.change),
-        outside: { revision: m.revision, ts: m.change.ts },
+        ...(v.family === "text" && m.change.author === PERSON && { unsaved: true }),
+      };
+    case "doc.replaced":
+      return {
+        ...v,
+        unsaved: false,
+        conflict: false,
+        revision: m.revision,
+        changes: withChange(v.changes, m.change),
+        // «Ricarica dal disco» (author `disk`) is the person's own choice: nothing to tell.
+        ...(m.change.author !== "disk" && {
+          outside: { revision: m.revision, ts: m.change.ts },
+        }),
         // What is shown is the disk now.
         saved: { revision: m.revision },
       };
@@ -2918,6 +2961,7 @@ export function reduceDoc(v: DocView, m: DocMessage): DocView {
       return {
         ...v,
         revision: Math.max(v.revision, m.revision),
+        ...(v.family === "text" && m.change?.author === PERSON && { unsaved: true }),
         ...(m.change && { changes: withChange(v.changes, m.change) }),
       };
     case "doc.rejected":
@@ -2951,6 +2995,9 @@ export function reduceDoc(v: DocView, m: DocMessage): DocView {
       return {
         ...v,
         saving: false,
+        conflict: m.conflict === true,
+        // Written: nothing is waiting any more (a failure or a conflict leaves it waiting).
+        ...(!m.error && !m.conflict && { unsaved: false }),
         saved: {
           revision: m.revision,
           ...(m.error && { error: m.error }),
@@ -2972,14 +3019,86 @@ export interface DocPeer {
 const docViews = new Map<string, Signal<DocView>>();
 const docPeers = new Map<string, DocPeer>();
 
+const docFiles = new Map<string, DocFile>();
+
 export function docView(file: DocFile): Signal<DocView> {
   const key = docKey(file);
   let v = docViews.get(key);
   if (!v) {
     v = signal(emptyDocView());
     docViews.set(key, v);
+    docFiles.set(key, file);
   }
   return v;
+}
+
+/** An editor's own way to save (it sends its last keystrokes first): the button and Ctrl+S use it. */
+const savers = new Map<string, (overwrite: boolean) => void>();
+export function onSaveRequest(file: DocFile, fn: (overwrite: boolean) => void): () => void {
+  const key = docKey(file);
+  savers.set(key, fn);
+  return () => {
+    if (savers.get(key) === fn) savers.delete(key);
+  };
+}
+/** «Salva»: through the open editor when there is one, else straight to the host. */
+export function requestSave(file: DocFile, overwrite = false): void {
+  const fn = savers.get(docKey(file));
+  if (fn) {
+    fn(overwrite);
+    return;
+  }
+  if (overwrite) {
+    const v = docView(file);
+    v.value = { ...v.value, saving: true };
+    live?.send({ type: "doc.save", file, overwrite: true });
+    watchSave(file, 0);
+  } else saveDoc(file);
+}
+
+/** The files open in this page whose typing waits for Save (p3.20.0). */
+export function unsavedDocs(): DocFile[] {
+  const out: DocFile[] = [];
+  for (const [key, v] of docViews) {
+    const file = docFiles.get(key);
+    if (file && v.value.unsaved && docPeers.has(key)) out.push(file);
+  }
+  return out;
+}
+
+/** Whether a file's typing waits for Save (reads the signal: a component redraws with it). */
+export const isUnsaved = (file: DocFile): boolean => docView(file).value.unsaved === true;
+
+/** «Non salvare» / «Ricarica dal disco»: the typing is let go, the file is read again. */
+export function discardDoc(file: DocFile): void {
+  live?.send({ type: "doc.discard", file });
+}
+
+/**
+ * Save and wait for the host's word: `saved`, `conflict` (the file changed on disk under the
+ * typing: nothing written, the person chooses) or `failed`. `overwrite` writes over the disk.
+ */
+export function saveDocAndWait(
+  file: DocFile,
+  overwrite = false,
+): Promise<"saved" | "conflict" | "failed"> {
+  const v = docView(file);
+  if (!v.value.unsaved && !overwrite) return Promise.resolve("saved");
+  return new Promise((done) => {
+    let first = true;
+    const off = v.subscribe((now) => {
+      if (first) return;
+      if (now.saving) return;
+      if (now.conflict) done("conflict");
+      else if (now.saved?.error) done("failed");
+      else if (!now.unsaved) done("saved");
+      else return;
+      off();
+    });
+    first = false;
+    v.value = { ...v.value, conflict: false, saved: undefined };
+    requestSave(file, overwrite);
+  });
 }
 
 function docMessage(m: DocMessage): void {

@@ -31,6 +31,12 @@ export interface Tool<I = unknown> {
   /** Validates the model's arguments before `run`; invalid input never reaches the tool. */
   schema?: z.ZodType<I>;
   run(input: I, ctx: ToolContext): Promise<ToolOutput>;
+  /**
+   * A tool whose input holds secrets (`keychain_save`): what the log, the history sent back to the
+   * model, the permission request and the hooks may see. The call is recorded redacted from the
+   * moment the model answers; only `run` gets the real values. Must never throw.
+   */
+  redact?(input: unknown): unknown;
 }
 
 /** Tools sorted by name: the tool list is part of the cached prompt prefix and must not move. */

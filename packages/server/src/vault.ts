@@ -30,9 +30,15 @@ import { promisify } from "node:util";
 import type { Tool } from "@redgiant/agent";
 import type { Redactor } from "@redgiant/events";
 import {
+  groupProblem,
+  groupWithin,
   hideSecrets,
+  normalizeGroup,
   PRODUCT_NAME,
   readPasswordExport,
+  regroup,
+  VAULT_GROUP_DEPTH,
+  VaultAllow,
   type VaultEntry,
   type VaultImportPreview,
   VaultInput,
@@ -41,6 +47,7 @@ import {
   type VaultUse,
   type VaultUsedBy,
   type VaultView,
+  vaultNameFor,
 } from "@redgiant/protocol";
 import { hostAllowed } from "@redgiant/sandbox";
 import { z } from "zod";
@@ -56,6 +63,7 @@ export class VaultError extends Error {
       | "vault_not_found"
       | "vault_name_taken"
       | "vault_no_value"
+      | "vault_bad_input"
       | "vault_bad_passphrase"
       | "vault_bad_file"
       | "vault_host"
@@ -560,11 +568,11 @@ export class Vault {
   }
 
   /** The names and services of the credentials, for agents (never a value). */
-  names(ownerId: string): { name: string; service: string; hosts: string[] }[] {
+  names(ownerId: string): { name: string; service: string; group: string; hosts: string[] }[] {
     if (!this.ready) return [];
     return this.data.entries
       .filter((e) => e.ownerId === ownerId)
-      .map((e) => ({ name: e.name, service: e.service, hosts: e.hosts }));
+      .map((e) => ({ name: e.name, service: e.service, group: e.group ?? "", hosts: e.hosts }));
   }
 
   /** An owner's credentials without their values (the browser extension's matching, G36.21). */
@@ -617,6 +625,10 @@ export class Vault {
       );
     const at = this.now().toISOString();
     const old = id ? this.entry(ownerId, id) : undefined;
+    // An older client that does not know groups leaves the entry where it was.
+    const keeps = old && typeof raw === "object" && raw !== null && !("group" in raw);
+    const group = keeps ? (old.group ?? "") : input.group;
+    const label = keeps && !("label" in (raw as object)) ? (old.label ?? "") : input.label;
     const value = input.value ?? old?.value;
     if (!value) throw new VaultError("vault_no_value", "The credential needs its value");
     const e: Stored = {
@@ -624,6 +636,8 @@ export class Vault {
       ownerId,
       name: input.name,
       service: input.service.trim(),
+      ...(group && { group }),
+      ...(label && { label }),
       ...(input.brand && { brand: input.brand }),
       category: input.category,
       tags: input.tags,
@@ -668,6 +682,219 @@ export class Vault {
     this.caps.delete(e.id);
     await this.save();
     await this.publish();
+  }
+
+  /** The credentials of a service's group and everything under it (`group` empty: the whole service). */
+  private inScope(ownerId: string, service: string, group: string): Stored[] {
+    const g = normalizeGroup(group);
+    return this.data.entries.filter(
+      (e) => e.ownerId === ownerId && e.service === service && groupWithin(e.group ?? "", g),
+    );
+  }
+
+  /**
+   * A whole service or group moved (or renamed) to another service/group path: the path `from`
+   * becomes `toGroup` under `toService`, what is below it follows. Returns how many moved.
+   */
+  async moveScope(
+    ownerId: string,
+    from: { service: string; group: string },
+    to: { service: string; group: string },
+  ): Promise<number> {
+    this.need();
+    const fromGroup = normalizeGroup(from.group);
+    const toGroup = normalizeGroup(to.group);
+    const toService = to.service.trim();
+    if (!toService || toService.length > 80)
+      throw new VaultError("vault_bad_input", "The service needs a name of up to 80 characters");
+    const problem = groupProblem(to.group);
+    if (problem) throw new VaultError("vault_bad_input", problem);
+    const mine = this.inScope(ownerId, from.service, fromGroup);
+    // A path never moves into itself, and the depth stays within the limit.
+    const moved = mine.map((e) => regroup(e.group ?? "", fromGroup, toGroup));
+    if (moved.some((g) => g.split("/").filter(Boolean).length > VAULT_GROUP_DEPTH))
+      throw new VaultError("vault_bad_input", `A group goes at most ${VAULT_GROUP_DEPTH} deep`);
+    const at = this.now().toISOString();
+    mine.forEach((e, i) => {
+      e.service = toService;
+      const g = moved[i] ?? "";
+      if (g) e.group = g;
+      else delete e.group;
+      e.updatedAt = at;
+    });
+    if (mine.length > 0) await this.save();
+    return mine.length;
+  }
+
+  /**
+   * A whole service or group deleted. The keys RedGiant uses itself stay (they are removed from
+   * their own page): the answer says how many went and how many stayed.
+   */
+  async removeScope(
+    ownerId: string,
+    scope: { service: string; group: string },
+  ): Promise<{ removed: number; kept: number }> {
+    this.need();
+    const mine = this.inScope(ownerId, scope.service, scope.group);
+    const gone = mine.filter((e) => !e.usedBy);
+    for (const e of gone) this.caps.delete(e.id);
+    const ids = new Set(gone.map((e) => e.id));
+    this.data.entries = this.data.entries.filter((x) => !ids.has(x.id));
+    if (gone.length > 0) {
+      await this.save();
+      await this.publish();
+    }
+    return { removed: gone.length, kept: mine.length - gone.length };
+  }
+
+  /** Who may use every credential of a service or group (the same «allow» as one's own). */
+  async allowScope(
+    ownerId: string,
+    scope: { service: string; group: string },
+    allow: unknown,
+  ): Promise<number> {
+    this.need();
+    const a = VaultAllow.parse(allow);
+    const mine = this.inScope(ownerId, scope.service, scope.group);
+    const at = this.now().toISOString();
+    for (const e of mine) {
+      e.allow = a;
+      e.updatedAt = at;
+    }
+    if (mine.length > 0) {
+      await this.save();
+      await this.publish();
+    }
+    return mine.length;
+  }
+
+  /**
+   * An agent's batch (`keychain_save`), already confirmed by the person: every row is saved under
+   * `service`, in its group; a row with the same service, group, label and user as an existing
+   * credential updates it. Hosts stay empty unless given: nothing is injected anywhere until the
+   * person decides. Returns the counts and the names, never a value.
+   */
+  async saveBatch(
+    ownerId: string,
+    service: string,
+    rows: {
+      group: string;
+      label: string;
+      username?: string | undefined;
+      value: string;
+      url?: string | undefined;
+      address?: string | undefined;
+      hosts?: string[] | undefined;
+      notes?: string | undefined;
+    }[],
+  ): Promise<{ saved: number; updated: number; skipped: number; names: string[] }> {
+    this.need();
+    const svc = service.trim().slice(0, 80);
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    const out = { saved: 0, updated: 0, skipped: 0, names: [] as string[] };
+    const at = this.now().toISOString();
+    for (const r of rows) {
+      const group = normalizeGroup(r.group);
+      const label = r.label.trim().slice(0, 120);
+      const username = (r.username ?? "").trim().slice(0, 200);
+      const value = r.value;
+      if (!svc || !label || !value || value.length > 20_000 || groupProblem(r.group)) {
+        out.skipped++;
+        continue;
+      }
+      const hosts = [
+        ...new Set((r.hosts ?? []).map((h) => h.trim().toLowerCase()).filter(Boolean)),
+      ].slice(0, 20);
+      const old = this.data.entries.find(
+        (e) =>
+          e.ownerId === ownerId &&
+          !e.usedBy &&
+          same(e.service, svc) &&
+          same(e.group ?? "", group) &&
+          same(e.label || e.name, label) &&
+          same(e.username, username),
+      );
+      if (old) {
+        const next = {
+          value,
+          url: r.url?.trim().slice(0, 500) ?? old.url,
+          notes: r.notes?.slice(0, 4000) ?? old.notes,
+          address: r.address?.trim() ?? old.address ?? "",
+          hosts: hosts.length > 0 ? hosts : old.hosts,
+        };
+        const unchanged =
+          next.value === old.value &&
+          next.url === old.url &&
+          next.notes === old.notes &&
+          next.address === (old.address ?? "") &&
+          next.hosts.join() === old.hosts.join();
+        if (unchanged) {
+          out.skipped++;
+          continue;
+        }
+        if (old.value !== next.value) {
+          this.caps.delete(old.id);
+          for (const g of [...this.granted]) if (g.endsWith(`:${old.id}`)) this.granted.delete(g);
+        }
+        old.value = next.value;
+        old.url = next.url;
+        old.notes = next.notes;
+        if (next.address) old.address = next.address;
+        old.hosts = next.hosts;
+        old.updatedAt = at;
+        this.remember(old);
+        out.updated++;
+        out.names.push(old.name);
+        continue;
+      }
+      const base = VaultInput.parse({
+        name: "placeholder",
+        service: svc,
+        group,
+        label,
+        category: username ? "login" : "other",
+        username,
+        value,
+        url: r.url?.trim().slice(0, 500) ?? "",
+        address: r.address?.trim() ?? "",
+        hosts,
+        notes: r.notes?.slice(0, 4000) ?? "",
+      });
+      const name = vaultNameFor(svc, group, label, (n) =>
+        this.data.entries.some((e) => e.ownerId === ownerId && e.name === n),
+      );
+      const e: Stored = {
+        id: `key_${randomUUID().slice(0, 12)}`,
+        ownerId,
+        name,
+        service: svc,
+        ...(group && { group }),
+        label,
+        category: base.category,
+        tags: [],
+        username,
+        value,
+        url: base.url,
+        hosts,
+        ...(base.address && { address: base.address }),
+        notes: base.notes,
+        expires: null,
+        ask: base.ask,
+        allow: base.allow,
+        inject: base.inject,
+        createdAt: at,
+        updatedAt: at,
+      };
+      this.data.entries.push(e);
+      this.remember(e);
+      out.saved++;
+      out.names.push(name);
+    }
+    if (out.saved + out.updated > 0) {
+      await this.save();
+      await this.publish();
+    }
+    return out;
   }
 
   /** The value, for the person's «Show» and «Copy» (never for an agent). */
@@ -1466,7 +1693,7 @@ export function vaultTool(
           ? all
               .map(
                 (c) =>
-                  `${c.name} (${c.service}): ${c.hosts.length ? c.hosts.join(", ") : "no hosts yet"}`,
+                  `${c.name} (${c.service}${c.group ? ` > ${c.group.split("/").join(" > ")}` : ""}): ${c.hosts.length ? c.hosts.join(", ") : "no hosts yet"}`,
               )
               .join("\n")
           : "The keychain is empty. The person adds a credential in Settings > Keychain.";

@@ -86,6 +86,7 @@ const toolWords = <String, Map<String, String>>{
     'tool_grep': r"Cercare dentro i file",
     'tool_image_generation': r"Creare immagini",
     'tool_import_passwords': r"Mettere password nel portachiavi",
+    'tool_keychain_save': r"Salvare credenziali nel portachiavi",
     'tool_knowledge_add_source': r"Aggiungere fonti alla Conoscenza",
     'tool_knowledge_create': r"Creare raccolte di Conoscenza",
     'tool_knowledge_status': r"Vedere lo stato della Conoscenza",
@@ -129,6 +130,7 @@ const toolWords = <String, Map<String, String>>{
     'tool_resume_agent': r"Riattivare agenti",
     'tool_route_message': r"Spostare un messaggio nel suo argomento",
     'tool_run_script': r"Passi in fila",
+    'tool_screen': r"Schermo dei tuoi computer e telefoni",
     'tool_search_conversations': r"Cerca nelle conversazioni passate",
     'tool_search_knowledge': r"Cerca nei documenti",
     'tool_send_file': r"Mandare file",
@@ -190,6 +192,7 @@ const toolWords = <String, Map<String, String>>{
     'toolDo_grep': r"Trova i file che contengono una parola o un modello.",
     'toolDo_image_generation': r"Crea immagini con il servizio di immagini che hai impostato.",
     'toolDo_import_passwords': r"Propone di mettere nel tuo portachiavi un'esportazione di password che trova nel suo spazio di lavoro; confermi tu, lui non vede i valori.",
+    'toolDo_keychain_save': r"Salva nel tuo portachiavi un blocco di credenziali che ha raccolto, divise per servizio; confermi una volta sola e lui non le vede più.",
     'toolDo_knowledge_add_source': r"Dà a una raccolta una cartella, un file, i file di un progetto o una pagina web; fuori dalle sue cartelle chiede a te.",
     'toolDo_knowledge_create':
         r"Crea una raccolta di documenti da far cercare agli agenti, come fai tu in Conoscenza.",
@@ -244,6 +247,7 @@ const toolWords = <String, Map<String, String>>{
         r"Sposta nell'argomento giusto un messaggio arrivato in quello sbagliato.",
     'toolDo_run_script':
         r"Lancia un piccolo programma che usa i suoi strumenti tante volte di fila.",
+    'toolDo_screen': r"Guarda lo schermo di un computer o telefono con l'app e ne usa mouse e tastiera (o gesti) dopo il tuo sì.",
     'toolDo_search_conversations': r"Ritrova quello che si è già detto e fatto nelle conversazioni passate che può vedere, con il link per aprirle.",
     'toolDo_search_knowledge':
         r"Cerca nei tuoi documenti (Impostazioni > Conoscenza) e cita da dove viene ogni risposta.",
@@ -381,6 +385,7 @@ const toolWords = <String, Map<String, String>>{
     'tool_grep': r"Search inside files",
     'tool_image_generation': r"Make pictures",
     'tool_import_passwords': r"Put passwords in the keychain",
+    'tool_keychain_save': r"Save credentials in the keychain",
     'tool_knowledge_add_source': r"Add sources to the knowledge",
     'tool_knowledge_create': r"Make knowledge collections",
     'tool_knowledge_status': r"See the knowledge's state",
@@ -424,6 +429,7 @@ const toolWords = <String, Map<String, String>>{
     'tool_resume_agent': r"Resume agents",
     'tool_route_message': r"Move a message to its topic",
     'tool_run_script': r"Chains of steps",
+    'tool_screen': r"Screen of your computers and phones",
     'tool_search_conversations': r"Search past conversations",
     'tool_search_knowledge': r"Search the documents",
     'tool_send_file': r"Send files",
@@ -487,6 +493,7 @@ const toolWords = <String, Map<String, String>>{
     'toolDo_grep': r"Finds the files that contain a word or a pattern.",
     'toolDo_image_generation': r"Creates pictures with the image service you set up.",
     'toolDo_import_passwords': r"Proposes to put a password export it finds in its workspace into your keychain; you confirm, it never sees the values.",
+    'toolDo_keychain_save': r"Saves a batch of credentials it gathered, grouped by service, in your keychain; you confirm once and it never sees them again.",
     'toolDo_knowledge_add_source': r"Gives a collection a folder, a file, a project's files or a web page; outside its folders it asks you.",
     'toolDo_knowledge_create':
         r"Makes a collection of documents for the agents to search, as you do in Knowledge.",
@@ -537,6 +544,7 @@ const toolWords = <String, Map<String, String>>{
     'toolDo_resume_agent': r"Resumes a stopped agent under it: its open tasks go on.",
     'toolDo_route_message': r"Moves a message that reached the wrong topic to the right one.",
     'toolDo_run_script': r"Runs a small program that uses its tools many times in a row.",
+    'toolDo_screen': r"Looks at the screen of a computer or phone that has the app, and uses its mouse and keyboard (or gestures) after you agree.",
     'toolDo_search_conversations': r"Looks up what was already said and done in past conversations it may see, with a link to open them.",
     'toolDo_search_knowledge':
         r"Looks up your documents (Settings > Knowledge) and cites where each answer comes from.",

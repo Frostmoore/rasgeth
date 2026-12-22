@@ -228,7 +228,14 @@ export const ClientMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("doc.open"), file: DocFile }),
   z.object({ type: z.literal("doc.close"), file: DocFile }),
   /** Ctrl+S (p3.5.1): the file is written now, not after the pause; `doc.saved` answers. */
-  z.object({ type: z.literal("doc.save"), file: DocFile }),
+  z.object({
+    type: z.literal("doc.save"),
+    file: DocFile,
+    /** The person chose to write over a file that changed on disk under their unsaved typing. */
+    overwrite: z.boolean().optional(),
+  }),
+  /** «Non salvare» / «Ricarica»: the unsaved typing is let go and the file is read again. */
+  z.object({ type: z.literal("doc.discard"), file: DocFile }),
   z.object({
     type: z.literal("doc.ops"),
     file: DocFile,
@@ -527,6 +534,8 @@ export const ServerMessage = z.discriminatedUnion("type", [
     family: DocFamilyId,
     revision: z.number().int().nonnegative(),
     snapshot: DocSnapshot,
+    /** Text: the person's typing of an earlier visit is still waiting for their Save (p3.20.0). */
+    unsaved: z.boolean().optional(),
     /** The panel «Modifiche»: the latest first. */
     changes: z.array(DocChange).max(500),
     proposals: z.array(DocProposal).max(200),
@@ -616,6 +625,8 @@ export const ServerMessage = z.discriminatedUnion("type", [
     file: DocFile,
     revision: z.number().int().nonnegative(),
     error: z.string().max(2000).optional(),
+    /** Nothing written: the file changed on disk under the unsaved typing (overwrite or reload). */
+    conflict: z.boolean().optional(),
     /** A program the save waits for (it is coming down: the person sees its bar). */
     waitsFor: z.string().max(40).optional(),
   }),

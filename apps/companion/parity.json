@@ -1547,6 +1547,16 @@
       ],
       "note": "Sent by the page's editors; in the app the page inside embed=canvas uses its own connection (G42.17b)."
     },
+    "doc.discard": {
+      "app": "embed",
+      "files": [
+        "lib/embed/embed_view.dart"
+      ],
+      "rows": [
+        307
+      ],
+      "note": "Sent by the page's editors (Non salvare, Ricarica dal disco); in the app the page inside embed=canvas uses its own connection (G42.17b)."
+    },
     "doc.ops": {
       "app": "embed",
       "files": [

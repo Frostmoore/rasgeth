@@ -30,6 +30,7 @@ import '../screens/canvas_screen.dart';
 import '../screens/files/files_explorer.dart' show ExplorerFileDrag;
 import '../screens/first_start_screen.dart' show openExternal;
 import '../theme/colors.dart';
+import '../ui/dialogs.dart' show RgWindowChoice, askChoice;
 import '../desktop/side_panel.dart' show PanelResizer;
 import '../ui/artifact_frame_view.dart' show FrameSupport, frameSupportOf;
 import '../ui/chat/file_download.dart' show saveServerLink;
@@ -509,6 +510,54 @@ class CanvasShellState extends State<CanvasShell> with WidgetsBindingObserver {
     return KeyEventResult.handled;
   }
 
+  /// A tab closed; one with typing not saved asks first: «Salva», «Non salvare» or «Annulla»
+  /// (p3.20.0). True when it closed.
+  Future<bool> closeTabSafely(String id) async {
+    final m = _m;
+    if (m.info[id]?.save != 'unsaved') {
+      m.close(id);
+      return true;
+    }
+    final tab = m.tabs.firstWhere((t) => t.id == id);
+    final l = AppLocalizations.of(context);
+    final answer = await askChoice<String>(
+      context,
+      title: l.cvCloseUnsavedTitle(tab.title.isEmpty ? tab.fileName : tab.title),
+      body: l.cvCloseUnsavedBody,
+      choices: [
+        RgWindowChoice('save', l.cvSave, key: const Key('canvas-close-save'), main: true),
+        RgWindowChoice('discard', l.cvDontSave, key: const Key('canvas-close-discard')),
+        RgWindowChoice('cancel', l.cancel, key: const Key('canvas-close-cancel')),
+      ],
+    );
+    if (!mounted || !m.tabs.any((t) => t.id == id)) return false;
+    if (answer == 'discard') {
+      await _views[id]?.currentState?.discard();
+      m.close(id);
+      return true;
+    }
+    if (answer != 'save') return false;
+    final done = Completer<bool>();
+    void watch() {
+      final s = m.info[id]?.save;
+      if (s == 'saved') {
+        if (!done.isCompleted) done.complete(true);
+      } else if (s == 'error') {
+        if (!done.isCompleted) done.complete(false);
+      }
+    }
+
+    m.addListener(watch);
+    try {
+      await _views[id]?.currentState?.key(EmbedKey.save);
+      final ok = await done.future.timeout(const Duration(seconds: 20), onTimeout: () => false);
+      if (ok && mounted) m.close(id);
+      return ok;
+    } finally {
+      m.removeListener(watch);
+    }
+  }
+
   void _key(EmbedKey k) {
     final id = _m.active;
     if (id != null) unawaited(_views[id]?.currentState?.key(k) ?? Future<void>.value());
@@ -728,6 +777,7 @@ class CanvasShellState extends State<CanvasShell> with WidgetsBindingObserver {
                 onOutside: _embed == null && t.isPort ? null : () => _outside(t),
                 askable: widget.onAskAgent != null,
                 onRetrySave: () => _key(EmbedKey.save),
+                onSave: () => _key(EmbedKey.save),
                 onPaste: () => unawaited(_paste(t)),
               ),
             Expanded(
@@ -805,7 +855,8 @@ class CanvasShellState extends State<CanvasShell> with WidgetsBindingObserver {
                         tab: tab,
                         on: tab.id == m.active,
                         onTap: () => m.select(tab.id),
-                        onClose: () => m.close(tab.id),
+                        unsaved: m.info[tab.id]?.save == 'unsaved',
+                        onClose: () => unawaited(closeTabSafely(tab.id)),
                       ),
                     ),
                 ],
@@ -842,6 +893,7 @@ class _CanvasBar extends StatelessWidget {
     this.onOutside,
     this.askable = false,
     this.onRetrySave,
+    this.onSave,
     this.onPaste,
   });
 
@@ -859,6 +911,9 @@ class _CanvasBar extends StatelessWidget {
 
   /// The save failed: Ctrl/Cmd+S to the page again (G42.7).
   final VoidCallback? onRetrySave;
+
+  /// «Salva» for a text with typing not saved (p3.20.0): Ctrl/Cmd+S to the page.
+  final VoidCallback? onSave;
 
   /// «Paste a picture», where the tab takes one (G42.7).
   final VoidCallback? onPaste;
@@ -962,7 +1017,8 @@ class _CanvasBar extends StatelessWidget {
               ),
             ),
           ),
-        if (i?.save != null) _SaveState(state: i!.save!, error: i.saveError, onRetry: onRetrySave),
+        if (i?.save != null)
+          _SaveState(state: i!.save!, error: i.saveError, onRetry: onRetrySave, onSave: onSave),
       ],
     );
     return LayoutBuilder(
@@ -1089,21 +1145,24 @@ class _ActionButton extends StatelessWidget {
 /// The editor's save state in the bar (G42.7, the page's `doc-save`): saved, saving, or not saved
 /// with why and «Try saving again».
 class _SaveState extends StatelessWidget {
-  const _SaveState({required this.state, this.error, this.onRetry});
+  const _SaveState({required this.state, this.error, this.onRetry, this.onSave});
 
   final String state;
   final String? error;
   final VoidCallback? onRetry;
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
     final c = RgColors.of(context);
     final l = AppLocalizations.of(context);
     final failed = state == 'error';
+    final unsaved = state == 'unsaved';
     final color = failed ? c.err : (state == 'saved' ? c.ok : c.dim);
     final words = switch (state) {
       'saving' => l.embedSaving,
       'saved' => l.embedSavedState,
+      'unsaved' => l.cvUnsaved,
       _ => l.cvSaveFailedShort,
     };
     final chip = Container(
@@ -1117,7 +1176,7 @@ class _SaveState extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (state != 'saving') ...[
+          if (state != 'saving' && !unsaved) ...[
             RgIcon(failed ? RgIcons.alert : RgIcons.check, size: 12, color: color),
             const SizedBox(width: 4),
           ],
@@ -1135,6 +1194,17 @@ class _SaveState extends StatelessWidget {
           message: failed && (error ?? '').isNotEmpty ? l.errGeneric(error!) : words,
           child: Semantics(liveRegion: true, child: chip),
         ),
+        if (unsaved && onSave != null)
+          TextButton.icon(
+            key: const Key('canvas-save-button'),
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            onPressed: onSave,
+            icon: RgIcon(RgIcons.save, size: 14, color: c.accent),
+            label: Text(l.cvSave),
+          ),
         if (failed && onRetry != null)
           IconButton(
             key: const Key('canvas-save-retry'),
@@ -1155,8 +1225,11 @@ class _Tab extends StatelessWidget {
     required this.on,
     required this.onTap,
     required this.onClose,
+    this.unsaved = false,
   });
 
+  /// The tab's text has typing not saved: a dot after its name (p3.20.0).
+  final bool unsaved;
   final CanvasTab tab;
   final bool on;
   final VoidCallback onTap;
@@ -1202,6 +1275,19 @@ class _Tab extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (unsaved)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Semantics(
+                      label: l.cvUnsaved,
+                      child: Container(
+                        key: Key('canvas-tab-unsaved-${tab.id}'),
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+                      ),
+                    ),
+                  ),
                 IconButton(
                   key: Key('canvas-tab-close-${tab.id}'),
                   tooltip: l.cvClose,

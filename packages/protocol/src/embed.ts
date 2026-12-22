@@ -262,7 +262,8 @@ export const EmbedToApp = z.discriminatedUnion("t", [
   z
     .object({
       t: z.literal("saveState"),
-      state: z.enum(["saved", "saving", "error"]),
+      /** `unsaved` (p3.20.0): text typed and not saved yet; the app's bar offers «Salva». */
+      state: z.enum(["saved", "saving", "unsaved", "error"]),
       error: text(500).optional(),
     })
     .strict(),
@@ -418,6 +419,8 @@ export const AppToEmbed = z.discriminatedUnion("t", [
   /** The system's back: the page closes its own panel first, then answers `back`. */
   z.object({ t: z.literal("back") }).strict(),
   z.object({ t: z.literal("key"), key: z.enum(EMBED_KEYS) }).strict(),
+  /** «Non salvare» (p3.20.0): the typing not saved is let go and the file is read again. */
+  z.object({ t: z.literal("discard") }).strict(),
   /** Files picked (the answer to `openFile`, same id) or dropped on the app (no id). */
   z
     .object({

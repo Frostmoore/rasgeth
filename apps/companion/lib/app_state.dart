@@ -657,7 +657,7 @@ class AppController extends ChangeNotifier {
 
   /// At start: the settings, the RedGiants, the last one in use if its token still works.
   /// [handoff]: the local RedGiant a computer's launcher opened this window for (G40.12).
-  Future<void> restore({LaunchHandoff? handoff}) async {
+  Future<void> restore({LaunchHandoff? handoff, String? onlyServer}) async {
     final theme = await prefs.get('theme');
     themeMode = ThemeMode.values.firstWhere((m) => m.name == theme, orElse: () => ThemeMode.system);
     accent = RgAccent.parse(await prefs.get('accent'));
@@ -702,6 +702,12 @@ class AppController extends ChangeNotifier {
     renameDue = !_renameSeen && knew == '1';
     notifyListeners();
     if (handoff != null && await adoptHandoff(handoff)) return;
+    // A window of its own for one conversation (p3.20.0): that conversation's server, nothing else.
+    if (onlyServer != null) {
+      final one = servers.where((x) => x.id == onlyServer).firstOrNull;
+      if (one != null) await useServer(one);
+      return;
+    }
     final current = await prefs.get('current');
     final s = servers.where((x) => x.id == current).firstOrNull ?? servers.firstOrNull;
     if (s != null) await useServer(s);

@@ -43,6 +43,7 @@ import {
   notices,
   openBoard,
   openCanvas,
+  openSessionById,
   openTab,
   platformInfo,
   questions,
@@ -52,6 +53,7 @@ import {
   sessionView,
   signIn,
   signOut,
+  soloSession,
   status,
   type Tab,
   tabs,
@@ -368,6 +370,12 @@ export function App() {
     if (explorerOpen.value) preloadCanvas();
   }, [explorerOpen.value]);
 
+  // A window of its own for one conversation (p3.20.0): opened as soon as the page is signed in.
+  useEffect(() => {
+    if (!ready || !token.value || !soloSession) return;
+    void openSessionById(soloSession);
+  }, [ready, token.value]);
+
   useEffect(() => {
     if (!ready || !token.value) return;
     if (takeOpenIntent() === "settings")
@@ -425,6 +433,36 @@ export function App() {
 
   const tab = tabs.value.find((x) => x.id === activeTab.value);
   const info = platformInfo.value;
+  // One conversation alone: no left bar, no tabs, the files area on the right as usual.
+  if (soloSession)
+    return (
+      <div class="app app-solo">
+        <header class="top">
+          <span class="brand">
+            <Logo /> <span class="name">{tab?.title || PRODUCT_NAME}</span>
+          </span>
+          <span class="spacer" />
+          <span class={`conn ${status.value}`} />
+        </header>
+        <Dialogs />
+        <ConnectionLost />
+        {lastError.value && (
+          <div class="banner error">
+            <IconAlert /> {lastError.value}
+          </div>
+        )}
+        <div class="body">
+          <main class="main">
+            {tab && (
+              <div class="view">
+                <View tab={tab} />
+              </div>
+            )}
+          </main>
+          <SideArea />
+        </div>
+      </div>
+    );
   return (
     <div class={`app ${drawerOpen.value ? "drawer-open" : ""}`}>
       <header class="top">

@@ -5,11 +5,13 @@ import { applyAccent } from "./accent.js";
 import { listenPreviewLinks } from "./preview-links.js";
 import { applyTextSize } from "./textsize.js";
 import { applyTheme } from "./theme.js";
+import { installUnsavedGuard } from "./viewers/unsaved.js";
 
 applyTheme();
 applyAccent();
 applyTextSize();
 listenPreviewLinks();
+installUnsavedGuard();
 
 const root = document.getElementById("app");
 // The page inside RGCompanion has an entry of its own (embed.html, G42.0): a link to `/#embed=…`

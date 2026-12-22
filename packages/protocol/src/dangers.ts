@@ -179,6 +179,10 @@ const FIXED: Record<"it" | "en", Record<string, Words>> = {
       name: "Sending an email",
       hint: "An agent sends an email from one of your mailboxes: you see who it goes to and what it says before it leaves.",
     },
+    "keychain-save": {
+      name: "Saving credentials in the keychain",
+      hint: "An agent gathered passwords and keys from your files or messages and asks to keep them in your keychain, grouped by service: you see the services, groups and names, never the values.",
+    },
     "agent-model": {
       name: "Changing an agent's model",
       hint: "An agent moves another agent to a different model, as you asked it: you choose the models your agents use.",
@@ -188,6 +192,10 @@ const FIXED: Record<"it" | "en", Record<string, Words>> = {
     "outgoing-mail": {
       name: "Inviare un'email",
       hint: "Un agente invia un'email da una delle tue caselle: vedi a chi va e cosa dice prima che parta.",
+    },
+    "keychain-save": {
+      name: "Salvare credenziali nel portachiavi",
+      hint: "Un agente ha raccolto password e chiavi dai tuoi file o messaggi e chiede di tenerle nel portachiavi, divise per servizio: vedi servizi, gruppi e nomi, mai i valori.",
     },
     "agent-model": {
       name: "Cambiare il modello di un agente",

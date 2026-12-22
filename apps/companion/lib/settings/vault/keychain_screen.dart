@@ -30,6 +30,7 @@ import '../api/keychain_api.dart';
 import '../automations/automation_kit.dart';
 import '../extensions/ext_catalog.dart';
 import 'device_unlock.dart';
+import 'keychain_tree.dart';
 import '../extensions/ext_kit.dart';
 import '../rules_kit.dart';
 
@@ -68,6 +69,7 @@ Future<bool> openCredentialWindow(
   VaultEntry? entry,
   VaultDraft? draft,
   List<VaultUse> uses = const [],
+  List<VaultEntry> all = const [],
 }) async {
   final l = AppLocalizations.of(context);
   final saved = await openAutoWindow<bool>(
@@ -81,7 +83,8 @@ Future<bool> openCredentialWindow(
     ),
     wide: true,
     key: const Key('kc-window'),
-    child: (ctx, close) => _CredentialForm(entry: entry, draft: draft, uses: uses, close: close),
+    child: (ctx, close) =>
+        _CredentialForm(entry: entry, draft: draft, uses: uses, all: all, close: close),
   );
   return saved ?? false;
 }
@@ -307,12 +310,16 @@ class _CredentialForm extends StatefulWidget {
     required this.entry,
     required this.draft,
     required this.uses,
+    required this.all,
     required this.close,
   });
 
   final VaultEntry? entry;
   final VaultDraft? draft;
   final List<VaultUse> uses;
+
+  /// Every credential: the groups to suggest and the names taken.
+  final List<VaultEntry> all;
   final void Function([bool?]) close;
 
   @override
@@ -322,6 +329,10 @@ class _CredentialForm extends StatefulWidget {
 class _CredentialFormState extends State<_CredentialForm> {
   VaultEntry? get e => widget.entry;
   late String _service = e?.service ?? widget.draft?.service ?? '';
+
+  /// The path under the service (`Server`, `PC/Ufficio`) and what it is called in the list.
+  late String _group = e?.group ?? '';
+  late String _label = e?.label ?? '';
   late String _name =
       e?.name ??
       widget.draft?.name ??
@@ -466,6 +477,15 @@ class _CredentialFormState extends State<_CredentialForm> {
 
   bool get _nameOk => vaultNameRe.hasMatch(_name);
 
+  /// A name from service, group and label, unique among the credentials (-2, -3… when taken).
+  void _rename() {
+    if (_nameTouched) return;
+    // A bare service keeps the plain name it always had (`revolut_business`).
+    _name = _group.trim().isEmpty && _label.trim().isEmpty
+        ? vaultName(_service)
+        : vaultNameFor(_service, _group, _label, (n) => widget.all.any((x) => x.name == n));
+  }
+
   Future<void> _save() async {
     final c = AppScope.read(context).client;
     if (c == null) return;
@@ -476,6 +496,8 @@ class _CredentialFormState extends State<_CredentialForm> {
     final body = <String, dynamic>{
       'name': _name,
       'service': _service.trim(),
+      'group': _group,
+      'label': _label.trim(),
       'category': _category,
       'tags': [
         for (final t in _tags.split(','))
@@ -563,7 +585,7 @@ class _CredentialFormState extends State<_CredentialForm> {
               fieldKey: const Key('kc-service'),
               onChanged: (v) => setState(() {
                 _service = v;
-                if (!_nameTouched) _name = vaultName(v);
+                _rename();
               }),
             ),
             AutoField(
@@ -578,6 +600,46 @@ class _CredentialFormState extends State<_CredentialForm> {
                 _nameTouched = true;
               }),
             ),
+          ],
+        ),
+        AutoRow(
+          children: [
+            AutoField(
+              label: l.vkKcGroup,
+              help: l.vkKcGroupHelp,
+              hint: l.vkKcGroupPlaceholder,
+              value: _group,
+              fieldKey: const Key('kc-group'),
+              onChanged: (v) => setState(() {
+                _group = v;
+                _rename();
+              }),
+            ),
+            AutoField(
+              label: l.vkKcLabel,
+              help: l.vkKcLabelHelp,
+              hint: l.vkKcLabelExample,
+              value: _label,
+              fieldKey: const Key('kc-label'),
+              onChanged: (v) => setState(() {
+                _label = v;
+                _rename();
+              }),
+            ),
+          ],
+        ),
+        Wrap(
+          spacing: 6,
+          children: [
+            for (final g in vaultGroupPaths(widget.all, _service).take(12))
+              ActionChip(
+                key: Key('kc-group-suggest-$g'),
+                label: Text(g),
+                onPressed: () => setState(() {
+                  _group = g;
+                  _rename();
+                }),
+              ),
           ],
         ),
         AutoLb(l.vkKcCategory),
@@ -1034,7 +1096,9 @@ class _KeychainScreenState extends State<KeychainScreen> {
     if (d != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
-        if (await openCredentialWindow(context, draft: d)) await _load();
+        if (await openCredentialWindow(context, draft: d, all: _view?.entries ?? const [])) {
+          await _load();
+        }
       });
     }
   }
@@ -1056,7 +1120,12 @@ class _KeychainScreenState extends State<KeychainScreen> {
   }
 
   Future<void> _open({VaultEntry? entry}) async {
-    if (await openCredentialWindow(context, entry: entry, uses: _view?.uses ?? const [])) {
+    if (await openCredentialWindow(
+      context,
+      entry: entry,
+      uses: _view?.uses ?? const [],
+      all: _view?.entries ?? const [],
+    )) {
       await _load();
     }
   }
@@ -1103,7 +1172,9 @@ class _KeychainScreenState extends State<KeychainScreen> {
         if ((_filter == 'all' ||
                 _filter == e.category ||
                 (_filter == 'system' && e.usedBy != null)) &&
-            match('${e.service} ${e.name} ${e.username} ${e.url} ${e.tags.join(' ')} ${e.notes}'))
+            match(
+              '${e.service} ${e.group} ${e.label} ${e.name} ${e.username} ${e.url} ${e.tags.join(' ')} ${e.notes}',
+            ))
           e,
     ];
     final system = [
@@ -1263,11 +1334,17 @@ class _KeychainScreenState extends State<KeychainScreen> {
                 ),
               )
             else
-              for (final e in entries)
-                _Item(
+              KeychainTree(
+                key: const Key('kc-tree'),
+                entries: entries,
+                all: v.entries,
+                search: words.isNotEmpty,
+                row: (e) => _Item(
                   entry: e,
                   onOpen: () => _open(entry: e),
                 ),
+                onChanged: _load,
+              ),
           if (system.isNotEmpty) ...[
             RulesSub(title: l.vkKcSystemTitle, lead: l.vkKcSystemLead),
             for (final e in system) _SystemItem(entry: e),
@@ -1340,16 +1417,17 @@ class _Item extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        e.service,
+                        e.label.isNotEmpty ? e.label : (e.group.isNotEmpty ? e.name : e.service),
                         style: TextStyle(color: c.text, fontWeight: FontWeight.w800),
                       ),
                       Text.rich(
                         TextSpan(
                           children: [
-                            TextSpan(
-                              text: e.name,
-                              style: const TextStyle(fontFamily: 'monospace'),
-                            ),
+                            if (e.label.isNotEmpty || e.group.isEmpty)
+                              TextSpan(
+                                text: e.name,
+                                style: const TextStyle(fontFamily: 'monospace'),
+                              ),
                             if (e.username.isNotEmpty) TextSpan(text: ' · ${e.username}'),
                           ],
                         ),

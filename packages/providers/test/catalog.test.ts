@@ -83,6 +83,8 @@ describe("Anthropic's models from the API", () => {
     const f = fakeFetch((call) =>
       call.url.includes("after_id")
         ? page([
+            ["claude-opus-5-6", "2026-12-21T00:00:00Z"],
+            ["claude-sonnet-5-6", "2026-12-21T00:00:00Z"],
             ["claude-opus-5-5", "2026-09-22T00:00:00Z"],
             ["claude-sonnet-5-5", "2026-09-28T00:00:00Z"],
             ["claude-opus-4-6", "2026-02-01T00:00:00Z"],
@@ -90,7 +92,7 @@ describe("Anthropic's models from the API", () => {
           ])
         : page(
             [
-              ["claude-nova-6", "2026-11-12T00:00:00Z"],
+              ["claude-nova-6", "2027-01-12T00:00:00Z"],
               ["claude-fable-5-2", "2026-11-09T00:00:00Z"],
               ["claude-haiku-5-5", "2026-10-07T00:00:00Z"],
             ],
@@ -104,7 +106,9 @@ describe("Anthropic's models from the API", () => {
     // an old model the catalog does not know is not offered.
     expect(ids).toEqual([
       "claude-fable-5-2",
+      "claude-opus-5-6",
       "claude-opus-5-5",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
       "claude-nova-6",
@@ -158,7 +162,9 @@ describe("Anthropic's models from the API", () => {
     const p = new AnthropicProvider({ apiKey: "test", fetch: f.fetch, maxRetries: 0 });
     expect(await p.models()).toEqual([
       "claude-fable-5-2",
+      "claude-opus-5-6",
       "claude-opus-5-5",
+      "claude-sonnet-5-6",
       "claude-sonnet-5-5",
       "claude-haiku-5-5",
     ]);

@@ -115,6 +115,7 @@ import {
   type TelegramBotInput,
   type TopicList,
   type UpdateStatus,
+  type VaultAllow,
   type VaultBrowser,
   type VaultBrowserCode,
   type VaultEntry,
@@ -1589,6 +1590,18 @@ export class Api {
   editVault = (id: string, e: VaultInput) =>
     this.call<VaultEntry>("PUT", `/api/vault/${encodeURIComponent(id)}`, e);
   removeVault = (id: string) => this.call("DELETE", `/api/vault/${encodeURIComponent(id)}`);
+  /** A whole service or group at once (2026-12-22): moved or renamed, deleted, or who may use it. */
+  vaultGroup = (
+    body:
+      | { action: "move"; service: string; group: string; toService: string; toGroup: string }
+      | { action: "delete"; service: string; group: string }
+      | { action: "allow"; service: string; group: string; allow: VaultAllow },
+  ) =>
+    this.call<{ count?: number; removed?: number; kept?: number }>(
+      "POST",
+      "/api/vault-group",
+      body,
+    );
   revealVault = (id: string) =>
     this.call<{ value: string }>("POST", `/api/vault/${encodeURIComponent(id)}/reveal`);
   previewVaultImport = (csv: string) =>

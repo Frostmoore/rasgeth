@@ -20,6 +20,13 @@ type Ask = { id: number } & (
       done: (yes: boolean, option?: boolean) => void;
     }
   | {
+      kind: "choice";
+      title: string;
+      text?: string | undefined;
+      choices: Choice[];
+      done: (id: string | null) => void;
+    }
+  | {
       kind: "text";
       title: string;
       label: string;
@@ -28,6 +35,14 @@ type Ask = { id: number } & (
       done: (text: string | null) => void;
     }
 );
+
+/** One answer of a question with several (p3.20.0: «Salva», «Non salvare», «Annulla»). */
+export interface Choice {
+  id: string;
+  label: string;
+  primary?: boolean;
+  danger?: boolean;
+}
 
 let seq = 0;
 
@@ -83,6 +98,22 @@ export function askConfirmWith(
         option: o.option,
         done: (yes, option) => done({ yes, option: yes && option === true }),
       },
+    ];
+  });
+}
+
+/**
+ * A question with several answers in our window: the chosen id, or null when the person closed it
+ * (Escape, the X, a click outside: the same as «Annulla»).
+ */
+export function askChoice(
+  title: string,
+  o: { text?: string; choices: Choice[] },
+): Promise<string | null> {
+  return new Promise((done) => {
+    asking.value = [
+      ...asking.value,
+      { id: ++seq, kind: "choice", title, text: o.text, choices: o.choices, done },
     ];
   });
 }
@@ -154,6 +185,33 @@ function TextAsk({ a }: { a: Extract<Ask, { kind: "text" }> }) {
   );
 }
 
+function ChoiceAsk({ a }: { a: Extract<Ask, { kind: "choice" }> }) {
+  const first = useRef<HTMLButtonElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  const close = (v: string | null) => {
+    finish(a);
+    a.done(v);
+  };
+  return (
+    <Modal title={a.title} onClose={() => close(null)} class="dlg">
+      {a.text && <p class="dlg-text">{a.text}</p>}
+      <Acts>
+        {a.choices.map((c) => (
+          <button
+            key={c.id}
+            ref={c.primary ? first : undefined}
+            type="button"
+            class={`wz-btn${c.primary ? " primary" : ""}${c.danger ? " danger" : ""}`}
+            onClick={() => close(c.id)}
+          >
+            {c.label}
+          </button>
+        ))}
+      </Acts>
+    </Modal>
+  );
+}
+
 function ConfirmAsk({ a }: { a: Extract<Ask, { kind: "confirm" }> }) {
   const yes = useRef<HTMLButtonElement>(null);
   const [option, setOption] = useState(false);
@@ -189,7 +247,13 @@ export function Dialogs() {
   if (!a) return null;
   return (
     <div class="wz-look dlg-host">
-      {a.kind === "text" ? <TextAsk key={a.id} a={a} /> : <ConfirmAsk key={a.id} a={a} />}
+      {a.kind === "text" ? (
+        <TextAsk key={a.id} a={a} />
+      ) : a.kind === "choice" ? (
+        <ChoiceAsk key={a.id} a={a} />
+      ) : (
+        <ConfirmAsk key={a.id} a={a} />
+      )}
     </div>
   );
 }

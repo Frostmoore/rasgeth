@@ -2861,6 +2861,12 @@ const en = {
     "Tools, Skills, Connections and Generation in place of Extensions, and the camera to attach",
   news3153CapText:
     "In Settings the old Extensions page becomes four pages under «What your agents can do»: Tools (the commands, in groups as before), Skills (with a switch for each and the packs), Connections (services, integrations, MCP servers and the programs on your computer: connecting Godot, Blender, LibreOffice, Pixelorama, ffmpeg or Scribus downloads them) and Generation (images, video, music, sounds, synthetic voice, 3D). On the phone the paperclip opens Camera (tap for a photo, hold for a video) and File. When a rule stops an agent, the conversation and Telegram say which rule and why, and the weekly margin rule no longer fires for nothing right after the week restarts. The magic rule has its own card like the other magic things. In the simple interface, when the agents do not all fit, the strip at the bottom scrolls by itself as you move your finger towards an edge.",
+  news3200Keys: "A keychain by service, filled by your agents",
+  news3200KeysText:
+    "Credentials are grouped by service and sub-service (a client › its servers, NAS, computers, access points), and you can move, share or delete a whole group. Give an agent your files and messages with dozens of passwords: it saves them all in one go, with a single request to you, and their values never end up in the conversation's log. Claude Opus 5.6 and Sonnet 5.6 are among the API models.",
+  news3200Editor: "Save when you decide, and conversations in their own window",
+  news3200EditorText:
+    "Files you edit are saved with «Save» or Ctrl+S, not at every key: a dot on the tab says what is not saved yet, and closing asks. Any conversation opens in a window of its own, in the page and in the app on computers.",
   news3192Import: "Import anything, of any size",
   news3192ImportText:
     "Conversations and archives from Claude Code come in whatever their size: they are read piece by piece, never whole in memory, and the only limit is the free space on the disk. A project imported with its GitHub or Gitea repository can commit and push at once.",
@@ -9424,6 +9430,46 @@ const en = {
   toolDo_chat_send:
     "Sends you a message on the chats connected to the agent (yours, nobody else's).",
   ...capEn,
+  docSave: "Save",
+  docSaveHintText: "Text is saved only when you press Save or Ctrl+S (Cmd+S on a Mac)",
+  docTabUnsaved: "Not saved",
+  docConflict:
+    "{name} changed on disk while you were typing (an agent or a program wrote it). Nothing was saved: overwrite it with your version, or load the one on disk.",
+  docOverwrite: "Overwrite",
+  docReload: "Reload from disk",
+  docCloseAsk: "Save the changes to {name}?",
+  docCloseText: "If you do not save them, what you typed is lost.",
+  docCloseDiscard: "Don't save",
+  docConflictAsk: "{name} changed on disk",
+  docConflictText: "Overwrite it with your version, or reload the one on disk and lose your changes?",
+  newWindow: "Open in a new window",
+  newWindowHint: "Click to open; Ctrl+click or middle click opens it in a new window",
+  // The keychain as a tree, groups and the agents' batch (2026-12-22).
+  kcGroup: "Group",
+  kcGroupHelp: "A path under the service, like Server or PC/Office. Empty: directly under the service.",
+  kcGroupPlaceholder: "Server, or PC/Office",
+  kcLabel: "Label",
+  kcLabelHelp: "What you call it here, like PC03 or router.",
+  kcLabelExample: "PC03",
+  kcCountOne: "1 credential",
+  kcCountMany: "{n} credentials",
+  kcGroupMove: "Move or rename",
+  kcGroupAllow: "Who may use them",
+  kcGroupDelete: "Delete",
+  kcMoveGroupTitle: "Move {what}",
+  kcMoveGroupText: "{n} credentials go to the new place together, with everything below.",
+  kcMoveGroupYes: "Move",
+  kcMoveToService: "To the service",
+  kcMoveToGroup: "To the group (empty: the top of the service)",
+  kcDelGroupTitle: "Delete {what}?",
+  kcDelGroupText: "{n} credentials will be deleted for good. The keys the product itself uses stay.",
+  kcDelGroupYes: "Delete them",
+  kcAllowGroupTitle: "Who may use {what}",
+  kcAllowGroupText: "The choice is applied to all {n} credentials, replacing what each one had.",
+  kcAllowGroupYes: "Apply to {n} credentials",
+  tool_keychain_save: "Save credentials in the keychain",
+  toolDo_keychain_save:
+    "Saves a batch of credentials it gathered, grouped by service, in your keychain; you confirm once and it never sees them again.",
 } as const;
 
 export type Key = keyof typeof en;
@@ -12590,6 +12636,12 @@ const it: Record<Key, string> = {
     "Strumenti, Skill, Collegamenti e Generazione al posto delle Estensioni, e la fotocamera per allegare",
   news3153CapText:
     "In Impostazioni la vecchia pagina Estensioni diventa quattro pagine sotto «Cosa sanno fare i tuoi agenti»: Strumenti (i comandi, a gruppi come prima), Skill (con un interruttore per ognuna e i pacchetti), Collegamenti (servizi, integrazioni, server MCP e i programmi sul computer: collegare Godot, Blender, LibreOffice, Pixelorama, ffmpeg o Scribus li scarica) e Generazione (immagini, video, musica, suoni, voce sintetica, 3D). Sul telefono la graffetta apre Fotocamera (tocca per una foto, tieni premuto per un video) e File. Quando una regola ferma un agente, la conversazione e Telegram dicono quale regola e perché, e la regola del margine settimanale non scatta più a vuoto appena la settimana riparte. La regola magica ha la sua scheda come le altre cose magiche. Nell'interfaccia semplice, se gli agenti non ci stanno tutti, la striscia in basso scorre da sola quando porti il dito verso un bordo.",
+  news3200Keys: "Un portachiavi per servizi, riempito dai tuoi agenti",
+  news3200KeysText:
+    "Le credenziali si raccolgono per servizio e sottoservizio (un cliente › i suoi server, NAS, computer, access point), e puoi spostare, condividere o cancellare un gruppo intero. Dai a un agente i tuoi file e messaggi con decine di password: le salva tutte in un colpo, con una sola richiesta a te, e i valori non finiscono mai nel registro della conversazione. Tra i modelli via API ci sono Claude Opus 5.6 e Sonnet 5.6.",
+  news3200Editor: "Salvi quando decidi tu, e conversazioni in una finestra loro",
+  news3200EditorText:
+    "I file che modifichi si salvano con «Salva» o Ctrl+S, non a ogni tasto: un pallino sulla scheda dice cosa non è ancora salvato, e se chiudi te lo chiede. Ogni conversazione si apre in una finestra sua, nella pagina e nell'app sui computer.",
   news3192Import: "Importi tutto, di qualunque dimensione",
   news3192ImportText:
     "Conversazioni e archivi di Claude Code entrano qualunque sia la loro dimensione: si leggono un pezzo alla volta, mai interi in memoria, e l'unico limite è lo spazio libero sul disco. Un progetto importato con il suo repository GitHub o Gitea può fare subito commit e push.",
@@ -18964,6 +19016,46 @@ const it: Record<Key, string> = {
   toolDo_chat_send:
     "Ti manda un messaggio sulle chat collegate all'agente (le tue, di nessun altro).",
   ...capIt,
+  docSave: "Salva",
+  docSaveHintText: "Il testo si salva solo con Salva o Ctrl+S (Cmd+S sul Mac)",
+  docTabUnsaved: "Non salvato",
+  docConflict:
+    "{name} è cambiato sul disco mentre scrivevi (l'ha scritto un agente o un programma). Non è stato salvato niente: sovrascrivilo con la tua versione, oppure carica quella del disco.",
+  docOverwrite: "Sovrascrivi",
+  docReload: "Ricarica dal disco",
+  docCloseAsk: "Salvare le modifiche a {name}?",
+  docCloseText: "Se non le salvi, quello che hai scritto va perso.",
+  docCloseDiscard: "Non salvare",
+  docConflictAsk: "{name} è cambiato sul disco",
+  docConflictText: "Lo sovrascrivi con la tua versione, o ricarichi quella del disco perdendo le tue modifiche?",
+  newWindow: "Apri in una nuova finestra",
+  newWindowHint: "Clic per aprirla; Ctrl+clic o clic centrale la apre in una finestra nuova",
+  // Il Portachiavi ad albero, i gruppi e il blocco degli agenti (2026-12-22).
+  kcGroup: "Gruppo",
+  kcGroupHelp: "Un percorso sotto il servizio, come Server o PC/Ufficio. Vuoto: direttamente sotto il servizio.",
+  kcGroupPlaceholder: "Server, oppure PC/Ufficio",
+  kcLabel: "Etichetta",
+  kcLabelHelp: "Come la chiami qui, per esempio PC03 o router.",
+  kcLabelExample: "PC03",
+  kcCountOne: "1 credenziale",
+  kcCountMany: "{n} credenziali",
+  kcGroupMove: "Sposta o rinomina",
+  kcGroupAllow: "Chi può usarle",
+  kcGroupDelete: "Elimina",
+  kcMoveGroupTitle: "Sposta {what}",
+  kcMoveGroupText: "{n} credenziali vanno insieme nel nuovo posto, con tutto quello che sta sotto.",
+  kcMoveGroupYes: "Sposta",
+  kcMoveToService: "Nel servizio",
+  kcMoveToGroup: "Nel gruppo (vuoto: in cima al servizio)",
+  kcDelGroupTitle: "Eliminare {what}?",
+  kcDelGroupText: "{n} credenziali saranno cancellate per sempre. Le chiavi che usa il prodotto stesso restano.",
+  kcDelGroupYes: "Eliminale",
+  kcAllowGroupTitle: "Chi può usare {what}",
+  kcAllowGroupText: "La scelta vale per tutte le {n} credenziali e sostituisce quella che ognuna aveva.",
+  kcAllowGroupYes: "Applica a {n} credenziali",
+  tool_keychain_save: "Salvare credenziali nel portachiavi",
+  toolDo_keychain_save:
+    "Salva nel tuo portachiavi un blocco di credenziali che ha raccolto, divise per servizio; confermi una volta sola e lui non le vede più.",
 };
 
 export const dictionaries: Record<Lang, Record<Key, string>> = { en, it };

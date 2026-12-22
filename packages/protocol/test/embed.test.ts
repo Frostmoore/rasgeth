@@ -259,7 +259,8 @@ describe("the bridge", () => {
     expect(ok({ t: "saveState", state: "saving" })).toBe(true);
     expect(ok({ t: "saveState", state: "error", error: "x".repeat(500) })).toBe(true);
     expect(ok({ t: "saveState", state: "error", error: "x".repeat(501) })).toBe(false);
-    expect(ok({ t: "saveState", state: "unsaved" })).toBe(false);
+    expect(ok({ t: "saveState", state: "unsaved" })).toBe(true);
+    expect(ok({ t: "saveState", state: "dirty" })).toBe(false);
     expect(ok({ t: "saveState" })).toBe(false);
     expect(ok({ t: "askAgent", text: "why?", ref: { scope: "p", path: "a.ts", line: 3 } })).toBe(
       true,

@@ -18,6 +18,7 @@ import 'app_update/start.dart';
 import 'app_update/swap.dart' show UpdateStart;
 import 'desktop/handoff.dart';
 import 'desktop/single_instance.dart';
+import 'desktop/solo_window.dart';
 import 'desktop/tray.dart';
 import 'node/screen/window.dart';
 import 'push/background.dart';
@@ -34,6 +35,10 @@ Future<void> main(List<String> args) async {
   // The foreground service's channel with its own isolate (flutter_foreground_task), before runApp.
   if (Platform.isAndroid) FlutterForegroundTask.initCommunicationPort();
   final computer = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+  // A conversation in a window of its own (p3.20.0): a second process that bypasses the single-copy
+  // lock, with no tray, no notifications and nothing written of what the main copy keeps.
+  final solo = computer ? parseSoloTarget(args) : null;
+  if (solo != null) return runSoloWindow(solo);
   // One copy per person (3.10.2): another one running comes to the front, and this one ends
   // before it touches the keystore (its launcher's handoff file is still taken and deleted).
   SingleInstance? instance;

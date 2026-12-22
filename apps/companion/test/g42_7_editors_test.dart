@@ -191,6 +191,59 @@ void main() {
     await done(tester);
   });
 
+  testWidgets('p3.20.0: a text with typing not saved: a dot, «Salva», and a question on close', (
+    tester,
+  ) async {
+    await open(tester, const Size(1400, 900));
+    final h = await show(tester, _ts, 'a.ts');
+    const id = 'canvas:platform:src/a.ts';
+    expect(find.byKey(const Key('canvas-tab-unsaved-$id')), findsNothing);
+    h.say({'t': 'saveState', 'state': 'unsaved'});
+    await _settle(tester, 2);
+    expect(find.byKey(const Key('canvas-save-unsaved')), findsOneWidget);
+    expect(find.text('Da salvare'), findsWidgets);
+    expect(find.byKey(const Key('canvas-tab-unsaved-$id')), findsOneWidget);
+    // «Salva» is Ctrl/Cmd+S to the page.
+    await tester.tap(find.byKey(const Key('canvas-save-button')));
+    await _settle(tester, 2);
+    expect(h.told.where((m) => m['t'] == 'key').map((m) => m['key']), ['save']);
+    // Closing asks: «Annulla» keeps the tab.
+    await tester.tap(find.byKey(const Key('canvas-tab-close-$id')));
+    await _settle(tester, 2);
+    expect(find.text('Salvare le modifiche a a.ts?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('canvas-close-cancel')));
+    await _settle(tester, 2);
+    expect(find.byKey(const Key('canvas-tab-close-$id')), findsOneWidget);
+    // «Non salvare»: the page is told to let go, and the tab closes.
+    await tester.tap(find.byKey(const Key('canvas-tab-close-$id')));
+    await _settle(tester, 2);
+    await tester.tap(find.byKey(const Key('canvas-close-discard')));
+    await _settle(tester, 2);
+    expect(h.told.where((m) => m['t'] == 'discard'), hasLength(1));
+    expect(find.byKey(const Key('canvas-tab-close-$id')), findsNothing);
+    await done(tester);
+  });
+
+  testWidgets('p3.20.0: closing with «Salva» waits for the page to say it saved', (tester) async {
+    await open(tester, const Size(1400, 900));
+    final h = await show(tester, _ts, 'a.ts');
+    const id = 'canvas:platform:src/a.ts';
+    h.say({'t': 'saveState', 'state': 'unsaved'});
+    await _settle(tester, 2);
+    await tester.tap(find.byKey(const Key('canvas-tab-close-$id')));
+    await _settle(tester, 2);
+    await tester.tap(find.byKey(const Key('canvas-close-save')));
+    await _settle(tester, 2);
+    expect(h.told.where((m) => m['t'] == 'key').map((m) => m['key']), ['save']);
+    // Not yet saved: still there.
+    expect(find.byKey(const Key('canvas-tab-close-$id')), findsOneWidget);
+    h.say({'t': 'saveState', 'state': 'saving'});
+    h.say({'t': 'saveState', 'state': 'saved'});
+    await _settle(tester, 4);
+    expect(find.byKey(const Key('canvas-tab-close-$id')), findsNothing);
+    await done(tester);
+  });
+
   testWidgets('the focus in the frame: Ctrl+S, Z, Shift+Z and F go to the page', (tester) async {
     await open(tester, const Size(1400, 900));
     final h = await show(tester, _ts, 'a.ts');

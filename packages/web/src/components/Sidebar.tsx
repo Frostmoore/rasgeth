@@ -12,6 +12,7 @@ import {
   IconDownload,
   IconEye,
   IconFolder,
+  IconNewWindow,
   IconPin,
   IconPlus,
   IconSettings,
@@ -31,6 +32,7 @@ import {
   newSession,
   openOrchestrator,
   openSession,
+  openSessionWindow,
   openTab,
   projectLead,
   projects,
@@ -102,7 +104,18 @@ function SessionLine({
       class={`session-row ${active ? "active" : ""}${row.task ? " task" : ""}`}
       onContextMenu={who ? agentContext(who) : undefined}
     >
-      <button type="button" class="open" onClick={() => openSession(row)}>
+      <button
+        type="button"
+        class="open"
+        title={t("newWindowHint")}
+        onClick={(e) => (e.ctrlKey || e.metaKey ? openSessionWindow(row.id) : openSession(row))}
+        onAuxClick={(e) => {
+          // The middle button, as on a link: the conversation in a window of its own.
+          if (e.button !== 1) return;
+          e.preventDefault();
+          openSessionWindow(row.id);
+        }}
+      >
         {row.running && !queued && (
           <span
             class="dot running"
@@ -147,6 +160,15 @@ function SessionLine({
         </button>
       )}
       <span class="row-actions">
+        <button
+          type="button"
+          class="icon-button"
+          title={t("newWindow")}
+          aria-label={t("newWindow")}
+          onClick={() => openSessionWindow(row.id)}
+        >
+          <IconNewWindow size={13} />
+        </button>
         <button
           type="button"
           class="icon-button"

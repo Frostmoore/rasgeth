@@ -124,6 +124,9 @@ interface Person {
   until: number;
 }
 
+/** Text files wait for the person's Save; the other families write after the pause. */
+const waitsForSave = (doc: Pick<Doc, "family">) => doc.family.id === "text";
+
 interface Doc {
   ownerId: string;
   file: DocFile;
@@ -141,6 +144,13 @@ interface Doc {
   floor: number;
   saved: { revision: number; hash: string; size: number; mtimeMs: number };
   saveTimer?: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Text only (p3.20.0): the person's edits wait for their Save (or Ctrl+S) and are never written
+   * by the pause, the last page closing or an eviction. An agent's edit still writes the file.
+   */
+  personDirty?: boolean | undefined;
+  /** An agent's edit waits to be written: it may write what the person has not saved too. */
+  agentPending?: boolean | undefined;
   watchTimer?: ReturnType<typeof setInterval> | undefined;
   queue: Promise<unknown>;
   subs: Map<string, DocSubscriber>;
@@ -372,7 +382,15 @@ export class EditorHost {
         };
         // Changed on disk while nobody had it open: told as its difference from what the log knew.
         if (state.hash !== hash) await this.replaced(doc, bytes, st, "outside");
-        else if (state.revision < head) this.scheduleSave(doc, 0);
+        else if (state.revision < head) {
+          // Text: what the person typed and never saved stays unsaved (the page says so).
+          const unsaved = replay.some((r) => r.author === PERSON);
+          if (waitsForSave(doc) && unsaved) {
+            doc.personDirty = true;
+            doc.agentPending = replay.some((r) => r.author !== PERSON);
+          }
+          if (this.mayWrite(doc)) this.scheduleSave(doc, 0);
+        }
       } else {
         // Nothing to rebuild it from: the disk is the truth from here, and the log says so.
         doc.saved = { revision: head, hash: "", size: st.size, mtimeMs: st.mtimeMs };
@@ -555,6 +573,7 @@ export class EditorHost {
         family: doc.family.id,
         revision: doc.revision,
         snapshot: doc.family.snapshot(doc.model),
+        ...(doc.personDirty && { unsaved: true }),
         changes: doc.history
           .slice(-200)
           .reverse()
@@ -574,7 +593,8 @@ export class EditorHost {
     doc.people.delete(subId);
     this.broadcast(doc, { type: "doc.presence", file, presence: this.presenceOf(doc) });
     // The last page closed it: written now rather than in a moment.
-    if (doc.subs.size === 0 && doc.saved.revision < doc.revision) this.scheduleSave(doc, 0);
+    if (doc.subs.size === 0 && doc.saved.revision < doc.revision && this.mayWrite(doc))
+      this.scheduleSave(doc, 0);
   }
 
   /**
@@ -582,18 +602,63 @@ export class EditorHost {
    * page sent before (the file's queue keeps the order). Every page is told `doc.saved`, even when
    * nothing was left to write.
    */
-  async save(ownerId: string, file: DocFile): Promise<void> {
+  async save(ownerId: string, file: DocFile, overwrite = false): Promise<void> {
     const doc = this.docs.get(this.keyOf(ownerId, file));
     if (!doc) return;
     if (doc.saveTimer) clearTimeout(doc.saveTimer);
     doc.saveTimer = undefined;
     try {
-      const wrote = await this.enqueue(doc, () => this.saveNow(doc));
+      const wrote = await this.enqueue(doc, async () => {
+        // Unsaved typing and a file that changed on disk meanwhile: nothing is written until the
+        // person chooses (overwrite, or read the file again).
+        if (doc.personDirty && !overwrite && (await this.diskMoved(doc))) {
+          this.broadcast(doc, {
+            type: "doc.saved",
+            file: doc.file,
+            revision: doc.saved.revision,
+            conflict: true,
+          });
+          return true;
+        }
+        return this.saveNow(doc, true, overwrite);
+      });
       if (!wrote)
         this.broadcast(doc, { type: "doc.saved", file: doc.file, revision: doc.saved.revision });
     } catch (err) {
       this.saveFailed(doc, err);
     }
+  }
+
+  /**
+   * «Non salvare» or «Ricarica» (p3.20.0): what the person typed since the last save is let go and
+   * the page starts again from the file on disk.
+   */
+  async discard(ownerId: string, file: DocFile): Promise<void> {
+    const doc = this.docs.get(this.keyOf(ownerId, file));
+    if (!doc) return;
+    if (doc.saveTimer) clearTimeout(doc.saveTimer);
+    doc.saveTimer = undefined;
+    await this.enqueue(doc, async () => {
+      const st = await stat(doc.abs).catch(() => undefined);
+      if (!st) return;
+      const bytes = await readFile(doc.abs);
+      doc.personDirty = false;
+      await this.replaced(doc, bytes, st, "disk");
+      this.broadcast(doc, { type: "doc.saved", file: doc.file, revision: doc.saved.revision });
+    }).catch((err: unknown) => this.saveFailed(doc, err));
+  }
+
+  /** The file on disk is not the one last saved here. */
+  private async diskMoved(doc: Doc): Promise<boolean> {
+    const st = await stat(doc.abs).catch(() => undefined);
+    if (!st) return false;
+    if (st.size === doc.saved.size && st.mtimeMs === doc.saved.mtimeMs) return false;
+    return sha256(await readFile(doc.abs)) !== doc.saved.hash;
+  }
+
+  /** False while the person's unsaved typing (text) is the only thing there is to write. */
+  private mayWrite(doc: Doc): boolean {
+    return !doc.personDirty || doc.agentPending === true;
   }
 
   /**
@@ -603,7 +668,7 @@ export class EditorHost {
    */
   async writeNow(ownerId: string, file: DocFile): Promise<void> {
     const doc = this.docs.get(this.keyOf(ownerId, file));
-    if (!doc || doc.saved.revision >= doc.revision) return;
+    if (!doc || doc.saved.revision >= doc.revision || !this.mayWrite(doc)) return;
     if (doc.saveTimer) clearTimeout(doc.saveTimer);
     doc.saveTimer = undefined;
     await this.enqueue(doc, () => this.saveNow(doc)).catch((err: unknown) =>
@@ -898,7 +963,11 @@ export class EditorHost {
     if (!person)
       this.broadcast(doc, { type: "doc.presence", file: doc.file, presence: this.presenceOf(doc) });
     if (person) this.tellAgents(doc, rev);
-    this.scheduleSave(doc);
+    if (person && waitsForSave(doc)) doc.personDirty = true;
+    else {
+      if (!person) doc.agentPending = true;
+      this.scheduleSave(doc);
+    }
     return { ok: true, revision, change, summary, rebased };
   }
 
@@ -1183,6 +1252,8 @@ export class EditorHost {
       doc.saved = { ...doc.saved, size: st.size, mtimeMs: st.mtimeMs };
       return;
     }
+    // Unsaved typing is never replaced behind the person's back: Save tells them and they choose.
+    if (doc.personDirty) return;
     await this.replaced(doc, bytes, st, "outside");
   }
 
@@ -1285,9 +1356,14 @@ export class EditorHost {
   }
 
   /** Writes the file if it is behind (a change from outside first wins); true when it wrote. */
-  private async saveNow(doc: Doc): Promise<boolean> {
-    await this.checkDisk(doc);
-    if (doc.saved.revision >= doc.revision) return false;
+  private async saveNow(doc: Doc, explicit = false, overwrite = false): Promise<boolean> {
+    // Only the person's Save writes their unsaved typing (an agent's pending edit may too).
+    if (!explicit && !this.mayWrite(doc)) return false;
+    if (!overwrite) await this.checkDisk(doc);
+    if (doc.saved.revision >= doc.revision) {
+      doc.personDirty = false;
+      return false;
+    }
     const f = doc.family;
     const ctx = {
       ownerId: doc.ownerId,
@@ -1319,6 +1395,8 @@ export class EditorHost {
     await atomicWrite(doc.abs, bytes);
     const st = await stat(doc.abs);
     doc.saved = { revision: doc.revision, hash: sha256(bytes), size: st.size, mtimeMs: st.mtimeMs };
+    doc.personDirty = false;
+    doc.agentPending = false;
     await this.writeState(doc, bytes);
     if (f.saved) await f.saved(doc.model, ctx).catch(() => {});
     this.broadcast(doc, { type: "doc.saved", file: doc.file, revision: doc.revision });
@@ -1402,6 +1480,8 @@ export class EditorHost {
 
   /** A file leaves memory, written first; one opened again meanwhile stays. */
   private async evict(d: Doc): Promise<void> {
+    // Unsaved typing keeps its place until the person saves or lets it go.
+    if (d.personDirty && !d.agentPending) return;
     const usedAt = d.usedAt;
     await this.enqueue(d, () => this.saveNow(d)).catch(() => {});
     if (d.subs.size > 0 || d.usedAt !== usedAt || this.docs.get(d.key) !== d) return;

@@ -38,6 +38,14 @@ const CALENDAR_WRITES = new Map([
   ["calendar_delete_event", "deletes an event from a calendar"],
 ]);
 
+/**
+ * An agent's batch of credentials for the keychain (`keychain_save`, 2026-12-22): ONE ordinary
+ * request for the whole batch, answered as the person chose (their classifier included). The
+ * request shows service, groups and labels, never a value (the tool's input is redacted before it
+ * gets here). Never critical by itself: saving puts nothing anywhere, hosts stay empty.
+ */
+export const KEYCHAIN_SAVE = "keychain-save";
+
 /** Installing an app on an emulator (3.11): an ordinary request, as the person's choices say. */
 export const DEVICE_INSTALL = "device-install";
 /** Installing or launching an app on a real phone (3.11): the person's alone. */
@@ -771,6 +779,14 @@ function evaluateRules(mode: PermissionMode, call: ToolCallInfo, s: PolicySettin
       decision: "ask",
       reasons: [calendarWrite],
       danger: [...danger, CALENDAR_WRITE],
+      critical: [],
+    };
+  // A batch of credentials for the keychain: one request, unless a rule of the person decides.
+  if (call.name === "keychain_save" && rules.length === 0)
+    return {
+      decision: "ask",
+      reasons: ["saves credentials in your keychain"],
+      danger: [...danger, KEYCHAIN_SAVE],
       critical: [],
     };
   // Another agent's model (G38.9) is the person's choice: every change asks them.

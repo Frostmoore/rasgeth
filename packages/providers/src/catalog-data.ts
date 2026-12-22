@@ -4,8 +4,8 @@ import type { ModelsCatalog } from "@redgiant/protocol";
 
 export const BUILTIN_CATALOG: ModelsCatalog = {
   format: 1,
-  version: 2,
-  updatedAt: "2026-11-21",
+  version: 3,
+  updatedAt: "2026-12-22",
   providers: {
     anthropic: {
       sources: [
@@ -34,6 +34,24 @@ export const BUILTIN_CATALOG: ModelsCatalog = {
           status: "current",
           released: "2026-11-09",
         },
+        "claude-opus-5-6": {
+          name: "Claude Opus 5.6",
+          contextWindow: 1000000,
+          maxOutputTokens: 128000,
+          effort: true,
+          adaptiveThinking: true,
+          vision: true,
+          serverFallback: true,
+          pricing: {
+            input: 4,
+            output: 20,
+            cacheRead: 0.2,
+            cacheWrite: 5,
+            cacheWrite1h: 8,
+          },
+          status: "current",
+          released: "2026-12-21",
+        },
         "claude-opus-5-5": {
           name: "Claude Opus 5.5",
           contextWindow: 1000000,
@@ -51,6 +69,24 @@ export const BUILTIN_CATALOG: ModelsCatalog = {
           },
           status: "current",
           released: "2026-09-22",
+        },
+        "claude-sonnet-5-6": {
+          name: "Claude Sonnet 5.6",
+          contextWindow: 1000000,
+          maxOutputTokens: 128000,
+          effort: true,
+          adaptiveThinking: true,
+          vision: true,
+          serverFallback: true,
+          pricing: {
+            input: 2,
+            output: 10,
+            cacheRead: 0.1,
+            cacheWrite: 2.5,
+            cacheWrite1h: 4,
+          },
+          status: "current",
+          released: "2026-12-21",
         },
         "claude-sonnet-5-5": {
           name: "Claude Sonnet 5.5",

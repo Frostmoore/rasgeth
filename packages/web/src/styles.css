@@ -27762,3 +27762,74 @@ fieldset.smp-decide {
   gap: 4px;
   padding: 6px 10px;
 }
+
+/* A text with typing not saved (p3.20.0): a dot on its tab. */
+.side-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent, currentColor);
+  flex: none;
+}
+.doc-save-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.app-solo .body {
+  display: flex;
+}
+
+/* The keychain as a tree (2026-12-22): services, groups and sub-groups, each collapsible. */
+.kc-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kc-node-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kc-node-toggle {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-node-toggle b {
+  overflow-wrap: anywhere;
+}
+.kc-node-toggle small {
+  color: var(--dim);
+}
+.kc-service > .kc-node-head .kc-node-toggle b {
+  font-size: calc(17px * var(--text-scale, 1));
+}
+.kc-chev {
+  flex: none;
+  transition: transform 0.12s;
+}
+.kc-chev.open {
+  transform: rotate(90deg);
+}
+.kc-scope-acts {
+  flex: none;
+  display: flex;
+  gap: 2px;
+}
+.kc-node-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 12px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}

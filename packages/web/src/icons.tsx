@@ -1283,3 +1283,16 @@ export const IconCalendar = ({ size = 18 }: P) => (
     <path d="M16 2v4M8 2v4M3 10h18" />
   </Svg>
 );
+
+/** Save: a floppy disk. */
+export const IconSave = ({ size = 15 }: P) => (
+  <Svg size={size}>
+    <path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 3v5h7V3M8 21v-7h8v7" />
+  </Svg>
+);
+/** A conversation in a new window: a box with an arrow going out of it. */
+export const IconNewWindow = ({ size = 15 }: P) => (
+  <Svg size={size}>
+    <path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6M15 3h6v6M10 14L21 3" />
+  </Svg>
+);

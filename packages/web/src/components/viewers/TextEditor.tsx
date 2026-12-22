@@ -5,8 +5,8 @@
 // blocking) and shown as a tree on request. The person's Ctrl+Z undoes only their own typing; what
 // an agent wrote stays highlighted while it edits and until the person could see it a while
 // (viewers/agent-marks.ts), with «Annulla questa modifica» under the pointer (p3.5.6).
-// Nothing is saved from here: the host writes; Ctrl+S (Cmd+S) sends the last keystrokes and asks
-// it to write now (p3.5.1).
+// Nothing is saved from here but on «Salva» or Ctrl+S (Cmd+S): the last keystrokes are sent and the
+// host writes (p3.20.0; before, it wrote after a pause in typing).
 import { syntaxHighlighting } from "@codemirror/language";
 import { type Diagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
 import {
@@ -29,7 +29,16 @@ import { embedded, setEmbedSelection } from "../../embed.js";
 import { t } from "../../i18n.js";
 import { IconAlert, IconCheck, IconUndo } from "../../icons.js";
 import { renderMarkdown } from "../../markdown.js";
-import { docResynced, docView, keepMarks, openDoc, saveDoc, sendDoc, status } from "../../state.js";
+import {
+  docResynced,
+  docView,
+  keepMarks,
+  onSaveRequest,
+  openDoc,
+  saveDoc,
+  sendDoc,
+  status,
+} from "../../state.js";
 import { holdMark } from "../../viewers/agent-marks.js";
 import { freshAgentWrites, TextCollab } from "../../viewers/collab.js";
 import { viewerFor } from "../../viewers/kind.js";
@@ -273,6 +282,7 @@ export function TextEditor({
     const keptKey = `${file.scope}\u0000${file.path}`;
     /** Ctrl+S waits for the keystrokes in flight: the save is asked once the host has them. */
     let saveAfter = false;
+    let overwriteAfter = false;
     const collab = new TextCollab((o) =>
       sendDoc({
         type: "doc.ops",
@@ -283,21 +293,24 @@ export function TextEditor({
         groupId: group,
       }),
     );
-    const saveNow = () => {
+    const saveNow = (overwrite = false) => {
       if (sendTimer) clearTimeout(sendTimer);
       sendTimer = undefined;
       collab.flush();
+      overwriteAfter = overwrite;
       if (collab.pending) {
         saveAfter = true;
         saveDoc(file, false);
-      } else saveDoc(file);
+      } else if (overwrite) sendDoc({ type: "doc.save", file, overwrite: true });
+      else saveDoc(file);
       return true;
     };
     const savePending = () => {
       if (!saveAfter || collab.pending) return;
       saveAfter = false;
-      sendDoc({ type: "doc.save", file });
+      sendDoc({ type: "doc.save", file, ...(overwriteAfter && { overwrite: true }) });
     };
+    const offSaver = onSaveRequest(file, (overwrite) => void saveNow(overwrite));
     const remote = Transaction.remote.of(true);
     const noHistory = Transaction.addToHistory.of(false);
     const presence = (editing: boolean) => {
@@ -375,7 +388,7 @@ export function TextEditor({
           state: EditorState.create({
             doc,
             extensions: [
-              keymap.of([{ key: "Mod-s", preventDefault: true, run: saveNow }]),
+              keymap.of([{ key: "Mod-s", preventDefault: true, run: () => saveNow() }]),
               basicSetup,
               wrapping.current.of(wrap ? EditorView.lineWrapping : []),
               languages.of([]),
@@ -562,6 +575,7 @@ export function TextEditor({
     });
     return () => {
       live = false;
+      offSaver();
       window.visualViewport?.removeEventListener("resize", keepCaret);
       clearInterval(watchdog);
       if (sendTimer) clearTimeout(sendTimer);

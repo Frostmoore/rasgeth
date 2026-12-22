@@ -134,6 +134,8 @@ export const TOOL_CATALOG: readonly ToolCatalogEntry[] = [
   one("request_connection", "credentials", "keychain"),
   // A password export in the workspace proposed for the keychain (3.9.8): the person confirms.
   one("import_passwords", "credentials", "keychain"),
+  // Credentials an agent gathered, saved in one batch on the person's yes (2026-12-22).
+  one("keychain_save", "credentials", "keychain"),
   one("show_file", "canvas", "core"),
   // Looking at the person's canvas and leafing through it (G36.12).
   one("canvas_look", "canvas", "canvas"),

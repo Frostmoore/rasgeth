@@ -15,6 +15,7 @@ import '../desktop/desk_controller.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/conversation_screen.dart';
 import '../theme/colors.dart';
+import '../desktop/solo_window.dart';
 import 'dialogs.dart';
 import 'icons.dart';
 import 'rg_menu.dart';
@@ -72,7 +73,7 @@ class ConversationPress extends StatelessWidget {
   );
 }
 
-enum _C { open, pin, folder, archive, export }
+enum _C { open, newWindow, pin, folder, archive, export }
 
 /// [r]'s menu: at [at] on a computer, the sheet from below without it.
 Future<void> showConversationMenu(
@@ -86,6 +87,14 @@ Future<void> showConversationMenu(
   final c = RgColors.of(context);
   final entries = <RgMenuEntry<_C>?>[
     RgMenuEntry(_C.open, RgIcons.chat, l.cmOpen, key: const Key('conv-menu-open')),
+    // Computers only: a phone has one window (p3.20.0).
+    if (canOpenConversationWindow(app.platform) && app.server != null)
+      RgMenuEntry(
+        _C.newWindow,
+        RgIcons.newWindow,
+        l.cmNewWindow,
+        key: const Key('conv-menu-new-window'),
+      ),
     null,
     RgMenuEntry(
       _C.pin,
@@ -129,6 +138,10 @@ Future<void> showConversationMenu(
     case _C.open:
       await openSessionRow(context, r, agent: agent);
       opened?.call();
+    case _C.newWindow:
+      final server = app.server;
+      if (server == null) return;
+      if (!await conversationWindowSpawner(SoloTarget(server.id, r.id))) say(l.cmFailed);
     case _C.pin:
       if (!await app.updateSession(r.id, pinned: !r.pinned)) say(l.cmFailed);
     case _C.folder:

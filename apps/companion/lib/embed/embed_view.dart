@@ -227,6 +227,11 @@ class EmbedViewState extends State<EmbedView> {
     await _host.reload();
   }
 
+  /// «Non salvare» (p3.20.0): the page lets go of the typing not saved.
+  Future<void> discard() async {
+    if (_ready) await _bridge?.discard().catchError((Object _) {});
+  }
+
   /// One of the bar's actions used (G42.6).
   Future<void> action(String id) async {
     if (_ready) await _bridge?.action(id).catchError((Object _) {});

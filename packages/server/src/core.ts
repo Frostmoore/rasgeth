@@ -294,6 +294,7 @@ import { IMAGE_MODEL, imageFileName } from "./images.js";
 import { importPasswordsTool } from "./import-passwords.js";
 import { Inspector } from "./inspector.js";
 import { type JobHandle, Jobs } from "./jobs.js";
+import { keychainSaveTool } from "./keychain-save.js";
 import { knowledgeTools } from "./knowledge/agent-tools.js";
 import type {
   ChatSource,
@@ -3142,6 +3143,8 @@ export class RedGiantCore implements OrchestrationHost {
         this.requestPermissionTool(agent, () => tools.find((t) => t.def.name === "request_tool")),
         // God gives an agent a key, a machine or a tool on his own judgement (2026-12-03).
         ...(agent.kind === "god" ? [this.grantPermissionTool(agent)] : []),
+        // Credentials gathered by the agent, saved in one batch on the person's yes (2026-12-22).
+        keychainSaveTool(ownerId, this.vault),
         // A password export in the workspace (3.9.8): proposed to the person, never read aloud.
         ...(ws ? [importPasswordsTool(ws)] : []),
         // The person's machines (G38.2): always offered; the list is asked (ssh_list), never in

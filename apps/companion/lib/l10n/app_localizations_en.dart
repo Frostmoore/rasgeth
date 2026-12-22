@@ -22638,4 +22638,111 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get thisDeviceNoAnswer =>
       'Not answering: it is off or cannot be reached from here. It tries again by itself.';
+
+  @override
+  String get cvUnsaved => 'Not saved';
+
+  @override
+  String get cvSave => 'Save';
+
+  @override
+  String get cvDontSave => 'Do not save';
+
+  @override
+  String cvCloseUnsavedTitle(String name) {
+    return 'Save the changes to $name?';
+  }
+
+  @override
+  String get cvCloseUnsavedBody => 'If you do not save them, what you typed is lost.';
+
+  @override
+  String get cmNewWindow => 'Open in a new window';
+
+  @override
+  String get soloWindowNoServer =>
+      'This window cannot reach the server. Close it and open the conversation again from the main window.';
+
+  @override
+  String get vkKcGroup => 'Group';
+
+  @override
+  String get vkKcGroupHelp =>
+      'A path under the service, like Server or PC/Office. Empty: directly under the service.';
+
+  @override
+  String get vkKcGroupPlaceholder => 'Server, or PC/Office';
+
+  @override
+  String get vkKcLabel => 'Label';
+
+  @override
+  String get vkKcLabelHelp => 'What you call it here, like PC03 or router.';
+
+  @override
+  String get vkKcLabelExample => 'PC03';
+
+  @override
+  String get vkKcCountOne => '1 credential';
+
+  @override
+  String vkKcCountMany(String n) {
+    return '$n credentials';
+  }
+
+  @override
+  String get vkKcGroupMove => 'Move or rename';
+
+  @override
+  String get vkKcGroupAllow => 'Who may use them';
+
+  @override
+  String get vkKcGroupDelete => 'Delete';
+
+  @override
+  String vkKcMoveGroupTitle(String what) {
+    return 'Move $what';
+  }
+
+  @override
+  String vkKcMoveGroupText(String n) {
+    return '$n credentials go to the new place together, with everything below.';
+  }
+
+  @override
+  String get vkKcMoveGroupYes => 'Move';
+
+  @override
+  String get vkKcMoveToService => 'To the service';
+
+  @override
+  String get vkKcMoveToGroup => 'To the group (empty: the top of the service)';
+
+  @override
+  String vkKcDelGroupTitle(String what) {
+    return 'Delete $what?';
+  }
+
+  @override
+  String vkKcDelGroupText(String n) {
+    return '$n credentials will be deleted for good. The keys the product itself uses stay.';
+  }
+
+  @override
+  String get vkKcDelGroupYes => 'Delete them';
+
+  @override
+  String vkKcAllowGroupTitle(String what) {
+    return 'Who may use $what';
+  }
+
+  @override
+  String vkKcAllowGroupText(String n) {
+    return 'The choice is applied to all $n credentials, replacing what each one had.';
+  }
+
+  @override
+  String vkKcAllowGroupYes(String n) {
+    return 'Apply to $n credentials';
+  }
 }

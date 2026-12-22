@@ -25,6 +25,7 @@ import {
   IconInfo,
   IconLayers,
   IconMic,
+  IconNewWindow,
   IconNodes,
   IconPlay,
   IconServer,
@@ -55,6 +56,7 @@ import {
   openProviderKey,
   openSession,
   openSessionById,
+  openSessionWindow,
   openSubPath,
   openTab,
   pendingJump,
@@ -1889,6 +1891,17 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
                   />
                 </div>
               </div>
+              <button
+                type="button"
+                class="more-item"
+                onClick={() => {
+                  openSessionWindow(sessionId);
+                  close();
+                }}
+              >
+                <IconNewWindow size={15} />
+                <span class="more-name">{t("newWindow")}</span>
+              </button>
               {items.value.some((i) => i.kind === "assistant") && (
                 <button
                   type="button"

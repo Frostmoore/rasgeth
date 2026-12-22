@@ -374,6 +374,79 @@ describe("Ctrl+S and text with no extension (p3.5.1)", () => {
   });
 });
 
+describe("the person's typing waits for Save (p3.20.0)", () => {
+  async function open() {
+    s = await startServer(
+      (() => ({ text: "ok" })) as never,
+      { contextWindow: 65_536 },
+      { editor: { saveDelayMs: 0, watchMs: 0 } },
+    );
+    const root = await s.core.scopeFolder("me", "platform");
+    await mkdir(root, { recursive: true });
+    const note = { scope: "platform", path: "note.md" };
+    await writeFile(join(root, "note.md"), "one\n");
+    const a = await wsClient(s.url);
+    await a.waitFor("welcome");
+    a.send({ type: "doc.open", file: note });
+    await a.waitFor("doc.opened");
+    return { a, note, abs: join(root, "note.md") };
+  }
+  const type = (a: Awaited<ReturnType<typeof wsClient>>, note: DocFileT, id: string) =>
+    a.send({
+      type: "doc.ops",
+      file: note,
+      clientId: id,
+      baseRevision: 0,
+      ops: [personOp("one\n", { from: 0, insert: "zero\n" })],
+      groupId: "typing",
+    });
+  type DocFileT = { scope: string; path: string };
+
+  it("is not written by the pause or by closing; Save writes it", async () => {
+    const { a, note, abs } = await open();
+    type(a, note, "c0");
+    await a.waitFor("doc.ack");
+    await (s as Server).core.editor.flush();
+    expect(await readFile(abs, "utf8")).toBe("one\n");
+    a.send({ type: "doc.save", file: note });
+    await a.waitFor("doc.saved");
+    expect(await readFile(abs, "utf8")).toBe("zero\none\n");
+    a.close();
+  });
+
+  it("an unsaved page reopened is told so; discard reads the file again", async () => {
+    const { a, note, abs } = await open();
+    type(a, note, "c0");
+    await a.waitFor("doc.ack");
+    a.send({ type: "doc.close", file: note });
+    const b = await wsClient((s as Server).url);
+    await b.waitFor("welcome");
+    b.send({ type: "doc.open", file: note });
+    expect(await b.waitFor("doc.opened")).toMatchObject({ unsaved: true });
+    b.send({ type: "doc.discard", file: note });
+    expect(await b.waitFor("doc.replaced")).toMatchObject({
+      snapshot: { family: "text", text: "one\n" },
+    });
+    expect(await readFile(abs, "utf8")).toBe("one\n");
+    a.close();
+    b.close();
+  });
+
+  it("a file changed on disk under unsaved typing is not overwritten until the person says", async () => {
+    const { a, note, abs } = await open();
+    type(a, note, "c0");
+    await a.waitFor("doc.ack");
+    await writeFile(abs, "an agent wrote this\n");
+    a.send({ type: "doc.save", file: note });
+    expect(await a.waitFor("doc.saved")).toMatchObject({ conflict: true });
+    expect(await readFile(abs, "utf8")).toBe("an agent wrote this\n");
+    a.send({ type: "doc.save", file: note, overwrite: true });
+    await a.waitFor("doc.saved", (m) => !m.conflict);
+    expect(await readFile(abs, "utf8")).toBe("zero\none\n");
+    a.close();
+  });
+});
+
 describe("canvas_look right after an edit (p3.5.6)", () => {
   it("draws the file with the edit in it, written now rather than after the pause", async () => {
     const seen: string[] = [];

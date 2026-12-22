@@ -3337,6 +3337,41 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
       return vaultFailed(c, err);
     }
   });
+  // A whole service or group at once (2026-12-22): moved to another path, deleted, or who may use it.
+  app.post("/api/vault-group", async (c) => {
+    try {
+      const Scope = { service: z.string().min(1).max(80), group: z.string().max(400).default("") };
+      const b = await vaultBody(
+        c,
+        z.discriminatedUnion("action", [
+          z.object({
+            action: z.literal("move"),
+            ...Scope,
+            toService: z.string().min(1).max(80),
+            toGroup: z.string().max(400).default(""),
+          }),
+          z.object({ action: z.literal("delete"), ...Scope }),
+          z.object({ action: z.literal("allow"), ...Scope, allow: z.unknown() }),
+        ]),
+      );
+      const o = owner(c);
+      if (b.action === "move")
+        return c.json(
+          {
+            count: await core.vault.moveScope(
+              o,
+              { service: b.service, group: b.group },
+              { service: b.toService, group: b.toGroup },
+            ),
+          },
+          200,
+        );
+      if (b.action === "delete") return c.json(await core.vault.removeScope(o, b), 200);
+      return c.json({ count: await core.vault.allowScope(o, b, b.allow) }, 200);
+    } catch (err) {
+      return vaultFailed(c, err);
+    }
+  });
   app.post("/api/vault/:id/reveal", (c) => {
     try {
       c.header("cache-control", "no-store");

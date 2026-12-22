@@ -15609,5 +15609,97 @@
   "noticesKeepAliveGeneric": "To keep the link open, leave Rasgeth out of battery saving (Settings › Apps › Rasgeth › Battery) and do not swipe it away from the recents screen.",
   "thisDeviceOldServer": "This Rasgeth cannot use computers yet: update it to 3.19 or later.",
   "thisDeviceOpenFirst": "Reachable only while it is the Rasgeth in use: open it in the app and it links.",
-  "thisDeviceNoAnswer": "Not answering: it is off or cannot be reached from here. It tries again by itself."
+  "thisDeviceNoAnswer": "Not answering: it is off or cannot be reached from here. It tries again by itself.",
+  "cvUnsaved": "Not saved",
+  "cvSave": "Save",
+  "cvDontSave": "Do not save",
+  "cvCloseUnsavedTitle": "Save the changes to {name}?",
+  "@cvCloseUnsavedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cvCloseUnsavedBody": "If you do not save them, what you typed is lost.",
+  "cmNewWindow": "Open in a new window",
+  "soloWindowNoServer": "This window cannot reach the server. Close it and open the conversation again from the main window.",
+  "vkKcGroup": "Group",
+  "vkKcGroupHelp": "A path under the service, like Server or PC/Office. Empty: directly under the service.",
+  "vkKcGroupPlaceholder": "Server, or PC/Office",
+  "vkKcLabel": "Label",
+  "vkKcLabelHelp": "What you call it here, like PC03 or router.",
+  "vkKcLabelExample": "PC03",
+  "vkKcCountOne": "1 credential",
+  "vkKcCountMany": "{n} credentials",
+  "@vkKcCountMany": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "vkKcGroupMove": "Move or rename",
+  "vkKcGroupAllow": "Who may use them",
+  "vkKcGroupDelete": "Delete",
+  "vkKcMoveGroupTitle": "Move {what}",
+  "@vkKcMoveGroupTitle": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "vkKcMoveGroupText": "{n} credentials go to the new place together, with everything below.",
+  "@vkKcMoveGroupText": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "vkKcMoveGroupYes": "Move",
+  "vkKcMoveToService": "To the service",
+  "vkKcMoveToGroup": "To the group (empty: the top of the service)",
+  "vkKcDelGroupTitle": "Delete {what}?",
+  "@vkKcDelGroupTitle": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "vkKcDelGroupText": "{n} credentials will be deleted for good. The keys the product itself uses stay.",
+  "@vkKcDelGroupText": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "vkKcDelGroupYes": "Delete them",
+  "vkKcAllowGroupTitle": "Who may use {what}",
+  "@vkKcAllowGroupTitle": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "vkKcAllowGroupText": "The choice is applied to all {n} credentials, replacing what each one had.",
+  "@vkKcAllowGroupText": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "vkKcAllowGroupYes": "Apply to {n} credentials",
+  "@vkKcAllowGroupYes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  }
 }

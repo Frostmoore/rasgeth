@@ -319,6 +319,7 @@ export function attachWebSocket(
           (msg.type === "doc.ops" ||
             msg.type === "doc.undo" ||
             msg.type === "doc.save" ||
+            msg.type === "doc.discard" ||
             msg.type === "doc.decide") &&
           core.readOnlyScope(owner, msg.file.scope)
         ) {
@@ -540,7 +541,12 @@ export function attachWebSocket(
           case "doc.save": {
             // Only a file this page opened (the host checked the person may edit it then).
             if (!docSub(msg.file)) return fail("doc_closed", "Open the file first");
-            await core.editor.save(owner, msg.file);
+            await core.editor.save(owner, msg.file, msg.overwrite === true);
+            return;
+          }
+          case "doc.discard": {
+            if (!docSub(msg.file)) return fail("doc_closed", "Open the file first");
+            await core.editor.discard(owner, msg.file);
             return;
           }
           case "doc.ops": {

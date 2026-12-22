@@ -27,7 +27,7 @@ Which page does what:
 - Dispositivi (Devices): the phones and computers signed in to this Rasgeth with the app; each has its own access; «Rinomina» renames, «Revoca» (Revoke) signs it out at once (and unpairs its node).
 - Strumenti (Tools): switch tool groups on or off for every agent or for one. Machines (ssh_, node_, screen_ tools) are on from the start for every agent. A tool the person switched off comes back only with request_tool and their yes.
 - Richieste a te (Requests to you): what Rasgeth asks before it acts (commands, files, payments, secrets, system files) and the choices «don't ask me anything» etc. The truly dangerous requests always ask.
-- Portachiavi (Keychain): every key, password and sign-in. Agents never see values; use use_credential or request_connection.
+- Portachiavi (Keychain): every key, password and sign-in. Credentials are a tree: service > group > sub-group. Agents never see values; use use_credential or request_connection. To save credentials gathered from files or messages, group them by service and call keychain_save once (the person confirms the whole batch).
 - Modelli e abbonamenti (Models and subscriptions): providers, local models, subscriptions.
 
 ## The app («Rasgeth App»)

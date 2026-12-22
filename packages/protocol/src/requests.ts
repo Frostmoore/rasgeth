@@ -13,6 +13,7 @@ import { isCriticalId } from "./critical.js";
 import { preparedMailOf } from "./mail.js";
 import { routePhrase } from "./model-routes.js";
 import { shellSummary } from "./shell-summary.js";
+import { keychainSavePlan } from "./vault.js";
 
 type Lang = "it" | "en";
 const lng = (lang: string): Lang => (lang === "it" ? "it" : "en");
@@ -613,6 +614,10 @@ const SENTENCES: Record<string, Record<Lang, Sentence>> = {
     en: ({ i }) =>
       `Proposes to put the passwords of ${str(i.path) ?? "a file"} in your keychain (the agent never sees them)`,
   },
+  keychain_save: {
+    it: ({ i }) => keychainSaveSentence("it", i),
+    en: ({ i }) => keychainSaveSentence("en", i),
+  },
   automation_run: {
     it: ({ i, q }) => `Avvia l'automazione ${q(str(i.automation) ?? "?")}`,
     en: ({ i, q }) => `Runs the automation ${q(str(i.automation) ?? "?")}`,
@@ -671,6 +676,24 @@ const SENTENCES: Record<string, Record<Lang, Sentence>> = {
     en: () => "Makes a 3D model",
   },
 };
+
+/** The batch of credentials an agent wants to keep: services, groups and names with counts, no values. */
+function keychainSaveSentence(l: Lang, input: Input): string {
+  const plan = keychainSavePlan(input);
+  const it = l === "it";
+  const shownGroups = plan.groups.slice(0, 40);
+  const more = plan.groups.length - shownGroups.length;
+  const parts = shownGroups.map((g) => {
+    const labels = g.labels.slice(0, 30).join(", ");
+    const rest = g.labels.length - 30;
+    return `${g.group || (it ? "(senza gruppo)" : "(no group)")} (${g.labels.length}: ${labels}${rest > 0 ? (it ? ` e altre ${rest}` : ` and ${rest} more`) : ""})`;
+  });
+  if (more > 0) parts.push(it ? `e altri ${more} gruppi` : `and ${more} more groups`);
+  const svc = quote(l, plan.service || "?");
+  return it
+    ? `Salva ${plan.total} ${plan.total === 1 ? "credenziale" : "credenziali"} nel tuo portachiavi, servizio ${svc}: ${parts.join("; ")}. L'agente non ne vede i valori e non le usa da nessuna parte finché non decidi tu.`
+    : `Saves ${plan.total} ${plan.total === 1 ? "credential" : "credentials"} in your keychain, service ${svc}: ${parts.join("; ")}. The agent never sees the values, and nothing is used anywhere until you decide.`;
+}
 
 /** The tools `requestSentence` knows by name (the rest: services' tools, then the fallback). */
 export const REQUEST_SENTENCE_TOOLS = Object.keys(SENTENCES);
