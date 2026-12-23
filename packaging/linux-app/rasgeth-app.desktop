@@ -9,4 +9,5 @@ Exec="@EXEC@"
 Icon=rasgeth-app
 Terminal=false
 Categories=Utility;Development;
-StartupWMClass=rasgeth-app
+# Installed as com.redgiant.companion.desktop: the window's app_id (see install-app.sh).
+StartupWMClass=com.redgiant.companion

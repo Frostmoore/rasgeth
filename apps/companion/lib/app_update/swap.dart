@@ -72,8 +72,24 @@ const kUpdateFailedArg = '--rg-update-failed=';
 String _sh(String s) => "'${s.replaceAll("'", r"'\''")}'";
 String _ps(String s) => "'${s.replaceAll("'", "''")}'";
 
-/// The Linux helper (POSIX sh).
-String linuxSwapScript(SwapPlan p) =>
+/// The top-level entries of the installed Linux folder that an update must carry over: whatever
+/// the new bundle does not bring. Installs before p3.20.2 shared `~/.local/share/rasgeth-app` with
+/// the app's own data (`shared_preferences.json`, `instance.*`, `app-update/`): replacing the
+/// folder whole would wipe it. With the program in its own folder this is empty.
+List<String> linuxKeepEntries({
+  required Iterable<String> existing,
+  required Iterable<String> bundle,
+}) {
+  final brought = bundle.toSet();
+  return [
+    for (final n in existing)
+      if (n.isNotEmpty && n != '.' && n != '..' && !n.contains('/') && !brought.contains(n)) n,
+  ]..sort();
+}
+
+/// The Linux helper (POSIX sh). [keep]: entries of the old folder copied into the new one
+/// ([linuxKeepEntries]).
+String linuxSwapScript(SwapPlan p, {List<String> keep = const []}) =>
     '''
 #!/bin/sh
 # $kAppName's update helper (G41.8b): ${p.fromVersion} -> ${p.toVersion}.
@@ -106,6 +122,13 @@ rm -rf "\$dest.new" "\$dest.previous"
 if ! { mkdir -p "\$dest.new" && cp -R "\$new/." "\$dest.new/"; }; then
   say "copy failed: nothing changed"; rm -rf "\$dest.new"; start "\$exe" "$kUpdateFailedArg\$to"; exit 1
 fi
+# The data an older install keeps next to the program (settings, instance lock): carried over.
+for keep in ${keep.map(_sh).join(' ')}; do
+  [ -e "\$dest/\$keep" ] || continue
+  if ! cp -R "\$dest/\$keep" "\$dest.new/\$keep"; then
+    say "copying \$keep failed: nothing changed"; rm -rf "\$dest.new"; start "\$exe" "$kUpdateFailedArg\$to"; exit 1
+  fi
+done
 if ! mv "\$dest" "\$dest.previous"; then
   say "the folder could not be moved: nothing changed"; rm -rf "\$dest.new"; start "\$exe" "$kUpdateFailedArg\$to"; exit 1
 fi
@@ -285,6 +308,21 @@ Future<void> appendSwapLog(String log, String line) async {
   }
 }
 
+List<String> _keepFor(SwapPlan p) {
+  List<String> names(String dir) {
+    try {
+      return [
+        for (final e in Directory(dir).listSync(followLinks: false))
+          e.uri.pathSegments.where((x) => x.isNotEmpty).last,
+      ];
+    } on FileSystemException {
+      return const [];
+    }
+  }
+
+  return linuxKeepEntries(existing: names(p.dir), bundle: names(p.package));
+}
+
 /// Writes the helper next to the download, starts it and returns once it runs (its `alive` file
 /// is there): only then may the caller close the app. A helper that stops first or does not start
 /// within [aliveWithin] (stopped then) throws [SwapNotStarted], with what it said in the log: the
@@ -315,7 +353,11 @@ Future<void> startSwap(
     ];
   } else {
     final script = File('$folder/swap.sh');
-    await script.writeAsString(linuxSwapScript(p), flush: true);
+    final keep = _keepFor(p);
+    if (keep.isNotEmpty) {
+      await appendSwapLog(p.log, 'app ${p.fromVersion}: data kept in ${p.dir}: ${keep.join(', ')}');
+    }
+    await script.writeAsString(linuxSwapScript(p, keep: keep), flush: true);
     exe = '/bin/sh';
     args = [script.path];
   }

@@ -52,8 +52,8 @@ Hugging Face, names, Telegram, safety and costs).
 With Docker Rasgeth is used from the browser: there is no launcher on Linux, so nothing opens the
 app's window for you. The **Rasgeth App** (since 3.8.1) is something more, never needed: download
 `rasgeth-app-linux-x64.tar.gz` from the release, unpack it and run `./install-app.sh` inside (for your
-user only: `~/.local/share/rasgeth-app` and a «Rasgeth App» entry in the desktop's menu; `--uninstall`
-removes it; an app installed before 3.9.0 from `~/.local/share/rgcompanion` is replaced).
+user only: `~/.local/lib/rasgeth-app` and a «Rasgeth App» entry in the desktop's menu; the settings stay in `~/.local/share/rasgeth-app`; `--uninstall`
+removes the program (`--purge` also the settings); an app installed before 3.9.0 from `~/.local/share/rgcompanion` is replaced).
 It signs in like on a phone: the address (`http://127.0.0.1:7600` for Rasgeth on this computer, or
 another Rasgeth on the network) and your password.
 

@@ -14,6 +14,7 @@ import 'api/servers.dart';
 import 'api/token_store.dart';
 import 'app.dart';
 import 'app_state.dart';
+import 'app_update/install.dart';
 import 'app_update/start.dart';
 import 'app_update/swap.dart' show UpdateStart;
 import 'desktop/handoff.dart';
@@ -44,7 +45,17 @@ Future<void> main(List<String> args) async {
   SingleInstance? instance;
   if (computer) {
     try {
-      instance = SingleInstance(Directory((await getApplicationSupportDirectory()).path));
+      final support = (await getApplicationSupportDirectory()).path;
+      if (Platform.isLinux &&
+          dataIsProgramFolder(supportDir: support, exePath: Platform.resolvedExecutable)) {
+        // Installed by an install-app.sh before p3.20.2: running from here works, but a
+        // reinstall would wipe the settings. The new install-app.sh moves the program out.
+        stderr.writeln(
+          'rasgeth-app: data folder $support is also the program folder; '
+          'run install-app.sh of this version to separate them',
+        );
+      }
+      instance = SingleInstance(Directory(support));
       if (!await instance.claim()) {
         await takeLaunchHandoff().catchError((_) => null);
         exit(0);

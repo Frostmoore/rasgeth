@@ -31,6 +31,10 @@ const kLinuxTarAsset = 'rasgeth-app-linux-x64.tar.gz';
 /// The folder install-app.sh fills in `$XDG_DATA_HOME` (`~/.local/share`), first the current one.
 const kLinuxInstallDirs = ['rasgeth-app'];
 
+/// Where install-app.sh puts the program since p3.20.2, relative to `$HOME`: a folder that never
+/// holds data (the app's own data lives in `~/.local/share/rasgeth-app`, path_provider's choice).
+const kLinuxLibDir = '.local/lib/rasgeth-app';
+
 /// The executable's name inside the folder (`BINARY_NAME` of linux/ and windows/CMakeLists.txt:
 /// `rasgeth-app`, `rasgeth-app.exe`), the one a person sees in a task list.
 const kExeName = 'rasgeth-app';

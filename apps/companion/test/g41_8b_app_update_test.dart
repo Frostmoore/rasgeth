@@ -250,6 +250,18 @@ void main() {
         null,
       ),
       ('linux', '$home/.local/share/rasgeth-app/rasgeth-app', {}, [], null),
+      // The program's own folder since p3.20.2 (never holds data).
+      (
+        'linux',
+        '$home/.local/lib/rasgeth-app/rasgeth-app',
+        {'HOME': home},
+        [],
+        const InstallSpot(
+          system: 'linux',
+          dir: '$home/.local/lib/rasgeth-app',
+          exe: '$home/.local/lib/rasgeth-app/rasgeth-app',
+        ),
+      ),
       // The Mac's app comes only with Rasgeth.
       ('macos', '/Applications/Rasgeth.app/Contents/Helpers/Rasgeth App.app', {}, [], null),
       ('android', '/data/app/rgcompanion', {}, [], null),
@@ -525,6 +537,79 @@ void main() {
     });
   });
 
+  group('Linux: what an update replaces and what it keeps (p3.20.2)', () {
+    test('keeps what the bundle does not bring, replaces what it does', () {
+      expect(
+        linuxKeepEntries(
+          existing: [
+            'rasgeth-app',
+            'lib',
+            'data',
+            'shared_preferences.json',
+            'instance.lock',
+            'instance.json',
+            'app-update',
+            '.hidden',
+          ],
+          bundle: ['rasgeth-app', 'lib', 'data'],
+        ),
+        ['.hidden', 'app-update', 'instance.json', 'instance.lock', 'shared_preferences.json'],
+      );
+    });
+
+    test('the program folder of the new layout has nothing to keep', () {
+      expect(
+        linuxKeepEntries(
+          existing: ['rasgeth-app', 'lib', 'data'],
+          bundle: ['data', 'lib', 'rasgeth-app'],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('ignores odd names', () {
+      expect(linuxKeepEntries(existing: ['', '.', '..', 'a/b'], bundle: const []), isEmpty);
+    });
+
+    test('the data folder is the program folder: detected, with or without a trailing slash', () {
+      const exe = '/home/p/.local/share/rasgeth-app/rasgeth-app';
+      expect(
+        dataIsProgramFolder(supportDir: '/home/p/.local/share/rasgeth-app', exePath: exe),
+        isTrue,
+      );
+      expect(
+        dataIsProgramFolder(supportDir: '/home/p/.local/share/rasgeth-app/', exePath: exe),
+        isTrue,
+      );
+      expect(
+        dataIsProgramFolder(
+          supportDir: '/home/p/.local/share/rasgeth-app',
+          exePath: '/home/p/.local/lib/rasgeth-app/rasgeth-app',
+        ),
+        isFalse,
+      );
+    });
+
+    test('the helper script copies the kept entries over', () {
+      final s = linuxSwapScript(
+        const SwapPlan(
+          system: 'linux',
+          pid: 7,
+          dir: '/h/share/rasgeth-app',
+          exe: '/h/share/rasgeth-app/rasgeth-app',
+          fromVersion: '1',
+          toVersion: '2',
+          package: '/p',
+          marker: '/m',
+          log: '/l',
+          alive: '/a',
+        ),
+        keep: ['shared_preferences.json', "it's"],
+      );
+      expect(s, contains("for keep in 'shared_preferences.json' 'it'\\''s'; do"));
+    });
+  });
+
   group('the Linux helper, run for real on fake folders', skip: !Platform.isLinux, () {
     late Directory tmp;
     setUp(() => tmp = Directory.systemTemp.createTempSync('g41-8b-swap-'));
@@ -583,6 +668,46 @@ sleep 5''' : 'exit 1'}
       expect(File('${tmp.path}/started').existsSync(), isTrue);
       expect(File('${tmp.path}/alive').existsSync(), isTrue, reason: 'written first');
     });
+
+    test(
+      'an install of the old layout: the settings next to the program are carried over',
+      () async {
+        final dest = '${tmp.path}/share/rgcompanion';
+        fakeApp(dest, 'old', starts: true);
+        File('$dest/shared_preferences.json').writeAsStringSync('{"servers":1}');
+        File('$dest/instance.lock').writeAsStringSync('1');
+        fakeApp('${tmp.path}/new/bundle', 'new', starts: true);
+        final keep = linuxKeepEntries(
+          existing: Directory(dest)
+              .listSync()
+              .map((e) => e.uri.pathSegments.where((x) => x.isNotEmpty).last),
+          bundle: Directory('${tmp.path}/new/bundle')
+              .listSync()
+              .map((e) => e.uri.pathSegments.where((x) => x.isNotEmpty).last),
+        );
+        expect(keep, ['instance.lock', 'shared_preferences.json']);
+        final running = await Process.start('sleep', ['0.6']);
+        final plan = SwapPlan(
+          system: 'linux',
+          pid: running.pid,
+          dir: dest,
+          exe: '$dest/$kExeName',
+          fromVersion: '3.8.14',
+          toVersion: '3.9.0',
+          package: '${tmp.path}/new/bundle',
+          marker: '${tmp.path}/started',
+          log: '${tmp.path}/update.log',
+          alive: '${tmp.path}/alive',
+          waitSeconds: 3,
+        );
+        File('${tmp.path}/swap.sh').writeAsStringSync(linuxSwapScript(plan, keep: keep));
+        final r = await Process.run('/bin/sh', ['${tmp.path}/swap.sh']);
+        expect(r.exitCode, 0, reason: File('${tmp.path}/update.log').readAsStringSync());
+        expect(File('$dest/version.txt').readAsStringSync(), 'new');
+        expect(File('$dest/shared_preferences.json').readAsStringSync(), '{"servers":1}');
+        expect(File('$dest/instance.lock').existsSync(), isTrue);
+      },
+    );
 
     test('the new version does not start: the old folder back, the old version told', () async {
       final (code, out) = await run(newStarts: false);

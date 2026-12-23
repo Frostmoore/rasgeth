@@ -1,6 +1,6 @@
 // Where the app runs from, and whether it updates itself (G41.8b). Only the app installed on its
 // own updates itself: Windows' RGCompanion-Setup.exe (its folder has Inno Setup's uninstaller and
-// no RedGiant.exe above it) and Linux's install-app.sh (`$XDG_DATA_HOME/rgcompanion`). The copy a
+// no RedGiant.exe above it) and Linux's install-app.sh (`~/.local/lib/rasgeth-app`, or `$XDG_DATA_HOME/rasgeth-app` for installs before p3.20.2). The copy a
 // launcher carries (RedGiant-Setup.exe's app\, RedGiant.app's Helpers) is updated with RedGiant,
 // never here; the Mac's app comes only with RedGiant; phones update from their stores.
 import '../brand.dart';
@@ -64,6 +64,10 @@ InstallSpot? standaloneSpot({
       final xdg = env['XDG_DATA_HOME'] ?? '';
       final data = _trimEnd(xdg.isNotEmpty ? xdg : '$home/.local/share', '/');
       if (!data.startsWith('/')) return null;
+      // The program's own folder (p3.20.2), then the old one it shared with the app's data.
+      if (home.startsWith('/') && dir == '${_trimEnd(home, '/')}/$kLinuxLibDir') {
+        return InstallSpot(system: system, dir: dir, exe: exePath);
+      }
       for (final name in kLinuxInstallDirs) {
         if (dir == '$data/$name') return InstallSpot(system: system, dir: dir, exe: exePath);
       }
@@ -71,4 +75,14 @@ InstallSpot? standaloneSpot({
     default:
       return null;
   }
+}
+
+/// Whether the app's data folder is the folder the program runs from (installs before p3.20.2:
+/// path_provider's `~/.local/share/rasgeth-app` was also where install-app.sh put the program, and
+/// every reinstall wiped the settings). The app works the same; the caller logs it.
+bool dataIsProgramFolder({required String supportDir, required String exePath}) {
+  String trim(String p) => p.length > 1 && p.endsWith('/') ? p.substring(0, p.length - 1) : p;
+  final i = exePath.lastIndexOf('/');
+  if (i <= 0) return false;
+  return trim(supportDir) == exePath.substring(0, i);
 }
