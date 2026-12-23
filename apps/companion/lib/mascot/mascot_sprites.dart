@@ -176,6 +176,8 @@ class MascotSprites {
           _made++;
         } catch (err, st) {
           e.failed = true;
+          // Not kept: the next time the drawing is shown the image is tried again.
+          if (identical(_entries[e.key], e)) _entries.remove(e.key);
           FlutterError.reportError(
             FlutterErrorDetails(exception: err, stack: st, library: 'mascot sprites'),
           );
@@ -227,19 +229,19 @@ class MascotSprites {
     if (box.left == 0 && box.top == 0 && box.width == full && box.height == full) {
       return MascotSprite(big, inBox(box));
     }
-    // Cropped at whole pixels and copied 1:1, so nothing is resampled.
-    final rec2 = ui.PictureRecorder();
-    ui.Canvas(rec2).drawImageRect(
-      big,
-      box,
-      Rect.fromLTWH(0, 0, box.width, box.height),
-      ui.Paint()..filterQuality = ui.FilterQuality.none,
-    );
-    final crop = rec2.endRecording();
-    final small = await crop.toImage(box.width.round(), box.height.round());
-    crop.dispose();
+    // Cropped at whole pixels from the bytes already read (one raster round trip less per layer:
+    // the raster thread is the weak GPU's busiest), so nothing is resampled.
+    final w = box.width.round(), h = box.height.round();
+    final src = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    final out = Uint8List(w * h * 4);
+    for (var y = 0; y < h; y++) {
+      final from = ((box.top.round() + y) * full + box.left.round()) * 4;
+      out.setRange(y * w * 4, (y + 1) * w * 4, src, from);
+    }
     big.dispose();
-    return MascotSprite(small, inBox(box));
+    final done = Completer<ui.Image>();
+    ui.decodeImageFromPixels(out, w, h, ui.PixelFormat.rgba8888, done.complete);
+    return MascotSprite(await done.future, inBox(box));
   }
 
   /// The pixels with ink, as a rectangle; null when the layer is empty.

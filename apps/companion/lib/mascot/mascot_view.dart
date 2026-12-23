@@ -325,12 +325,11 @@ class _MascotSpriteViewState extends State<MascotSpriteView> {
     final set = _set!;
     final live = widget.live;
     if (!set.ready) {
-      return MascotLayersView(
-        layers: widget.layers,
-        size: widget.size,
-        poses: widget.poses,
-        live: live,
-      );
+      // While the images are being drawn (a few seconds the first time a drawing is shown) the
+      // mascot stands still, as a vector picture painted once: moving it layer by layer through
+      // vector redraws would take the frames the image drawing itself needs, and on a weak GPU
+      // the images then never came (p3.20.3).
+      return MascotLayersView(layers: widget.layers, size: widget.size, poses: widget.poses);
     }
     return MascotSpriteBox(
       layers: widget.layers,
@@ -516,6 +515,8 @@ class _MascotLayersViewState extends State<MascotLayersView> {
       width: widget.size,
       height: widget.size,
       allowDrawingOutsideViewBox: true,
+      // The mascot's name (or nothing) is said once, outside the drawing: no semantics per layer.
+      excludeFromSemantics: true,
     );
   }
 
