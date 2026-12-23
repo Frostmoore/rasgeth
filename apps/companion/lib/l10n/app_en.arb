@@ -15701,5 +15701,18 @@
         "type": "String"
       }
     }
-  }
+  },
+  "teamOrderLabel": "Order of the agents",
+  "teamOrderRecent": "Last use",
+  "teamOrderMine": "My order",
+  "teamDragHandle": "Drag to move {name}",
+  "@teamDragHandle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamMoveUp": "Move up",
+  "teamMoveDown": "Move down"
 }

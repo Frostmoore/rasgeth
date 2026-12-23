@@ -537,6 +537,15 @@ export interface Agent {
   mascotSeed?: string;
   /** Its mascot (G40.2), from the server: the same face everywhere. */
   mascot?: MascotSpec;
+  /** Its latest conversation activity (p3.20.2); absent when it was never used. */
+  lastUsedAt?: string;
+}
+
+/** How the Team page orders the agents (p3.20.2), kept on the server for the page and the app. */
+export interface TeamOrderPref {
+  teamOrder: "recent" | "mine";
+  /** The person's own order, by agent id. */
+  teamManual: string[];
 }
 
 /** An agent named in a removal (p3.8.9). */
@@ -1103,6 +1112,9 @@ export class Api {
   setProjectMaxAgents = (id: string, maxAgents: number) =>
     this.call<PlatformChange>("PUT", `/api/projects/${id}/max-agents`, { maxAgents });
   agents = () => this.call<Agent[]>("GET", "/api/agents");
+  teamOrder = () => this.call<TeamOrderPref>("GET", "/api/settings/team-order");
+  setTeamOrder = (p: TeamOrderPref) =>
+    this.call<TeamOrderPref>("PUT", "/api/settings/team-order", p);
   createAgent = (a: Record<string, unknown>) => this.call<Agent>("POST", "/api/agents", a);
   configureAgent = (id: string, change: Record<string, unknown>) =>
     this.call<Agent>("PATCH", `/api/agents/${id}`, change);

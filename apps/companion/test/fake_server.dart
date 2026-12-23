@@ -363,6 +363,10 @@ class FakeRedGiant {
   final agentToolState = <String, Map<String, String>>{};
   Map<String, dynamic> editorSettings = {'agents': {}, 'files': {}, 'reexport': {}};
 
+  /// p3.20.2: how the Team page orders the agents (`/api/settings/team-order`), and what was put.
+  Map<String, dynamic> teamOrderPref = {'teamOrder': 'recent', 'teamManual': <String>[]};
+  final List<Map<String, dynamic>> teamOrderPuts = [];
+
   /// 3.8.10: the person's limits (`maxAtWork`) and the line of turns waiting for a place.
   Map<String, dynamic> commandSettings = {
     'maxPerSession': 4,
@@ -1343,6 +1347,13 @@ class FakeRedGiant {
             },
         ],
       });
+    }
+    if (path == '/api/settings/team-order') {
+      if (r.method == 'GET') return _json(r, 200, teamOrderPref);
+      final b = jsonDecode(await utf8.decodeStream(r)) as Map<String, dynamic>;
+      teamOrderPuts.add(b);
+      teamOrderPref = b;
+      return _json(r, 200, b);
     }
     if (path == '/api/settings/commands') {
       if (r.method == 'GET') return _json(r, 200, {'settings': commandSettings});

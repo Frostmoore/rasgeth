@@ -276,7 +276,7 @@ export const ClientMessage = z.discriminatedUnion("type", [
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
 /** The lists a `lists.changed` message names (p3.8.9). */
-export const ListName = z.enum(["agents", "projects", "sessions"]);
+export const ListName = z.enum(["agents", "projects", "sessions", "prefs"]);
 export type ListName = z.infer<typeof ListName>;
 
 /** One turn waiting for a place (3.8.10). */

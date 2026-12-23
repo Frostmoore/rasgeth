@@ -91,3 +91,14 @@ export type AgentSpec = z.infer<typeof AgentSpec>;
 export const PROJECT_AGENTS_DEFAULT = 3;
 export const PROJECT_AGENTS_MAX = 10;
 export const ProjectMaxAgents = z.number().int().min(0).max(PROJECT_AGENTS_MAX);
+
+/**
+ * How the Team page orders the agents (p3.20.2), the person's choice kept on the server so the page
+ * and the app agree: "recent" (last use first) or "mine" (their own order, `teamManual` by agent id;
+ * agents not in it go at the end, by last use).
+ */
+export const TeamOrderPref = z.object({
+  teamOrder: z.enum(["recent", "mine"]),
+  teamManual: z.array(z.string().min(1)).max(500),
+});
+export type TeamOrderPref = z.infer<typeof TeamOrderPref>;

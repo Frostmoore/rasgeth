@@ -170,7 +170,8 @@ void main() {
   });
 
   testWidgets('phone: the conversation\'s header has the sheet too', (tester) async {
-    await start(tester, size: const Size(430, 932), platform: DevicePlatform.android);
+    // (p3.20.2: the order's choice is a row more above the grid, so the window is a little taller.)
+    await start(tester, size: const Size(430, 1100), platform: DevicePlatform.android);
     // 3.8.8: a tap shows the agent's conversations; a new one opens from there.
     await tap(tester, 'agent-a3');
     expect(find.byKey(const Key('agent-convs-screen-a3')), findsOneWidget);

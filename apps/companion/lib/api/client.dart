@@ -16,6 +16,7 @@ import '../push/inbox.dart';
 import 'parallel.dart';
 import 'saved.dart';
 import 'settings_types.dart';
+import 'team_order.dart';
 import 'transport.dart';
 import 'turn_queue.dart';
 import 'types.dart';
@@ -214,6 +215,12 @@ class RedGiantClient {
     ))
       Agent.fromJson(a),
   ];
+
+  /// `GET /api/settings/team-order` (p3.20.2): how the Team page orders the agents, as the page does.
+  Future<TeamOrder> teamOrder() async => TeamOrder.fromJson(await _get('/api/settings/team-order'));
+
+  /// `PUT /api/settings/team-order`: the person's choice, kept on the server for every device.
+  Future<void> setTeamOrder(TeamOrder o) => _call('PUT', '/api/settings/team-order', o.toJson());
 
   /// `GET /api/agents/:id/mascot`: the spec alone.
   Future<MascotSpec> mascotSpec(String agentId) async => MascotSpec.fromJson(

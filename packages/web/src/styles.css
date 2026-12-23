@@ -18349,7 +18349,7 @@ fieldset.vw-seg {
 .svg-mark span {
   position: absolute;
   top: -20px;
-  left: -2px;
+  left: 0;
   background: var(--accent);
   color: #fff;
   font-size: calc(11px * var(--text-scale, 1));
@@ -27840,4 +27840,77 @@ fieldset.smp-decide {
   flex-wrap: wrap;
   gap: 6px;
   margin: -4px 0 10px;
+}
+
+/* The Team page's order (p3.20.2): a card's handle and menu, and where a dragged card would land. */
+.agent-tile-wrap {
+  position: relative;
+  display: flex;
+}
+.agent-tile-wrap > .agent-tile {
+  flex: 1;
+  min-width: 0;
+}
+.agent-tile-wrap.ordering .agent-tile-head {
+  padding-right: 64px;
+}
+.agent-tile-wrap.dragging {
+  opacity: 0.5;
+}
+.agent-tile-wrap.drop-before::before,
+.agent-tile-wrap.drop-after::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  z-index: 2;
+}
+/* On the card's own edge, never in the gap: the first column's gap is cut by the page's frame. */
+.agent-tile-wrap.drop-before::before {
+  left: 0;
+}
+.agent-tile-wrap.drop-after::after {
+  right: 0;
+}
+.tile-mover {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+  z-index: 3;
+}
+.tile-grip {
+  cursor: grab;
+  touch-action: none;
+}
+.tile-grip:active {
+  cursor: grabbing;
+}
+.tile-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+.tile-menu button {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+}
+.tile-menu button:hover:not(:disabled) {
+  background: var(--accent-soft);
 }

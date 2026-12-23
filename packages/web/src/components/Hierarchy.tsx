@@ -7,7 +7,7 @@
 // heading, segments, a switch, nodes and cards lit by border and background (never a check
 // mark), and the forms to create an agent in the wizard's windows.
 import { hasOwnMascot } from "@redgiant/mascot";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { Agent, Budget } from "../api.js";
 import { roleText, t, tOptional } from "../i18n.js";
 import { IconPlay, IconPlus } from "../icons.js";
@@ -20,8 +20,12 @@ import {
   openAgent,
   projects,
   refresh,
+  refreshTeamOrder,
+  sessionRows,
+  teamOrderPref,
 } from "../state.js";
 import { SysTitle } from "../systems.js";
+import { orderAgents, sessionUse } from "../team-order.js";
 import { substantialChange } from "../word-diff.js";
 import { ConnectionsTab } from "./AgentConnections.js";
 import { AgentKnowledge } from "./AgentKnowledge.js";
@@ -37,6 +41,7 @@ import { AgentLimitControl } from "./ProjectAgentLimit.js";
 import { PromptEditor } from "./PromptEditor.js";
 import { RemoveAgentDialog, RemovedAgentsList, removable, resumeStopped } from "./RemovedAgents.js";
 import { Acts, Head, Seg, Sub, Switch } from "./SettingsKit.js";
+import { OrderSeg, TileMover, useTileDrag } from "./TeamOrder.js";
 import { AtWorkCard } from "./TurnLine.js";
 import { DropChoice, Modal } from "./ui.js";
 
@@ -798,6 +803,8 @@ function CardsView({
   selected: string | null;
   select: (a: Agent) => void;
 }) {
+  const { drag, start } = useTileDrag();
+  const manual = teamOrderPref.value.teamOrder === "mine";
   const groups: { title: string; agents: Agent[]; assigned?: Agent[] }[] = [];
   if (!projectId) {
     groups.push({
@@ -827,7 +834,16 @@ function CardsView({
             <h3>{g.title}</h3>
             <div class="agent-tiles">
               {g.agents.map((a) => (
-                <Card key={a.id} agent={a} selected={selected} select={select} />
+                <div
+                  key={a.id}
+                  class={`agent-tile-wrap${manual ? " ordering" : ""}${drag?.id === a.id ? " dragging" : ""}${drag?.target?.id === a.id ? (drag.target.after ? " drop-after" : " drop-before") : ""}`}
+                  data-agent-id={a.id}
+                >
+                  <Card agent={a} selected={selected} select={select} />
+                  {manual && (
+                    <TileMover agent={a} group={g.agents.map((x) => x.id)} startDrag={start} />
+                  )}
+                </div>
               ))}
               {g.assigned?.map((a) => (
                 <Card key={`as-${a.id}`} agent={a} selected={selected} select={select} assigned />
@@ -853,9 +869,17 @@ function AgentsPage({ projectId = null }: { projectId?: string | null }) {
   const [addUnder, setAddUnder] = useState<Agent | null>(null);
   const scope = projectId ?? (filter || null);
   const all = agents.value.filter((a) => showStopped || a.status === "active");
-  const list = scope
+  const scoped = scope
     ? all.filter((a) => a.projectId === scope || a.projects?.includes(scope))
     : all;
+  // The person's order (p3.20.2): last use by default; the groups and the tree keep it inside.
+  const list = orderAgents(scoped, teamOrderPref.value, sessionUse(sessionRows.value));
+  useEffect(() => {
+    const again = () => void refreshTeamOrder().catch(() => {});
+    again();
+    window.addEventListener("focus", again);
+    return () => window.removeEventListener("focus", again);
+  }, []);
   const selected = agents.value.find((a) => a.id === selectedId) ?? null;
   const pickView = (v: View) => {
     setView(v);
@@ -881,6 +905,7 @@ function AgentsPage({ projectId = null }: { projectId?: string | null }) {
           />
         )}
         <div class="agents-tools">
+          <OrderSeg />
           <Seg
             label={t("agentsView")}
             value={view}

@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 
 import '../api/conversation.dart';
@@ -38,22 +39,25 @@ WallFilter filterOf(MascotState s) => switch (s) {
   _ => WallFilter.all,
 };
 
-/// The wall's agents: the first level without God, the Chat and Demi-God (as Team).
-List<Agent> wallAgents(AppController app) =>
-    app.agents
-        .where(
-          (a) =>
-              a.kind != AgentKind.subagent &&
-              a.kind != AgentKind.inspector &&
-              a.kind != AgentKind.god &&
-              a.kind != AgentKind.demigod &&
-              a.id != app.chatAgentId,
-        )
-        .toList()
-      ..sort((a, b) {
-        final f = (app.isFavourite(b.id) ? 1 : 0) - (app.isFavourite(a.id) ? 1 : 0);
-        return f != 0 ? f : a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
+/// The wall's agents: the first level without God, the Chat and Demi-God (as Team), by last use
+/// (favourites first) or in the person's own order (p3.20.2).
+List<Agent> wallAgents(AppController app) {
+  final ordered = app.teamOrdered(
+    app.agents.where(
+      (a) =>
+          a.kind != AgentKind.subagent &&
+          a.kind != AgentKind.inspector &&
+          a.kind != AgentKind.god &&
+          a.kind != AgentKind.demigod &&
+          a.id != app.chatAgentId,
+    ),
+  );
+  if (app.teamOrder.mine) return ordered;
+  return [
+    ...ordered.where((a) => app.isFavourite(a.id)),
+    ...ordered.where((a) => !app.isFavourite(a.id)),
+  ];
+}
 
 /// The wall's sections: by project (in the projects' order, the agents without one last) or by
 /// state (waiting first, then working, blocked, still). Empty sections are left out.
@@ -161,11 +165,35 @@ class TeamWall extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Segmented(
-                      key: const Key('wall-group'),
-                      options: [l.deskByProject, l.deskByState],
-                      selected: desk.byProject ? 0 : 1,
-                      onSelect: (i) => desk.setByProject(i == 0),
+                    const SizedBox(width: 10),
+                    // The two choices scale down together rather than overflow a narrow window.
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Semantics(
+                              label: l.teamOrderLabel,
+                              container: true,
+                              child: Segmented(
+                                key: const Key('wall-order'),
+                                options: [l.teamOrderRecent, l.teamOrderMine],
+                                selected: app.teamOrder.mine ? 1 : 0,
+                                onSelect: (i) => unawaited(app.setTeamOrderMine(i == 1)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Segmented(
+                              key: const Key('wall-group'),
+                              options: [l.deskByProject, l.deskByState],
+                              selected: desk.byProject ? 0 : 1,
+                              onSelect: (i) => desk.setByProject(i == 0),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -212,6 +240,13 @@ class TeamWall extends StatelessWidget {
                   itemCount: s.agents.length + (si == sections.length - 1 ? 1 : 0),
                   itemBuilder: (context, i) => i == s.agents.length
                       ? const NewAgentTile()
+                      : app.teamOrder.mine
+                      ? OrderSlot(
+                          key: Key('slot-${s.agents[i].id}'),
+                          agent: s.agents[i],
+                          group: [for (final a in s.agents) a.id],
+                          child: AgentTile(agent: s.agents[i], feed: feed),
+                        )
                       : AgentTile(agent: s.agents[i], feed: feed),
                 ),
               ),
@@ -220,6 +255,119 @@ class TeamWall extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// A wall tile in «My order» (p3.20.2): its handle, to drag it before or after another tile (a bar
+/// shows where it would land), or to move with the arrow keys; screen readers get «Move up/down».
+class OrderSlot extends StatefulWidget {
+  const OrderSlot({super.key, required this.agent, required this.group, required this.child});
+
+  final Agent agent;
+
+  /// The agents shown together with this one, in their order.
+  final List<String> group;
+  final Widget child;
+
+  @override
+  State<OrderSlot> createState() => _OrderSlotState();
+}
+
+class _OrderSlotState extends State<OrderSlot> {
+  /// Where a dragged tile would land relative to this one: null (not over it), before or after.
+  bool? _after;
+
+  void _step(AppController app, int delta) =>
+      unawaited(app.stepTeamAgent(widget.agent.id, widget.group, delta));
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final a = widget.agent;
+    final handle = Semantics(
+      label: l.teamDragHandle(a.name),
+      customSemanticsActions: {
+        CustomSemanticsAction(label: l.teamMoveUp): () => _step(app, -1),
+        CustomSemanticsAction(label: l.teamMoveDown): () => _step(app, 1),
+      },
+      child: Focus(
+        onKeyEvent: (node, e) {
+          if (e is! KeyDownEvent) return KeyEventResult.ignored;
+          final k = e.logicalKey;
+          final d = k == LogicalKeyboardKey.arrowUp || k == LogicalKeyboardKey.arrowLeft
+              ? -1
+              : k == LogicalKeyboardKey.arrowDown || k == LogicalKeyboardKey.arrowRight
+              ? 1
+              : 0;
+          if (d == 0) return KeyEventResult.ignored;
+          _step(app, d);
+          return KeyEventResult.handled;
+        },
+        child: MouseRegion(
+          cursor: SystemMouseCursors.grab,
+          child: Draggable<String>(
+            data: a.id,
+            // Only a chip with the name goes along with the pointer: the mascot stays in its tile.
+            feedback: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: c.panel,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: c.accent),
+                ),
+                child: Text(
+                  a.name,
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            child: Container(
+              key: Key('wall-handle-${a.id}'),
+              padding: const EdgeInsets.all(6),
+              child: RgIcon(RgIcons.grip, size: 16, color: c.dim),
+            ),
+          ),
+        ),
+      ),
+    );
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (d) => d.data != a.id,
+      onMove: (d) {
+        final box = context.findRenderObject() as RenderBox?;
+        if (box == null) return;
+        final after = box.globalToLocal(d.offset).dx > box.size.width / 2;
+        if (after != _after) setState(() => _after = after);
+      },
+      onLeave: (_) => setState(() => _after = null),
+      onAcceptWithDetails: (d) {
+        final after = _after ?? false;
+        setState(() => _after = null);
+        unawaited(app.dropTeamAgent(d.data, a.id, after: after));
+      },
+      builder: (context, candidates, _) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(child: widget.child),
+          Positioned(right: 2, bottom: 2, child: handle),
+          if (candidates.isNotEmpty && _after != null)
+            Positioned(
+              key: Key(_after! ? 'drop-after-${a.id}' : 'drop-before-${a.id}'),
+              top: 4,
+              bottom: 4,
+              left: _after! ? null : -7,
+              right: _after! ? -7 : null,
+              width: 4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

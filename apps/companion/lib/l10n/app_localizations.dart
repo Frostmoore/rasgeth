@@ -39233,6 +39233,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply to {n} credentials'**
   String vkKcAllowGroupYes(String n);
+
+  /// No description provided for @teamOrderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Order of the agents'**
+  String get teamOrderLabel;
+
+  /// No description provided for @teamOrderRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last use'**
+  String get teamOrderRecent;
+
+  /// No description provided for @teamOrderMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My order'**
+  String get teamOrderMine;
+
+  /// No description provided for @teamDragHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move {name}'**
+  String teamDragHandle(String name);
+
+  /// No description provided for @teamMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get teamMoveUp;
+
+  /// No description provided for @teamMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get teamMoveDown;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

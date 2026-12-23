@@ -22745,4 +22745,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String vkKcAllowGroupYes(String n) {
     return 'Apply to $n credentials';
   }
+
+  @override
+  String get teamOrderLabel => 'Order of the agents';
+
+  @override
+  String get teamOrderRecent => 'Last use';
+
+  @override
+  String get teamOrderMine => 'My order';
+
+  @override
+  String teamDragHandle(String name) {
+    return 'Drag to move $name';
+  }
+
+  @override
+  String get teamMoveUp => 'Move up';
+
+  @override
+  String get teamMoveDown => 'Move down';
 }

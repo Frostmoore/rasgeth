@@ -293,6 +293,7 @@ class Agent {
     this.connections = const [],
     this.skills,
     this.subprojectId,
+    this.lastUsedAt,
   });
 
   factory Agent.fromJson(Map<String, dynamic> j) {
@@ -332,6 +333,7 @@ class Agent {
             ]
           : null,
       subprojectId: _str(j['subprojectId']),
+      lastUsedAt: DateTime.tryParse(_str(j['lastUsedAt']) ?? ''),
     );
   }
 
@@ -374,6 +376,9 @@ class Agent {
   /// Where in its project it works (a subproject), if not the whole project.
   final String? subprojectId;
 
+  /// Its latest conversation activity (p3.20.2); null when it was never used.
+  final DateTime? lastUsedAt;
+
   Agent withModel(AgentModel? m) => Agent(
     id: id,
     kind: kind,
@@ -393,6 +398,7 @@ class Agent {
     connections: connections,
     skills: skills,
     subprojectId: subprojectId,
+    lastUsedAt: lastUsedAt,
   );
 }
 

@@ -15,6 +15,7 @@ import '../api/conversation.dart';
 import '../api/live.dart';
 import '../api/types.dart';
 import '../app_state.dart';
+import '../desktop/wall.dart' show Segmented;
 import '../l10n/app_localizations.dart';
 import '../mascot/mascot_view.dart';
 import '../settings/agents/agent_tree.dart';
@@ -224,6 +225,29 @@ class TeamScreen extends StatelessWidget {
                               ),
                             ),
                           ),
+                          // p3.20.2: «Last use» (the default) or «My order», as on the page.
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Semantics(
+                                  label: l.teamOrderLabel,
+                                  container: true,
+                                  // Scaled down on a narrow phone or big letters, never cut.
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Segmented(
+                                      key: const Key('team-order'),
+                                      options: [l.teamOrderRecent, l.teamOrderMine],
+                                      selected: app.teamOrder.mine ? 1 : 0,
+                                      onSelect: (i) => unawaited(app.setTeamOrderMine(i == 1)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                           if (app.projects.isNotEmpty || app.favourites.isNotEmpty)
                             const SliverToBoxAdapter(child: _Filters()),
                           if (team.isEmpty)
@@ -239,6 +263,26 @@ class TeamScreen extends StatelessWidget {
                                       : app.teamFilter == TeamFilter.all
                                       ? l.teamNoAgents
                                       : l.teamNoneInProject,
+                                ),
+                              ),
+                            )
+                          else if (app.teamOrder.mine)
+                            // «My order»: a list to drag by its handle (the grid cannot be dragged).
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              sliver: SliverReorderableList(
+                                key: const Key('team-reorder'),
+                                itemCount: team.length,
+                                onReorderItem: (from, to) => unawaited(
+                                  app.reorderTeam([for (final a in team) a.id], from, to),
+                                ),
+                                itemBuilder: (context, i) => OrderRow(
+                                  key: Key('team-row-${team[i].id}'),
+                                  index: i,
+                                  agent: team[i],
+                                  state: app.live.mascotStateOf(team[i].id),
+                                  onTap: () => openAgentConversations(context, team[i]),
+                                  onLongPress: () => showAgentSheet(context, team[i]),
                                 ),
                               ),
                             )
@@ -1350,6 +1394,100 @@ class AgentCard extends StatelessWidget {
                   ],
                 )
               : card,
+        ),
+      ),
+    );
+  }
+}
+
+/// An agent's row in «My order» (p3.20.2): its mascot, name and state, and a handle to drag it.
+class OrderRow extends StatelessWidget {
+  const OrderRow({
+    super.key,
+    required this.index,
+    required this.agent,
+    this.state = MascotState.idle,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  final int index;
+  final Agent agent;
+  final MascotState state;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = RgColors.of(context);
+    final l = AppLocalizations.of(context);
+    final word = stateWord(l, state);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: c.panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: state == MascotState.wait ? c.accentDim : c.line),
+        ),
+        child: InkWell(
+          key: Key('agent-${agent.id}'),
+          customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+            child: Row(
+              children: [
+                MascotView(
+                  agentId: agent.id,
+                  spec: agent.mascot,
+                  state: state,
+                  size: 48,
+                  label: l.mascotLabel(agent.name, word),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        agent.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: c.text),
+                      ),
+                      Row(
+                        children: [
+                          Dot(stateColor(c, state)),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              word,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12.5, color: c.dim),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                ReorderableDragStartListener(
+                  index: index,
+                  child: Semantics(
+                    label: l.teamDragHandle(agent.name),
+                    child: Padding(
+                      key: Key('team-handle-${agent.id}'),
+                      padding: const EdgeInsets.all(12),
+                      child: RgIcon(RgIcons.grip, size: 20, color: c.dim),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -211,6 +211,17 @@ export const IconPaperclip = ({ size = 17 }: P) => (
   </Svg>
 );
 /** Three dots: more commands (the composer's menu, p3.5.4). */
+/** Six dots: the handle that drags an item to another place (p3.20.2). */
+export const IconGrip = ({ size = 18 }: P) => (
+  <Svg size={size} fill>
+    <circle cx="9" cy="6" r="1.8" />
+    <circle cx="15" cy="6" r="1.8" />
+    <circle cx="9" cy="12" r="1.8" />
+    <circle cx="15" cy="12" r="1.8" />
+    <circle cx="9" cy="18" r="1.8" />
+    <circle cx="15" cy="18" r="1.8" />
+  </Svg>
+);
 export const IconMore = ({ size = 18 }: P) => (
   <Svg size={size} fill>
     <circle cx="5" cy="12" r="2" />

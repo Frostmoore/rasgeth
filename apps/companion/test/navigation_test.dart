@@ -37,7 +37,7 @@ AppController _controller({Locale locale = const Locale('it')}) =>
       ..reduceMotion = true;
 
 Future<void> _pump(WidgetTester tester, AppController app) async {
-  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.physicalSize = const Size(1080, 2600);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(RGCompanionApp(controller: app));

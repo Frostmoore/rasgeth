@@ -20,6 +20,7 @@ import 'api/live_model.dart';
 import 'api/names.dart';
 import 'api/legacy_data.dart';
 import 'api/servers.dart';
+import 'api/team_order.dart';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
@@ -170,6 +171,7 @@ class AppController extends ChangeNotifier {
     book = ServerBook(this.prefs);
     live.onUnknownSession = _soonReloadSessions;
     live.onListsChanged = (lists) => _soonReload(
+      teamOrder: lists.contains('prefs'),
       agents: lists.contains('agents'),
       projects: lists.contains('projects'),
       sessions: lists.contains('sessions'),
@@ -1094,6 +1096,7 @@ class AppController extends ChangeNotifier {
     agents = await c.agents();
     unawaited(ensureChatAgent());
     await _loadTeamPrefs();
+    await _loadTeamOrder(c);
     await _loadLists();
     _startLive();
     unawaited(voice.attach(c, s?.id));
@@ -1225,6 +1228,60 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Team: the order of the agents (p3.20.2), kept on the server for the page and the app ----
+
+  /// «Last use» or «My order»; the server's, read when the app connects and when it changes.
+  TeamOrder teamOrder = const TeamOrder();
+
+  Future<void> _loadTeamOrder(RedGiantClient c) async {
+    try {
+      final o = await c.teamOrder();
+      if (identical(client, c)) teamOrder = o;
+    } on Object {
+      // An older server has no such setting: «Last use» stays.
+    }
+  }
+
+  /// [list] in the person's order, last use counting the conversations the app already holds.
+  List<Agent> teamOrdered(Iterable<Agent> list) =>
+      orderAgents(list, teamOrder, seen: sessionUse(live.sessions));
+
+  /// The whole team's ids in the person's order: what a move works on.
+  List<String> get _wholeTeamOrder => teamOrdered(agents).map((a) => a.id).toList();
+
+  Future<void> _saveTeamOrder(TeamOrder next) async {
+    final before = teamOrder;
+    teamOrder = next;
+    notifyListeners();
+    try {
+      await client?.setTeamOrder(next);
+    } on Object {
+      teamOrder = before;
+      notifyListeners();
+    }
+  }
+
+  /// Chooses «My order» (true) or «Last use»; the first time «My order» starts from what «Last use»
+  /// shows now.
+  Future<void> setTeamOrderMine(bool mine) {
+    if (mine == teamOrder.mine) return Future.value();
+    final manual = mine && teamOrder.manual.isEmpty ? _wholeTeamOrder : teamOrder.manual;
+    return _saveTeamOrder(TeamOrder(mine: mine, manual: manual));
+  }
+
+  /// [id] dropped before or after [target]: from now on the order is the person's.
+  Future<void> dropTeamAgent(String id, String target, {required bool after}) => _saveTeamOrder(
+    TeamOrder(mine: true, manual: dropNear(_wholeTeamOrder, id, target, after: after)),
+  );
+
+  /// [id] one step up or down among the ones shown together ([group]).
+  Future<void> stepTeamAgent(String id, List<String> group, int delta) =>
+      _saveTeamOrder(TeamOrder(mine: true, manual: stepIn(_wholeTeamOrder, group, id, delta)));
+
+  /// The row at [from] of the [shown] list moved to [to] (Flutter's reorder indexes).
+  Future<void> reorderTeam(List<String> shown, int from, int to) =>
+      _saveTeamOrder(TeamOrder(mine: true, manual: reorderIn(_wholeTeamOrder, shown, from, to)));
+
   /// God, shown on its own card at the top of Team.
   Agent? get god => agents.where((a) => a.kind == AgentKind.god).firstOrNull;
 
@@ -1232,7 +1289,7 @@ class AppController extends ChangeNotifier {
   Agent? get chatAgent => agents.where((a) => a.id == chatAgentId).firstOrNull;
 
   /// Team's «Agents» grid: first level without God, the Chat and Demi-God (Telegram's voice: it
-  /// stays in the full list in the settings), favourites first, then by name; filtered.
+  /// stays in the full list in the settings), favourites first, then by last use, or the person's own order; filtered.
   /// The agent with [id] among those the app knows (the mascots ask: a sub-agent shows its sign).
   Agent? agentWithId(String id) {
     for (final a in agents) {
@@ -1252,11 +1309,17 @@ class AppController extends ChangeNotifier {
               a.id != chatAgentId,
         )
         .toList();
-    first.sort((a, b) {
-      final f = (isFavourite(b.id) ? 1 : 0) - (isFavourite(a.id) ? 1 : 0);
-      if (f != 0) return f;
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
+    // Last use (the default) or the person's own order; the favourites stay first in «Last use».
+    var ordered = teamOrdered(first);
+    if (!teamOrder.mine) {
+      ordered = [
+        ...ordered.where((a) => isFavourite(a.id)),
+        ...ordered.where((a) => !isFavourite(a.id)),
+      ];
+    }
+    first
+      ..clear()
+      ..addAll(ordered);
     final f = teamFilter;
     if (f == TeamFilter.favourites) return first.where((a) => isFavourite(a.id)).toList();
     if (f != TeamFilter.all) {
@@ -1676,6 +1739,7 @@ class AppController extends ChangeNotifier {
   bool _reloadAgents = false;
   bool _reloadProjects = false;
   bool _reloadSessions = false;
+  bool _reloadTeamOrder = false;
   bool _reloadFresh = false;
 
   /// The lists named, read again soon (once for a burst) and shown: the wall, the mascots' bar,
@@ -1684,8 +1748,10 @@ class AppController extends ChangeNotifier {
     bool agents = false,
     bool projects = false,
     bool sessions = false,
+    bool teamOrder = false,
     bool fresh = false,
   }) {
+    _reloadTeamOrder |= teamOrder;
     _reloadAgents |= agents;
     _reloadProjects |= projects;
     _reloadSessions |= sessions;
@@ -1695,9 +1761,11 @@ class AppController extends ChangeNotifier {
       final c = client;
       if (c == null) return;
       final a = _reloadAgents, p = _reloadProjects, s = _reloadSessions, f = _reloadFresh;
-      _reloadAgents = _reloadProjects = _reloadSessions = _reloadFresh = false;
+      final o = _reloadTeamOrder;
+      _reloadAgents = _reloadProjects = _reloadSessions = _reloadFresh = _reloadTeamOrder = false;
       try {
         await Future.wait([
+          if (o) _loadTeamOrder(c),
           if (a) _loadAgents(c),
           if (p) _loadProjects(c),
           if (s) c.sessions().then((rows) => live.setSessions(rows, fresh: f)),
@@ -1705,7 +1773,7 @@ class AppController extends ChangeNotifier {
       } on Object {
         // Next time: the next news or the next refresh reads them.
       }
-      if (identical(client, c) && (a || p)) notifyListeners();
+      if (identical(client, c) && (a || p || o)) notifyListeners();
     });
   }
 
@@ -2781,6 +2849,7 @@ class AppController extends ChangeNotifier {
     projects = const [];
     subprojects = const [];
     favourites = const {};
+    teamOrder = const TeamOrder();
     teamFilter = TeamFilter.all;
     chatAgentId = null;
     uiKnown = false;

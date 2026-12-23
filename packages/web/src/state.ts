@@ -1189,6 +1189,7 @@ export function applyMessage(m: ServerMessage): void {
     // 15-second refresh.
     case "lists.changed":
       if (!api) return;
+      if (m.lists.includes("prefs")) void refreshTeamOrder().catch(() => {});
       if (m.lists.includes("sessions") || m.lists.includes("agents"))
         refreshSoon(m.lists.includes("agents"));
       if (m.lists.includes("projects")) {
@@ -1442,6 +1443,27 @@ function setProjects(all: Project[]): void {
   archivedProjects.value = all.filter((p) => p.archivedAt);
 }
 export const agents = signal<Agent[]>([]);
+/** The Team page's order (p3.20.2), shared with the app through the server. */
+export const teamOrderPref = signal<import("./api.js").TeamOrderPref>({
+  teamOrder: "recent",
+  teamManual: [],
+});
+export async function refreshTeamOrder(): Promise<void> {
+  const p = await getApi().teamOrder();
+  if (p && (p.teamOrder === "recent" || p.teamOrder === "mine") && Array.isArray(p.teamManual))
+    teamOrderPref.value = p;
+}
+/** Chooses the order at once and keeps it on the server; the old one comes back if that fails. */
+export async function saveTeamOrder(p: import("./api.js").TeamOrderPref): Promise<void> {
+  const before = teamOrderPref.value;
+  teamOrderPref.value = p;
+  try {
+    await getApi().setTeamOrder(p);
+  } catch (err) {
+    teamOrderPref.value = before;
+    throw err;
+  }
+}
 /**
  * The removed agents (p3.8.9), one entry per removal (those removed with it in `with`): their
  * history stays readable, «Restore» brings them back.

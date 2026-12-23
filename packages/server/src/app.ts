@@ -63,6 +63,7 @@ import {
   SEARCH_PROVIDER_IDS,
   SecretaryChannel,
   SkillsOff,
+  TeamOrderPref,
   TelegramBotInput,
   ubatchFor,
   WhatsAppBusinessInput,
@@ -226,6 +227,8 @@ const Agent = z
     mascot: MascotSpec.optional(),
     /** "removed" only in `GET /api/agents/removed` (p3.8.9): never in the team's list. */
     status: z.enum(["active", "stopped", "removed"]),
+    /** Its latest conversation activity (p3.20.2), for the Team page's «Last use» order. */
+    lastUsedAt: z.string().optional(),
   })
   .openapi("Agent");
 const NewAgent = z
@@ -1308,14 +1311,24 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
 
   app.openapi(routes.listAgents, async (c) => {
     const { projectId } = c.req.valid("query");
+    const lastUsed = await core.agentsLastUsed(owner(c));
     return c.json(
       core.registry.list({ ownerId: owner(c), ...(projectId && { projectId }) }).map((a) => ({
         ...agentOut(a, core.registry),
+        ...(lastUsed.has(a.id) && { lastUsedAt: lastUsed.get(a.id) as string }),
         // An external ACP agent (G38.6): its program runs its turns.
         ...(core.acpWorkers.get(owner(c), a.id) && { external: "acp" as const }),
       })),
       200,
     );
+  });
+  // How the Team page orders the agents (p3.20.2): the person's choice, shared by the page and the app.
+  app.get("/api/settings/team-order", async (c) => c.json(await core.teamOrder(owner(c)), 200));
+  app.put("/api/settings/team-order", async (c) => {
+    const b = TeamOrderPref.safeParse(await c.req.json().catch(() => undefined));
+    if (!b.success) return c.json({ error: "teamOrder and teamManual are required" }, 400);
+    await core.setTeamOrder(owner(c), b.data);
+    return c.json(b.data, 200);
   });
   // What an agent's summaries do by default, for the sliders (G33.4: 12% on a local model).
   app.get("/api/agents/:id/compaction-defaults", (c) => {

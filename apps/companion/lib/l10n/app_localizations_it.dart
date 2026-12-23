@@ -22812,4 +22812,24 @@ class AppLocalizationsIt extends AppLocalizations {
   String vkKcAllowGroupYes(String n) {
     return 'Applica a $n credenziali';
   }
+
+  @override
+  String get teamOrderLabel => 'Ordine degli agenti';
+
+  @override
+  String get teamOrderRecent => 'Ultimo utilizzo';
+
+  @override
+  String get teamOrderMine => 'Ordine mio';
+
+  @override
+  String teamDragHandle(String name) {
+    return 'Trascina per spostare $name';
+  }
+
+  @override
+  String get teamMoveUp => 'Sposta su';
+
+  @override
+  String get teamMoveDown => 'Sposta giù';
 }

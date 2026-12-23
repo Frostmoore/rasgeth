@@ -135,6 +135,7 @@ import {
   type ServerMessage,
   type SharedMemoryView,
   sessionNative,
+  TeamOrderPref,
   type ToolChoice,
   type ToolsView,
   type TopicRouted,
@@ -8790,6 +8791,38 @@ export class RedGiantCore implements OrchestrationHost {
         group: memoryGroup(e),
       })),
     };
+  }
+
+  /** When each agent was last used (p3.20.2): its latest conversation activity, one query. */
+  async agentsLastUsed(ownerId: string): Promise<Map<string, string>> {
+    const rows = await this.o.db.query<{ agent_id: string; at: Date | string | null }>(
+      `SELECT agent_id, max(greatest(created_at, coalesce(last_at, created_at), coalesce(replied_at, created_at))) AS at
+         FROM rg_sessions WHERE owner_id = $1 GROUP BY agent_id`,
+      [ownerId],
+    );
+    const out = new Map<string, string>();
+    for (const r of rows) if (r.at) out.set(r.agent_id, new Date(r.at).toISOString());
+    return out;
+  }
+
+  /** How the person wants the Team page ordered (p3.20.2); "recent" until they choose. */
+  async teamOrder(ownerId: string): Promise<TeamOrderPref> {
+    const [r] = await this.o.db.query<{ value: unknown }>(
+      "SELECT value FROM rg_settings WHERE owner_id = $1 AND key = 'team_order'",
+      [ownerId],
+    );
+    const raw = r && (typeof r.value === "string" ? JSON.parse(r.value) : r.value);
+    const parsed = TeamOrderPref.safeParse(raw);
+    return parsed.success ? parsed.data : { teamOrder: "recent", teamManual: [] };
+  }
+
+  async setTeamOrder(ownerId: string, pref: TeamOrderPref): Promise<void> {
+    await this.o.db.query(
+      `INSERT INTO rg_settings (owner_id, key, value) VALUES ($1, 'team_order', $2)
+       ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [ownerId, JSON.stringify(pref)],
+    );
+    this.listsChanged(ownerId, "prefs");
   }
 
   async listSessions(ownerId: string, agentId?: string) {

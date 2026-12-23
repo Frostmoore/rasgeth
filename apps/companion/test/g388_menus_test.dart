@@ -206,7 +206,14 @@ void main() {
       expect(find.byKey(const Key('agent-inspector')), findsNothing);
       await tester.tapAt(const Offset(10, 10));
       await _settle(tester);
-      await tester.ensureVisible(find.byKey(const Key('team-card-a3')));
+      // p3.20.2: the order's choice is a row more above the grid: scroll to the card first.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('team-card-a3')),
+        100,
+        scrollable: find
+            .descendant(of: find.byKey(const Key('team-scroll')), matching: find.byType(Scrollable))
+            .first,
+      );
       await tester.pump();
       await tester.longPress(find.byKey(const Key('team-card-a3')));
       await _settle(tester);

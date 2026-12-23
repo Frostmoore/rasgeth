@@ -6694,5 +6694,11 @@
   "vkKcDelGroupYes": "Eliminale",
   "vkKcAllowGroupTitle": "Chi può usare {what}",
   "vkKcAllowGroupText": "La scelta vale per tutte le {n} credenziali e sostituisce quella che ognuna aveva.",
-  "vkKcAllowGroupYes": "Applica a {n} credenziali"
+  "vkKcAllowGroupYes": "Applica a {n} credenziali",
+  "teamOrderLabel": "Ordine degli agenti",
+  "teamOrderRecent": "Ultimo utilizzo",
+  "teamOrderMine": "Ordine mio",
+  "teamDragHandle": "Trascina per spostare {name}",
+  "teamMoveUp": "Sposta su",
+  "teamMoveDown": "Sposta giù"
 }
