@@ -59,8 +59,9 @@ List<Agent> wallAgents(AppController app) {
   ];
 }
 
-/// The wall's sections: by project (in the projects' order, the agents without one last) or by
-/// state (waiting first, then working, blocked, still). Empty sections are left out.
+/// The wall's sections: by project (in the agents' order, so the project used last, or the one the
+/// person put first, comes first) or by state (waiting first, then working, blocked, still). Empty
+/// sections are left out.
 List<({String title, List<Agent> agents, Project? project})> wallSections(
   AppController app,
   AppLocalizations l, {
@@ -71,14 +72,19 @@ List<({String title, List<Agent> agents, Project? project})> wallSections(
       .where((a) => filter == WallFilter.all || filterOf(app.live.mascotStateOf(a.id)) == filter)
       .toList();
   if (byProject) {
+    // A section takes the place of its first agent: with one agent per project (the usual case)
+    // ordering the agents orders the projects (p3.20.3).
+    final byId = {for (final p in app.projects) p.id: p};
     final out = <({String title, List<Agent> agents, Project? project})>[];
-    for (final p in app.projects) {
-      final list = agents.where((a) => a.projectId == p.id).toList();
-      if (list.isNotEmpty) out.add((title: p.name, agents: list, project: p));
+    final at = <String?, int>{};
+    for (final a in agents) {
+      final p = byId[a.projectId];
+      final i = at.putIfAbsent(p?.id, () {
+        out.add((title: p?.name ?? l.deskNoProject, agents: <Agent>[], project: p));
+        return out.length - 1;
+      });
+      out[i].agents.add(a);
     }
-    final known = app.projects.map((p) => p.id).toSet();
-    final rest = agents.where((a) => a.projectId == null || !known.contains(a.projectId)).toList();
-    if (rest.isNotEmpty) out.add((title: l.deskNoProject, agents: rest, project: null));
     return out;
   }
   final order = [
@@ -214,6 +220,7 @@ class TeamWall extends StatelessWidget {
                   ),
                 ),
               ),
+            // The arrow keys move a tile among every tile shown, across sections too.
             for (final (si, s) in sections.indexed) ...[
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(18, 14, 16, 8),
@@ -244,7 +251,10 @@ class TeamWall extends StatelessWidget {
                       ? OrderSlot(
                           key: Key('slot-${s.agents[i].id}'),
                           agent: s.agents[i],
-                          group: [for (final a in s.agents) a.id],
+                          group: [
+                            for (final x in sections)
+                              for (final a in x.agents) a.id,
+                          ],
                           child: AgentTile(agent: s.agents[i], feed: feed),
                         )
                       : AgentTile(agent: s.agents[i], feed: feed),

@@ -12,7 +12,9 @@ import 'package:rgcompanion/api/token_store.dart';
 import 'package:rgcompanion/api/types.dart';
 import 'package:rgcompanion/app.dart';
 import 'package:rgcompanion/app_state.dart';
+import 'package:rgcompanion/desktop/desk_controller.dart' show WallFilter;
 import 'package:rgcompanion/desktop/wall.dart';
+import 'package:rgcompanion/l10n/app_localizations.dart';
 
 import 'fake_server.dart';
 
@@ -179,6 +181,32 @@ void main() {
       await _settle(tester);
       expect(app.teamOrder.mine, isFalse);
       expect(find.byKey(const Key('team-grid')), findsOneWidget);
+      await _done(tester);
+    });
+
+    testWidgets('the wall by project: the sections follow the order (p3.20.3)', (tester) async {
+      final app = _app();
+      await tester.runAsync(() => app.connect(server.base.toString(), 'secret'));
+      final coder = idOf(app, 'Coder Web'), searcher = idOf(app, 'Ricercatore');
+      server.agentOverrides[coder] = {'projectId': 'demo', 'lastUsedAt': '2026-12-10T10:00:00Z'};
+      server.agentOverrides[searcher] = {'lastUsedAt': '2026-12-20T10:00:00Z'};
+      await tester.runAsync(app.refresh);
+      final l = lookupAppLocalizations(const Locale('it'));
+      List<String?> sections() => [
+        for (final s in wallSections(app, l, byProject: true, filter: WallFilter.all))
+          s.project?.id,
+      ];
+      // The project with the latest used agent comes first, not the projects' own order.
+      expect(sections(), [null, 'demo']);
+      server.agentOverrides[coder]!['lastUsedAt'] = '2026-12-22T10:00:00Z';
+      await tester.runAsync(app.refresh);
+      expect(sections(), ['demo', null]);
+      // «My order»: putting the project's agent last puts the project last.
+      await tester.runAsync(() => app.setTeamOrderMine(true));
+      await tester.runAsync(
+        () => app.dropTeamAgent(coder, _ids(wallAgents(app)).last, after: true),
+      );
+      expect(sections(), [null, 'demo']);
       await _done(tester);
     });
 

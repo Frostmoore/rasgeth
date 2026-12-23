@@ -152,6 +152,32 @@ describe("the page", () => {
     ]);
   });
 
+  it("orders the projects' groups by their agents and moves a project with the arrows (p3.20.3)", async () => {
+    const lead = (id: string, name: string, projectId: string, used: string) =>
+      ({ ...a(id, name, used), kind: "orchestrator", projectId }) as Agent;
+    state.projects.value = [
+      { id: "p1", name: "Primo" },
+      { id: "p2", name: "Secondo" },
+    ] as never;
+    state.agents.value = [
+      team[0] as Agent,
+      lead("o1", "Orchestratore uno", "p1", "2026-12-01T10:00:00.000Z"),
+      lead("o2", "Orchestratore due", "p2", "2026-12-20T10:00:00.000Z"),
+    ];
+    const titles = () =>
+      [...document.querySelectorAll(".agent-group h3")].map((e) => e.textContent);
+    render(<Hierarchy />);
+    expect(titles().slice(-2)).toEqual(["Secondo", "Primo"]);
+    state.teamOrderPref.value = { teamOrder: "mine", teamManual: ["o2", "o1"] };
+    fireEvent.keyDown(
+      await screen.findByRole("button", { name: "Trascina per spostare Orchestratore uno" }),
+      { key: "ArrowUp" },
+    );
+    await vi.waitFor(() => expect(saved.length).toBe(1));
+    expect(saved[0]?.teamManual.filter((id) => id !== "god")).toEqual(["o1", "o2"]);
+    await vi.waitFor(() => expect(titles().slice(-2)).toEqual(["Primo", "Secondo"]));
+  });
+
   it("drags a card with its handle and drops it before another", async () => {
     state.teamOrderPref.value = { teamOrder: "mine", teamManual: ["old", "new", "mid", "never"] };
     const { container } = render(<Hierarchy />);

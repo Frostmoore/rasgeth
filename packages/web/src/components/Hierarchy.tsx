@@ -805,7 +805,7 @@ function CardsView({
 }) {
   const { drag, start } = useTileDrag();
   const manual = teamOrderPref.value.teamOrder === "mine";
-  const groups: { title: string; agents: Agent[]; assigned?: Agent[] }[] = [];
+  const groups: { title: string; agents: Agent[]; assigned?: Agent[]; project?: boolean }[] = [];
   if (!projectId) {
     groups.push({
       title: t("agentsGroupLead"),
@@ -824,7 +824,11 @@ function CardsView({
       title: projectName(p),
       agents: list.filter((a) => a.projectId === p && a.kind !== "assistant"),
       assigned: list.filter((a) => a.projectId !== p && a.projects?.includes(p)),
+      project: true,
     });
+  // The projects' groups follow their agents' order, so the arrow keys move a tile across them too
+  // (p3.20.3): with one agent per project that is how a project moves.
+  const across = groups.filter((g) => g.project).flatMap((g) => g.agents.map((x) => x.id));
   return (
     <div class="agent-groups">
       {groups
@@ -841,7 +845,11 @@ function CardsView({
                 >
                   <Card agent={a} selected={selected} select={select} />
                   {manual && (
-                    <TileMover agent={a} group={g.agents.map((x) => x.id)} startDrag={start} />
+                    <TileMover
+                      agent={a}
+                      group={g.project ? across : g.agents.map((x) => x.id)}
+                      startDrag={start}
+                    />
                   )}
                 </div>
               ))}
