@@ -507,6 +507,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.19.2**: imports have no size limit (read piece by piece, only the free disk space counts); imported repositories can push at once.
 - **3.20.0**: a keychain by service and sub-service that agents fill in one go (values never in the log); files saved with Save or Ctrl+S; conversations in their own window; Claude Opus 5.6 and Sonnet 5.6 via API.
 - **3.20.1**: Claude Opus 5.6 and Sonnet 5.6 on the Claude subscription too; a newer subscription engine.
+- **3.20.2**: the team ordered by last use or by hand; the desktop app much lighter while it animates; on Linux updates keep the settings, the dock and the tray show the app's icon.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
