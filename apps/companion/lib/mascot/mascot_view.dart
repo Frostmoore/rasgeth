@@ -16,6 +16,7 @@ import 'package:path_drawing/path_drawing.dart';
 import '../api/types.dart';
 import 'clock.dart';
 import 'mascot_source.dart';
+import 'mascot_sprites.dart';
 import 'motion.dart';
 import 'rhythm.dart';
 import 'subagent_sign.dart';
@@ -221,7 +222,8 @@ class _MascotViewState extends State<MascotView> {
     // Layers even when still: flutter_svg would show a hidden group (`opacity="0"`) whose shapes
     // have their own `fill-opacity` (the sleep bubble); the layers leave hidden groups out.
     final layers = splitMascotSvg(widget.signs ? svg : withoutSign(svg), table.elements);
-    if (!_moving) return MascotLayersView(layers: layers, size: s);
+    // Still («Reduce motion»): the sprites, drawn only when something above repaints.
+    if (!_moving) return MascotSpriteView(layers: layers, size: s);
     final rhythm = _rhythmOf(layers, svg);
     final state = widget.state;
     final tiny = widget.tiny;
@@ -245,7 +247,98 @@ class _MascotViewState extends State<MascotView> {
       poses: (t) => table.poses(state, t, rhythm, tiny: tiny),
     );
     return RepaintBoundary(
-      child: MascotLayersView(layers: layers, size: s, live: live),
+      child: MascotSpriteView(layers: layers, size: s, live: live),
+    );
+  }
+}
+
+/// A mascot drawn from its layers' cached images (`MascotSprites`): one `drawImageRect` per layer,
+/// moved by the poses at paint time. Until the images are ready (and when sprites are off) it is
+/// the vector drawing, [MascotLayersView], which looks the same.
+class MascotSpriteView extends StatefulWidget {
+  const MascotSpriteView({
+    super.key,
+    required this.layers,
+    required this.size,
+    this.poses = const {},
+    this.live,
+  });
+
+  final MascotLayers layers;
+  final double size;
+  final Map<String, MotionPose> poses;
+  final MascotPoses? live;
+
+  @override
+  State<MascotSpriteView> createState() => _MascotSpriteViewState();
+}
+
+class _MascotSpriteViewState extends State<MascotSpriteView> {
+  MascotSpriteSet? _set;
+  MascotLayers? _for;
+  int _px = 0;
+
+  void _sync(int px) {
+    if (identical(_for, widget.layers) && _px == px) return;
+    _drop();
+    _for = widget.layers;
+    _px = px;
+    final set = MascotSprites.instance.acquire(widget.layers, px);
+    _set = set;
+    if (!set.ready) set.addListener(_ready);
+  }
+
+  void _drop() {
+    _set?.removeListener(_ready);
+    _set?.release();
+    _set = null;
+    _for = null;
+  }
+
+  // The images came: one rebuild swaps the vector drawing for the sprites.
+  void _ready() {
+    if (mounted && _set?.ready == true) {
+      _set!.removeListener(_ready);
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _drop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!MascotSprites.enabled) {
+      _drop();
+      return MascotLayersView(
+        layers: widget.layers,
+        size: widget.size,
+        poses: widget.poses,
+        live: widget.live,
+      );
+    }
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+    _sync(math.max(1, (widget.size * dpr).round()));
+    final set = _set!;
+    final live = widget.live;
+    if (!set.ready) {
+      return MascotLayersView(
+        layers: widget.layers,
+        size: widget.size,
+        poses: widget.poses,
+        live: live,
+      );
+    }
+    return MascotSpriteBox(
+      layers: widget.layers,
+      sprites: set,
+      size: widget.size,
+      poses: widget.poses,
+      clock: live?.clock,
+      livePoses: live == null ? null : () => live.now,
     );
   }
 }

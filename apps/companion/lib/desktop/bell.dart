@@ -659,24 +659,32 @@ class _RenderNod extends RenderProxyBox {
   _RenderNod(this._animation);
 
   Animation<double> _animation;
+  double _shown = 0;
+
+  // Between two nods (60% of the run) the bell stands still: no frame is asked for it.
+  void _tick() {
+    final a = nodAngle(_animation.value);
+    if (a == 0 && _shown == 0) return;
+    markNeedsPaint();
+  }
 
   set animation(Animation<double> a) {
     if (identical(a, _animation)) return;
-    if (attached) _animation.removeListener(markNeedsPaint);
+    if (attached) _animation.removeListener(_tick);
     _animation = a;
-    if (attached) a.addListener(markNeedsPaint);
+    if (attached) a.addListener(_tick);
     markNeedsPaint();
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _animation.addListener(markNeedsPaint);
+    _animation.addListener(_tick);
   }
 
   @override
   void detach() {
-    _animation.removeListener(markNeedsPaint);
+    _animation.removeListener(_tick);
     super.detach();
   }
 
@@ -685,6 +693,7 @@ class _RenderNod extends RenderProxyBox {
     final child = this.child;
     if (child == null) return;
     final a = nodAngle(_animation.value);
+    _shown = a;
     if (a == 0) {
       context.paintChild(child, offset);
       return;
