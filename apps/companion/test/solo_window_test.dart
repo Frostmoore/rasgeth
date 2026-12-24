@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rgcompanion/l10n/app_localizations.dart';
+import 'package:rgcompanion/brand.dart';
+import 'package:rgcompanion/api/conversation.dart';
 import 'package:rgcompanion/api/servers.dart';
 import 'package:rgcompanion/api/token_store.dart';
 import 'package:rgcompanion/api/types.dart';
@@ -87,6 +90,46 @@ void main() {
       server = await FakeRedGiant.start();
     });
     tearDown(() => server.close());
+
+    test('the window is named after its conversation, else its agent (p3.20.5)', () {
+      final l = lookupAppLocalizations(const Locale('it'));
+      SessionRow row(Map<String, dynamic> j) => SessionRow.fromJson({
+        'id': 's9',
+        'agentId': 'a0',
+        'createdAt': '2026-12-24T00:00:00Z',
+        ...j,
+      });
+      const ada = Agent(id: 'a0', kind: AgentKind.agent, name: 'Ada', active: true);
+      expect(soloWindowTitle(l, row({'title': 'Newsletter Ortelia'}), ada), 'Newsletter Ortelia');
+      expect(soloWindowTitle(l, row({'title': ''}), ada), 'Ada');
+      expect(soloWindowTitle(l, null, null), kAppName);
+    });
+
+    testWidgets('the second window gives its conversation\'s title to the taskbar (p3.20.5)', (
+      tester,
+    ) async {
+      final titles = <String>[];
+      final was = soloWindowTitleSetter;
+      soloWindowTitleSetter = (t) async => titles.add(t);
+      addTearDown(() => soloWindowTitleSetter = was);
+      final app =
+          AppController(
+              tokens: MemoryTokenStore(),
+              prefs: MemoryAppPrefs(),
+              platform: DevicePlatform.linux,
+              liveEnabled: false,
+            )
+            ..locale = const Locale('it')
+            ..reduceMotion = true;
+      await tester.runAsync(() => app.connect(server.base.toString(), 'secret'));
+      await tester.pumpWidget(
+        SoloConversationApp(controller: app, target: SoloTarget(app.server!.id, 's1')),
+      );
+      await _settle(tester);
+      expect(titles.last, 'Ieri');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 3));
+    });
 
     testWidgets('«Apri in una nuova finestra» starts the second window for that conversation', (
       tester,

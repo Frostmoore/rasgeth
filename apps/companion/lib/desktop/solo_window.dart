@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../api/conversation.dart' show SessionRow;
 import '../api/servers.dart';
 import '../api/token_store.dart';
 import '../api/types.dart';
@@ -21,6 +22,7 @@ import '../mascot/mascot_source.dart';
 import '../screens/conversation_screen.dart';
 import '../theme/text_size.dart' show RgTextScale;
 import '../theme/theme.dart';
+import '../ui/conversation_menu.dart' show sessionTitle;
 
 /// The conversation a window of its own shows.
 class SoloTarget {
@@ -86,6 +88,18 @@ Future<bool> _spawn(SoloTarget t) async {
 
 /// How «Apri in una nuova finestra» starts the second copy.
 WindowSpawner conversationWindowSpawner = _spawn;
+
+/// How the window of its own names itself in the taskbar (tests give their own).
+Future<void> Function(String title) soloWindowTitleSetter = windowManager.setTitle;
+
+/// The taskbar's name for the window: the conversation's title, or its agent's name while it has
+/// none, so the person tells the windows apart at a glance (p3.20.5); the app's name until known.
+String soloWindowTitle(AppLocalizations l, SessionRow? row, Agent? agent) {
+  if (row != null && (row.task != null || row.title?.isNotEmpty == true)) {
+    return sessionTitle(l, row);
+  }
+  return agent?.name ?? kAppName;
+}
 
 /// Opens conversation [sessionId] of the server the app is on in a window of its own: false when
 /// it cannot (a phone, no server, or the second copy did not start).
@@ -213,12 +227,56 @@ class SoloConversationHome extends StatelessWidget {
         ),
       );
     }
-    final row = app.live.sessions.where((r) => r.id == target.sessionId).firstOrNull;
-    final agent = row == null ? null : app.agentWithId(row.agentId);
-    return ConversationScreen(
-      key: ValueKey('solo-${target.sessionId}'),
-      sessionId: target.sessionId,
-      agent: agent,
+    return ListenableBuilder(
+      listenable: app.live,
+      builder: (context, _) {
+        final row = app.live.sessions.where((r) => r.id == target.sessionId).firstOrNull;
+        final agent = row == null ? null : app.agentWithId(row.agentId);
+        return _WindowTitle(
+          title: soloWindowTitle(l, row, agent),
+          child: ConversationScreen(
+            key: ValueKey('solo-${target.sessionId}'),
+            sessionId: target.sessionId,
+            agent: agent,
+          ),
+        );
+      },
     );
   }
+}
+
+/// Gives the window [title] in the taskbar, again whenever it changes (a conversation renamed).
+class _WindowTitle extends StatefulWidget {
+  const _WindowTitle({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  State<_WindowTitle> createState() => _WindowTitleState();
+}
+
+class _WindowTitleState extends State<_WindowTitle> {
+  String? _set;
+
+  void _sync() {
+    if (_set == widget.title) return;
+    _set = widget.title;
+    unawaited(soloWindowTitleSetter(widget.title).catchError((Object _) {}));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_WindowTitle old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
