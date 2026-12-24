@@ -1072,7 +1072,7 @@ class AgentTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
               child: LinearProgressIndicator(
                 minHeight: 3,
-                value: app.reduceMotion ? .6 : null,
+                // It moves even with «Reduce motion»: it says something is running (2026-12-24).
                 color: c.accent,
                 backgroundColor: c.line,
               ),

@@ -54,7 +54,8 @@ class _ChatImagePreviewState extends State<ChatImagePreview> with SingleTickerPr
   void didChangeDependencies() {
     super.didChangeDependencies();
     _bytes ??= _fetch();
-    if (!MediaQuery.disableAnimationsOf(context) && !_shimmer.isAnimating) {
+    // The loading shimmer moves even with «Reduce motion» (2026-12-24).
+    if (!_shimmer.isAnimating) {
       unawaited(_shimmer.repeat());
     }
   }

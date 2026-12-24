@@ -969,9 +969,10 @@ class _DrawingCardState extends State<DrawingCard> with SingleTickerProviderStat
     return _bytes;
   }
 
-  /// The frame shimmers only while there is no preview, and never with «reduce motion».
+  /// The frame shimmers while there is no preview, «Reduce motion» or not: it says the picture is
+  /// on its way (2026-12-24).
   void _sync() {
-    final run = _picture == null && !MediaQuery.disableAnimationsOf(context);
+    final run = _picture == null;
     if (run && !_shimmer.isAnimating) unawaited(_shimmer.repeat());
     if (!run && _shimmer.isAnimating) _shimmer.stop();
   }
@@ -1044,9 +1045,8 @@ class _DrawingCardState extends State<DrawingCard> with SingleTickerProviderStat
             ClipRRect(
               borderRadius: BorderRadius.circular(2),
               child: LinearProgressIndicator(
-                value: widget.percent != null
-                    ? widget.percent! / 100
-                    : (MediaQuery.disableAnimationsOf(context) ? 0 : null),
+                // Moving even with «Reduce motion» (2026-12-24): it is the only sign of progress.
+                value: widget.percent == null ? null : widget.percent! / 100,
                 minHeight: 4,
                 color: c.accent,
                 backgroundColor: c.panel2,

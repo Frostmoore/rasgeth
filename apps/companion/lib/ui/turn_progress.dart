@@ -27,7 +27,8 @@ class TurnProgress extends StatefulWidget {
   /// The clock (tests give a fake one).
   final DateTime Function() now;
 
-  /// «Reduce motion»: the busy bar stands still.
+  /// A bar standing still (tests and pictures only: with «Reduce motion» progress still moves,
+  /// the person's decision of 2026-12-24).
   final bool still;
 
   @override

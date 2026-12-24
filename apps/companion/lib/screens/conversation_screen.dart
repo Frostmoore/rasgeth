@@ -1064,7 +1064,6 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
                           final last = items.isEmpty ? null : items.last;
                           final live = last is AssistantItem && last.live ? last : null;
                           final stored = live == null ? items : items.sublist(0, items.length - 1);
-                          final still = app.reduceMotion || MediaQuery.disableAnimationsOf(context);
                           final call = view.call;
                           final extras = <Widget>[
                             if (view.compacting)
@@ -1083,18 +1082,14 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
                                 !view.compacting &&
                                 generatingNow(view.events) == null &&
                                 !app.live.questions.any((q) => q.sessionId == widget.sessionId))
-                              TurnProgress(call: call, now: app.live.now, still: still),
+                              // Progress bars move even with «Reduce motion» (the person's decision, 2026-12-24).
+                              TurnProgress(call: call, now: app.live.now),
                             // 3.12.8: nothing else on screen shows the agent at work.
                             if (live == null &&
                                 generatingNow(view.events) == null &&
                                 !app.live.questions.any((q) => q.sessionId == widget.sessionId))
                               if (quietWork(view, view.items) case final q?)
-                                QuietWork(
-                                  since: q.since,
-                                  tool: q.tool,
-                                  now: app.live.now,
-                                  still: still,
-                                ),
+                                QuietWork(since: q.since, tool: q.tool, now: app.live.now),
                             // G42.2: generate_image's picture as it forms (`image.progress`).
                             if (view.drawing case final d?)
                               DrawingCard(percent: d.percent, preview: d.preview)
