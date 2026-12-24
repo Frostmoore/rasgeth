@@ -22,6 +22,7 @@ import '../theme/colors.dart';
 import '../ui/icons.dart';
 import 'desk_controller.dart';
 import 'drops.dart';
+import 'solo_window.dart';
 
 String panelTitle(AppLocalizations l, PanelScreen s) => switch (s) {
   PanelScreen.inbox => l.tabInbox,
@@ -83,6 +84,7 @@ class _SidePanelState extends State<SidePanel> {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     final desk = DeskScope.of(context);
     final l = AppLocalizations.of(context);
     final c = RgColors.of(context);
@@ -105,12 +107,17 @@ class _SidePanelState extends State<SidePanel> {
           drops: _drops,
           headerActions: [
             const _FullButton(),
-            PanelButton(
-              key: const Key('panel-detach'),
-              icon: RgIcons.external,
-              tooltip: l.deskPanelDetach,
-              onTap: () => desk.detach(MediaQuery.sizeOf(context)),
-            ),
+            // A real window of its own, outside the app's frame (p3.20.4: the floating panels
+            // stay inside it; they are still in the Conversation menu).
+            if (canOpenConversationWindow(app.platform) && app.server != null)
+              PanelButton(
+                key: const Key('panel-new-window'),
+                icon: RgIcons.newWindow,
+                tooltip: l.cmNewWindow,
+                onTap: () async {
+                  if (await openConversationWindow(app, content.sessionId)) desk.closePanel();
+                },
+              ),
             close,
           ],
         ),
@@ -295,6 +302,7 @@ class _FloatingState extends State<_Floating> {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
     final desk = DeskScope.of(context);
     final l = AppLocalizations.of(context);
     final c = RgColors.of(context);
@@ -358,6 +366,17 @@ class _FloatingState extends State<_Floating> {
                               embedded: true,
                               drops: _drops,
                               headerActions: [
+                                if (canOpenConversationWindow(app.platform) && app.server != null)
+                                  PanelButton(
+                                    key: Key('floating-new-window-${f.content.sessionId}'),
+                                    icon: RgIcons.newWindow,
+                                    tooltip: l.cmNewWindow,
+                                    onTap: () async {
+                                      if (await openConversationWindow(app, f.content.sessionId)) {
+                                        desk.closeFloating(f);
+                                      }
+                                    },
+                                  ),
                                 PanelButton(
                                   key: Key('floating-dock-${f.content.sessionId}'),
                                   icon: RgIcons.minimize,

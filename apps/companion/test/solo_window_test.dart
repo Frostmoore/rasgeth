@@ -126,5 +126,44 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 3));
     });
+
+    testWidgets('an open conversation has its «new window» button: a real window, the panel closes '
+        '(p3.20.4)', (tester) async {
+      final started = <SoloTarget>[];
+      final was = conversationWindowSpawner;
+      conversationWindowSpawner = (t) async {
+        started.add(t);
+        return true;
+      };
+      addTearDown(() => conversationWindowSpawner = was);
+      final app =
+          AppController(
+              tokens: MemoryTokenStore(),
+              prefs: MemoryAppPrefs(),
+              platform: DevicePlatform.linux,
+              liveEnabled: false,
+            )
+            ..locale = const Locale('it')
+            ..reduceMotion = true;
+      await tester.runAsync(() => app.connect(server.base.toString(), 'secret'));
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(RGCompanionApp(controller: app));
+      await _settle(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await _settle(tester, 4);
+      await tester.tap(find.byKey(const Key('palette-session-s1')));
+      await _settle(tester);
+      expect(find.byKey(const Key('desk-panel')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('panel-new-window')));
+      await _settle(tester);
+      expect(started, [SoloTarget(app.server!.id, 's1')]);
+      expect(find.byKey(const Key('desk-panel')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 3));
+    });
   });
 }

@@ -132,19 +132,25 @@ void main() {
       expect(find.byType(SubagentSign), findsNothing);
     });
 
-    testWidgets('with reduced motion nothing moves; working, it asks for frames', (tester) async {
-      await tester.pumpWidget(
-        scoped(const MascotView(agentId: 'sub', state: MascotState.work, animate: false)),
-      );
-      await tester.pump();
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      await tester.pumpWidget(scoped(const MascotView(agentId: 'sub', state: MascotState.work)));
-      expect(tester.binding.hasScheduledFrame, isTrue);
-      // Asleep it is still: no clock for it.
-      await tester.pumpWidget(scoped(const MascotView(agentId: 'sub')));
-      await tester.pump();
-      expect(tester.binding.hasScheduledFrame, isFalse);
-    });
+    testWidgets(
+      'with reduced motion nothing moves; working, it asks for a frame on every clock step',
+      (tester) async {
+        await tester.pumpWidget(
+          scoped(const MascotView(agentId: 'sub', state: MascotState.work, animate: false)),
+        );
+        await tester.pump();
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        await tester.pumpWidget(scoped(const MascotView(agentId: 'sub', state: MascotState.work)));
+        await tester.pump();
+        // A frame when the mascots' clock steps (twelve a second, p3.20.4), not on every vsync.
+        await tester.binding.delayed(const Duration(milliseconds: 90));
+        expect(tester.binding.hasScheduledFrame, isTrue);
+        // Asleep it is still: no clock for it.
+        await tester.pumpWidget(scoped(const MascotView(agentId: 'sub')));
+        await tester.pump();
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      },
+    );
 
     test("the page's fade: full, 0.3 at half the period, full again", () {
       expect(SubagentSignPainter.fade(null, 1.4), 1);

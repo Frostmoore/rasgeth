@@ -87,6 +87,14 @@ Future<bool> _spawn(SoloTarget t) async {
 /// How «Apri in una nuova finestra» starts the second copy.
 WindowSpawner conversationWindowSpawner = _spawn;
 
+/// Opens conversation [sessionId] of the server the app is on in a window of its own: false when
+/// it cannot (a phone, no server, or the second copy did not start).
+Future<bool> openConversationWindow(AppController app, String sessionId) async {
+  final server = app.server;
+  if (!canOpenConversationWindow(app.platform) || server == null) return false;
+  return conversationWindowSpawner(SoloTarget(server.id, sessionId));
+}
+
 /// Preferences the second window may read but never write (the main copy keeps them).
 class ReadOnlyPrefs implements AppPrefs {
   ReadOnlyPrefs(this.inner);

@@ -367,7 +367,10 @@ void main() {
           (DeskScope.read(tester.element(find.byKey(const Key('desk-panel')))).panel!
                   as PanelConversation)
               .sessionId;
-      await tester.tap(find.byKey(const Key('panel-detach')));
+      // (The floating panels are in the Conversation menu; the panel's button opens a real window.)
+      expect(find.byKey(const Key('panel-new-window')), findsOneWidget);
+      DeskScope.read(tester.element(find.byKey(const Key('desk-panel'))))
+          .detach(tester.view.physicalSize / tester.view.devicePixelRatio);
       await _settle(tester);
       expect(find.byKey(const Key('desk-panel')), findsNothing);
       expect(find.byKey(Key('floating-$sid')), findsOneWidget);

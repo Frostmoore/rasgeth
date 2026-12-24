@@ -49,6 +49,7 @@ import 'quick_chat.dart';
 import 'side_panel.dart';
 import 'wall.dart';
 import 'wall_feed.dart';
+import 'solo_window.dart';
 
 String viewLabel(AppLocalizations l, DeskView v) => switch (v) {
   DeskView.team => l.tabTeam,
@@ -486,12 +487,25 @@ class _DesktopShellState extends State<DesktopShell> {
           run: () => unawaited(_newConversation()),
         ),
         DeskCommand(
+          id: 'new-window',
+          label: l.cmNewWindow,
+          group: l.deskMenuConversation,
+          icon: RgIcons.newWindow,
+          enabled: hasPanelConversation && canOpenConversationWindow(_app.platform),
+          shortcut: _k(LogicalKeyboardKey.keyO, shift: true),
+          run: () async {
+            final p = _desk.panel;
+            if (p is PanelConversation && await openConversationWindow(_app, p.sessionId)) {
+              _desk.closePanel();
+            }
+          },
+        ),
+        DeskCommand(
           id: 'detach',
           label: l.deskPanelDetach,
           group: l.deskMenuConversation,
           icon: RgIcons.external,
           enabled: hasPanelConversation,
-          shortcut: _k(LogicalKeyboardKey.keyO, shift: true),
           run: () => _desk.detach(MediaQuery.sizeOf(context)),
         ),
         DeskCommand(
