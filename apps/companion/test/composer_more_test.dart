@@ -34,6 +34,15 @@ Future<void> _settle(WidgetTester tester, [int rounds = 12]) async {
   await tester.pumpAndSettle();
 }
 
+/// As [_settle] without waiting for everything to stand still: while the agent works its progress
+/// bar keeps moving, «Reduce motion» or not (2026-12-24).
+Future<void> _steps(WidgetTester tester, [int rounds = 12]) async {
+  for (var i = 0; i < rounds; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Future<void> _done(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(minutes: 3));
@@ -230,18 +239,20 @@ void main() {
   ) async {
     final app = await onConversation(tester, events: talked);
     app.live.apply({'type': 'session.state', 'sessionId': 's1', 'state': 'running'});
-    await tester.pumpAndSettle();
-    await openMore(tester);
+    await _steps(tester);
+    await tester.tap(find.byKey(const Key('composer-more')));
+    await _steps(tester);
+    expect(find.byKey(const Key('more-sheet')), findsOneWidget);
     expect(find.text('Sta lavorando: il modello si cambia quando ha finito.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('more-model')));
-    await tester.pumpAndSettle();
+    await _steps(tester);
     expect(find.text('Modello di questa conversazione'), findsNothing);
     await tester.tap(find.byKey(const Key('more-compact')));
-    await tester.pumpAndSettle();
+    await _steps(tester);
     expect(find.byKey(const Key('dialog-text')), findsNothing);
     expect(find.text('Mentre lavora non si può.'), findsNWidgets(2));
     await tester.tap(find.byKey(const Key('more-aside')));
-    await _settle(tester);
+    await _steps(tester);
     expect(find.text('Una domanda al volo, mentre l\'agente lavora…'), findsOneWidget);
     await _done(tester);
   });

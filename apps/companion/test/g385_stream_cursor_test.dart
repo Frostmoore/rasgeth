@@ -164,8 +164,8 @@ void main() {
       for (var i = 0; i < 15; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
+      // (The turn's progress bar may still move: progress moves with «Reduce motion», 2026-12-24.)
       expect(tester.widget<StreamCursor>(find.byType(StreamCursor)).still, isTrue);
-      expect(tester.hasRunningAnimations, isFalse);
       await done(tester);
     });
   });
