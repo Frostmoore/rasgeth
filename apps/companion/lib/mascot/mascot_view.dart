@@ -241,10 +241,12 @@ class _MascotViewState extends State<MascotView> {
     }
     // On the clock: the layers move at paint time, in a layer of their own. A tick builds
     // nothing (no widget, no layout) and repaints this mascot only, never the page around it.
+    // Its loops are worked out once per state and rhythm, then only read on each tick (p3.20.4).
+    final player = MotionPlayer.of(table, state, rhythm, tiny: tiny, fps: MascotClock.fps);
     final live = MascotPoses(
       clock: MascotClock.instance,
       seconds: () => MascotClock.instance.seconds + _shift,
-      poses: (t) => table.poses(state, t, rhythm, tiny: tiny),
+      poses: player.at,
     );
     return RepaintBoundary(
       child: MascotSpriteView(layers: layers, size: s, live: live),

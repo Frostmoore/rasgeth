@@ -251,7 +251,9 @@ void _idle(bool sprites, _Page page, FakeRedGiant Function() server0) {
       if (sprites) {
         // Each mascot is one render object drawing its images: no vector picture, no offscreen
         // layer, no saveLayer, and nothing rebuilt once the images are there.
-        expect(p('RenderMascotSprites'), greaterThan(frames * 0.2 * mascots));
+        // Twelve moves a second (p3.20.4, the person's decision): about one frame in five of 60.
+        expect(p('RenderMascotSprites'), greaterThan(frames * 0.15 * mascots));
+        expect(p('RenderMascotSprites'), lessThan(frames * 0.25 * mascots));
         expect(p('_RenderPosed'), 0);
         // (what is left is the bell's nod: one icon, only while it nods)
         expect(p('RenderPictureVectorGraphic'), lessThan(frames * 0.6));

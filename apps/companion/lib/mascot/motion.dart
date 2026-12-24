@@ -4,6 +4,8 @@
 // Every mascot has its own rhythm: the sixteen `--k` numbers on the SVG's root pick each track's
 // period and phase, exactly as the page's `calc()` does.
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/animation.dart';
 
@@ -210,5 +212,117 @@ class MotionTable {
           opacity: v[MotionProp.opacity]?.x,
         ),
     };
+  }
+}
+
+/// One track of one mascot as a loop worked out once (p3.20.4): its cycle sampled [fps] times a
+/// second when it is first played, then only read back. A rare event keeps its next starts for a
+/// minute instead of hashing them again on every tick.
+class _Loop {
+  _Loop(this.track, this.k, int fps) {
+    final t = track;
+    dur = t.isRare ? t.durMin : t.duration(k);
+    offset = t.isRare ? 0 : MotionTrack._k(k, t.pk) + t.phase;
+    n = math.max(2, (dur * fps).round());
+    xs = Float64List(n);
+    ys = Float64List(n);
+    for (var i = 0; i < n; i++) {
+      final v = t.valueAtProgress(i / n);
+      xs[i] = v.x;
+      ys[i] = v.y;
+    }
+  }
+
+  final MotionTrack track;
+  final List<double> k;
+  late final double dur;
+  late final double offset;
+  late final int n;
+  late final Float64List xs;
+  late final Float64List ys;
+
+  /// The rare event's starts known for [_from]..[_from] + [_window] seconds.
+  static const _window = 60.0;
+  double _from = double.nan;
+  List<double> _starts = const [];
+
+  ({double x, double y}) _sample(double p) {
+    final i = (p * n).floor().clamp(0, n - 1);
+    return (x: xs[i], y: ys[i]);
+  }
+
+  ({double x, double y}) valueAt(double seconds) {
+    if (!track.isRare) {
+      final p = seconds / dur + offset;
+      return _sample(p - p.floorToDouble());
+    }
+    if (!(seconds >= _from && seconds < _from + _window)) {
+      _from = seconds;
+      _starts = track.starts(k, seconds - dur, seconds + _window);
+    }
+    for (final s in _starts) {
+      if (seconds >= s && seconds < s + dur) return _sample((seconds - s) / dur);
+    }
+    final f = track.frames.first;
+    return (x: f.x, y: f.y);
+  }
+}
+
+/// A mascot's motion in one state, played from loops worked out once (p3.20.4): what
+/// [MotionTable.poses] computes, read from tables. It is worked out again only for another state,
+/// rhythm or size (the players are kept per mascot and state).
+class MotionPlayer {
+  MotionPlayer._(List<MotionTrack> tracks, List<double> k, int fps) {
+    // Later tracks of a group's property win, as in [MotionTable.poses].
+    final byEl = <String, Map<MotionProp, _Loop>>{};
+    for (final t in tracks) {
+      (byEl[t.el] ??= {})[t.prop] = _Loop(t, k, fps);
+    }
+    _groups = [for (final e in byEl.entries) (el: e.key, loops: e.value)];
+  }
+
+  /// The player for a mascot of rhythm [k] in [state]: made once, then shared.
+  factory MotionPlayer.of(
+    MotionTable table,
+    MascotState state,
+    List<double> k, {
+    bool tiny = false,
+    int fps = 12,
+  }) {
+    final key = '${identityHashCode(table)}|${state.name}|$tiny|$fps|${k.join(',')}';
+    final hit = _kept.remove(key);
+    if (hit != null) return _kept[key] = hit;
+    final made = MotionPlayer._(tiny ? table.tiny : table.states[state]!, k, fps);
+    _kept[key] = made;
+    if (_kept.length > _keep) _kept.remove(_kept.keys.first);
+    return made;
+  }
+
+  /// The players last used (a page shows a few dozen mascots, each in one state at a time).
+  static const _keep = 256;
+  static final _kept = <String, MotionPlayer>{};
+
+  late final List<({String el, Map<MotionProp, _Loop> loops})> _groups;
+  double _at = double.nan;
+  Map<String, MotionPose> _last = const {};
+
+  /// Every moving group's pose at [seconds].
+  Map<String, MotionPose> at(double seconds) {
+    if (seconds == _at) return _last;
+    _at = seconds;
+    return _last = {for (final g in _groups) g.el: _pose(g.loops, seconds)};
+  }
+
+  static MotionPose _pose(Map<MotionProp, _Loop> l, double s) {
+    final tr = l[MotionProp.translate]?.valueAt(s);
+    final sc = l[MotionProp.scale]?.valueAt(s);
+    return MotionPose(
+      dx: tr?.x ?? 0,
+      dy: tr?.y ?? 0,
+      rotate: l[MotionProp.rotate]?.valueAt(s).x ?? 0,
+      sx: sc?.x ?? 1,
+      sy: sc?.y ?? 1,
+      opacity: l[MotionProp.opacity]?.valueAt(s).x,
+    );
   }
 }

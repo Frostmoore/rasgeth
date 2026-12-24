@@ -187,7 +187,7 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
-    testWidgets('moving, it asks for frames', (tester) async {
+    testWidgets('moving, the clock steps twelve times a second', (tester) async {
       final m = byKind('agent');
       await tester.pumpWidget(
         onCanvas(
@@ -198,7 +198,18 @@ void main() {
           ),
         ),
       );
-      expect(tester.binding.hasScheduledFrame, isTrue);
+      await tester.pump();
+      expect(MascotClock.instance.running, isTrue);
+      // No frame on every vsync (p3.20.4): the clock steps a twelfth of a second at a time, and
+      // only a step tells the mascots to repaint.
+      var steps = 0;
+      void count() => steps++;
+      MascotClock.instance.addListener(count);
+      addTearDown(() => MascotClock.instance.removeListener(count));
+      final before = MascotClock.instance.seconds;
+      await tester.binding.delayed(const Duration(milliseconds: 1000));
+      expect(steps, inInclusiveRange(11, 12));
+      expect(MascotClock.instance.seconds - before, closeTo(steps / 12, 1e-9));
     });
 
     testWidgets('it says who and what, in words', (tester) async {
