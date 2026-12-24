@@ -1702,6 +1702,12 @@ class AppController extends ChangeNotifier {
     if (!liveEnabled || c == null || t == null || !c.transport.live) return;
     final s = socket = LiveSocket.over(c.transport, t);
     live.requestPage = s.requestPage;
+    // What the screens already follow (once per screen, as they will unfollow it).
+    for (final MapEntry(key: id, value: n) in _following.entries) {
+      for (var i = 0; i < n; i++) {
+        s.follow(id);
+      }
+    }
     _liveSub = s.messages.listen((m) {
       live.apply(m);
       // The shared browser watched again after a drop (the server forgets the watchers).
@@ -1807,12 +1813,25 @@ class AppController extends ChangeNotifier {
 
   // ---- conversations ----
 
+  /// The conversations the screens follow, counted: a link that opens later follows them too. A
+  /// conversation in a window of its own is built before its link is up, and stayed empty (p3.20.4).
+  final _following = <String, int>{};
+
   SessionView follow(String sessionId) {
+    _following[sessionId] = (_following[sessionId] ?? 0) + 1;
     socket?.follow(sessionId);
     return live.view(sessionId);
   }
 
-  void unfollow(String sessionId) => socket?.unfollow(sessionId);
+  void unfollow(String sessionId) {
+    final n = _following[sessionId] ?? 0;
+    if (n <= 1) {
+      _following.remove(sessionId);
+    } else {
+      _following[sessionId] = n - 1;
+    }
+    socket?.unfollow(sessionId);
+  }
 
   /// Sends a message: over the socket (queued while the agent works), else by REST. A message
   /// sent while the agent works waits in line (`queued`, G42.1) until the log has it, and can be

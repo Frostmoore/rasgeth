@@ -127,6 +127,25 @@ void main() {
       await tester.pump(const Duration(minutes: 3));
     });
 
+    testWidgets('a conversation followed before the link is up is followed once it opens: the '
+        'window of its own is not empty (p3.20.4)', (tester) async {
+      final app = AppController(
+        tokens: MemoryTokenStore(),
+        prefs: MemoryAppPrefs(),
+        platform: DevicePlatform.linux,
+      );
+      // The window of its own builds its conversation before the link exists.
+      app.follow('s1');
+      await tester.runAsync(() async {
+        await app.connect(server.base.toString(), 'secret');
+        for (var i = 0; i < 100 && !server.follows.values.any((f) => f.contains('s1')); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
+      expect(server.follows.values.any((f) => f.contains('s1')), isTrue);
+      await tester.runAsync(app.disconnect);
+    });
+
     testWidgets('an open conversation has its «new window» button: a real window, the panel closes '
         '(p3.20.4)', (tester) async {
       final started = <SoloTarget>[];

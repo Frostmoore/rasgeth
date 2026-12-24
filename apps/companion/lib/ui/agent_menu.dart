@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../api/types.dart';
 import '../app_state.dart';
 import '../desktop/desk_controller.dart';
+import '../desktop/solo_window.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/agent_conversations_screen.dart';
 import '../screens/agent_settings_screen.dart';
@@ -54,6 +55,7 @@ class AgentPress extends StatelessWidget {
 
 enum _Act {
   open,
+  newWindow,
   list,
   fresh,
   inspector,
@@ -109,6 +111,9 @@ Future<void> showAgentMenu(BuildContext context, Agent a, Offset at, {VoidCallba
     ),
     items: [
       item(_Act.open, RgIcons.chat, l.agentOpenChat),
+      // Its latest conversation in a real window of its own (computers, p3.20.4).
+      if (canOpenConversationWindow(app.platform) && app.server != null)
+        item(_Act.newWindow, RgIcons.newWindow, l.cmNewWindow),
       item(_Act.list, RgIcons.list, l.cmConversationsOf(a.name)),
       item(_Act.fresh, RgIcons.plus, l.asMenuNew),
       if (canAskInspector(a)) item(_Act.inspector, RgIcons.search, l.cvAskInspector),
@@ -145,6 +150,11 @@ Future<void> _run(BuildContext context, Agent a, _Act act) async {
         }
       } else {
         await openAgentConversation(context, a, fresh: fresh);
+      }
+    case _Act.newWindow:
+      final id = await app.openAgent(a, latest: true);
+      if (id == null || !await openConversationWindow(app, id)) {
+        messenger?.showSnackBar(SnackBar(content: Text(l.openFailed)));
       }
     case _Act.inspector:
       await askInspector(context, a);
