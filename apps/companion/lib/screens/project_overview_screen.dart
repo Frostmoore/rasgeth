@@ -11,12 +11,14 @@ import '../api/types.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/colors.dart';
+import '../desktop/mascot_rail.dart' show inspectorFace, inspectorOf;
 import '../ui/common.dart';
 import '../ui/icons.dart';
 import '../ui/project_agents.dart';
 import '../ui/project_menu.dart';
 import 'activity_screen.dart' show outcomeWord;
 import 'agent_conversations_screen.dart';
+import 'daily_chat_screen.dart' show openProjectInspector;
 import 'subprojects.dart';
 
 /// The project's head: its name, its lead or the archived badge, its menu.
@@ -169,6 +171,7 @@ class _ProjectOverviewState extends State<ProjectOverview> {
             padding: const EdgeInsets.only(bottom: 16),
             children: [
               ?restore,
+              InspectorEntry(project: p),
               ListHeading(l.pmConversations, icon: RgIcons.chat),
               if (rows.isEmpty) _Dim(l.pmNoConversations),
               for (final r in rows) SessionTile(row: r, who: agentOf(r.agentId)),
@@ -234,16 +237,56 @@ class _ProjectOverviewState extends State<ProjectOverview> {
         if (lead == null) {
           return ListView(
             key: Key('proj-overview-${p.id}'),
-            children: [_Dim(l.pmNoLead), ...teamPart],
+            children: [
+              InspectorEntry(project: p),
+              _Dim(l.pmNoLead),
+              ...teamPart,
+            ],
           );
         }
         return AgentConversations(
           key: Key('proj-overview-${p.id}'),
           agent: lead,
-          header: [ListHeading(lead.name, icon: RgIcons.chat)],
+          header: [
+            InspectorEntry(project: p),
+            ListHeading(lead.name, icon: RgIcons.chat),
+          ],
           footer: teamPart,
         );
       },
+    );
+  }
+}
+
+/// The project's Inspector, a clear entry in its view (p3.20.6): its mascot (or a drawn eye while
+/// it is not made yet) and «Inspector»; a click opens its chat (a sheet on a phone, the floating
+/// panel on a computer). Archived projects too: it only reads.
+class InspectorEntry extends StatelessWidget {
+  const InspectorEntry({super.key, required this.project});
+
+  final Project project;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final insp = inspectorOf(app, project.id);
+    return ListTile(
+      key: Key('proj-inspector-${project.id}'),
+      leading: inspectorFace(
+        context,
+        insp,
+        insp == null ? MascotState.idle : app.live.mascotStateOf(insp.id),
+        34,
+      ),
+      title: Text(
+        l.cvInspector,
+        style: TextStyle(fontWeight: FontWeight.w700, color: c.text),
+      ),
+      subtitle: Text(l.cvAskInspector, style: TextStyle(color: c.dim)),
+      trailing: RgIcon(RgIcons.chevronRight, size: 16, color: c.dim),
+      onTap: () => openProjectInspector(context, project.id),
     );
   }
 }

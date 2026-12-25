@@ -10,7 +10,7 @@ import { hasOwnMascot } from "@redgiant/mascot";
 import { useEffect, useState } from "preact/hooks";
 import type { Agent, Budget } from "../api.js";
 import { roleText, t, tOptional } from "../i18n.js";
-import { IconPlay, IconPlus } from "../icons.js";
+import { IconEye, IconPlay, IconPlus } from "../icons.js";
 import {
   agents,
   attempt,
@@ -30,6 +30,7 @@ import { substantialChange } from "../word-diff.js";
 import { ConnectionsTab } from "./AgentConnections.js";
 import { AgentKnowledge } from "./AgentKnowledge.js";
 import { AgentMemory } from "./AgentMemory.js";
+import { askInspector } from "./AgentMenu.js";
 import { AgentTools } from "./AgentTools.js";
 import { AgentWizard } from "./AgentWizard.js";
 import { LimitEditor } from "./Budgets.js";
@@ -554,6 +555,35 @@ export function AgentPanel({
 }
 
 /** One agent in the tree. */
+/** A project's Inspector (p3.20.6): its mascot when it exists, else a drawn eye; a click opens its
+ * floating chat (the inspector is made on first use, so it works before it exists). */
+function InspectorEntry({ projectId, card }: { projectId: string; card?: boolean }) {
+  const agent = agents.value.find(
+    (a) => a.kind === "inspector" && a.projectId === projectId && !a.subprojectId,
+  );
+  return (
+    <button
+      type="button"
+      class={`${card ? "agent-tile" : "org-node"} inspector`}
+      data-testid={`inspector-entry-${projectId}`}
+      title={t("askInspectorMenu")}
+      onClick={() => askInspector(projectId)}
+    >
+      {agent ? (
+        <Mascot agent={agent} size={card ? 48 : 32} />
+      ) : (
+        <span class="inspector-face" aria-hidden="true">
+          <IconEye size={card ? 24 : 16} />
+        </span>
+      )}
+      <span class={card ? "agent-tile-name" : "org-node-text"}>
+        <strong>{t("inspector")}</strong>
+        <span class="dim">{t("askInspectorMenu")}</span>
+      </span>
+    </button>
+  );
+}
+
 function OrgNode({
   agent,
   selected,
@@ -649,7 +679,7 @@ function ProjectFrame(props: {
   framed: boolean;
 }) {
   const leads = props.list.filter(
-    (a) => a.projectId === props.projectId && (a.kind === "orchestrator" || a.kind === "inspector"),
+    (a) => a.projectId === props.projectId && a.kind === "orchestrator",
   );
   const inner = (
     <ul>
@@ -666,11 +696,18 @@ function ProjectFrame(props: {
       ))}
     </ul>
   );
-  if (!props.framed) return inner;
+  if (!props.framed)
+    return (
+      <>
+        {inner}
+        <InspectorEntry projectId={props.projectId} />
+      </>
+    );
   return (
     <div class="org-project">
       <span class="org-project-name">{projectName(props.projectId)}</span>
       {leads.length ? inner : <p class="dim">{t("noOrchestrator")}</p>}
+      <InspectorEntry projectId={props.projectId} />
     </div>
   );
 }
@@ -805,7 +842,13 @@ function CardsView({
 }) {
   const { drag, start } = useTileDrag();
   const manual = teamOrderPref.value.teamOrder === "mine";
-  const groups: { title: string; agents: Agent[]; assigned?: Agent[]; project?: boolean }[] = [];
+  const groups: {
+    title: string;
+    agents: Agent[];
+    assigned?: Agent[];
+    project?: boolean;
+    projectId?: string;
+  }[] = [];
   if (!projectId) {
     groups.push({
       title: t("agentsGroupLead"),
@@ -822,9 +865,12 @@ function CardsView({
   for (const p of ids)
     groups.push({
       title: projectName(p),
-      agents: list.filter((a) => a.projectId === p && a.kind !== "assistant"),
+      agents: list.filter(
+        (a) => a.projectId === p && a.kind !== "assistant" && a.kind !== "inspector",
+      ),
       assigned: list.filter((a) => a.projectId !== p && a.projects?.includes(p)),
       project: true,
+      projectId: p,
     });
   // The projects' groups follow their agents' order, so the arrow keys move a tile across them too
   // (p3.20.3): with one agent per project that is how a project moves.
@@ -832,7 +878,7 @@ function CardsView({
   return (
     <div class="agent-groups">
       {groups
-        .filter((g) => g.agents.length || g.assigned?.length)
+        .filter((g) => g.agents.length || g.assigned?.length || g.project)
         .map((g) => (
           <section key={g.title} class="agent-group">
             <h3>{g.title}</h3>
@@ -856,6 +902,7 @@ function CardsView({
               {g.assigned?.map((a) => (
                 <Card key={`as-${a.id}`} agent={a} selected={selected} select={select} assigned />
               ))}
+              {g.project && g.projectId && <InspectorEntry projectId={g.projectId} card />}
             </div>
           </section>
         ))}

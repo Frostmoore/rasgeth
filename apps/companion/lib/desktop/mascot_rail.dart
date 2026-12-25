@@ -10,6 +10,7 @@ import '../api/types.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../mascot/mascot_view.dart';
+import '../screens/daily_chat_screen.dart' show openProjectInspector;
 import '../screens/new_agent_screen.dart';
 import '../screens/team_screen.dart' show showAgentSheet, stateColor;
 import '../theme/colors.dart';
@@ -121,6 +122,28 @@ Agent? inspectorOf(AppController app, String projectId) => app.agents
     )
     .firstOrNull;
 
+/// A project's inspector as a face (p3.20.6): its mascot when its agent has been made, else a
+/// drawn round placeholder with an eye (the inspector is made on first use).
+Widget inspectorFace(BuildContext context, Agent? insp, MascotState state, double size) {
+  final c = RgColors.of(context);
+  if (insp != null) {
+    return MascotView(agentId: insp.id, spec: insp.mascot, state: state, size: size);
+  }
+  return Container(
+    key: const Key('inspector-placeholder'),
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: c.panel2,
+      shape: BoxShape.circle,
+      border: Border.all(color: c.line),
+    ),
+    child: Center(
+      child: RgIcon(RgIcons.eye, size: size * .5, color: c.dim),
+    ),
+  );
+}
+
 class MascotRail extends StatefulWidget {
   const MascotRail({super.key});
 
@@ -224,7 +247,10 @@ class _MascotRailState extends State<MascotRail> {
                       open: _openGroups.contains(g.id),
                       onToggle: () => _toggleGroup(g.id),
                     ),
-                    if (_openGroups.contains(g.id)) ...[for (final n in g.nodes) ..._rows(n, 0)],
+                    if (_openGroups.contains(g.id)) ...[
+                      for (final n in g.nodes) ..._rows(n, 0),
+                      if (g.projectId != null) _RailInspector(projectId: g.projectId!),
+                    ],
                   ],
                 ],
               ),
@@ -239,6 +265,72 @@ class _MascotRailState extends State<MascotRail> {
             ),
             const SizedBox(height: 8),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A project's Inspector under its agents in the bar (p3.20.6): a click opens its chat.
+class _RailInspector extends StatelessWidget {
+  const _RailInspector({required this.projectId});
+
+  final String projectId;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final desk = DeskScope.of(context);
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final insp = inspectorOf(app, projectId);
+    final here = desk.inspectors.any((x) => x.projectId == projectId);
+    final state = insp == null ? MascotState.idle : app.live.mascotStateOf(insp.id);
+    return Tooltip(
+      message: l.cvAskInspector,
+      waitDuration: const Duration(milliseconds: 500),
+      child: Semantics(
+        button: true,
+        selected: here,
+        label: l.cvAskInspector,
+        excludeSemantics: true,
+        child: InkWell(
+          key: Key('rail-inspector-$projectId'),
+          borderRadius: BorderRadius.circular(9),
+          onTap: () => openProjectInspector(context, projectId),
+          child: Container(
+            height: 42,
+            margin: const EdgeInsets.fromLTRB(6, 1, 6, 1),
+            padding: const EdgeInsets.only(right: 6),
+            decoration: BoxDecoration(
+              color: here ? c.accentSoft : null,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: here ? c.accent : Colors.transparent, width: 1.2),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 18),
+                SizedBox(
+                  width: 34,
+                  height: 34,
+                  child: Center(child: inspectorFace(context, insp, state, 30)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l.cvInspector,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: here ? FontWeight.w700 : FontWeight.w500,
+                      color: here ? c.text : c.dim,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
