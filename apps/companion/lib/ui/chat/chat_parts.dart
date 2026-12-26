@@ -771,6 +771,174 @@ class ElsewhereLine extends StatelessWidget {
   }
 }
 
+/// One agent at work, or asking, in another conversation: a row of [ElsewherePill]'s list.
+class ElsewhereEntry {
+  const ElsewhereEntry({
+    required this.sessionId,
+    required this.agentId,
+    required this.agentName,
+    required this.title,
+    required this.asks,
+  });
+
+  final String sessionId;
+  final String agentId;
+  final String agentName;
+  final String title;
+  final bool asks;
+}
+
+/// Open or closed, for this run of the app only (nothing is stored).
+final ValueNotifier<bool> elsewhereOpen = ValueNotifier<bool>(false);
+
+/// One pill just above the composer for every agent of the team at work, or asking, in other
+/// conversations (p3.20.8: a line each took half the phone's screen); tapped, it lists them
+/// upward, each with the way there. The page's `ElsewherePill`.
+class ElsewherePill extends StatelessWidget {
+  const ElsewherePill({super.key, required this.entries, required this.onOpen});
+
+  final List<ElsewhereEntry> entries;
+  final void Function(ElsewhereEntry entry) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final asking = entries.where((e) => e.asks).length;
+    final label = asking > 0 && entries.length > 1
+        ? l.cvElsewherePillMixed(entries.length, asking)
+        : entries.length == 1
+        ? (entries.first.asks
+              ? l.cvElsewherePillOneAsks(entries.first.agentName)
+              : l.cvElsewherePillOne(entries.first.agentName))
+        : l.cvElsewherePillMany(entries.length);
+    final tone = asking > 0 ? c.accent : c.text;
+    return ValueListenableBuilder<bool>(
+      valueListenable: elsewhereOpen,
+      builder: (context, open, _) => Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (open)
+                Container(
+                  key: const Key('elsewhere-list'),
+                  margin: const EdgeInsets.only(bottom: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  constraints: const BoxConstraints(maxWidth: 420, maxHeight: 220),
+                  decoration: BoxDecoration(
+                    color: c.panel,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: c.line),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final e in entries)
+                          Padding(
+                            key: Key('elsewhere-row-${e.sessionId}'),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Row(
+                              children: [
+                                Text(
+                                  e.agentName,
+                                  style: TextStyle(
+                                    color: e.asks ? c.accent : c.text,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    e.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: c.dim, fontSize: 13),
+                                  ),
+                                ),
+                                if (e.asks) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    l.cvElsewhereRowAsks,
+                                    style: TextStyle(color: c.accent, fontSize: 12),
+                                  ),
+                                ],
+                                TextButton(
+                                  key: Key('elsewhere-open-${e.sessionId}'),
+                                  onPressed: () => onOpen(e),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    minimumSize: const Size(48, 36),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  ),
+                                  child: Text(
+                                    l.cvOpen,
+                                    style: TextStyle(color: c.accent, fontSize: 13),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              Semantics(
+                button: true,
+                expanded: open,
+                label: label,
+                excludeSemantics: true,
+                onTap: () => elsewhereOpen.value = !open,
+                child: InkWell(
+                  key: const Key('elsewhere-pill'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => elsewhereOpen.value = !open,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 28),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: c.panel,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: asking > 0 ? c.accent : c.line),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RgIcon(RgIcons.users, size: 14, color: tone),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: tone, fontSize: 12.5),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        RgIcon(
+                          open ? RgIcons.chevronDown : RgIcons.chevronUp,
+                          size: 13,
+                          color: tone,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Where the composer was, in a removed agent's conversation (3.8.9): read only; «Removed agents»
 /// brings it back.
 class RemovedNotice extends StatelessWidget {

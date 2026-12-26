@@ -1,4 +1,4 @@
-import { useComputed } from "@preact/signals";
+import { signal, useComputed } from "@preact/signals";
 import {
   ARTIFACT_GRANT_TOOL,
   type AssistantPart,
@@ -32,6 +32,7 @@ import {
   IconShield,
   IconSpinner,
   IconStop,
+  IconTree,
   IconUsers,
 } from "../icons.js";
 import { renderAnswer, renderMarkdown, renderStreamingMarkdown } from "../markdown.js";
@@ -596,30 +597,140 @@ export function handedOver(events: Event[], parentRunning: boolean): SubTab[] {
   });
 }
 
+/** One agent at work (or asking) in another conversation, a row of the pill above the composer. */
+export interface ElsewhereEntry {
+  sessionId: string;
+  agentId: string;
+  title?: string | null;
+  asks: boolean;
+}
+
 /**
- * What the agent of this chat, and the agents under it, do in their other conversations: their questions (a line, and
- * the card folded under it: answerable here, the first answer closes every copy), and the ones
- * working now.
+ * What the agent of this chat, and the agents under it, do in their other conversations: the ones
+ * asking (a question or a request) and the ones working now, one entry per conversation.
  */
-function OtherWork({ sessionId, agentId }: { sessionId: string; agentId: string }) {
+export function elsewhereEntries(sessionId: string, agentId: string): ElsewhereEntry[] {
   // This agent and the agents under it (p3.5.4: God's chat said nothing while the orchestrator it
   // handed a task to worked or asked; only the same agent's other conversations were shown).
   const mine = teamOf(agentId);
-  const asked = questions.value.filter((q) => mine.has(q.agentId) && q.sessionId !== sessionId);
-  const asking = new Set([
-    ...asked.map((q) => q.sessionId),
-    ...approvals.value.flatMap((r) => (mine.has(r.agentId) && r.sessionId ? [r.sessionId] : [])),
-  ]);
-  const busy: { id: string; agentId: string; title?: string | null }[] = sessionRows.value.filter(
-    (r) => mine.has(r.agentId) && r.id !== sessionId && r.running && !asking.has(r.id),
-  );
+  const out = new Map<string, ElsewhereEntry>();
+  const titleOf = (id: string) => sessionRows.value.find((r) => r.id === id)?.title;
+  for (const q of questions.value)
+    if (mine.has(q.agentId) && q.sessionId !== sessionId)
+      out.set(q.sessionId, {
+        sessionId: q.sessionId,
+        agentId: q.agentId,
+        title: titleOf(q.sessionId),
+        asks: true,
+      });
+  for (const r of approvals.value)
+    if (mine.has(r.agentId) && r.sessionId && r.sessionId !== sessionId)
+      out.set(r.sessionId, {
+        sessionId: r.sessionId,
+        agentId: r.agentId,
+        title: titleOf(r.sessionId),
+        asks: true,
+      });
+  for (const r of sessionRows.value)
+    if (mine.has(r.agentId) && r.id !== sessionId && r.running && !out.has(r.id))
+      out.set(r.id, { sessionId: r.id, agentId: r.agentId, title: r.title, asks: false });
   // A task this conversation just handed over (p3.5.6: the line came only once the list learned
   // of it): its tab opened here says it at once, while the list has not caught up yet.
   const here = sessionView(sessionId).value;
   for (const tab of handedOver(here.events, here.state === "running"))
-    if (!busy.some((b) => b.id === tab.childSessionId) && !asking.has(tab.childSessionId))
-      busy.push({ id: tab.childSessionId, agentId: tab.childAgentId, title: tab.title });
-  if (asked.length === 0 && busy.length === 0) return null;
+    if (!out.has(tab.childSessionId))
+      out.set(tab.childSessionId, {
+        sessionId: tab.childSessionId,
+        agentId: tab.childAgentId,
+        title: tab.title,
+        asks: false,
+      });
+  return [...out.values()];
+}
+
+/** Open or closed, for this visit of the page only (nothing is stored). */
+const elsewhereOpen = signal(false);
+
+/**
+ * One pill just above the composer for every agent of the team at work, or asking, in another
+ * conversation (p3.20.8: a line each took half a phone's screen); tapped, it lists them upward,
+ * each with the way there.
+ */
+export function ElsewherePill({ sessionId, agentId }: { sessionId: string; agentId: string }) {
+  const entries = elsewhereEntries(sessionId, agentId);
+  const button = useRef<HTMLButtonElement>(null);
+  const open = elsewhereOpen.value;
+  // Esc closes it and gives the focus back to the pill.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      elsewhereOpen.value = false;
+      button.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+  if (entries.length === 0) return null;
+  const asking = entries.filter((e) => e.asks).length;
+  const nameOf = (id: string) => agents.value.find((a) => a.id === id)?.name ?? "";
+  const first = entries[0] as ElsewhereEntry;
+  const label =
+    asking > 0 && entries.length > 1
+      ? t(asking === 1 ? "elsewherePillMixedOne" : "elsewherePillMixedMany", {
+          count: String(entries.length),
+          asking: String(asking),
+        })
+      : entries.length === 1
+        ? t(first.asks ? "elsewherePillOneAsks" : "elsewherePillOne", {
+            name: nameOf(first.agentId),
+          })
+        : t("elsewherePillMany", { count: String(entries.length) });
+  return (
+    <div class={`elsewhere-pill${open ? " open" : ""}${asking > 0 ? " asks" : ""}`}>
+      {open && (
+        <ul class="elsewhere-list">
+          {entries.map((e) => (
+            <li key={e.sessionId} class={e.asks ? "asks" : ""}>
+              <span class="who">{nameOf(e.agentId)}</span>
+              <span class="what">{e.title ?? t("elsewhereUntitled")}</span>
+              {e.asks && <span class="tag">{t("elsewhereRowAsks")}</span>}
+              <button
+                type="button"
+                class="link"
+                onClick={() => void openSessionById(e.sessionId, e.agentId)}
+              >
+                {t("open")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        ref={button}
+        type="button"
+        class="elsewhere-toggle"
+        aria-expanded={open}
+        onClick={() => {
+          elsewhereOpen.value = !elsewhereOpen.value;
+        }}
+      >
+        {asking > 0 ? <IconAlert size={13} /> : <IconTree size={13} />}
+        <span>{label}</span>
+        <IconChevron open={!open} size={12} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Questions asked in another conversation of the team, with the line saying where and the card
+ * folded under it: answerable here, the first answer closes every copy.
+ */
+function OtherWork({ sessionId, agentId }: { sessionId: string; agentId: string }) {
+  const mine = teamOf(agentId);
+  const asked = questions.value.filter((q) => mine.has(q.agentId) && q.sessionId !== sessionId);
+  if (asked.length === 0) return null;
   return (
     <>
       {asked.map((q) => (
@@ -630,14 +741,6 @@ function OtherWork({ sessionId, agentId }: { sessionId: string; agentId: string 
             <QuestionCard requestId={q.requestId} questions={q.questions} plan={q.plan} open />
           </details>
         </div>
-      ))}
-      {busy.map((r) => (
-        <Elsewhere
-          key={r.id}
-          agentId={r.agentId}
-          sessionId={r.id}
-          {...(r.title && { fallbackTitle: r.title })}
-        />
       ))}
     </>
   );
@@ -1816,6 +1919,7 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
       {removed && !archivedIn && <RemovedNotice agentId={agentId} />}
       {stopped && !archivedIn && <StoppedNotice agentId={agentId} />}
       <QueuedNotice sessionId={sessionId} />
+      <ElsewherePill sessionId={sessionId} agentId={agentId} />
       <Composer
         top={<QuoteDrafts drafts={drafts} onChange={setDrafts} />}
         ready={drafts.length > 0}

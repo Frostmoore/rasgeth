@@ -7587,6 +7587,36 @@ abstract class AppLocalizations {
   /// **'Answer here'**
   String get cvElsewhereAnswerHere;
 
+  /// The page's `elsewherePillOne`: the pill above the composer, one agent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} working elsewhere'**
+  String cvElsewherePillOne(String name);
+
+  /// The page's `elsewherePillOneAsks`.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is asking you something elsewhere'**
+  String cvElsewherePillOneAsks(String name);
+
+  /// The page's `elsewherePillMany`.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 agent working elsewhere} other{{count} agents working elsewhere}}'**
+  String cvElsewherePillMany(int count);
+
+  /// The page's `elsewherePillMixedOne`/`elsewherePillMixedMany`.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} working elsewhere · {asking, plural, =1{1 is asking you something} other{{asking} are asking you something}}'**
+  String cvElsewherePillMixed(int count, int asking);
+
+  /// The page's `elsewhereRowAsks`.
+  ///
+  /// In en, this message translates to:
+  /// **'asks you something'**
+  String get cvElsewhereRowAsks;
+
   /// The page's `open` (packages/web/src/i18n.ts, tool/chat_words.mjs).
   ///
   /// In en, this message translates to:

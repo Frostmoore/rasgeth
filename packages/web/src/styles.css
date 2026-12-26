@@ -1756,6 +1756,79 @@ button.bar-settings {
 .elsewhere-answer[open] > summary {
   margin-bottom: 6px;
 }
+/* One pill above the composer for the team working or asking in other conversations (p3.20.8). */
+.elsewhere-pill {
+  position: relative;
+  align-self: flex-start;
+  margin: 4px 12px 0;
+  max-width: calc(100% - 24px);
+}
+.elsewhere-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: calc(12.5px * var(--text-scale, 1));
+  cursor: pointer;
+}
+.elsewhere-toggle > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.elsewhere-pill.asks .elsewhere-toggle {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.elsewhere-list {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  min-width: min(320px, calc(100vw - 48px));
+  max-height: 40vh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.elsewhere-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: calc(13px * var(--text-scale, 1));
+}
+.elsewhere-list .who {
+  font-weight: 600;
+  flex: none;
+}
+.elsewhere-list .what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dim);
+}
+.elsewhere-list .tag,
+.elsewhere-list li.asks .who {
+  color: var(--accent);
+}
+.elsewhere-list .tag {
+  flex: none;
+  font-size: calc(12px * var(--text-scale, 1));
+}
 .elsewhere-card {
   align-self: stretch;
   display: flex;

@@ -3,7 +3,7 @@
 // have yet, an agent's chat shows what the same agent asks in another conversation, and the
 // canvas opens for a conversation the page does not follow.
 import type { Event } from "@redgiant/protocol";
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lang } from "../src/i18n.js";
 
@@ -128,7 +128,7 @@ describe("the same agent in another conversation (p3.5.3)", () => {
     ).toBeTruthy();
     expect(screen.getByText("Vedi app.py nel Canvas?")).toBeTruthy();
     // Asking already says it works there: no second line for it.
-    expect(screen.queryByText(/sta lavorando in un'altra conversazione/)).toBe(null);
+    expect(screen.queryByRole("button", { name: /al lavoro altrove/ })).toBe(null);
     fireEvent.click(screen.getByText("apri"));
     return vi.waitFor(() => expect(tabs.value.map((x) => x.id)).toContain("chat:sess_b"));
   });
@@ -136,9 +136,13 @@ describe("the same agent in another conversation (p3.5.3)", () => {
   it("says when it works in another conversation", () => {
     sessionRows.value = [row("sess_a", false, "Orch: Alpha"), row("sess_b", true, "Orch: Beta")];
     render(<Chat sessionId="sess_a" agentId="orch" />);
-    expect(
-      screen.getByText("Orch sta lavorando in un'altra conversazione: «Orch: Beta»"),
-    ).toBeTruthy();
+    // One pill above the composer, collapsed: the way there is in its list.
+    const pill = screen.getByRole("button", { name: /Orch al lavoro altrove/ });
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Orch: Beta")).toBe(null);
+    fireEvent.click(pill);
+    expect(pill.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Orch: Beta")).toBeTruthy();
   });
 
   it("learns the running state of a listed conversation it does not follow", () => {
@@ -183,9 +187,8 @@ describe("a task just handed over (p3.5.6)", () => {
   it("says it at once, before the list knows the conversation or its agent", () => {
     godChat([started], "running");
     render(<Chat sessionId="sess_god" agentId="god" />);
-    expect(
-      screen.getByText(/sta lavorando in un'altra conversazione: «Prepara il collaudo»/),
-    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /al lavoro altrove/ }));
+    expect(screen.getByText("Prepara il collaudo")).toBeTruthy();
   });
 
   it("stops saying it when the tab records its end", () => {
@@ -194,20 +197,20 @@ describe("a task just handed over (p3.5.6)", () => {
       "running",
     );
     render(<Chat sessionId="sess_god" agentId="god" />);
-    expect(screen.queryByText(/sta lavorando in un'altra conversazione/)).toBe(null);
+    expect(screen.queryByRole("button", { name: /al lavoro altrove/ })).toBe(null);
   });
 
   it("trusts the list once it has the conversation, and ignores a tab a restart left open", () => {
     godChat([started], "idle");
     render(<Chat sessionId="sess_god" agentId="god" />);
-    expect(screen.queryByText(/sta lavorando in un'altra conversazione/)).toBe(null);
+    expect(screen.queryByRole("button", { name: /al lavoro altrove/ })).toBe(null);
     cleanup();
     godChat([started], "idle");
     sessionRows.value = [
       { ...row("sess_new", true, "God: Prepara il collaudo"), agentId: "fresh" },
     ];
     render(<Chat sessionId="sess_god" agentId="god" />);
-    expect(screen.getAllByText(/sta lavorando in un'altra conversazione/)).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /al lavoro altrove/ })).toHaveLength(1);
   });
 });
 
@@ -243,5 +246,75 @@ describe("the canvas for a conversation the page does not follow (p3.5.3)", () =
     expect(sideViews.value).toEqual([]);
     applyMessage({ type: "canvas.open", sessionId: "sess_task", event: show(9) });
     expect(sideViews.value.map((v) => v.title)).toEqual(["app.py"]);
+  });
+});
+
+describe("the pill of agents working elsewhere (p3.20.8)", () => {
+  const team = () => {
+    agents.value = [
+      { id: "orch", name: "Orch", kind: "orchestrator", parentId: null },
+      { id: "w1", name: "Uno", kind: "worker", parentId: "orch" },
+      { id: "w2", name: "Due", kind: "worker", parentId: "orch" },
+    ] as never;
+    sessionView("sess_a").value = {
+      events: [],
+      text: "",
+      thinking: "",
+      state: "idle",
+      synced: true,
+    };
+  };
+  const rowOf = (id: string, agentId: string, title: string) => ({
+    ...row(id, true, title),
+    agentId,
+  });
+
+  it("is one collapsed pill with the count, and opens one row per agent with the way there", async () => {
+    team();
+    sessionRows.value = [
+      row("sess_a", false, "Orch: Alpha"),
+      rowOf("sess_b", "orch", "Beta"),
+      rowOf("sess_c", "w1", "Gamma"),
+      rowOf("sess_d", "w2", "Delta"),
+    ];
+    render(<Chat sessionId="sess_a" agentId="orch" />);
+    const pill = screen.getByRole("button", { name: "3 agenti al lavoro altrove" });
+    expect(screen.getAllByRole("button", { name: /altrove/ })).toHaveLength(1);
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Gamma")).toBe(null);
+    fireEvent.click(pill);
+    expect(screen.getAllByText("apri")).toHaveLength(3);
+    fireEvent.click(
+      screen.getByText("Gamma").parentElement?.querySelector("button") as HTMLElement,
+    );
+    await vi.waitFor(() => expect(tabs.value.map((x) => x.id)).toContain("chat:sess_c"));
+    // Esc closes it.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(pill.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("names the one that asks, and follows the list while open", () => {
+    team();
+    sessionRows.value = [
+      row("sess_a", false, "Orch: Alpha"),
+      rowOf("sess_b", "orch", "Beta"),
+      rowOf("sess_c", "w1", "Gamma"),
+    ];
+    questions.value = [question("sess_b")];
+    render(<Chat sessionId="sess_a" agentId="orch" />);
+    const pill = screen.getByRole("button", { name: "2 al lavoro altrove · 1 ti chiede qualcosa" });
+    fireEvent.click(pill);
+    expect(screen.getAllByText("apri").length).toBeGreaterThanOrEqual(2);
+    act(() => {
+      sessionRows.value = [row("sess_a", false, "Orch: Alpha"), rowOf("sess_b", "orch", "Beta")];
+    });
+    expect(screen.getByRole("button", { name: /Orch ti chiede qualcosa altrove/ })).toBeTruthy();
+  });
+
+  it("is not there with nothing elsewhere", () => {
+    team();
+    sessionRows.value = [row("sess_a", false, "Orch: Alpha")];
+    render(<Chat sessionId="sess_a" agentId="orch" />);
+    expect(screen.queryByRole("button", { name: /altrove/ })).toBe(null);
   });
 });

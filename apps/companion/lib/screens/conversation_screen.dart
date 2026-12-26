@@ -934,27 +934,42 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
   }
 
   /// What the agent of this chat, and the agents under it, do in their other conversations
-  /// (`OtherWork`): their questions (answerable here, folded) and the ones working now.
-  List<Widget> _otherWork(Agent? agent) {
+  /// (the page's `elsewhereEntries`): one entry per conversation, the asking ones first told.
+  List<ElsewhereEntry> _elsewhereEntries(Agent? agent) {
     if (agent == null) return const [];
     final l = AppLocalizations.of(context);
     final mine = _team(agent.id);
-    final asked = app.live.questions
-        .where((q) => mine.contains(q.agentId) && q.sessionId != widget.sessionId)
-        .toList();
-    final asking = {
-      ...asked.map((q) => q.sessionId),
-      for (final r in app.live.approvals)
-        if (mine.contains(r.agentId) && r.sessionId != null) r.sessionId!,
-    };
-    final busy = <({String id, String agentId, String? title})>[
-      for (final r in app.live.sessions)
-        if (mine.contains(r.agentId) &&
-            r.id != widget.sessionId &&
-            r.running &&
-            !asking.contains(r.id))
-          (id: r.id, agentId: r.agentId, title: r.title),
-    ];
+    String nameOf(String id) => app.agents.where((a) => a.id == id).firstOrNull?.name ?? '';
+    final out = <String, ElsewhereEntry>{};
+    void add(String sessionId, String agentId, String? title, bool asks) {
+      out[sessionId] = ElsewhereEntry(
+        sessionId: sessionId,
+        agentId: agentId,
+        agentName: nameOf(agentId),
+        title: title ?? l.cvElsewhereUntitled,
+        asks: asks,
+      );
+    }
+
+    String? titleOf(String id) => app.live.sessions.where((r) => r.id == id).firstOrNull?.title;
+    for (final q in app.live.questions) {
+      if (mine.contains(q.agentId) && q.sessionId != widget.sessionId) {
+        add(q.sessionId, q.agentId, titleOf(q.sessionId), true);
+      }
+    }
+    for (final r in app.live.approvals) {
+      if (mine.contains(r.agentId) && r.sessionId != null && r.sessionId != widget.sessionId) {
+        add(r.sessionId!, r.agentId, titleOf(r.sessionId!), true);
+      }
+    }
+    for (final r in app.live.sessions) {
+      if (mine.contains(r.agentId) &&
+          r.id != widget.sessionId &&
+          r.running &&
+          !out.containsKey(r.id)) {
+        add(r.id, r.agentId, r.title, false);
+      }
+    }
     // A task this conversation just handed over: its tab here says it at once, while the list
     // has not caught up yet (the page's `handedOver`).
     for (final tab in handedOver(
@@ -962,10 +977,22 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
       parentRunning: view.running,
       runningOf: (id) => app.live.sessions.where((r) => r.id == id).firstOrNull?.running,
     )) {
-      if (!busy.any((b) => b.id == tab.childSessionId) && !asking.contains(tab.childSessionId)) {
-        busy.add((id: tab.childSessionId, agentId: tab.childAgentId, title: tab.title));
+      if (!out.containsKey(tab.childSessionId)) {
+        add(tab.childSessionId, tab.childAgentId, tab.title, false);
       }
     }
+    return out.values.toList();
+  }
+
+  /// The questions the agent of this chat, and the agents under it, ask in their other
+  /// conversations (answerable here, folded); the ones merely working are in the pill.
+  List<Widget> _otherWork(Agent? agent) {
+    if (agent == null) return const [];
+    final l = AppLocalizations.of(context);
+    final mine = _team(agent.id);
+    final asked = app.live.questions
+        .where((q) => mine.contains(q.agentId) && q.sessionId != widget.sessionId)
+        .toList();
     String nameOf(String id) => app.agents.where((a) => a.id == id).firstOrNull?.name ?? '';
     return [
       for (final q in asked)
@@ -984,14 +1011,6 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
             plan: q.plan,
             open: true,
           ),
-        ),
-      for (final r in busy)
-        ElsewhereLine(
-          key: Key('elsewhere-busy-${r.id}'),
-          agentName: nameOf(r.agentId),
-          title: r.title ?? l.cvElsewhereUntitled,
-          asks: false,
-          onOpen: () => _openSession(r.id, r.agentId),
         ),
     ];
   }
@@ -1254,6 +1273,13 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
                     ListenableBuilder(
                       listenable: view,
                       builder: (context, _) => TodosPanel(items: view.items, running: view.running),
+                    ),
+                    ListenableBuilder(
+                      listenable: Listenable.merge([app, app.live, view]),
+                      builder: (context, _) => ElsewherePill(
+                        entries: _elsewhereEntries(agent),
+                        onOpen: (e) => _openSession(e.sessionId, e.agentId),
+                      ),
                     ),
                     if (widget.removed)
                       RemovedNotice(name: widget.agent?.name ?? '')

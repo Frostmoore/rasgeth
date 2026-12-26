@@ -19,6 +19,7 @@ enum RgIcons {
   spinner('<path d="M21 12a9 9 0 1 1-6.2-8.6"/>'),
   plus('<path d="M12 5v14M5 12h14"/>'),
   chevronDown('<path d="M6 9l6 6 6-6"/>'),
+  chevronUp('<path d="M18 15l-6-6-6 6"/>'),
   server(
     '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
   ),

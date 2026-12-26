@@ -4362,6 +4362,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvElsewhereAnswerHere => 'Answer here';
 
   @override
+  String cvElsewherePillOne(String name) {
+    return '$name working elsewhere';
+  }
+
+  @override
+  String cvElsewherePillOneAsks(String name) {
+    return '$name is asking you something elsewhere';
+  }
+
+  @override
+  String cvElsewherePillMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agents working elsewhere',
+      one: '1 agent working elsewhere',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cvElsewherePillMixed(int count, int asking) {
+    String _temp0 = intl.Intl.pluralLogic(
+      asking,
+      locale: localeName,
+      other: '$asking are asking you something',
+      one: '1 is asking you something',
+    );
+    return '$count working elsewhere · $_temp0';
+  }
+
+  @override
+  String get cvElsewhereRowAsks => 'asks you something';
+
+  @override
   String get cvOpen => 'open';
 
   @override

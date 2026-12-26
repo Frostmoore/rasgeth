@@ -2970,6 +2970,30 @@
   "@cvElsewhereAnswerHere": {
     "description": "The page's `elsewhereAnswerHere` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
   },
+  "cvElsewherePillOne": "{name} working elsewhere",
+  "@cvElsewherePillOne": {
+    "description": "The page's `elsewherePillOne`: the pill above the composer, one agent.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "cvElsewherePillOneAsks": "{name} is asking you something elsewhere",
+  "@cvElsewherePillOneAsks": {
+    "description": "The page's `elsewherePillOneAsks`.",
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "cvElsewherePillMany": "{count, plural, =1{1 agent working elsewhere} other{{count} agents working elsewhere}}",
+  "@cvElsewherePillMany": {
+    "description": "The page's `elsewherePillMany`.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "cvElsewherePillMixed": "{count} working elsewhere · {asking, plural, =1{1 is asking you something} other{{asking} are asking you something}}",
+  "@cvElsewherePillMixed": {
+    "description": "The page's `elsewherePillMixedOne`/`elsewherePillMixedMany`.",
+    "placeholders": { "count": { "type": "int" }, "asking": { "type": "int" } }
+  },
+  "cvElsewhereRowAsks": "asks you something",
+  "@cvElsewhereRowAsks": {
+    "description": "The page's `elsewhereRowAsks`."
+  },
   "cvOpen": "open",
   "@cvOpen": {
     "description": "The page's `open` (packages/web/src/i18n.ts, tool/chat_words.mjs)."

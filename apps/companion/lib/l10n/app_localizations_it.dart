@@ -4369,6 +4369,41 @@ class AppLocalizationsIt extends AppLocalizations {
   String get cvElsewhereAnswerHere => 'Rispondi qui';
 
   @override
+  String cvElsewherePillOne(String name) {
+    return '$name al lavoro altrove';
+  }
+
+  @override
+  String cvElsewherePillOneAsks(String name) {
+    return '$name ti chiede qualcosa altrove';
+  }
+
+  @override
+  String cvElsewherePillMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agenti al lavoro altrove',
+      one: '1 agente al lavoro altrove',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cvElsewherePillMixed(int count, int asking) {
+    String _temp0 = intl.Intl.pluralLogic(
+      asking,
+      locale: localeName,
+      other: '$asking ti chiedono qualcosa',
+      one: '1 ti chiede qualcosa',
+    );
+    return '$count al lavoro altrove · $_temp0';
+  }
+
+  @override
+  String get cvElsewhereRowAsks => 'ti chiede qualcosa';
+
+  @override
   String get cvOpen => 'apri';
 
   @override

@@ -225,7 +225,7 @@ describe("God's chat says what the agents under it do (p3.5.4)", () => {
       row("orch_s", "orch", true, "Bilancio"),
     ];
     const r = render(<Chat sessionId="god_s" agentId="god" />);
-    expect(r.getByText("Lead sta lavorando in un'altra conversazione: «Bilancio»")).toBeTruthy();
+    expect(r.getByRole("button", { name: "Lead al lavoro altrove" })).toBeTruthy();
     questions.value = [
       {
         requestId: "q1",
@@ -249,7 +249,7 @@ describe("God's chat says what the agents under it do (p3.5.4)", () => {
     expect(
       again.getByText("Lead ti chiede qualcosa in un'altra conversazione: «Bilancio»"),
     ).toBeTruthy();
-    expect(again.queryByText(/sta lavorando in un'altra conversazione/)).toBe(null);
+    expect(again.queryByRole("button", { name: "Lead al lavoro altrove" })).toBe(null);
   });
 });
 
