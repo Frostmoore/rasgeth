@@ -14,6 +14,7 @@ import '../api/types.dart';
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../mascot/mascot_view.dart';
+import '../screens/daily_chat_screen.dart' show openProjectInspector;
 import '../screens/inbox_screen.dart';
 import '../screens/new_agent_screen.dart';
 import '../screens/team_screen.dart';
@@ -28,6 +29,7 @@ import '../ui/turn_queue_view.dart';
 import '../ui/words.dart';
 import 'desk_controller.dart';
 import 'desk_menu.dart';
+import 'mascot_rail.dart' show inspectorFace, inspectorOf;
 import 'palette.dart' show requestLine;
 import 'wall_feed.dart';
 
@@ -100,6 +102,10 @@ List<({String title, List<Agent> agents, Project? project})> wallSections(
         (title: title, agents: list, project: null),
   ];
 }
+
+/// Whether a wall section carries its project's Inspector tile (p3.20.6): the project's sections of
+/// «By project», not «Without a project» nor the «By state» ones. Pure, tested.
+bool wallHasInspector(Project? project, bool byProject) => byProject && project != null;
 
 /// The squad's wall, with God, the Chat and «For you» over it.
 class TeamWall extends StatelessWidget {
@@ -243,21 +249,27 @@ class TeamWall extends StatelessWidget {
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
                   ),
-                  // «New agent» is the last tile, right after the last agent.
-                  itemCount: s.agents.length + (si == sections.length - 1 ? 1 : 0),
-                  itemBuilder: (context, i) => i == s.agents.length
-                      ? const NewAgentTile()
-                      : app.teamOrder.mine
-                      ? OrderSlot(
-                          key: Key('slot-${s.agents[i].id}'),
-                          agent: s.agents[i],
-                          group: [
-                            for (final x in sections)
-                              for (final a in x.agents) a.id,
-                          ],
-                          child: AgentTile(agent: s.agents[i], feed: feed),
-                        )
-                      : AgentTile(agent: s.agents[i], feed: feed),
+                  // The project's Inspector comes after its agents (p3.20.6), then «New agent», the
+                  // last tile of the wall.
+                  itemCount:
+                      s.agents.length +
+                      (wallHasInspector(s.project, desk.byProject) ? 1 : 0) +
+                      (si == sections.length - 1 ? 1 : 0),
+                  itemBuilder: (context, i) => i < s.agents.length
+                      ? (app.teamOrder.mine
+                            ? OrderSlot(
+                                key: Key('slot-${s.agents[i].id}'),
+                                agent: s.agents[i],
+                                group: [
+                                  for (final x in sections)
+                                    for (final a in x.agents) a.id,
+                                ],
+                                child: AgentTile(agent: s.agents[i], feed: feed),
+                              )
+                            : AgentTile(agent: s.agents[i], feed: feed))
+                      : i == s.agents.length && wallHasInspector(s.project, desk.byProject)
+                      ? InspectorTile(project: s.project!)
+                      : const NewAgentTile(),
                 ),
               ),
             ],
@@ -895,6 +907,71 @@ class CriticalBanner extends StatelessWidget {
                 ),
                 onPressed: open,
                 child: Text(l.deskOpenDetail),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A project's Inspector on the wall (p3.20.6): after the project's agents, not an agent of the
+/// team (it is not ordered, nor counted). Its mascot when it has been made, else a drawn eye; a
+/// click opens its chat, like «Ask the Inspector».
+class InspectorTile extends StatelessWidget {
+  const InspectorTile({super.key, required this.project});
+
+  final Project project;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final desk = DeskScope.of(context);
+    final l = AppLocalizations.of(context);
+    final c = RgColors.of(context);
+    final insp = inspectorOf(app, project.id);
+    final open = desk.inspectors.any((x) => x.projectId == project.id);
+    final state = insp == null ? MascotState.idle : app.live.mascotStateOf(insp.id);
+    return Semantics(
+      button: true,
+      label: '${l.cvInspector} · ${project.name}',
+      excludeSemantics: true,
+      child: InkWell(
+        key: Key('wall-inspector-${project.id}'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => openProjectInspector(context, project.id),
+        child: Container(
+          decoration: BoxDecoration(
+            color: c.panel,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: open ? c.accent : c.line, width: open ? 2 : 1),
+          ),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+          child: Row(
+            children: [
+              inspectorFace(context, insp, state, 42),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.cvInspector,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5, color: c.text),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l.cvAskInspector,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: c.dim),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

@@ -27914,3 +27914,25 @@ fieldset.smp-decide {
 .tile-menu button:hover:not(:disabled) {
   background: var(--accent-soft);
 }
+
+/* A project's Inspector entry in the agents page (p3.20.6): its mascot, or a drawn eye. */
+.org-node.inspector,
+.agent-tile.inspector {
+  cursor: pointer;
+}
+.inspector-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--panel-2, var(--panel));
+  border: 1px solid var(--line);
+  color: var(--dim);
+}
+.agent-tile.inspector .inspector-face {
+  width: 48px;
+  height: 48px;
+}

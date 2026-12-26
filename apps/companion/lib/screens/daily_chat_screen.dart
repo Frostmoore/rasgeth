@@ -478,8 +478,18 @@ class _AnswerState extends State<_Answer> {
 Future<void> askInspector(BuildContext context, Agent a) async {
   final pid = a.projectId;
   if (pid == null) return;
+  await openProjectInspector(context, pid);
+}
+
+/// A project's inspector chat, from the project itself (p3.20.6: its tile on the wall, its row in
+/// the bar, its entry in the project's view): the same floating panel or sheet as «Ask the
+/// Inspector». The inspector is made on first use, so it works before its agent exists.
+Future<void> openProjectInspector(BuildContext context, String pid) async {
   final app = AppScope.read(context);
-  final name = app.projects.where((p) => p.id == pid).firstOrNull?.name ?? pid;
+  final name =
+      app.projects.where((p) => p.id == pid).firstOrNull?.name ??
+      app.archivedProjects.where((p) => p.id == pid).firstOrNull?.name ??
+      pid;
   final desk = DeskScope.maybeRead(context);
   if (desk != null) {
     desk.showInspector(pid, name, MediaQuery.sizeOf(context));
