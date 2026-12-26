@@ -101,7 +101,7 @@ describe("history in pages", () => {
     const { server, full, sessionId } = await boot(800);
     expect(full.length).toBe(4001);
     const bigJson = JSON.stringify(full).length;
-    expect(bigJson).toBeGreaterThan(5_000_000);
+    expect(bigJson).toBeGreaterThan(3_000_000);
     const budget = 200_000;
     server.core.historyBudget = budget;
 
@@ -166,11 +166,14 @@ describe("history in pages", () => {
     const withPicture = h.events.filter((e) => (e.payload as { images?: unknown })?.images);
     expect(withPicture.length).toBeGreaterThan(0);
     for (const e of withPicture) {
-      const im = (e.payload as { images: { data: string; ref: string; bytes: number }[] })
-        .images[0];
-      expect(im?.data).toBe("");
+      // New events keep the bytes in the blob store (p3.20.7): a small reference, no data.
+      const im = (
+        e.payload as { images: { data?: string; blob: string; ref: string; size: number }[] }
+      ).images[0];
+      expect(im?.data).toBeUndefined();
+      expect(im?.blob).toMatch(/^sha256:[0-9a-f]{64}$/);
       expect(im?.ref).toBe(`${e.seq}/0`);
-      expect(im?.bytes).toBe(pictures.get(e.seq)?.length);
+      expect(im?.size).toBe(Buffer.from(pictures.get(e.seq) as string, "base64").length);
       const r = await fetch(`${server.url}/api/sessions/${sessionId}/images/${e.seq}/0`, {
         headers: { authorization: "Bearer test-token-0123456789" },
       });
@@ -191,12 +194,12 @@ describe("history in pages", () => {
       },
     );
     expect(none.status).toBe(404);
-    // The log keeps the real bytes (the model's history reads it).
+    // The model's history reads the real bytes back from the blob store.
     const log = (await server.core.history("me", sessionId)) as Event[];
-    const real = log.find((e) => pictures.has(e.seq));
-    expect(
-      ((real?.payload ?? {}) as { images: { data: string }[] }).images[0]?.data.length,
-    ).toBeGreaterThan(1000);
+    const real = (await server.core.store.withImageBytes(log)).find((e) => pictures.has(e.seq));
+    expect(((real?.payload ?? {}) as { images: { data: string }[] }).images[0]?.data).toBe(
+      pictures.get(real?.seq as number),
+    );
     // Live events too: a picture sent while followed arrives as a reference.
     const live = await server.core.store.append({
       ownerId: "me",
@@ -212,12 +215,60 @@ describe("history in pages", () => {
     } as Parameters<Server["core"]["store"]["append"]>[0]);
     const ev = await p.waitFor("event", (m) => m.event.seq === live.seq);
     expect(
-      (ev.event.payload as { images: { data: string; ref: string }[] }).images[0],
-    ).toMatchObject({
-      data: "",
-      ref: `${live.seq}/0`,
-    });
+      (ev.event.payload as { images: { blob: string; ref: string }[] }).images[0],
+    ).toMatchObject({ ref: `${live.seq}/0` });
     p.close();
+  }, 120_000);
+
+  it("an old event with its data (before p3.20.7) still serves and slims; a blob one serves its owner only", async () => {
+    const { server, sessionId } = await boot(2);
+    const db = (server.core as unknown as { o: { db: import("@redgiant/events").SqlClient } }).o.db;
+    const data = randomBytes(3_000).toString("base64");
+    const [{ m } = { m: 0 }] = await db.query<{ m: string | number }>(
+      "SELECT max(seq) AS m FROM rg_events",
+    );
+    const seq = Number(m) + 1;
+    await db.query(
+      `INSERT INTO rg_events (seq, id, ts, owner_id, session_id, type, payload, payload_hash, hash)
+       VALUES ($1, 'old-form', '2026-01-01T00:00:00.000Z', 'me', $2, 'message.user', $3, 'h', 'h')`,
+      [
+        seq,
+        sessionId,
+        JSON.stringify({ text: "old", images: [{ type: "image", mediaType: "image/png", data }] }),
+      ],
+    );
+    const auth = { authorization: "Bearer test-token-0123456789" };
+    const r = await fetch(`${server.url}/api/sessions/${sessionId}/images/${seq}/0`, {
+      headers: auth,
+    });
+    expect(r.status).toBe(200);
+    expect(Buffer.from(await r.arrayBuffer()).toString("base64")).toBe(data);
+    const old = ((await server.core.history("me", sessionId)) as Event[]).find(
+      (e) => e.seq === seq,
+    );
+    expect(slimEvent(old as Event).payload).toMatchObject({
+      images: [{ data: "", ref: `${seq}/0` }],
+    });
+    // A blob one: its owner gets the bytes, another owner nothing.
+    const blobbed = await server.core.store.append({
+      ownerId: "me",
+      sessionId,
+      body: {
+        type: "message.user",
+        payload: { text: "new", images: [{ type: "image", mediaType: "image/png", data }] },
+      },
+    } as Parameters<Server["core"]["store"]["append"]>[0]);
+    expect(JSON.stringify(blobbed.payload)).not.toContain(data);
+    const ok = await fetch(`${server.url}/api/sessions/${sessionId}/images/${blobbed.seq}/0`, {
+      headers: auth,
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("cache-control")).toContain("immutable");
+    expect(Buffer.from(await ok.arrayBuffer()).toString("base64")).toBe(data);
+    const no = await fetch(`${server.url}/api/sessions/${sessionId}/images/${blobbed.seq}/0`, {
+      headers: { authorization: `Bearer ${OTHER}` },
+    });
+    expect([403, 404]).toContain(no.status);
   }, 120_000);
 
   it("a reconnection with afterSeq is unchanged: all that came since, in one incremental message", async () => {
@@ -243,8 +294,9 @@ describe("history in pages", () => {
     expect(events.map((e) => e.seq)).toEqual(full.map((e) => e.seq));
     const first = events.find((e) => e.type === "message.user");
     expect(JSON.stringify(first)).toContain("question 0");
-    expect(JSON.stringify(first)).toContain('"data":"');
-    expect(JSON.stringify(first)).not.toContain('"ref"');
+    // Not slimmed: the event as the log keeps it (a reference to the blob, p3.20.7).
+    expect(JSON.stringify(first)).toContain('"blob":"sha256:');
+    expect(JSON.stringify(first)).not.toContain('"truncated"');
     p.close();
   }, 60_000);
 });

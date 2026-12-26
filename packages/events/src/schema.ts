@@ -22,6 +22,17 @@ export async function migrate(db: SqlClient): Promise<void> {
       hash         text NOT NULL,
       erased       boolean NOT NULL DEFAULT false
     )`);
+  // Pictures out of the log (p3.20.7): content-addressed, per owner (no dedupe across owners).
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS rg_blobs (
+      owner_id   text NOT NULL,
+      hash       text NOT NULL,
+      media_type text NOT NULL,
+      size       bigint NOT NULL,
+      bytes      bytea NOT NULL,
+      created_at text NOT NULL,
+      PRIMARY KEY (owner_id, hash)
+    )`);
   await db.query("CREATE INDEX IF NOT EXISTS rg_events_session ON rg_events (session_id, seq)");
   await db.query("CREATE INDEX IF NOT EXISTS rg_events_project ON rg_events (project_id, seq)");
   await db.query(`

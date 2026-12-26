@@ -7,6 +7,7 @@
 // messages as data (`<meanwhile>`, `<topics>`), never in the prefix.
 
 import { freemem, totalmem } from "node:os";
+import { imagesWithBytes } from "@redgiant/events";
 import { budgetKeys } from "@redgiant/hierarchy";
 import type { ChatMessage, Event, ModelSpec, TopicRef, TopicRouted } from "@redgiant/protocol";
 import {
@@ -1001,7 +1002,8 @@ export class Topics {
       ...(answer ? [`<earlier_answer>\n${clip(answer, NOTE_MAX - 200)}\n</earlier_answer>`] : []),
       ...(tasks.length ? [`its tasks (${tasks.join(", ")}) now report here.`] : []),
     ];
-    const images = first.payload.images;
+    // Its pictures come out of the blob store as the bytes they were (p3.20.7).
+    const images = imagesWithBytes((await this.core.store.withImageBytes([first]))[0]?.payload);
     const { done } = await this.core.send(ownerId, to, words || first.payload.text, {
       ...(images?.length && { images }),
       ...(first.payload.quotes?.length && { quotes: first.payload.quotes }),

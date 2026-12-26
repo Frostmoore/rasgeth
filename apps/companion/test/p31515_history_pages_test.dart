@@ -348,6 +348,20 @@ void main() {
   });
 
   group('a picture the server left out', () {
+    test('a blob part of the log (p3.20.7) has no data: it is drawn through its ref', () {
+      final im = ImageData.fromJson({
+        'type': 'image',
+        'mediaType': 'image/png',
+        'blob': 'sha256:${'a' * 64}',
+        'size': 5000,
+        'ref': '12/0',
+      }, sessionId: 's1');
+      expect(im, isNotNull);
+      expect(im!.data, '');
+      expect(im.ref, '12/0');
+      expect(im.sessionId, 's1');
+    });
+
     test('has a ref and no data, and is read as a picture', () {
       final im = ImageData.fromJson({
         'type': 'image',

@@ -18,7 +18,7 @@ import { lstat, mkdir, readdir, rm } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
-import type { EventStore, SqlClient } from "@redgiant/events";
+import { type EventStore, inlineImages, type SqlClient } from "@redgiant/events";
 import type { BackupPreview, EventBody } from "@redgiant/protocol";
 import { FORMER_PRODUCT_NAME, PRODUCT_NAME } from "@redgiant/protocol";
 import type { JobHandle } from "./jobs.js";
@@ -372,6 +372,12 @@ export async function exportBackup(
       );
       for (const e of page) {
         const { seq: _, ...rest } = e;
+        // A picture is carried with its bytes, not by reference: another installation has no blob
+        // store of this one (the import puts it in its own, p3.20.7).
+        if (typeof rest.payload === "string" && rest.payload.includes('"blob":"sha256:'))
+          rest.payload = JSON.stringify(
+            await inlineImages(db, ownerId, JSON.parse(rest.payload as string)),
+          );
         lines.push(Buffer.from(`${JSON.stringify(rest)}\n`));
       }
       done += page.length;

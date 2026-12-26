@@ -480,7 +480,10 @@ export class AgentSession {
   /** Reopens an existing session from the event log. */
   static async resume(options: AgentSessionOptions): Promise<AgentSession> {
     // A conversation that goes on from another one (G36.23) has the origin's start and history.
-    const events = await sessionLog(options.store, options.sessionId);
+    // Pictures come back from the blob store as the exact bytes they were (p3.20.7).
+    const events = await options.store.withImageBytes(
+      await sessionLog(options.store, options.sessionId),
+    );
     // The system prompt the conversation started with, never the one rebuilt now (2026-11-05:
     // notes or skills changed meanwhile altered the cached prefix when a session was reloaded).
     const started = events.find((e) => e.type === "session.started" && e.payload);
@@ -1902,9 +1905,12 @@ export class AgentSession {
     )
       return false;
     await this.record({ type: "compaction.undone", payload: { compactionSeq: last.seq } });
-    this.history = rebuildHistory(await sessionLog(this.o.store, this.ctx.sessionId), {
-      maxResultChars: this.maxResultChars,
-    });
+    this.history = rebuildHistory(
+      await this.o.store.withImageBytes(await sessionLog(this.o.store, this.ctx.sessionId)),
+      {
+        maxResultChars: this.maxResultChars,
+      },
+    );
     this.lastMetrics = undefined;
     this.prevPrompt = 0;
     return true;

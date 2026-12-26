@@ -1,6 +1,6 @@
 // What a follower is sent of a conversation's log (p3.15.15): the newest events within a size
 // budget, in pages, with pictures left out (the log itself is never changed). Pure functions.
-import type { Event, ImagePart } from "@redgiant/protocol";
+import type { Event, ImagePart, StoredImagePart } from "@redgiant/protocol";
 
 /** The size of a page of history, in bytes of JSON: the last few turns (a phone link takes it at once). */
 export const HISTORY_BUDGET = 150_000;
@@ -16,9 +16,9 @@ export function imageRef(seq: number, index: number): string {
 }
 
 /** The `images` list of an event's payload, when it has one. */
-export function imagesOf(e: Event): ImagePart[] | undefined {
+export function imagesOf(e: Event): StoredImagePart[] | undefined {
   const p = e.payload as { images?: unknown } | null | undefined;
-  return p && Array.isArray(p.images) ? (p.images as ImagePart[]) : undefined;
+  return p && Array.isArray(p.images) ? (p.images as StoredImagePart[]) : undefined;
 }
 
 const cut = (s: string, max: number) => (s.length > max ? `${s.slice(0, max)}\n…` : s);
@@ -46,7 +46,9 @@ export function slimEvent(e: Event): Event {
   const p = e.payload as Record<string, unknown> | null | undefined;
   if (!p) return e;
   const images = imagesOf(e);
-  const hasImages = images?.some((i) => typeof i?.data === "string" && i.data.length > 0);
+  const hasImages = images?.some(
+    (i) => "data" in i && typeof i.data === "string" && i.data.length > 0,
+  );
   const hasNative = e.type === "message.assistant" && "native" in p;
   const out: Record<string, unknown> = { ...p };
   const hit = { cut: false };
@@ -67,23 +69,32 @@ export function slimEvent(e: Event): Event {
   if (hit.cut) out.truncated = true;
   if (hasNative) delete out.native;
   if (hasImages)
-    out.images = (images as ImagePart[]).map((im, i) => {
-      if (typeof im?.data !== "string" || im.data.length === 0) return im;
+    out.images = (images as StoredImagePart[]).map((im, i) => {
+      if (!("data" in im) || typeof im.data !== "string" || im.data.length === 0) return im;
       const { data: _data, ...rest } = im;
       return { ...rest, data: "", ref: imageRef(e.seq, i), bytes: im.data.length };
     });
   return { ...e, payload: out } as Event;
 }
 
-/** The bytes of picture `index` of the event with `seq`, from the log (never from a slim copy). */
+/**
+ * Picture `index` of the event with `seq`, as the log keeps it (never a slim copy): its bytes
+ * (the old form), or the blob they sit in (p3.20.7).
+ */
 export function pictureOf(
   log: readonly Event[],
   seq: number,
   index: number,
-): { mediaType: ImagePart["mediaType"]; bytes: Buffer } | undefined {
+):
+  | { mediaType: ImagePart["mediaType"]; bytes: Buffer }
+  | { mediaType: ImagePart["mediaType"]; blob: string }
+  | undefined {
   const e = log.find((x) => x.seq === seq);
   const im = e ? imagesOf(e)?.[index] : undefined;
-  if (!im || typeof im.data !== "string" || im.data.length === 0) return undefined;
+  if (im && "blob" in im && typeof im.blob === "string")
+    return { mediaType: im.mediaType, blob: im.blob };
+  if (!im || !("data" in im) || typeof im.data !== "string" || im.data.length === 0)
+    return undefined;
   return { mediaType: im.mediaType, bytes: Buffer.from(im.data, "base64") };
 }
 
