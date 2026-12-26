@@ -511,6 +511,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.20.3**: the team's project groups follow the chosen order; the desktop app's mascots stay still until they are ready to animate cheaply.
 - **3.20.4**: the mascots move twelve times a second from loops worked out once (the desktop app uses about a third of the CPU it used); a conversation opens in a window of its own from its header; progress bars keep moving with «Reduce motion».
 - **3.20.5**: a conversation's own window is named after the conversation in the taskbar.
+- **3.20.6**: every project shows its Inspector; an agent's reasoning opens in a window of its own; a board opens at once even in a very long conversation.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
