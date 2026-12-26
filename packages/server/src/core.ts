@@ -11441,7 +11441,11 @@ export class RedGiantCore implements OrchestrationHost {
   ): Promise<{ mediaType: string; bytes: Buffer }> {
     const found = pictureOf(await this.history(ownerId, sessionId), seq, index);
     if (!found) throw new NotFoundError("No such picture");
-    return found;
+    if ("bytes" in found) return found;
+    // In the blob store (p3.20.7), looked up under the person asking: another owner's is not found.
+    const blob = await this.store.blob(ownerId, found.blob);
+    if (!blob) throw new NotFoundError("No such picture");
+    return blob;
   }
 
   /** A project's name (cached), for the person's rules; undefined without a project. */

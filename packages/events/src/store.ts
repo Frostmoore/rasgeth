@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Event, type EventBody, LOCAL_OWNER_ID } from "@redgiant/protocol";
+import { carriesImageBytes, externalizeImages, getBlob, inlineImages, withRefs } from "./blobs.js";
 import { canonicalJson } from "./canonical.js";
 import { eventHash, payloadHashOf } from "./hash.js";
 import type { Redactor } from "./redact.js";
@@ -84,19 +85,25 @@ export class EventStore {
   async append(input: AppendInput): Promise<Event> {
     const body = this.options.redactor ? this.redacted(input.body) : input.body;
     // Round-trip through JSON so the stored text and the hashed text are the same.
-    const payload = JSON.parse(JSON.stringify(body.payload)) as unknown;
-    const payloadJson = canonicalJson(payload);
+    let payload = JSON.parse(JSON.stringify(body.payload)) as unknown;
+    // Pictures go to the blob store first; the event keeps only their reference (p3.20.7).
+    const ownerId = input.ownerId ?? LOCAL_OWNER_ID;
+    const blobbed = carriesImageBytes(payload);
+    if (blobbed) payload = await externalizeImages(this.db, ownerId, payload);
 
     const event = await this.db.transaction(async (tx) => {
       await tx.query("SELECT pg_advisory_xact_lock($1)", [APPEND_LOCK]);
       const [head] = await tx.query<{ seq: string | number; hash: string }>(
         "SELECT seq, hash FROM rg_events ORDER BY seq DESC LIMIT 1",
       );
+      const seq = head ? Number(head.seq) + 1 : 0;
+      if (blobbed) payload = withRefs(payload, seq);
+      const payloadJson = canonicalJson(payload);
       const fields = {
         id: input.id ?? this.options.newId?.() ?? randomUUID(),
-        seq: head ? Number(head.seq) + 1 : 0,
+        seq,
         ts: input.ts ?? (this.options.now?.() ?? new Date()).toISOString(),
-        ownerId: input.ownerId ?? LOCAL_OWNER_ID,
+        ownerId,
         projectId: input.projectId ?? null,
         agentId: input.agentId ?? null,
         sessionId: input.sessionId ?? null,
@@ -127,6 +134,26 @@ export class EventStore {
     });
     for (const l of this.listeners) l(event);
     return event;
+  }
+
+  /** The bytes of a stored picture of this owner (`sha256:<hex>`), or undefined. */
+  async blob(ownerId: string, blob: string) {
+    return getBlob(this.db, ownerId, blob);
+  }
+
+  /**
+   * The events with every picture's reference turned back into its bytes (`data`): the form a
+   * model request is built from, so it is byte for byte what it was with the bytes in the log.
+   * Events without references come back as they are.
+   */
+  async withImageBytes(events: Event[]): Promise<Event[]> {
+    return Promise.all(
+      events.map(async (e) => {
+        if (!e.payload) return e;
+        const payload = await inlineImages(this.db, e.ownerId, e.payload);
+        return payload === e.payload ? e : ({ ...e, payload } as Event);
+      }),
+    );
   }
 
   async list(filter: EventFilter = {}): Promise<Event[]> {

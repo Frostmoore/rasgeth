@@ -17,6 +17,28 @@ export const ImagePart = z.object({
 });
 export type ImagePart = z.infer<typeof ImagePart>;
 
+/**
+ * A picture as the event log keeps it (p3.20.7): the bytes live in the owner's blob store
+ * (`rg_blobs`, content-addressed) and the event holds only this reference. `ref` (`<seq>/<index>`)
+ * is written with it, so every client draws it through `GET /api/sessions/:id/images/:ref` exactly as
+ * it draws a picture a follower was sent without data. Events written before keep `data` forever.
+ */
+export const BlobImagePart = z.object({
+  type: z.literal("image"),
+  mediaType: z.enum(["image/jpeg", "image/png", "image/gif", "image/webp"]),
+  /** `sha256:<hex>` of the picture's bytes. */
+  blob: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+  /** The picture's size in bytes. */
+  size: z.number().int(),
+  name: z.string().optional(),
+  ref: z.string().optional(),
+});
+export type BlobImagePart = z.infer<typeof BlobImagePart>;
+
+/** A picture in a stored event: with its bytes (the old form) or by reference (the new one). */
+export const StoredImagePart = z.union([ImagePart, BlobImagePart]);
+export type StoredImagePart = z.infer<typeof StoredImagePart>;
+
 export const UserPart = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string() }),
   ImagePart,

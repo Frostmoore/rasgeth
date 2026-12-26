@@ -266,10 +266,12 @@ describe("AgentSession", () => {
   it("sends images and the sender with a message, and rebuilds them from the log", async () => {
     const { fake, options } = setup([{ text: "a cat" }]);
     const s = await AgentSession.start(options);
-    const image = { type: "image" as const, mediaType: "image/png" as const, data: "iVBOR" };
+    const image = { type: "image" as const, mediaType: "image/png" as const, data: "iVBORw0K" };
     await s.send("what is it?", undefined, { images: [image], from: "Telegram" });
     const user = (await store.list({ sessionId: "s1" })).find((e) => e.type === "message.user");
-    expect(user?.payload).toEqual({ text: "what is it?", images: [image], from: "Telegram" });
+    // The log holds a reference; the bytes are in the blob store (p3.20.7).
+    expect(user?.payload).toMatchObject({ text: "what is it?", from: "Telegram" });
+    expect(JSON.stringify(user?.payload)).not.toContain(image.data);
     expect(fake.requests[0]?.messages.at(-1)?.parts).toEqual([
       { type: "text", text: "what is it?" },
       image,
@@ -314,7 +316,11 @@ describe("AgentSession", () => {
       await s.send("go");
       expect(got).toMatchObject({ content: "Image a.png", images: [picture] });
       const ev = (await store.list({ sessionId: "s1" })).find((e) => e.type === "tool.result");
-      expect(ev?.payload).toMatchObject({ images: [picture] });
+      expect(ev?.payload).toMatchObject({
+        images: [
+          { type: "image", mediaType: "image/png", blob: expect.stringMatching(/^sha256:/) },
+        ],
+      });
     });
   });
 
@@ -879,5 +885,55 @@ describe("a resumed conversation keeps its system prompt (2026-11-05)", () => {
     const again = await AgentSession.resume({ ...options, system: "Notes: likes coffee." });
     await again.send("hi again");
     expect(seen.map((r) => r.system)).toEqual(["Notes: likes tea.", "Notes: likes tea."]);
+  });
+});
+
+describe("pictures out of the log (p3.20.7)", () => {
+  it("the request after a resume is byte-identical with the blob form and the old data form", async () => {
+    const data = Buffer.from("not really a png, but bytes".repeat(50)).toString("base64");
+    const image = { type: "image" as const, mediaType: "image/png" as const, data };
+    const look: Tool = {
+      def: { name: "look", description: "Look", inputSchema: { type: "object" } },
+      async run() {
+        return { content: "Image a.png", images: [image] };
+      },
+    };
+    const script: FakeScript = [
+      { toolCalls: [{ name: "look", input: {} }] },
+      { text: "seen" },
+      { text: "again" },
+    ];
+    const a = setup(script, { tools: [look], sessionId: "sA" });
+    const s = await AgentSession.start(a.options);
+    await s.send("look at it", undefined, { images: [image] });
+    const log = await store.list({ sessionId: "sA" });
+    // The blob form: no bytes in the log.
+    expect(JSON.stringify(log)).not.toContain(data);
+    // The old form: the same events with their data, written straight into the table.
+    const db = (store as unknown as { db: import("@redgiant/events").SqlClient }).db;
+    const inlined = await store.withImageBytes(log);
+    const base = 1000;
+    for (const [i, e] of inlined.entries())
+      await db.query(
+        `INSERT INTO rg_events (seq, id, ts, owner_id, session_id, type, payload, payload_hash, hash)
+         VALUES ($1, $2, $3, $4, 'sB', $5, $6, 'h', 'h')`,
+        [
+          base + i,
+          `old-${i}`,
+          e.ts,
+          e.ownerId,
+          e.type,
+          e.payload === null ? null : JSON.stringify(e.payload),
+        ],
+      );
+    const resumedA = await AgentSession.resume(a.options);
+    const b = setup([{ text: "again" }], { tools: [look], sessionId: "sB" });
+    const resumedB = await AgentSession.resume(b.options);
+    expect(JSON.stringify(resumedA.messages)).toBe(JSON.stringify(resumedB.messages));
+    await resumedA.send("more");
+    await resumedB.send("more");
+    const last = (f: FakeProvider) => f.requests.at(-1)?.messages;
+    expect(JSON.stringify(last(a.fake))).toBe(JSON.stringify(last(b.fake)));
+    expect(JSON.stringify(last(a.fake))).toContain(data);
   });
 });

@@ -3,6 +3,7 @@ import {
   type Event,
   PRODUCT_NAME,
   quotedText,
+  type StoredImagePart,
   type UserPart,
 } from "@redgiant/protocol";
 import { trimResult, withoutReasoning } from "./compaction.js";
@@ -12,6 +13,17 @@ import { isNativeCallId } from "./engine.js";
 export interface HistoryEntry {
   message: ChatMessage;
   firstSeq: number;
+}
+
+/**
+ * A message's pictures as the model gets them. The caller resolves stored references first
+ * (`EventStore.withImageBytes`); one whose bytes are gone cannot be sent, and says so in words.
+ */
+function pictures(images: readonly StoredImagePart[] | undefined): UserPart[] {
+  return (images ?? []).map(
+    (im): UserPart =>
+      "data" in im ? im : { type: "text", text: "[a picture that is no longer available]" },
+  );
 }
 
 export const summaryMessage = (summary: string): ChatMessage => ({
@@ -76,7 +88,7 @@ export function rebuildHistory(events: Iterable<Event>, o: RebuildOptions = {}):
         if (e.payload.steer && pendingResults && open.length === 0) {
           pendingResults.images.push(
             { type: "text", text: quotedText(e.payload.text, e.payload.quotes, e.payload.notes) },
-            ...(e.payload.images ?? []),
+            ...pictures(e.payload.images),
           );
           break;
         }
@@ -87,7 +99,7 @@ export function rebuildHistory(events: Iterable<Event>, o: RebuildOptions = {}):
             role: "user",
             parts: [
               { type: "text", text: quotedText(e.payload.text, e.payload.quotes, e.payload.notes) },
-              ...(e.payload.images ?? []),
+              ...pictures(e.payload.images),
             ],
           },
           firstSeq: e.seq,
@@ -121,7 +133,7 @@ export function rebuildHistory(events: Iterable<Event>, o: RebuildOptions = {}):
           ...(!e.payload.ok && { isError: true }),
           ...(e.payload.refs?.length && { refs: e.payload.refs }),
         };
-        const images = e.payload.images ?? [];
+        const images = pictures(e.payload.images);
         open = open.filter((c) => c.callId !== e.payload.callId);
         if (pendingResults) {
           pendingResults.parts.push(part);

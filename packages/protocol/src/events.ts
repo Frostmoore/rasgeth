@@ -19,7 +19,7 @@ import {
   GoalUpdatedPayload,
 } from "./god-goals.js";
 import { MemoryCategory, MemoryDay } from "./memory.js";
-import { AssistantPart, ImagePart, NativeContent, StopReason } from "./messages.js";
+import { AssistantPart, NativeContent, StopReason, StoredImagePart } from "./messages.js";
 import { MessageMetrics } from "./metrics.js";
 import { PortraitAgents, PortraitTraitPayload } from "./portrait.js";
 import { ProductsShownPayload } from "./products.js";
@@ -184,7 +184,7 @@ export const EventBody = z.discriminatedUnion("type", [
       text: z.string(),
       /** Cut for a follower (p3.15.15): the full event is `GET /api/sessions/:id/events/:seq`. */
       truncated: z.boolean().optional(),
-      images: z.array(ImagePart).optional(),
+      images: z.array(StoredImagePart).optional(),
       /** Who wrote it when not the user: an agent's id, "automation:<name>", "telegram"… */
       from: z.string().optional(),
       /**
@@ -263,7 +263,7 @@ export const EventBody = z.discriminatedUnion("type", [
       /** Cut for a follower (p3.15.15): the full event is `GET /api/sessions/:id/events/:seq`. */
       truncated: z.boolean().optional(),
       /** Pictures the tool returned (a screenshot), for models that see (G24.14c). */
-      images: z.array(ImagePart).optional(),
+      images: z.array(StoredImagePart).optional(),
       /**
        * The output ends with RedGiant's reminder of the agent's open list of steps (3.5.6): already
        * in `output`, marked so a resumed session counts the next calls from the same point.
@@ -1017,7 +1017,7 @@ export const EventBody = z.discriminatedUnion("type", [
       name: z.string(),
       text: z.string(),
       /** Pictures the person attached (G24.14c). */
-      images: z.array(ImagePart).optional(),
+      images: z.array(StoredImagePart).optional(),
     }),
   }),
   z.object({

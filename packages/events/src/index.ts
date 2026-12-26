@@ -1,3 +1,4 @@
+export * from "./blobs.js";
 export * from "./canonical.js";
 export * from "./hash.js";
 export * from "./redact.js";

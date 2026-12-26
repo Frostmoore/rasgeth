@@ -55,7 +55,10 @@ async function filled(s: Server, god: string, project: string, text: string) {
     projectId: p.body.id,
     agentId: o.body.id,
     sessionId: `s-${god}`,
-    body: { type: "message.user", payload: { text } },
+    body: {
+      type: "message.user",
+      payload: { text, images: [{ type: "image", mediaType: "image/png", data: "QUJDRA==" }] },
+    },
   } as never);
   return { god: g.body.id, project: p.body.id, orchestrator: o.body.id };
 }
@@ -115,6 +118,9 @@ describe("backup (2026-11-03)", () => {
     const events = await b.core.store.list({ sessionId: "s-Zeus" });
     expect(events.map((e) => [e.type, e.projectId])).toEqual([["message.user", "sito-2"]]);
     expect(await b.core.store.verify()).toMatchObject({ ok: true });
+    // The picture travelled with its bytes and went into this installation's own blob store.
+    const im = (events[0] as { payload: { images: { blob: string }[] } }).payload.images[0];
+    expect((await b.core.store.blob("me", im?.blob as string))?.bytes.toString()).toBe("ABCD");
 
     // The same backup again adds nothing.
     const again = await upload(b, data);

@@ -6,7 +6,7 @@
 // agent turns in a row without the person.
 import { randomUUID } from "node:crypto";
 import type { SendResult } from "@redgiant/agent";
-import type { EventStore, SqlClient } from "@redgiant/events";
+import { type EventStore, imagesWithBytes, type SqlClient } from "@redgiant/events";
 import { type AgentRecord, type AgentRegistry, can } from "@redgiant/hierarchy";
 import type { Event, ImagePart } from "@redgiant/protocol";
 
@@ -395,8 +395,8 @@ export class Rooms {
     try {
       const before = (await this.h.store.list({ sessionId: member.sessionId })).at(-1)?.seq ?? -1;
       // The person's pictures since its last turn come with it.
-      const images = fresh.flatMap((e) =>
-        e.type === "room.message" && e.payload?.from === "human" ? (e.payload.images ?? []) : [],
+      const images = (await this.h.store.withImageBytes(fresh)).flatMap((e) =>
+        e.type === "room.message" && e.payload?.from === "human" ? imagesWithBytes(e.payload) : [],
       );
       const { done } = await this.h.send(ownerId, member.sessionId, text, {
         ...(images.length > 0 && { images: images.slice(0, 10) }),

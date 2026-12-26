@@ -16,6 +16,7 @@ import type {
   Question,
   QuestionRequestInfo,
   ServerMessage,
+  StoredImagePart,
   TopicRouted,
   TopicState,
   TopicVia,
@@ -87,7 +88,7 @@ export type ChatItem =
       seq: number;
       text: string;
       ts: string;
-      images: ImagePart[];
+      images: StoredImagePart[];
       from?: string;
       /** Passages of earlier messages it answers (G36.22). */
       quotes?: MessageQuote[];
@@ -147,7 +148,7 @@ export type ChatItem =
       callId: string;
       tool: string;
       input: unknown;
-      result?: { ok: boolean; output: string; images?: ImagePart[] };
+      result?: { ok: boolean; output: string; images?: StoredImagePart[] };
       /** Called by the agent's program (run_script), not by the model directly. */
       viaScript?: boolean;
       /** Events (call, result) cut for this follower (p3.15.15): «Show all» reads them whole. */
