@@ -929,7 +929,6 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
     if (agent == null) return const [];
     final l = AppLocalizations.of(context);
     final mine = _team(agent.id);
-    String nameOf(String id) => app.agents.where((a) => a.id == id).firstOrNull?.name ?? '';
     final out = <String, ElsewhereEntry>{};
     void add(String sessionId, String agentId, String? title, bool asks) {
       out[sessionId] = ElsewhereEntry(
@@ -983,7 +982,6 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
     final asked = app.live.questions
         .where((q) => mine.contains(q.agentId) && q.sessionId != widget.sessionId)
         .toList();
-    String nameOf(String id) => app.agents.where((a) => a.id == id).firstOrNull?.name ?? '';
     return [
       for (final q in asked)
         _ElsewhereCard(
