@@ -513,6 +513,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.20.5**: a conversation's own window is named after the conversation in the taskbar.
 - **3.20.6**: every project shows its Inspector; an agent's reasoning opens in a window of its own; a board opens at once even in a very long conversation.
 - **3.20.7**: pictures are kept apart from the conversation's log, and no screen downloads a whole conversation: big conversations stay fast; an MCP server connected while a conversation is open reaches it at once.
+- **3.20.8**: the agents at work in other conversations are one small pill over the composer, instead of a line each.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
 
