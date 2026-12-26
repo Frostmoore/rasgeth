@@ -47,6 +47,7 @@ import {
   openTab,
   platformInfo,
   questions,
+  reasoningRoute,
   refresh,
   type SettingsSection,
   sessionRows,
@@ -76,6 +77,7 @@ import { lazy } from "./lazy.js";
 import { Mascot } from "./Mascot.js";
 import { ConnectionLost, MemoryNotice } from "./PageHealth.js";
 import { Bar, PlanBars } from "./PlanBars.js";
+import { ReasoningWindow } from "./ReasoningWindow.js";
 import { RenameNotice } from "./RenameNotice.js";
 import { SaveDialogHost, SavedPage } from "./Saved.js";
 import { preloadCanvas, SideArea } from "./SideArea.js";
@@ -433,6 +435,8 @@ export function App() {
 
   const tab = tabs.value.find((x) => x.id === activeTab.value);
   const info = platformInfo.value;
+  // The reasoning of a conversation alone in a window (p3.20.6).
+  if (reasoningRoute) return <ReasoningWindow />;
   // One conversation alone: no left bar, no tabs, the files area on the right as usual.
   if (soloSession)
     return (

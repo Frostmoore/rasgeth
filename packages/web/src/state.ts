@@ -1918,6 +1918,60 @@ export const soloSession: string | null = (() => {
   }
 })();
 
+/**
+ * The reasoning of a conversation in a window of its own (p3.20.6): `#reasoning=<id>[&seq=<n>]`.
+ * Without `seq` it follows the newest reasoning live; with it, that stored answer's. Like the
+ * conversation's window it starts with no saved tabs and never writes them.
+ */
+export const reasoningRoute: { sessionId: string; seq: number | null } | null = (() => {
+  try {
+    const q = new URLSearchParams(location.hash.slice(1));
+    const id = q.get("reasoning")?.trim() ?? "";
+    if (!/^[\w.:-]{1,120}$/.test(id)) return null;
+    const raw = q.get("seq");
+    const seq = raw !== null && /^\d{1,12}$/.test(raw) ? Number(raw) : null;
+    return { sessionId: id, seq };
+  } catch {
+    return null;
+  }
+})();
+
+/** A window of its own (the conversation's or its reasoning's): no saved tabs, never written. */
+const aloneWindow = soloSession !== null || reasoningRoute !== null;
+
+/** The address that opens a reasoning alone in a new window of this page. */
+export function reasoningWindowUrl(sessionId: string, seq?: number | null): string {
+  const base = `${location.origin}${location.pathname}#reasoning=${encodeURIComponent(sessionId)}`;
+  return seq == null ? base : `${base}&seq=${seq}`;
+}
+
+/** Opens the reasoning of a conversation (of answer `seq` when given) in a new window. */
+export function openReasoningWindow(sessionId: string, seq?: number | null): void {
+  window.open(reasoningWindowUrl(sessionId, seq), "_blank", "noopener");
+}
+
+/**
+ * The reasoning to show: the stored answer `seq`'s when given, else the one streaming now, else
+ * the newest stored answer's that has any (until the next turn starts reasoning). Pure.
+ */
+export function reasoningOf(events: Event[], live: string, seq: number | null = null): string {
+  const stored = buildItems(events).flatMap((i) =>
+    i.kind === "assistant"
+      ? [
+          {
+            seq: i.seq,
+            text: i.parts
+              .flatMap((p) => (p.type === "thinking" && p.text ? [p.text] : []))
+              .join("\n\n"),
+          },
+        ]
+      : [],
+  );
+  if (seq !== null) return stored.find((a) => a.seq === seq)?.text ?? "";
+  if (live) return live;
+  return stored.filter((a) => a.text).at(-1)?.text ?? "";
+}
+
 /** The address that opens a conversation alone in a new window of this page. */
 export function sessionWindowUrl(sessionId: string): string {
   return `${location.origin}${location.pathname}#session=${encodeURIComponent(sessionId)}`;
@@ -1928,7 +1982,7 @@ export function openSessionWindow(sessionId: string): void {
   window.open(sessionWindowUrl(sessionId), "_blank", "noopener");
 }
 
-const initialTabs = soloSession ? { tabs: [] as Tab[], active: null } : loadTabs();
+const initialTabs = aloneWindow ? { tabs: [] as Tab[], active: null } : loadTabs();
 export const tabs = signal<Tab[]>(initialTabs.tabs);
 export const activeTab = signal<string | null>(initialTabs.active);
 /**
@@ -1958,7 +2012,7 @@ const loadCanvas = (): { views: SideView[]; active: string | null } => {
     return { views: [], active: null };
   }
 };
-const initialCanvas = soloSession ? { views: [] as SideView[], active: null } : loadCanvas();
+const initialCanvas = aloneWindow ? { views: [] as SideView[], active: null } : loadCanvas();
 /** Files and terminals open on the right (terminals never survive a reload: their shells are gone). */
 export const sideViews = signal<SideView[]>(initialCanvas.views);
 export const activeSide = signal<string | null>(
@@ -2034,7 +2088,7 @@ export function sideWidthByKey(
 
 function persistCanvas(): void {
   // Inside RGCompanion the app keeps the tabs (G42.6): the page's own reopening stays as it was.
-  if (embedded() || soloSession) return;
+  if (embedded() || aloneWindow) return;
   const views = sideViews.value.filter((v) => v.type === "canvas");
   try {
     localStorage.setItem(
@@ -2054,7 +2108,7 @@ export const explorerOpen = signal(localStorage.getItem("rg.explorer") === "1");
 export const drawerOpen = signal(false);
 
 const persistTabs = () =>
-  !soloSession &&
+  !aloneWindow &&
   localStorage.setItem("rg.tabs", JSON.stringify({ tabs: tabs.value, active: activeTab.value }));
 
 /** The advice on NVIDIA's «CUDA Sysmem Fallback» closed by the person (G32.1): shown once. */

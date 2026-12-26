@@ -39269,6 +39269,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move down'**
   String get teamMoveDown;
+
+  /// No description provided for @reasoningOpenWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the reasoning in a window'**
+  String get reasoningOpenWindow;
+
+  /// No description provided for @reasoningWindowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning · {name}'**
+  String reasoningWindowTitle(String name);
+
+  /// No description provided for @reasoningFollowLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow live'**
+  String get reasoningFollowLive;
+
+  /// No description provided for @reasoningWindowEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reasoning yet.'**
+  String get reasoningWindowEmpty;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

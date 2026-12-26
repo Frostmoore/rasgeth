@@ -40,6 +40,9 @@ Future<void> main(List<String> args) async {
   // lock, with no tray, no notifications and nothing written of what the main copy keeps.
   final solo = computer ? parseSoloTarget(args) : null;
   if (solo != null) return runSoloWindow(solo);
+  // The reasoning of a conversation in a window of its own (p3.20.6): the same kind of process.
+  final reasoning = computer ? parseReasoningTarget(args) : null;
+  if (reasoning != null) return runReasoningWindow(reasoning);
   // One copy per person (3.10.2): another one running comes to the front, and this one ends
   // before it touches the keystore (its launcher's handoff file is still taken and deleted).
   SingleInstance? instance;
