@@ -123,6 +123,11 @@ export interface RequestToolHost {
    * is data, how to cite the collections…): it comes with the result, the prefix stays the same.
    */
   guidance?(names: string[]): Promise<string>;
+  /**
+   * The tools of a connected MCP server called `name` that this conversation does not have yet
+   * (p3.20.7): a server connected after it started, or one that failed then. Empty: no such server.
+   */
+  mcp?(name: string): Promise<Tool[]>;
 }
 
 const Input = z.object({ tool: z.string().min(1).max(100), why: z.string().min(1).max(1000) });
@@ -166,6 +171,17 @@ export function requestTool(aside: Tool[], off: ReadonlySet<string>, host: Reque
     schema: Input,
     async run(i: z.infer<typeof Input>, ctx: ToolContext) {
       const { id: wanted, tools: group } = wantedTools(i.tool, aside);
+      if (!group.length && host.mcp) {
+        const found = await host.mcp(i.tool).catch(() => []);
+        if (found.length > 0) {
+          // No references in the result: these tools were never declared aside, so they are loaded
+          // in the list (at its end) like any tool switched on, not read from the result.
+          await host.add(found, { entry: i.tool, why: i.why, scope: "session", by: "agent" });
+          return {
+            content: `${i.tool} is on (${found.map((t) => t.def.name).join(", ")}). You can use it from your next step.`,
+          };
+        }
+      }
       if (!group.length) {
         const kits = [...new Set(aside.flatMap((t) => kitOf(t.def.name) ?? []))].sort();
         const offIds = [...entries(aside.filter((t) => off.has(t.def.name))).keys()].sort();

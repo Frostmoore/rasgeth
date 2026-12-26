@@ -40,6 +40,8 @@ import {
   AutomationRun,
   agentSetOf,
   Effort,
+  EventBody,
+  type EventType,
   ImagePart,
   type KitState,
   LOCAL_OWNER_ID,
@@ -1722,9 +1724,21 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   app.openapi(routes.startSession, async (c) =>
     c.json({ sessionId: await core.startSession(owner(c), c.req.valid("json").agentId) }, 201),
   );
-  app.openapi(routes.sessionEvents, async (c) =>
-    c.json(await core.history(owner(c), c.req.valid("param").id), 200),
-  );
+  // `?types=a,b` reads only those event types (p3.20.7): no screen downloads a whole conversation.
+  app.openapi(routes.sessionEvents, async (c) => {
+    const id = c.req.valid("param").id;
+    const raw = c.req.query("types");
+    if (raw === undefined) return c.json(await core.history(owner(c), id), 200);
+    const wanted = raw.split(",").filter(Boolean);
+    const known = new Set<string>(EventBody.options.map((o) => o.shape.type.value));
+    const bad = wanted.find((t) => !known.has(t));
+    if (bad !== undefined || wanted.length === 0 || wanted.length > 40)
+      return c.json(
+        { error: { code: "bad_request", message: `Unknown event type: ${bad ?? raw}` } },
+        400,
+      ) as never;
+    return c.json(await core.eventsOfTypes(owner(c), id, wanted as EventType[]), 200);
+  });
   // One picture of a conversation, left out of what followers are sent (p3.15.15): owner checked
   // as the events are; the log never changes, so the browser may keep it for good.
   app.get("/api/sessions/:id/images/:seq/:index", async (c) => {

@@ -276,6 +276,24 @@ const cases = [
     },
     { type: "engine.lost", payload: { engine: "chatgpt-subscription", id: "t1" } },
   ]),
+  caseOf("mcpJoined", [
+    user("Collega Canva"),
+    {
+      type: "session.tools_added",
+      payload: {
+        tools: ["mcp__canva__create_design"],
+        entry: "canva",
+        why: "The MCP server canva was connected",
+        scope: "session",
+        by: "mcp",
+      },
+    },
+    // Another way to switch tools on says nothing here.
+    {
+      type: "session.tools_added",
+      payload: { tools: ["ssh_list"], entry: "machines", why: "x", scope: "session", by: "agent" },
+    },
+  ]),
   caseOf("permissions", [
     user("Installa le dipendenze."),
     said("Installo.", "tool_use", [toolCall("p1", "bash", { command: "npm install" })]),

@@ -22846,4 +22846,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get reasoningWindowEmpty => 'Ancora nessun ragionamento.';
+
+  @override
+  String cvMcpJoinedNotice(String server) {
+    return '$server è collegato: i suoi strumenti sono disponibili in questa conversazione da ora.';
+  }
 }

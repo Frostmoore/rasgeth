@@ -100,9 +100,11 @@ export const EventBody = z.discriminatedUnion("type", [
       scope: z.enum(["session", "agent"]),
       /**
        * Who switched them on (3.9.4): the agent itself (tools off by default), or the person's yes
-       * (absent: the person, as before).
+       * (absent: the person, as before), or "mcp" (p3.20.7): an MCP server was connected while the
+       * conversation was open; `entry` is the server's name. Engines that took their tools when
+       * their own conversation started begin a new one.
        */
-      by: z.enum(["agent", "person", "god"]).optional(),
+      by: z.enum(["agent", "person", "god", "mcp"]).optional(),
       /**
        * They were declared from the start as deferred tools and surfaced by reference in
        * request_tool's result (Anthropic's deferred loading): the cached prefix did not change.

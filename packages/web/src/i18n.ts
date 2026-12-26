@@ -274,6 +274,7 @@ const en = {
     "«{from}» does not answer ({reason}). The default model «{to}» took this turn, and the conversation goes on with it.",
   impChatNotice: "Conversation brought in from {source}{date}. You can go on with it here.",
   engineCatchUpNotice: "{engine} was brought up to date with the conversation ({turns} messages).",
+  mcpJoinedNotice: "{server} is connected: its tools are available in this conversation from now on.",
   engineLostNotice:
     "The engine's own conversation was gone: started again from the start with the history.",
   xwSummary: "Why it came",
@@ -10031,6 +10032,7 @@ const it: Record<Key, string> = {
     "«{from}» non risponde ({reason}). Il modello predefinito «{to}» ha preso questo turno, e la conversazione continua con lui.",
   impChatNotice: "Conversazione portata da {source}{date}. Puoi continuarla qui.",
   engineCatchUpNotice: "{engine} è stato messo al corrente della conversazione ({turns} messaggi).",
+  mcpJoinedNotice: "{server} è collegato: i suoi strumenti sono disponibili in questa conversazione da ora.",
   engineLostNotice:
     "La conversazione del motore non c'era più: ripresa da capo con la cronologia.",
   xwSummary: "Perché è nata",

@@ -1033,6 +1033,20 @@ List<ChatItem> buildItems(
             params: {'engine': engine, 'turns': '${p['turns'] ?? 0}'},
           ),
         );
+      case 'session.tools_added':
+        // An MCP server connected while the conversation was open (p3.20.7).
+        if (p['by'] == 'mcp') {
+          final server = _str(p['entry']) ?? '';
+          out.add(
+            NoticeItem(
+              NoticeLevel.info,
+              server,
+              key: key,
+              code: 'mcpJoined',
+              params: {'server': server},
+            ),
+          );
+        }
       case 'engine.lost':
         out.add(NoticeItem(NoticeLevel.warn, '', key: key, code: 'engineLost'));
       case 'engine.compacted':

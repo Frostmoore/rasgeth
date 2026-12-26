@@ -1068,7 +1068,13 @@
   "deskFullWindowOff": "Torna al pannello",
   "deskBackToRoom": "Torna alla Sala",
   "deskRailRunning": "{count, plural, =1{1 al lavoro} other{{count} al lavoro}}",
-  "@deskRailRunning": {"placeholders": {"count": {"type": "int"}}},
+  "@deskRailRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deskRailLabel": "Agenti",
   "deskRailWaiting": "{count, plural, =1{1 richiesta per te} other{{count} richieste per te}}",
   "tpReading": "Legge il contesto",
@@ -6423,7 +6429,13 @@
   "godDraftSave": "Salva le modifiche",
   "godDraftSend": "Invia",
   "godDraftSendAsk": "Inviare questa risposta a {to}?",
-  "@godDraftSendAsk": {"placeholders": {"to": {"type": "String"}}},
+  "@godDraftSendAsk": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "godMailNoSubject": "(senza oggetto)",
   "godMailClose": "Chiudi",
   "godMailArchive": "Archivia da solo le newsletter già lette",
@@ -6439,13 +6451,31 @@
   "godRemDelete": "Elimina",
   "godRemDeleteAsk": "Eliminare questo promemoria?",
   "godRemUnclear": "Non riesco a fissare quell'ora: {why}",
-  "@godRemUnclear": {"placeholders": {"why": {"type": "String"}}},
+  "@godRemUnclear": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
   "godHoursText": "Ti scrivo verso le {time}, quando di solito rispondi.",
-  "@godHoursText": {"placeholders": {"time": {"type": "String"}}},
+  "@godHoursText": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "godHoursKeep": "Tieni l'ora esatta",
   "godHoursKeepHelp": "Spento: God scrive un po' prima o dopo, vicino all'ora in cui di solito rispondi.",
   "godHoursFew": "God impara l'ora in cui rispondi dopo cinque risposte (finora {n}).",
-  "@godHoursFew": {"placeholders": {"n": {"type": "String"}}},
+  "@godHoursFew": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "godTryTitle": "Provalo adesso",
   "godTryHelp": "Ne vedi uno subito, fuori dagli orari: non guarda le ore né i contatti del giorno, ma il limite di spesa sì.",
   "godTryWork": "Prova un consiglio di God",
@@ -6473,24 +6503,60 @@
   "godGoalEdit": "Cambia l'obiettivo",
   "godGoalClose": "Chiudi l'obiettivo",
   "godGoalCloseAsk": "Chiudere l'obiettivo «{title}»? Non tornerà.",
-  "@godGoalCloseAsk": {"placeholders": {"title": {"type": "String"}}},
+  "@godGoalCloseAsk": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalBar": "Avanzamento di «{title}»",
-  "@godGoalBar": {"placeholders": {"title": {"type": "String"}}},
+  "@godGoalBar": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalStateUnlinked": "nessun lavoro collegato",
   "godGoalStateNoTasks": "ancora nessun compito",
   "godGoalStateMoving": "si muove",
   "godGoalStateStill": "fermo",
   "godGoalStateComplete": "tutto fatto",
   "godGoalDue": "entro il {date}",
-  "@godGoalDue": {"placeholders": {"date": {"type": "String"}}},
+  "@godGoalDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalOverdue": "era per il {date}",
-  "@godGoalOverdue": {"placeholders": {"date": {"type": "String"}}},
+  "@godGoalOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalUnlink": "Scollega {name}",
-  "@godGoalUnlink": {"placeholders": {"name": {"type": "String"}}},
+  "@godGoalUnlink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalLink": "Collega lavoro",
   "godGoalNoChoices": "Non c'è altro da collegare.",
   "godGoalUnclear": "Non ci sono riuscito: {why}",
-  "@godGoalUnclear": {"placeholders": {"why": {"type": "String"}}},
+  "@godGoalUnclear": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
   "godDoingRunning": "God ci sta lavorando",
   "godDoingDone": "God ha finito",
   "godDoingFailed": "God non è riuscito a finire",
@@ -6627,7 +6693,13 @@
   "thisDeviceScreen": "Schermo, mouse e tastiera",
   "thisDeviceScreenHelp": "Gli agenti possono guardare questo schermo, muovere il mouse e scrivere. Finché uno lo fa resta in primo piano un piccolo riquadro con «Ferma»; se muovi tu il mouse o premi Esc tre volte, riprendi il controllo.",
   "screenDriving": "{agent} sta usando il computer",
-  "@screenDriving": {"placeholders": {"agent": {"type": "String"}}},
+  "@screenDriving": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "screenStop": "Ferma",
   "screenTookBack": "Hai ripreso il controllo del computer",
   "screenResume": "Riprendi",
@@ -6644,7 +6716,13 @@
   "thisDeviceA11yOpen": "Apri le impostazioni di Accessibilità",
   "thisDeviceScreenOldAndroid": "Lo schermo richiede Android 11 o successivo: questo telefono non lo supporta.",
   "screenPhoneDriving": "{agent} sta usando il telefono",
-  "@screenPhoneDriving": {"placeholders": {"agent": {"type": "String"}}},
+  "@screenPhoneDriving": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "screenPhoneTookBack": "Hai ripreso il controllo del telefono",
   "thisDeviceIosLead": "Presta alcune cartelle di questo dispositivo a Rasgeth: i suoi agenti possono leggere e scrivere file solo dentro le cartelle che scegli. Apple non permette comandi né il controllo dello schermo. Funziona solo mentre quest'app è aperta. Non si condivide nulla finché non lo accendi.",
   "thisDeviceUseIos": "Rasgeth può usare le cartelle scelte",
@@ -6711,5 +6789,6 @@
     }
   },
   "reasoningFollowLive": "Segui in diretta",
-  "reasoningWindowEmpty": "Ancora nessun ragionamento."
+  "reasoningWindowEmpty": "Ancora nessun ragionamento.",
+  "cvMcpJoinedNotice": "{server} è collegato: i suoi strumenti sono disponibili in questa conversazione da ora."
 }

@@ -166,7 +166,9 @@ class _AgentCommandsState extends State<AgentCommands> {
       final sessions = await c.sessions(agentId: widget.agentId);
       final out = <AgentCommand>[];
       for (final s in sessions.take(3).toList().reversed) {
-        out.addAll(agentCommands(await c.sessionEvents(s.id)));
+        out.addAll(
+          agentCommands(await c.sessionEventsOfTypes(s.id, const ['tool.call', 'tool.result'])),
+        );
       }
       if (mounted)
         setState(() {

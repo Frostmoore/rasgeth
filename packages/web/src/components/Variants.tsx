@@ -153,7 +153,7 @@ export function Variants({ sessionId, proposalId }: { sessionId: string; proposa
   const [full, setFull] = useState<number | null>(null);
   const load = () =>
     void getApi()
-      .events(sessionId)
+      .boardEvents(sessionId, proposalId)
       .then(setLoaded, () => {});
   useEffect(() => {
     load();

@@ -91,6 +91,7 @@ import {
   EditorSettings,
   EmulatorSettings,
   type Event,
+  type EventType,
   findSecrets,
   type GodNudge,
   hasConnectionKind,
@@ -759,6 +760,14 @@ interface Live {
   agentId: string;
   projectId: string | null;
   session: AgentSession;
+  /**
+   * Adds tools to the open conversation (p3.20.7: an MCP server connected meanwhile): not those the
+   * conversation kept aside. Returns the names that joined. Absent for an external agent.
+   */
+  joinTools?: (
+    tools: Tool[],
+    payload: { entry: string; why: string; by: "mcp" | "agent" },
+  ) => Promise<string[]>;
   running: AbortController | null;
   /** Who follows the conversation now (the core's registry, p3.5.4; read only here). */
   readonly listeners: Iterable<(m: ServerMessage) => void>;
@@ -3289,6 +3298,17 @@ export class RedGiantCore implements OrchestrationHost {
     const kept: Tool[] = [];
     const granted: Tool[] = [];
     let sessionRef: AgentSession | undefined;
+    // Tools of an MCP server connected while this conversation was open (p3.20.7): resumed, they
+    // come back where the log put them (after the start's tools, in their order), not in the base.
+    if (resume && preview !== "dry") {
+      const late = await this.mcpAdded(sessionId);
+      for (let i = tools.length - 1; i >= 0; i--)
+        if (late.has((tools[i] as Tool).def.name)) {
+          const [t] = tools.splice(i, 1) as [Tool];
+          kept.push(t);
+          granted.push(t);
+        }
+    }
     if (toolsOff.length + toolsDeferred.length > 0) {
       const out = new Set([...toolsOff, ...toolsDeferred]);
       for (let i = tools.length - 1; i >= 0; i--)
@@ -3323,6 +3343,11 @@ export class RedGiantCore implements OrchestrationHost {
             ]
               .filter(Boolean)
               .join("\n\n"),
+          // A connected MCP server the conversation does not have yet (p3.20.7).
+          async (name) =>
+            (await this.mcpServerTools(ownerId, agent, name)).filter(
+              (t) => !tools.some((x) => x.def.name === t.def.name),
+            ),
         ),
       );
     }
@@ -3584,6 +3609,17 @@ export class RedGiantCore implements OrchestrationHost {
       agentId,
       projectId: agent.projectId,
       session,
+      // Never a tool this conversation kept aside (the person's choice stays).
+      joinTools: async (added, payload) => {
+        const fresh = added.filter(
+          (t) =>
+            !kept.some((k) => k.def.name === t.def.name) &&
+            !tools.some((x) => x.def.name === t.def.name),
+        );
+        if (fresh.length === 0) return [];
+        tools.push(...fresh);
+        return session.addTools(fresh, { ...payload, scope: "session" });
+      },
       running: null,
       get listeners() {
         return listeners();
@@ -3848,6 +3884,15 @@ export class RedGiantCore implements OrchestrationHost {
     off: { tool: string; why: string }[],
   ) {
     return this.config.toolsAtCreation(ownerId, by, agentId, off);
+  }
+
+  /** The tools that joined a conversation because an MCP server was connected (p3.20.7), from its log. */
+  private async mcpAdded(sessionId: string): Promise<Set<string>> {
+    const out = new Set<string>();
+    for (const e of await sessionLog(this.store, sessionId))
+      if (e.type === "session.tools_added" && e.payload?.by === "mcp")
+        for (const n of e.payload.tools) out.add(n);
+    return out;
   }
 
   /** The tools switched back on in a conversation (G36.15), from its log. */
@@ -4185,9 +4230,11 @@ export class RedGiantCore implements OrchestrationHost {
     off: ReadonlySet<string>,
     add: RequestToolHost["add"],
     guidance?: RequestToolHost["guidance"],
+    mcp?: RequestToolHost["mcp"],
   ): Tool {
     return requestTool(aside, off, {
       ...(guidance && { guidance }),
+      ...(mcp && { mcp }),
       ask: async (input, ctx) => {
         const id = `tool_${randomUUID().slice(0, 12)}`;
         const person = async (): Promise<ToolRequestAnswer> => {
@@ -4746,6 +4793,69 @@ export class RedGiantCore implements OrchestrationHost {
     return out;
   }
 
+  /**
+   * The tools of one MCP server for an agent (p3.20.7): by the server's name (`canva`, or the
+   * `mcp__canva__` prefix), as the agent would have them in a new conversation: the project's
+   * scope and the agent's own connections respected. Empty when there is no such server for it.
+   */
+  private async mcpServerTools(ownerId: string, agent: AgentRecord, name: string): Promise<Tool[]> {
+    const want = name
+      .replace(/^mcp__/, "")
+      .replace(/__.*$/, "")
+      .toLowerCase();
+    const rows = await this.mcpRows(ownerId, agent.projectId);
+    const row = rows.find((r) => r.name.toLowerCase() === want);
+    if (!row) return [];
+    if (agent.kind === "assistant" || hasConnectionKind(agent.connections, "mcp")) {
+      if (!connectionRefs(agent.connections, "mcp").includes(row.name)) return [];
+    }
+    return this.mcpTools(ownerId, agent.projectId, [row.name]);
+  }
+
+  /**
+   * An MCP server became connected for this person (p3.20.7: added, signed in, working again):
+   * every conversation of theirs that is open and could use it gets its tools at once, as an
+   * explicit `session.tools_added` (by "mcp"), like request_tool's. The prefix is rebuilt once;
+   * a conversation resumed later has the same tools from its log. A conversation never gets what
+   * the person switched off, what the agent's connections leave out or another project's server.
+   */
+  async mcpReach(ownerId: string, server: string): Promise<number> {
+    let reached = 0;
+    for (const l of [...this.live.values()]) {
+      if (l.ownerId !== ownerId || !l.joinTools) continue;
+      const agent = this.registry.get(l.agentId);
+      if (!agent || agent.status !== "active") continue;
+      try {
+        const found = (await this.mcpServerTools(ownerId, agent, server)).filter(
+          (t) => !l.session.toolDefs.some((d) => d.name === t.def.name),
+        );
+        if (found.length === 0) continue;
+        // What the person switched off for this agent stays off, as in a new conversation.
+        const aside = toolsAside(
+          await this.toolChoices.get(ownerId),
+          found.map((t) => t.def.name),
+          {
+            agentId: agent.id,
+            parentId: agent.kind === "subagent" ? agent.parentId : undefined,
+            kind: agent.kind,
+          },
+        );
+        const left = new Set([...aside.off, ...aside.deferred]);
+        const fresh = found.filter((t) => !left.has(t.def.name));
+        if (fresh.length === 0) continue;
+        const named = await l.joinTools(fresh, {
+          entry: server,
+          why: `The MCP server ${server} was connected`,
+          by: "mcp",
+        });
+        if (named.length > 0) reached++;
+      } catch (err) {
+        console.warn(`MCP ${server}: could not reach ${l.id}: ${(err as Error).message}`);
+      }
+    }
+    return reached;
+  }
+
   async listMcp(ownerId: string) {
     return this.o.db.query<{ name: string; project_id: string | null; transport: unknown }>(
       "SELECT name, project_id, transport FROM rg_mcp_servers WHERE owner_id = $1 ORDER BY name",
@@ -4785,20 +4895,18 @@ export class RedGiantCore implements OrchestrationHost {
           conn = await this.mcpConnection(ownerId, r.name, r.transport);
           this.mcp.set(key, conn);
         }
-        out.push({
-          name: r.name,
-          projectId: r.project_id,
-          state: "connected",
-          // A first start (a package still downloading) must not hold the whole page.
-          tools: (
-            await Promise.race([
-              conn.tools(),
-              new Promise<never>((_, no) =>
-                setTimeout(() => no(new Error("No answer within 30 seconds")), 30_000).unref(),
-              ),
-            ])
-          ).length,
-        });
+        const count = (
+          await Promise.race([
+            conn.tools(),
+            // A first start (a package still downloading) must not hold the whole page.
+            new Promise<never>((_, no) =>
+              setTimeout(() => no(new Error("No answer within 30 seconds")), 30_000).unref(),
+            ),
+          ])
+        ).length;
+        out.push({ name: r.name, projectId: r.project_id, state: "connected", tools: count });
+        // Working now: open conversations that do not have it yet get it (p3.20.7).
+        if (count > 0) void this.mcpReach(ownerId, r.name).catch(() => {});
       } catch (err) {
         this.mcp.delete(key);
         const message = (err as Error).message;
@@ -4840,6 +4948,8 @@ export class RedGiantCore implements OrchestrationHost {
     }
     await this.mcp.get(`${ownerId}/${config.name}`)?.close();
     this.mcp.delete(`${ownerId}/${config.name}`);
+    // Open conversations get it as soon as it works (p3.20.7); a slow start never holds the save.
+    void this.mcpReach(ownerId, config.name).catch(() => {});
   }
 
   async removeMcp(ownerId: string, name: string): Promise<void> {
@@ -4880,6 +4990,7 @@ export class RedGiantCore implements OrchestrationHost {
     try {
       const tools = await conn.tools();
       this.mcp.set(`${ownerId}/${name}`, conn);
+      await this.mcpReach(ownerId, name);
       return { connected: true, tools: tools.length };
     } catch (err) {
       if (!page) throw err;
@@ -4902,6 +5013,7 @@ export class RedGiantCore implements OrchestrationHost {
     const tools = await p.conn.tools();
     await this.mcp.get(`${p.ownerId}/${p.name}`)?.close();
     this.mcp.set(`${p.ownerId}/${p.name}`, p.conn);
+    await this.mcpReach(p.ownerId, p.name);
     return { ownerId: p.ownerId, name: p.name, tools: tools.length };
   }
 
@@ -11284,17 +11396,16 @@ export class RedGiantCore implements OrchestrationHost {
     return pageBefore(log, indexBefore(log, beforeSeq), budget);
   }
 
-  /** One whole event of a conversation's log (p3.15.15): what was cut for followers, in full. */
   /**
-   * One board's events (G42.2: proposed, then answered), read by type from the store instead of
-   * the whole conversation: the app opened a board by downloading every event and gave up after
-   * 20 s on a long one (p3.20.6). A conversation continued from another one looks in its origin's
-   * part too, as `sessionLog` does.
+   * A conversation's events of some types only, read by type from the store instead of the whole
+   * log (p3.20.7): no screen needs to download a conversation that weighs hundreds of MB. A
+   * conversation continued from another one looks in its origin's part too, as `sessionLog` does
+   * (the `session.forked` marks are followed, and left out unless asked for). Oldest first.
    */
-  async boardEvents(ownerId: string, sessionId: string, proposalId: string): Promise<Event[]> {
+  async eventsOfTypes(ownerId: string, sessionId: string, wanted: EventType[]): Promise<Event[]> {
     if (!(await this.ownsSession(ownerId, sessionId)))
       throw new NotFoundError("No such conversation");
-    const types = ["session.forked", "variants.proposed", "variants.answered"];
+    const types = [...new Set<EventType>([...wanted, "session.forked"])];
     const read = async (id: string, through: number, depth: number): Promise<Event[]> => {
       const own = (await this.store.list({ sessionId: id, types })).filter((e) => e.seq <= through);
       const head = own[0];
@@ -11303,12 +11414,18 @@ export class RedGiantCore implements OrchestrationHost {
       return [...origin, ...own];
     };
     return (await read(sessionId, Number.POSITIVE_INFINITY, 0)).filter(
-      (e) =>
-        e.type !== "session.forked" &&
-        (e.payload as { proposalId?: unknown } | null)?.proposalId === proposalId,
+      (e) => e.type !== "session.forked" || wanted.includes("session.forked"),
     );
   }
 
+  /** One board's events (G42.2: proposed, then answered), by type (p3.20.6, on `eventsOfTypes`). */
+  async boardEvents(ownerId: string, sessionId: string, proposalId: string): Promise<Event[]> {
+    return (
+      await this.eventsOfTypes(ownerId, sessionId, ["variants.proposed", "variants.answered"])
+    ).filter((e) => (e.payload as { proposalId?: unknown } | null)?.proposalId === proposalId);
+  }
+
+  /** One whole event of a conversation's log (p3.15.15): what was cut for followers, in full. */
   async fullEvent(ownerId: string, sessionId: string, seq: number): Promise<Event> {
     const e = (await this.history(ownerId, sessionId)).find((x) => x.seq === seq);
     if (!e) throw new NotFoundError("No such event");

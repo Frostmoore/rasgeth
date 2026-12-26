@@ -2469,13 +2469,19 @@ class FakeRedGiant {
     }
     final ev = RegExp(r'^/api/sessions/([^/]+)/events$').firstMatch(path);
     if (get && ev != null) {
+      // `?types=a,b` as the real server (p3.20.7); without it the whole log, a message too.
+      final types = q['types']?.split(',');
       return json(200, [
-        _event(1, 'tool.call', {
-          'callId': 'c1',
-          'tool': 'bash',
-          'input': {'command': 'git status -s'},
-        }),
-        _event(2, 'tool.result', {'callId': 'c1', 'ok': true, 'output': ' M src/prices.ts'}),
+        for (final e in [
+          _event(1, 'tool.call', {
+            'callId': 'c1',
+            'tool': 'bash',
+            'input': {'command': 'git status -s'},
+          }),
+          _event(2, 'tool.result', {'callId': 'c1', 'ok': true, 'output': ' M src/prices.ts'}),
+          _event(3, 'message.user', {'text': 'a very long conversation'}),
+        ])
+          if (types == null || types.contains(e['type'])) e,
       ]);
     }
     if (get && path == '/api/files/search') {

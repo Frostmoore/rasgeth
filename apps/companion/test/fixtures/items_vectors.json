@@ -8380,6 +8380,81 @@
       ]
     },
     {
+      "name": "mcpJoined",
+      "events": [
+        {
+          "id": "evt_0001",
+          "seq": 1,
+          "ts": "2026-11-17T09:00:01.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_mcpJoined",
+          "type": "message.user",
+          "payload": {
+            "text": "Collega Canva"
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0002",
+          "seq": 2,
+          "ts": "2026-11-17T09:00:02.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_mcpJoined",
+          "type": "session.tools_added",
+          "payload": {
+            "tools": [
+              "mcp__canva__create_design"
+            ],
+            "entry": "canva",
+            "why": "The MCP server canva was connected",
+            "scope": "session",
+            "by": "mcp"
+          },
+          "erased": false
+        },
+        {
+          "id": "evt_0003",
+          "seq": 3,
+          "ts": "2026-11-17T09:00:03.000Z",
+          "ownerId": "local",
+          "projectId": "demo",
+          "agentId": "agent_dev",
+          "sessionId": "sess_case_mcpJoined",
+          "type": "session.tools_added",
+          "payload": {
+            "tools": [
+              "ssh_list"
+            ],
+            "entry": "machines",
+            "why": "x",
+            "scope": "session",
+            "by": "agent"
+          },
+          "erased": false
+        }
+      ],
+      "items": [
+        {
+          "kind": "user",
+          "key": "e1",
+          "seq": 1,
+          "text": "Collega Canva",
+          "ts": "2026-11-17T09:00:01.000Z",
+          "images": []
+        },
+        {
+          "kind": "notice",
+          "key": "e2",
+          "tone": "info",
+          "text": "canva è collegato: i suoi strumenti sono disponibili in questa conversazione da ora."
+        }
+      ]
+    },
+    {
       "name": "permissions",
       "events": [
         {

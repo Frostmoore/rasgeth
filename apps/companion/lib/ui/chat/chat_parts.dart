@@ -419,6 +419,7 @@ String noticeText(AppLocalizations l, NoticeItem n, String lang) {
   if (n.code == 'engineCatchUp') {
     return l.cvEngineCatchUpNotice(n.params['engine'] ?? n.text, n.params['turns'] ?? '0');
   }
+  if (n.code == 'mcpJoined') return l.cvMcpJoinedNotice(n.params['server'] ?? n.text);
   if (n.code == 'engineLost') return l.cvEngineLostNotice;
   if (n.code == 'woken') {
     final id = n.params['id'] ?? '';

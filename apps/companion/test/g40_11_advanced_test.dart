@@ -263,6 +263,10 @@ void main() {
     expect(find.byKey(const Key('term-agent-lines')), findsOneWidget);
     expect(find.textContaining('git status -s', findRichText: true), findsOneWidget);
     expect(find.textContaining('Sola lettura'), findsOneWidget);
+    // p3.20.7: only the command events were read, never the whole conversation.
+    final reads = server.requests.where((r) => RegExp(r'/api/sessions/[^/]+/events').hasMatch(r));
+    expect(reads, isNotEmpty);
+    expect(reads.where((r) => !r.contains('types=tool.call')), isEmpty);
     nav.pop();
     await _settle(tester);
     app.setAdvanced(false);

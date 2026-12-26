@@ -423,6 +423,8 @@ export class AgentSession {
   private readonly shelved: Tool[];
   /** Tools switched on while the conversation runs, in the order they came (after `tools`). */
   private added: Tool[] = [];
+  /** The tools that joined because an MCP server was connected meanwhile (p3.20.7), by name. */
+  private readonly mcpJoined = new Set<string>();
   private readonly ctx: ToolContext;
   /** Each engine's own conversation id (G21; per engine since p3.15.12), from the log. */
   private engineIds = new Map<string, string>();
@@ -494,8 +496,10 @@ export class AgentSession {
       if (e.type === "message.assistant" && e.payload) s.lastMetrics = e.payload.metrics;
       // Tools switched on in the conversation, in the same order (3.9.4); before 3.9.4 (no `by`)
       // they joined the sorted set, as they did then.
-      if (e.type === "session.tools_added" && e.payload)
+      if (e.type === "session.tools_added" && e.payload) {
         s.switchedOn(e.payload.tools, !e.payload.by);
+        if (e.payload.by === "mcp") for (const n of e.payload.tools) s.mcpJoined.add(n);
+      }
       // An engine's own conversation belongs to the session that had it, not to its forks.
       if (e.payload && e.sessionId === options.sessionId) {
         if (e.type === "engine.session") s.engineIds.set(e.payload.engine, e.payload.id);
@@ -526,7 +530,7 @@ export class AgentSession {
       entry: string;
       why: string;
       scope: "session" | "agent";
-      by?: "agent" | "person" | "god";
+      by?: "agent" | "person" | "god" | "mcp";
     },
   ): Promise<string[]> {
     const fresh = tools.filter((t) => !this.callable.some((x) => x.def.name === t.def.name));
@@ -542,6 +546,7 @@ export class AgentSession {
       },
     });
     this.switchedOn(names, false, fresh);
+    if (payload.by === "mcp") for (const n of names) this.mcpJoined.add(n);
     return names;
   }
 
@@ -938,6 +943,14 @@ export class AgentSession {
   ): Promise<SendResult> {
     let message = text;
     let pictures = images;
+    // An MCP server connected while the conversation was open (p3.20.7): an engine that took its
+    // tools when its own conversation started (Codex) cannot call them there. Its conversation is
+    // left and a new one starts with every tool, the history carried over as for a model switch.
+    const had = this.engineIds.get(engine.id);
+    if (had && this.mcpJoined.size > 0 && engine.addable?.(had, [...this.mcpJoined]) === false) {
+      this.engineIds.delete(engine.id);
+      this.engineCovered.delete(engine.id);
+    }
     // What this engine has not read yet goes before the person's message, once (p3.15.12).
     const intro = await this.engineCatchUp(engine, before);
     if (intro) message = intro + message;

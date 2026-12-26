@@ -19221,19 +19221,19 @@ abstract class AppLocalizations {
   /// **'{added} passwords of {file} are in the keychain; the file is destroyed.'**
   String cvPwProposalDone(String added, String file);
 
-  /// The page's `flagged*` (packages/web/src/i18n.ts).
+  /// The page's `flaggedText` (packages/web/src/i18n.ts, tool/chat_words.mjs).
   ///
   /// In en, this message translates to:
   /// **'This message looks like it holds a password or a key. It was sent exactly as you wrote it.'**
   String get cvFlaggedText;
 
-  /// The page's `flagged*` (packages/web/src/i18n.ts).
+  /// The page's `flaggedRemove` (packages/web/src/i18n.ts, tool/chat_words.mjs).
   ///
   /// In en, this message translates to:
   /// **'Remove it from the message'**
   String get cvFlaggedRemove;
 
-  /// The page's `flagged*` (packages/web/src/i18n.ts).
+  /// The page's `flaggedKeep` (packages/web/src/i18n.ts, tool/chat_words.mjs).
   ///
   /// In en, this message translates to:
   /// **'Leave it'**
@@ -39293,6 +39293,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No reasoning yet.'**
   String get reasoningWindowEmpty;
+
+  /// The page's `mcpJoinedNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).
+  ///
+  /// In en, this message translates to:
+  /// **'{server} is connected: its tools are available in this conversation from now on.'**
+  String cvMcpJoinedNotice(String server);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

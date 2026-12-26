@@ -1717,6 +1717,28 @@ class RedGiantClient {
   Future<List<Map<String, dynamic>>> sessionEvents(String sessionId) async =>
       _array(await _get('/api/sessions/${Uri.encodeComponent(sessionId)}/events'));
 
+  /// Only some event types of a conversation (`GET /api/sessions/:id/events?types=a,b`, p3.20.7):
+  /// a screen never downloads a whole conversation. An older server ignores the filter and sends the whole log (still right: agentCommands picks its own);
+  /// a 404 falls back to the whole log, filtered here.
+  Future<List<Map<String, dynamic>>> sessionEventsOfTypes(
+    String sessionId,
+    List<String> types,
+  ) async {
+    try {
+      return _array(
+        await _get('/api/sessions/${Uri.encodeComponent(sessionId)}/events', {
+          'types': types.join(','),
+        }),
+      );
+    } on ApiException catch (e) {
+      if (e.status != 404) rethrow;
+      return [
+        for (final ev in await sessionEvents(sessionId))
+          if (types.contains(ev['type'])) ev,
+      ];
+    }
+  }
+
   /// One board's events only (`GET /api/sessions/:id/variants/:proposal`, p3.20.6): a board opens
   /// without downloading the whole conversation. An older server (404) gets the whole log, as before.
   Future<List<Map<String, dynamic>>> boardEvents(String sessionId, String proposalId) async {

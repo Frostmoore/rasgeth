@@ -1180,6 +1180,24 @@ export class Api {
     );
   startSession = (agentId: string) =>
     this.call<{ sessionId: string }>("POST", "/api/sessions", { agentId });
+  /** Only some event types of a conversation (p3.20.7): no screen downloads a whole one. */
+  eventsOfTypes = (sessionId: string, types: string[]) =>
+    this.call<Event[]>(
+      "GET",
+      `/api/sessions/${encodeURIComponent(sessionId)}/events?types=${types.join(",")}`,
+    );
+  /** One board's events only (p3.20.6); an older server (404) gets the typed read. */
+  boardEvents = async (sessionId: string, proposalId: string): Promise<Event[]> => {
+    try {
+      return await this.call<Event[]>(
+        "GET",
+        `/api/sessions/${encodeURIComponent(sessionId)}/variants/${encodeURIComponent(proposalId)}`,
+      );
+    } catch (e) {
+      if ((e as { status?: number }).status !== 404) throw e;
+      return (await this.events(sessionId)).filter((x) => x.type.startsWith("variants."));
+    }
+  };
   events = (sessionId: string) => this.call<Event[]>("GET", `/api/sessions/${sessionId}/events`);
   approvals = () => this.call<PermissionRequestInfo[]>("GET", "/api/permissions");
   budgets = () => this.call<Budget[]>("GET", "/api/budgets");

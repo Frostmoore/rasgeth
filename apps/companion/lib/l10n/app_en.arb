@@ -2281,7 +2281,13 @@
   "deskFullWindowOff": "Back to the panel",
   "deskBackToRoom": "Back to the room",
   "deskRailRunning": "{count, plural, =1{1 working} other{{count} working}}",
-  "@deskRailRunning": {"placeholders": {"count": {"type": "int"}}},
+  "@deskRailRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "deskRailLabel": "Agents",
   "deskRailWaiting": "{count, plural, =1{1 request for you} other{{count} requests for you}}",
   "@deskRailWaiting": {
@@ -8464,15 +8470,15 @@
   },
   "cvFlaggedText": "This message looks like it holds a password or a key. It was sent exactly as you wrote it.",
   "@cvFlaggedText": {
-    "description": "The page's `flagged*` (packages/web/src/i18n.ts)."
+    "description": "The page's `flaggedText` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
   },
   "cvFlaggedRemove": "Remove it from the message",
   "@cvFlaggedRemove": {
-    "description": "The page's `flagged*` (packages/web/src/i18n.ts)."
+    "description": "The page's `flaggedRemove` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
   },
   "cvFlaggedKeep": "Leave it",
   "@cvFlaggedKeep": {
-    "description": "The page's `flagged*` (packages/web/src/i18n.ts)."
+    "description": "The page's `flaggedKeep` (packages/web/src/i18n.ts, tool/chat_words.mjs)."
   },
   "cvEraseForever": "Erase for good",
   "@cvEraseForever": {
@@ -15304,7 +15310,13 @@
   "godDraftSave": "Save changes",
   "godDraftSend": "Send",
   "godDraftSendAsk": "Send this reply to {to}?",
-  "@godDraftSendAsk": {"placeholders": {"to": {"type": "String"}}},
+  "@godDraftSendAsk": {
+    "placeholders": {
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "godMailNoSubject": "(no subject)",
   "godMailClose": "Close",
   "godMailArchive": "Archive read newsletters by myself",
@@ -15320,13 +15332,31 @@
   "godRemDelete": "Delete",
   "godRemDeleteAsk": "Delete this reminder?",
   "godRemUnclear": "I could not set that time: {why}",
-  "@godRemUnclear": {"placeholders": {"why": {"type": "String"}}},
+  "@godRemUnclear": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
   "godHoursText": "I write around {time}, when you usually answer.",
-  "@godHoursText": {"placeholders": {"time": {"type": "String"}}},
+  "@godHoursText": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "godHoursKeep": "Keep the exact time",
   "godHoursKeepHelp": "Off: God writes a little earlier or later, near the hour you usually answer.",
   "godHoursFew": "God learns the hour you answer after five answers ({n} so far).",
-  "@godHoursFew": {"placeholders": {"n": {"type": "String"}}},
+  "@godHoursFew": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "godTryTitle": "Try it now",
   "godTryHelp": "See one right away, outside the schedule: it ignores the hours and the day's contacts, not the spending limit.",
   "godTryWork": "Try an advice from God",
@@ -15335,7 +15365,13 @@
   "godTrySentGod": "Sent: God wrote to you.",
   "godTrySentSatellite": "Sent: Satellite wrote to you.",
   "godTrySilent": "Nothing sent: {why}",
-  "@godTrySilent": {"placeholders": {"why": {"type": "String"}}},
+  "@godTrySilent": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
   "godTryWhy_nothing_to_say": "there is nothing true to say about work now.",
   "godTryWhy_model_said_nothing": "the model found nothing worth saying.",
   "godTryWhy_invalid_reply": "the model's answer was not usable.",
@@ -15355,24 +15391,60 @@
   "godGoalEdit": "Change the goal",
   "godGoalClose": "Close the goal",
   "godGoalCloseAsk": "Close the goal «{title}»? It will not come back.",
-  "@godGoalCloseAsk": {"placeholders": {"title": {"type": "String"}}},
+  "@godGoalCloseAsk": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalBar": "Progress of «{title}»",
-  "@godGoalBar": {"placeholders": {"title": {"type": "String"}}},
+  "@godGoalBar": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalStateUnlinked": "no work linked yet",
   "godGoalStateNoTasks": "no tasks yet",
   "godGoalStateMoving": "moving",
   "godGoalStateStill": "standing still",
   "godGoalStateComplete": "all done",
   "godGoalDue": "by {date}",
-  "@godGoalDue": {"placeholders": {"date": {"type": "String"}}},
+  "@godGoalDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalOverdue": "was due {date}",
-  "@godGoalOverdue": {"placeholders": {"date": {"type": "String"}}},
+  "@godGoalOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalUnlink": "Unlink {name}",
-  "@godGoalUnlink": {"placeholders": {"name": {"type": "String"}}},
+  "@godGoalUnlink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "godGoalLink": "Link work",
   "godGoalNoChoices": "Nothing left to link.",
   "godGoalUnclear": "I could not do that: {why}",
-  "@godGoalUnclear": {"placeholders": {"why": {"type": "String"}}},
+  "@godGoalUnclear": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
   "godDoingRunning": "God is working on it",
   "godDoingDone": "God has finished",
   "godDoingFailed": "God could not finish",
@@ -15578,7 +15650,13 @@
   "thisDeviceScreen": "Screen, mouse and keyboard",
   "thisDeviceScreenHelp": "Agents can look at this screen and move the mouse and type. While one does, a small banner stays on top with «Stop»; moving the mouse yourself or pressing Esc three times takes control back.",
   "screenDriving": "{agent} is using the computer",
-  "@screenDriving": {"placeholders": {"agent": {"type": "String"}}},
+  "@screenDriving": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "screenStop": "Stop",
   "screenTookBack": "You took control of the computer back",
   "screenResume": "Resume",
@@ -15595,7 +15673,13 @@
   "thisDeviceA11yOpen": "Open Accessibility settings",
   "thisDeviceScreenOldAndroid": "The screen needs Android 11 or newer: this phone does not support it.",
   "screenPhoneDriving": "{agent} is using the phone",
-  "@screenPhoneDriving": {"placeholders": {"agent": {"type": "String"}}},
+  "@screenPhoneDriving": {
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
+  },
   "screenPhoneTookBack": "You took control of the phone back",
   "thisDeviceIosLead": "Lend folders of this device to Rasgeth: its agents can read and write files only inside the folders you choose. Apple does not allow commands or screen control. It works only while this app is open. Nothing is shared until you switch it on.",
   "thisDeviceUseIos": "Rasgeth can use the chosen folders",
@@ -15725,5 +15809,14 @@
     }
   },
   "reasoningFollowLive": "Follow live",
-  "reasoningWindowEmpty": "No reasoning yet."
+  "reasoningWindowEmpty": "No reasoning yet.",
+  "cvMcpJoinedNotice": "{server} is connected: its tools are available in this conversation from now on.",
+  "@cvMcpJoinedNotice": {
+    "description": "The page's `mcpJoinedNotice` (packages/web/src/i18n.ts, tool/chat_words.mjs).",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  }
 }

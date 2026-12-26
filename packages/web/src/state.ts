@@ -606,6 +606,16 @@ export function buildItems(events: Event[]): ChatItem[] {
           undoable: false,
         });
         break;
+      case "session.tools_added":
+        // An MCP server connected while the conversation was open (p3.20.7).
+        if (e.payload.by === "mcp")
+          items.push({
+            kind: "notice",
+            key,
+            tone: "info",
+            text: t("mcpJoinedNotice", { server: e.payload.entry }),
+          });
+        break;
       case "engine.catch_up":
         items.push({
           kind: "notice",
