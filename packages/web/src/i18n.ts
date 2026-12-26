@@ -9452,6 +9452,10 @@ const en = {
   docConflictAsk: "{name} changed on disk",
   docConflictText: "Overwrite it with your version, or reload the one on disk and lose your changes?",
   newWindow: "Open in a new window",
+  reasoningOpenWindow: "Open the reasoning in a window",
+  reasoningWindowTitle: "Reasoning · {name}",
+  reasoningFollowLive: "Follow live",
+  reasoningWindowEmpty: "No reasoning yet.",
   newWindowHint: "Click to open; Ctrl+click or middle click opens it in a new window",
   // The keychain as a tree, groups and the agents' batch (2026-12-22).
   kcGroup: "Group",
@@ -19047,6 +19051,10 @@ const it: Record<Key, string> = {
   docConflictAsk: "{name} è cambiato sul disco",
   docConflictText: "Lo sovrascrivi con la tua versione, o ricarichi quella del disco perdendo le tue modifiche?",
   newWindow: "Apri in una nuova finestra",
+  reasoningOpenWindow: "Apri il ragionamento in una finestra",
+  reasoningWindowTitle: "Ragionamento · {name}",
+  reasoningFollowLive: "Segui in diretta",
+  reasoningWindowEmpty: "Ancora nessun ragionamento.",
   newWindowHint: "Clic per aprirla; Ctrl+clic o clic centrale la apre in una finestra nuova",
   // Il Portachiavi ad albero, i gruppi e il blocco degli agenti (2026-12-22).
   kcGroup: "Gruppo",

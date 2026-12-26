@@ -22765,4 +22765,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamMoveDown => 'Move down';
+
+  @override
+  String get reasoningOpenWindow => 'Open the reasoning in a window';
+
+  @override
+  String reasoningWindowTitle(String name) {
+    return 'Reasoning · $name';
+  }
+
+  @override
+  String get reasoningFollowLive => 'Follow live';
+
+  @override
+  String get reasoningWindowEmpty => 'No reasoning yet.';
 }

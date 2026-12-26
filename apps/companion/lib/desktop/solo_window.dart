@@ -23,6 +23,7 @@ import '../screens/conversation_screen.dart';
 import '../theme/text_size.dart' show RgTextScale;
 import '../theme/theme.dart';
 import '../ui/conversation_menu.dart' show sessionTitle;
+import 'reasoning_window.dart' show ReasoningHome;
 
 /// The conversation a window of its own shows.
 class SoloTarget {
@@ -74,16 +75,85 @@ bool canOpenConversationWindow(DevicePlatform p) =>
 /// Starts another copy of the app for [t] (tests give their own).
 typedef WindowSpawner = Future<bool> Function(SoloTarget t);
 
-Future<bool> _spawn(SoloTarget t) async {
+Future<bool> _spawnWith(String flag, String value) async {
   try {
     await Process.start(Platform.resolvedExecutable, [
-      '--conversation',
-      t.argument,
+      flag,
+      value,
     ], mode: ProcessStartMode.detached);
     return true;
   } on Object {
     return false;
   }
+}
+
+Future<bool> _spawn(SoloTarget t) => _spawnWith('--conversation', t.argument);
+
+/// The reasoning of a conversation in a window of its own (p3.20.6): the value after
+/// `--reasoning` is `serverId:sessionId[:seq]`. Without [seq] it follows the newest answer's reasoning live;
+/// with it, that stored answer's, until the person asks to follow live again.
+class ReasoningTarget {
+  const ReasoningTarget(this.serverId, this.sessionId, [this.seq]);
+
+  final String serverId;
+  final String sessionId;
+  final int? seq;
+
+  /// The value after `--reasoning`.
+  String get argument => seq == null ? '$serverId:$sessionId' : '$serverId:$sessionId:$seq';
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReasoningTarget &&
+      other.serverId == serverId &&
+      other.sessionId == sessionId &&
+      other.seq == seq;
+
+  @override
+  int get hashCode => Object.hash(serverId, sessionId, seq);
+}
+
+/// `--reasoning serverId:sessionId[:seq]` (or `--reasoning=…`): null when absent or
+/// malformed. A trailing `:<digits>` after a server and a session is the answer's seq (a session
+/// id is never all digits).
+ReasoningTarget? parseReasoningTarget(List<String> args) {
+  String? value;
+  for (var i = 0; i < args.length; i++) {
+    final a = args[i];
+    if (a == '--reasoning') {
+      value = i + 1 < args.length ? args[i + 1] : null;
+      break;
+    }
+    if (a.startsWith('--reasoning=')) {
+      value = a.substring('--reasoning='.length);
+      break;
+    }
+  }
+  if (value == null) return null;
+  int? seq;
+  var rest = value;
+  final m = RegExp(r'^(.+):([^:]+):(\d+)$').firstMatch(value);
+  if (m != null) {
+    rest = '${m.group(1)}:${m.group(2)}';
+    seq = int.tryParse(m.group(3)!);
+  }
+  final t = parseSoloTarget(['--conversation', rest]);
+  if (t == null) return null;
+  return ReasoningTarget(t.serverId, t.sessionId, seq);
+}
+
+/// Starts another copy of the app for the reasoning of [t] (tests give their own).
+typedef ReasoningSpawner = Future<bool> Function(ReasoningTarget t);
+
+/// How «Apri il ragionamento in una finestra» starts the second copy.
+ReasoningSpawner reasoningWindowSpawner = (t) => _spawnWith('--reasoning', t.argument);
+
+/// Opens the reasoning of [sessionId] (of answer [seq] when given) in a window of its own: false
+/// when it cannot (a phone, no server, or the second copy did not start).
+Future<bool> openReasoningWindow(AppController app, String sessionId, {int? seq}) async {
+  final server = app.server;
+  if (!canOpenConversationWindow(app.platform) || server == null) return false;
+  return reasoningWindowSpawner(ReasoningTarget(server.id, sessionId, seq));
 }
 
 /// How «Apri in una nuova finestra» starts the second copy.
@@ -140,7 +210,21 @@ class ReadOnlyTokenStore implements TokenStore {
 }
 
 /// This process is the second window: its controller, then its compact window and the app.
-Future<void> runSoloWindow(SoloTarget t) async {
+Future<void> runSoloWindow(SoloTarget t) => _runWindow(
+  (c) => SoloConversationApp(controller: c, target: t),
+  onlyServer: t.serverId,
+);
+
+/// This process is the reasoning window (p3.20.6): same rules as the conversation's.
+Future<void> runReasoningWindow(ReasoningTarget t) => _runWindow(
+  (c) => SoloShell(
+    controller: c,
+    home: ReasoningHome(target: t),
+  ),
+  onlyServer: t.serverId,
+);
+
+Future<void> _runWindow(Widget Function(AppController) app, {required String onlyServer}) async {
   final controller = AppController(
     tokens: ReadOnlyTokenStore(SecureTokenStore()),
     prefs: ReadOnlyPrefs(SharedAppPrefs()),
@@ -158,8 +242,8 @@ Future<void> runSoloWindow(SoloTarget t) async {
       await windowManager.focus();
     }),
   );
-  runApp(SoloConversationApp(controller: controller, target: t));
-  await controller.restore(onlyServer: t.serverId);
+  runApp(app(controller));
+  await controller.restore(onlyServer: onlyServer);
 }
 
 /// The app's look around one conversation: no shell, no tabs, no tray.
@@ -168,6 +252,20 @@ class SoloConversationApp extends StatelessWidget {
 
   final AppController controller;
   final SoloTarget target;
+
+  @override
+  Widget build(BuildContext context) => SoloShell(
+    controller: controller,
+    home: SoloConversationHome(target: target),
+  );
+}
+
+/// The look shared by the windows of their own: theme, language, mascots, text size.
+class SoloShell extends StatelessWidget {
+  const SoloShell({super.key, required this.controller, required this.home});
+
+  final AppController controller;
+  final Widget home;
 
   @override
   Widget build(BuildContext context) => AppScope(
@@ -198,7 +296,7 @@ class SoloConversationApp extends StatelessWidget {
           agentOf: controller.agentWithId,
           child: RgTextScale(size: controller.textSize, child: child!),
         ),
-        home: SoloConversationHome(target: target),
+        home: home,
       ),
     ),
   );
@@ -232,7 +330,7 @@ class SoloConversationHome extends StatelessWidget {
       builder: (context, _) {
         final row = app.live.sessions.where((r) => r.id == target.sessionId).firstOrNull;
         final agent = row == null ? null : app.agentWithId(row.agentId);
-        return _WindowTitle(
+        return WindowTitle(
           title: soloWindowTitle(l, row, agent),
           child: ConversationScreen(
             key: ValueKey('solo-${target.sessionId}'),
@@ -246,17 +344,17 @@ class SoloConversationHome extends StatelessWidget {
 }
 
 /// Gives the window [title] in the taskbar, again whenever it changes (a conversation renamed).
-class _WindowTitle extends StatefulWidget {
-  const _WindowTitle({required this.title, required this.child});
+class WindowTitle extends StatefulWidget {
+  const WindowTitle({super.key, required this.title, required this.child});
 
   final String title;
   final Widget child;
 
   @override
-  State<_WindowTitle> createState() => _WindowTitleState();
+  State<WindowTitle> createState() => _WindowTitleState();
 }
 
-class _WindowTitleState extends State<_WindowTitle> {
+class _WindowTitleState extends State<WindowTitle> {
   String? _set;
 
   void _sync() {
@@ -272,7 +370,7 @@ class _WindowTitleState extends State<_WindowTitle> {
   }
 
   @override
-  void didUpdateWidget(_WindowTitle old) {
+  void didUpdateWidget(WindowTitle old) {
     super.didUpdateWidget(old);
     _sync();
   }

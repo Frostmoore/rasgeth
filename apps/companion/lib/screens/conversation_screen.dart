@@ -26,6 +26,7 @@ import '../voice/hands_free/indicator.dart' show HandsFreeIndicator;
 import '../api/servers.dart' show AppPrefs;
 import '../desktop/desk_controller.dart' show DeskScope;
 import '../desktop/drops.dart';
+import '../desktop/solo_window.dart' show canOpenConversationWindow, openReasoningWindow;
 import '../desktop/side_panel.dart' show PanelResizer;
 import '../l10n/app_localizations.dart';
 import '../mascot/mascot_view.dart';
@@ -2502,6 +2503,39 @@ class _ElsewhereCardState extends State<_ElsewhereCard> {
   }
 }
 
+/// «Apri il ragionamento in una finestra» (p3.20.6, computers only): a second window that shows
+/// the whole reasoning, live ([seq] null) or that of the stored answer [seq].
+class _ReasoningWindowButton extends StatelessWidget {
+  const _ReasoningWindowButton({required this.sessionId, this.seq});
+
+  final String? sessionId;
+  final int? seq;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.maybeRead(context);
+    final id = sessionId;
+    if (app == null || id == null || !canOpenConversationWindow(app.platform)) {
+      return const SizedBox.shrink();
+    }
+    final c = RgColors.of(context);
+    final l = AppLocalizations.of(context);
+    return IconButton(
+      key: Key(seq == null ? 'reasoning-window-live' : 'reasoning-window-$seq'),
+      tooltip: l.reasoningOpenWindow,
+      visualDensity: VisualDensity.compact,
+      iconSize: 16,
+      onPressed: () async {
+        final ok = await openReasoningWindow(app, id, seq: seq);
+        if (!ok && context.mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(l.cmFailed)));
+        }
+      },
+      icon: RgIcon(RgIcons.newWindow, size: 16, color: c.dim),
+    );
+  }
+}
+
 /// The agent's answer: the reasoning folded above it, the text as safe Markdown.
 class AssistantView extends StatefulWidget {
   const AssistantView({super.key, required this.item, this.actions = const ChatActions()});
@@ -2539,6 +2573,7 @@ class _AssistantViewState extends State<AssistantView> {
                 RgIcon(RgIcons.chevronDown, size: 16, color: c.dim),
                 const SizedBox(width: 4),
                 Text('${l.reasoning}…', style: TextStyle(color: c.dim, fontSize: 13)),
+                _ReasoningWindowButton(sessionId: widget.actions.sessionId),
               ],
             ),
           ),
@@ -2550,32 +2585,38 @@ class _AssistantViewState extends State<AssistantView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (it.thinking.isNotEmpty && !it.live)
-          Semantics(
-            button: true,
-            expanded: _open,
-            child: InkWell(
-              key: const Key('thinking-toggle'),
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => setState(() => _open = !_open),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RgIcon(
-                      _open ? RgIcons.chevronDown : RgIcons.chevronRight,
-                      size: 16,
-                      color: c.dim,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                button: true,
+                expanded: _open,
+                child: InkWell(
+                  key: const Key('thinking-toggle'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() => _open = !_open),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RgIcon(
+                          _open ? RgIcons.chevronDown : RgIcons.chevronRight,
+                          size: 16,
+                          color: c.dim,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          l.reasoning,
+                          style: TextStyle(color: c.dim, fontSize: 13, fontStyle: FontStyle.italic),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      l.reasoning,
-                      style: TextStyle(color: c.dim, fontSize: 13, fontStyle: FontStyle.italic),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              _ReasoningWindowButton(sessionId: widget.actions.sessionId, seq: it.seq),
+            ],
           ),
         if (_open && it.thinking.isNotEmpty && !it.live)
           Container(

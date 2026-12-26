@@ -6700,5 +6700,16 @@
   "teamOrderMine": "Ordine mio",
   "teamDragHandle": "Trascina per spostare {name}",
   "teamMoveUp": "Sposta su",
-  "teamMoveDown": "Sposta giù"
+  "teamMoveDown": "Sposta giù",
+  "reasoningOpenWindow": "Apri il ragionamento in una finestra",
+  "reasoningWindowTitle": "Ragionamento · {name}",
+  "@reasoningWindowTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reasoningFollowLive": "Segui in diretta",
+  "reasoningWindowEmpty": "Ancora nessun ragionamento."
 }

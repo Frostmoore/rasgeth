@@ -15714,5 +15714,16 @@
     }
   },
   "teamMoveUp": "Move up",
-  "teamMoveDown": "Move down"
+  "teamMoveDown": "Move down",
+  "reasoningOpenWindow": "Open the reasoning in a window",
+  "reasoningWindowTitle": "Reasoning · {name}",
+  "@reasoningWindowTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reasoningFollowLive": "Follow live",
+  "reasoningWindowEmpty": "No reasoning yet."
 }

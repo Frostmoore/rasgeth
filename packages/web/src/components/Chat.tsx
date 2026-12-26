@@ -111,6 +111,7 @@ import { PermissionGrantCard, PermissionGrantedCard } from "./PermissionGrantCar
 import { ProductCards } from "./ProductCards.js";
 import { ArchivedNotice } from "./ProjectArchive.js";
 import { QuestionCard } from "./QuestionCard.js";
+import { ReasoningButton } from "./ReasoningWindow.js";
 import { RemovedNotice, StoppedNotice } from "./RemovedAgents.js";
 import { SaveMessage, saveDraft } from "./Saved.js";
 import { ShowAll } from "./ShowAll.js";
@@ -123,14 +124,27 @@ import { WakeStrip } from "./WakeStrip.js";
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-function Parts({ parts }: { parts: AssistantPart[] }) {
+function Parts({
+  parts,
+  sessionId,
+  seq,
+}: {
+  parts: AssistantPart[];
+  sessionId?: string;
+  seq?: number;
+}) {
   return (
     <>
       {parts.map((p, i) =>
         p.type === "thinking" ? (
           p.text ? (
             <details class="thinking" key={i}>
-              <summary>{t("thinking")}</summary>
+              <summary>
+                {t("thinking")}
+                {sessionId && (
+                  <ReasoningButton sessionId={sessionId} {...(seq !== undefined && { seq })} />
+                )}
+              </summary>
               <div class="md" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.text) }} />
             </details>
           ) : null
@@ -911,7 +925,7 @@ function ItemBody({ item, agentId, sessionId, actions }: ItemProps) {
       return (
         <>
           <div class="bubble assistant" data-seq={item.seq} data-at={item.ts}>
-            <Parts parts={item.parts} />
+            <Parts parts={item.parts} sessionId={sessionId} seq={item.seq} />
             {item.cut && <ShowAll seqs={item.cut} />}
             {!item.imported && (
               <MetricsBar
@@ -1731,7 +1745,10 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
               {/* The reasoning as it comes (2026-11-05), folded away once the answer starts. */}
               {v.thinking && !v.text && (
                 <details class="thinking live" open>
-                  <summary>{t("thinking")}…</summary>
+                  <summary>
+                    {t("thinking")}…
+                    <ReasoningButton sessionId={sessionId} />
+                  </summary>
                   <div class="dim">{v.thinking.slice(-4000)}</div>
                 </details>
               )}

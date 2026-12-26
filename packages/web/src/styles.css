@@ -27914,3 +27914,49 @@ fieldset.smp-decide {
 .tile-menu button:hover:not(:disabled) {
   background: var(--accent-soft);
 }
+
+/* The reasoning in a window of its own (p3.20.6). */
+.thinking-open {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  vertical-align: middle;
+  border-radius: 6px;
+}
+.thinking-open:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.thinking-follow {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.app-reasoning {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+.reasoning-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px;
+}
+.reasoning-text {
+  color: var(--dim);
+  max-width: 80ch;
+  margin: 0 auto;
+}
+.reasoning-empty {
+  text-align: center;
+  margin-top: 20vh;
+}
