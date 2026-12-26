@@ -291,6 +291,20 @@ describe("the canvas (G25.1)", () => {
       "[Board «La home»] I chose variant 1 («Scura»).\nComment: Questa",
       "[Board «La home»] Comment on the board: Il rosso della 1",
     ]);
+    // One board's events alone (p3.20.6): what the app reads instead of the whole conversation.
+    const board = await s.api<Event[]>("GET", `/api/sessions/${sid}/variants/${p.proposalId}`);
+    expect(board.status).toBe(200);
+    expect(board.body.map((e) => e.type)).toEqual([
+      "variants.proposed",
+      "variants.answered",
+      "variants.answered",
+      "variants.answered",
+    ]);
+    expect(board.body.length).toBeLessThan(events.length);
+    expect(
+      (await s.api<Event[]>("GET", `/api/sessions/${sid}/variants/0123456789ab`)).body,
+    ).toEqual([]);
+    expect((await s.api("GET", `/api/sessions/nope/variants/${p.proposalId}`)).status).toBe(404);
   });
 
   it("words the answers as Officina's, in Italian", () => {

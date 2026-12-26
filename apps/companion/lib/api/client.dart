@@ -1717,6 +1717,21 @@ class RedGiantClient {
   Future<List<Map<String, dynamic>>> sessionEvents(String sessionId) async =>
       _array(await _get('/api/sessions/${Uri.encodeComponent(sessionId)}/events'));
 
+  /// One board's events only (`GET /api/sessions/:id/variants/:proposal`, p3.20.6): a board opens
+  /// without downloading the whole conversation. An older server (404) gets the whole log, as before.
+  Future<List<Map<String, dynamic>>> boardEvents(String sessionId, String proposalId) async {
+    try {
+      return _array(
+        await _get(
+          '/api/sessions/${Uri.encodeComponent(sessionId)}/variants/${Uri.encodeComponent(proposalId)}',
+        ),
+      );
+    } on ApiException catch (e) {
+      if (e.status != 404) rethrow;
+      return sessionEvents(sessionId);
+    }
+  }
+
   Future<List<SearchHit>> searchFiles(String scope, String q) async => [
     for (final h in _array(await _get('/api/files/search', {'scope': scope, 'q': q})))
       SearchHit.fromJson(h),

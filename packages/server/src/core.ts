@@ -11285,6 +11285,30 @@ export class RedGiantCore implements OrchestrationHost {
   }
 
   /** One whole event of a conversation's log (p3.15.15): what was cut for followers, in full. */
+  /**
+   * One board's events (G42.2: proposed, then answered), read by type from the store instead of
+   * the whole conversation: the app opened a board by downloading every event and gave up after
+   * 20 s on a long one (p3.20.6). A conversation continued from another one looks in its origin's
+   * part too, as `sessionLog` does.
+   */
+  async boardEvents(ownerId: string, sessionId: string, proposalId: string): Promise<Event[]> {
+    if (!(await this.ownsSession(ownerId, sessionId)))
+      throw new NotFoundError("No such conversation");
+    const types = ["session.forked", "variants.proposed", "variants.answered"];
+    const read = async (id: string, through: number, depth: number): Promise<Event[]> => {
+      const own = (await this.store.list({ sessionId: id, types })).filter((e) => e.seq <= through);
+      const head = own[0];
+      if (head?.type !== "session.forked" || !head.payload || depth >= 8) return own;
+      const origin = await read(head.payload.fromSessionId, head.payload.throughSeq, depth + 1);
+      return [...origin, ...own];
+    };
+    return (await read(sessionId, Number.POSITIVE_INFINITY, 0)).filter(
+      (e) =>
+        e.type !== "session.forked" &&
+        (e.payload as { proposalId?: unknown } | null)?.proposalId === proposalId,
+    );
+  }
+
   async fullEvent(ownerId: string, sessionId: string, seq: number): Promise<Event> {
     const e = (await this.history(ownerId, sessionId)).find((x) => x.seq === seq);
     if (!e) throw new NotFoundError("No such event");

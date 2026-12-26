@@ -84,7 +84,8 @@ class _BoardScreenState extends State<BoardScreen> {
     final c = AppScope.read(context).client;
     if (c == null) return;
     try {
-      final events = await c.sessionEvents(widget.sessionId);
+      // Only this board's events, not the whole conversation (p3.20.6: a long one timed out).
+      final events = await c.boardEvents(widget.sessionId, widget.proposalId);
       if (!mounted) return;
       final b = boardOf(events, widget.proposalId);
       setState(() {

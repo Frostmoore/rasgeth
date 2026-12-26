@@ -400,6 +400,24 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('a board opens from its own events, never the whole conversation (p3.20.6)', (
+      tester,
+    ) async {
+      var whole = 0;
+      server.routes['GET /api/sessions/s1/events'] = (r) {
+        whole++;
+        return server.answer(r, 200, events);
+      };
+      server.routes['GET /api/sessions/s1/variants/$_board'] = (r) => server.answer(r, 200, [
+        for (final e in events)
+          if ((e['payload'] as Map?)?['proposalId'] == _board) e,
+      ]);
+      await open(tester, const BoardScreen(sessionId: 's1', proposalId: _board));
+      expect(find.byKey(const Key('board-variant-1')), findsOneWidget);
+      expect(whole, 0);
+      await done(tester);
+    });
+
     testWidgets('a board that is no longer there says so', (tester) async {
       await open(tester, const BoardScreen(sessionId: 's1', proposalId: '000000000000'));
       expect(find.text("Questa tavola non c'è più"), findsOneWidget);

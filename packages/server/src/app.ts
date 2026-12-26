@@ -3129,6 +3129,10 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
     await core.answerVariants(owner(c), c.req.param("id"), body.data);
     return c.json({ ok: true }, 200);
   });
+  // One board's events only (p3.20.6): the app no longer downloads the whole conversation.
+  app.get("/api/sessions/:id/variants/:proposal", async (c) =>
+    c.json(await core.boardEvents(owner(c), c.req.param("id"), c.req.param("proposal")), 200),
+  );
   app.get("/api/sessions/:id/variants/:proposal/link", async (c) =>
     c.json(await core.boardLink(owner(c), c.req.param("id"), c.req.param("proposal")), 200),
   );
