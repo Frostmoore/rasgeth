@@ -907,25 +907,15 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
     return out;
   }
 
-  String _titleOf(String sessionId, AppLocalizations l) =>
-      app.live.sessions.where((r) => r.id == sessionId).firstOrNull?.title ?? l.cvElsewhereUntitled;
-
   /// The requests of this conversation's agent, in the chat (the page's `waiting`): one asked in
-  /// another of its conversations says where.
+  /// another of its conversations is marked aside (where it is asked: the pill over the composer).
   List<Widget> _requestsHere(Agent? agent) {
     if (agent == null) return const [];
-    final l = AppLocalizations.of(context);
     return [
       for (final r in app.live.approvals.where((r) => r.agentId == agent.id))
         if (r.sessionId != null && r.sessionId != widget.sessionId)
           _ElsewhereCard(
             key: Key('elsewhere-request-${r.requestId}'),
-            line: ElsewhereLine(
-              agentName: agent.name,
-              title: _titleOf(r.sessionId!, l),
-              asks: true,
-              onOpen: () => _openSession(r.sessionId!, agent.id),
-            ),
             child: ChatRequestCard(request: r),
           )
         else
@@ -998,12 +988,6 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
       for (final q in asked)
         _ElsewhereCard(
           key: Key('elsewhere-question-${q.requestId}'),
-          line: ElsewhereLine(
-            agentName: nameOf(q.agentId),
-            title: _titleOf(q.sessionId, l),
-            asks: true,
-            onOpen: () => _openSession(q.sessionId, q.agentId),
-          ),
           folded: l.cvElsewhereAnswerHere,
           child: ChatQuestionCard(
             requestId: q.requestId,
@@ -2487,9 +2471,8 @@ class _PastedChip extends StatelessWidget {
 /// A box around a card asked in another conversation: the line saying where, then the card
 /// (folded under [folded] when given).
 class _ElsewhereCard extends StatefulWidget {
-  const _ElsewhereCard({super.key, required this.line, required this.child, this.folded});
+  const _ElsewhereCard({super.key, required this.child, this.folded});
 
-  final Widget line;
   final Widget child;
   final String? folded;
 
@@ -2512,8 +2495,7 @@ class _ElsewhereCardState extends State<_ElsewhereCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          widget.line,
-          const SizedBox(height: 6),
+          // Who asks and where is in the «at work elsewhere» pill over the composer (p3.20.8).
           if (folded == null)
             widget.child
           else ...[

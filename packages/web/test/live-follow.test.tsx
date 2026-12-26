@@ -246,9 +246,8 @@ describe("God's chat says what the agents under it do (p3.5.4)", () => {
     ] as never;
     r.unmount();
     const again = render(<Chat sessionId="god_s" agentId="god" />);
-    expect(
-      again.getByText("Lead ti chiede qualcosa in un'altra conversazione: «Bilancio»"),
-    ).toBeTruthy();
+    // Who asks and where is in the pill over the composer (p3.20.8), not a line in the card.
+    expect(again.getByRole("button", { name: /Lead ti chiede qualcosa altrove/ })).toBeTruthy();
     expect(again.queryByRole("button", { name: "Lead al lavoro altrove" })).toBe(null);
   });
 });

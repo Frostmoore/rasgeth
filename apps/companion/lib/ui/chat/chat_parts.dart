@@ -731,46 +731,6 @@ class QueuedBubble extends StatelessWidget {
   }
 }
 
-/// The same agent (or one under it) at work in another conversation, or asking there.
-class ElsewhereLine extends StatelessWidget {
-  const ElsewhereLine({
-    super.key,
-    required this.agentName,
-    required this.title,
-    required this.asks,
-    required this.onOpen,
-  });
-
-  final String agentName;
-  final String title;
-  final bool asks;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final c = RgColors.of(context);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        children: [
-          RgIcon(RgIcons.info, size: 13, color: c.text),
-          Text(
-            asks ? l.cvElsewhereAsks(agentName, title) : l.cvElsewhereWorking(agentName, title),
-            style: TextStyle(color: c.text, fontSize: 13),
-          ),
-          InkWell(
-            onTap: onOpen,
-            child: Text(l.cvOpen, style: TextStyle(color: c.accent, fontSize: 13)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// One agent at work, or asking, in another conversation: a row of [ElsewherePill]'s list.
 class ElsewhereEntry {
   const ElsewhereEntry({

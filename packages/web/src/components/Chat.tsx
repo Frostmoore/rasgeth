@@ -538,38 +538,6 @@ export function ToolLine({
   );
 }
 
-/**
- * One line about the same agent at work in another of its conversations (p3.5.3: a task handed
- * to an orchestrator while the person watched another of its tasks), with the way there.
- */
-function Elsewhere({
-  agentId,
-  sessionId,
-  asks,
-  fallbackTitle,
-}: {
-  agentId: string;
-  sessionId: string;
-  asks?: boolean;
-  /** What to call it while the list does not have it yet (a task just handed over). */
-  fallbackTitle?: string;
-}) {
-  const title =
-    sessionRows.value.find((r) => r.id === sessionId)?.title ??
-    fallbackTitle ??
-    t("elsewhereUntitled");
-  const name = agents.value.find((a) => a.id === agentId)?.name ?? "";
-  return (
-    <div class="notice elsewhere">
-      <IconInfo size={13} />
-      <span>{t(asks ? "elsewhereAsks" : "elsewhereWorking", { name, title })}</span>
-      <button type="button" class="link" onClick={() => void openSessionById(sessionId, agentId)}>
-        {t("open")}
-      </button>
-    </div>
-  );
-}
-
 /** An agent and every agent under it (its orchestrators, their workers…). */
 function teamOf(agentId: string): Set<string> {
   const out = new Set([agentId]);
@@ -698,7 +666,11 @@ export function ElsewherePill({ sessionId, agentId }: { sessionId: string; agent
               <button
                 type="button"
                 class="link"
-                onClick={() => void openSessionById(e.sessionId, e.agentId)}
+                onClick={() => {
+                  // The list closes once the person goes there.
+                  elsewhereOpen.value = false;
+                  void openSessionById(e.sessionId, e.agentId);
+                }}
               >
                 {t("open")}
               </button>
@@ -735,7 +707,6 @@ function OtherWork({ sessionId, agentId }: { sessionId: string; agentId: string 
     <>
       {asked.map((q) => (
         <div key={q.requestId} class="elsewhere-card">
-          <Elsewhere agentId={q.agentId} sessionId={q.sessionId} asks />
           <details class="elsewhere-answer">
             <summary>{t("elsewhereAnswerHere")}</summary>
             <QuestionCard requestId={q.requestId} questions={q.questions} plan={q.plan} open />
@@ -1886,7 +1857,6 @@ function MainChat({ sessionId, agentId }: { sessionId: string; agentId: string }
           {waiting.map((r) =>
             r.sessionId && r.sessionId !== sessionId ? (
               <div key={r.requestId} class="elsewhere-card">
-                <Elsewhere agentId={agentId} sessionId={r.sessionId} asks />
                 <PermissionCard r={r} />
               </div>
             ) : (

@@ -123,12 +123,12 @@ describe("the same agent in another conversation (p3.5.3)", () => {
     };
     questions.value = [question("sess_b")];
     render(<Chat sessionId="sess_a" agentId="orch" />);
-    expect(
-      screen.getByText("Orch ti chiede qualcosa in un'altra conversazione: «Orch: Beta»"),
-    ).toBeTruthy();
+    // The question's card has no line of its own (p3.20.8): who asks and where is in the pill.
+    expect(screen.queryByText(/in un'altra conversazione/)).toBe(null);
     expect(screen.getByText("Vedi app.py nel Canvas?")).toBeTruthy();
-    // Asking already says it works there: no second line for it.
     expect(screen.queryByRole("button", { name: /al lavoro altrove/ })).toBe(null);
+    fireEvent.click(screen.getByRole("button", { name: /Orch ti chiede qualcosa altrove/ }));
+    expect(screen.getByText("Orch: Beta")).toBeTruthy();
     fireEvent.click(screen.getByText("apri"));
     return vi.waitFor(() => expect(tabs.value.map((x) => x.id)).toContain("chat:sess_b"));
   });
