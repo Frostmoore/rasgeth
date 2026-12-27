@@ -766,46 +766,72 @@ section {
   height: 22px;
   background: var(--accent-dim);
 }
+/* Four nodes of equal width: the bar runs exactly from the first centre to the last. */
 .tree .kids {
-  display: flex;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   position: relative;
   padding-top: 22px;
-  flex-wrap: wrap;
-  justify-content: center;
+  width: 100%;
 }
 .tree .kids::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 16%;
-  right: 16%;
+  left: calc((100% - 36px) / 8);
+  right: calc((100% - 36px) / 8);
   height: 2px;
   background: var(--accent-dim);
 }
 .tree .kids > .node {
   position: relative;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 12px 10px;
 }
 .tree .kids > .node::before {
   content: "";
   position: absolute;
   top: -22px;
-  left: 50%;
+  left: calc(50% - 1px);
   width: 2px;
   height: 22px;
   background: var(--accent-dim);
 }
+/* Narrow screens: the nodes in a column, hanging from a line on their left. */
 @media (max-width: 640px) {
-  .tree .kids {
-    flex-direction: column;
+  .tree {
     align-items: stretch;
-    padding-top: 0;
-    gap: 10px;
-    margin-top: 10px;
   }
-  .tree .kids::before,
-  .tree .kids > .node::before {
+  .tree .stem {
+    margin-left: 25px;
+  }
+  .tree .kids {
+    grid-template-columns: 1fr;
+    padding: 0 0 0 26px;
+    gap: 10px;
+    border-left: 2px solid var(--accent-dim);
+    margin-left: 25px;
+  }
+  .tree .kids::before {
     display: none;
+  }
+  .tree .kids > .node {
+    flex-direction: row;
+    text-align: left;
+    align-items: center;
+  }
+  .tree .kids > .node::before {
+    top: calc(50% - 1px);
+    left: -28px;
+    width: 26px;
+    height: 2px;
+  }
+  .tree .main {
+    align-self: flex-start;
   }
 }
 

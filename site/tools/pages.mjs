@@ -503,14 +503,14 @@ ${mascotItems(X, mascots, "hierarchy")}
   <section aria-labelledby="h-nodes">
     <div class="wrap feature flip">
       <div class="media stack">
-        ${shot("nodes", 898, 560, c("Impostazioni, Nodi: il nome di questo computer e l'albero delle macchine che lavorano insieme", "Settings, Nodes: this computer's name and the tree of machines working together"), ' style="max-height:262px;object-fit:cover;object-position:top"')}
-        <div class="tree" role="img" aria-label="${c("Un Rasgeth principale con tre nodi: un mini PC con i modelli locali, un server per i comandi, un Raspberry Pi per le copie", "A main Rasgeth with three nodes: a mini PC with local models, a server for commands, a Raspberry Pi for backups")}">
-          <div class="node main">${I("i-monitor")}<div>${c("Il tuo Rasgeth", "Your Rasgeth")}<small>${c("sceglie dove gira cosa", "picks what runs where")}</small></div></div>
+        <div class="tree" role="img" aria-label="${c("Il tuo Rasgeth collegato a quattro nodi: il tuo computer con l'app, il telefono Android, un mini PC con i modelli locali e un server per i comandi", "Your Rasgeth linked to four nodes: your computer with the app, your Android phone, a mini PC with local models and a server for commands")}">
+          <div class="node main">${I("i-nodes")}<div>${c("Il tuo Rasgeth", "Your Rasgeth")}<small>${c("sceglie dove gira cosa", "picks what runs where")}</small></div></div>
           <div class="stem"></div>
           <div class="kids">
-            <div class="node">${I("i-cpu")}<div>${c("Mini PC", "Mini PC")}<small>${c("modelli locali", "local models")}</small></div></div>
+            <div class="node">${I("i-monitor")}<div>${c("Il tuo computer", "Your computer")}<small>${c("l'app: comandi, file, schermo", "the app: commands, files, screen")}</small></div></div>
+            <div class="node">${I("b-android")}<div>${c("Telefono Android", "Android phone")}<small>${c("file, comandi, schermo", "files, commands, screen")}</small></div></div>
+            <div class="node">${I("i-cpu")}<div>Mini PC<small>${c("modelli locali", "local models")}</small></div></div>
             <div class="node">${I("i-server")}<div>Server<small>${c("sandbox e comandi", "sandboxes and commands")}</small></div></div>
-            <div class="node">${I("b-raspberrypi")}<div>Raspberry Pi<small>${c("copie di sicurezza", "backups")}</small></div></div>
           </div>
         </div>
       </div>
