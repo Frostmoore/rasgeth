@@ -16,6 +16,10 @@ const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const out = process.argv[2];
 if (!out) throw new Error("usage: shots.mjs <outdir> [--live]");
 const live = process.argv.includes("--live");
+// --themes=light,dark and --pages=index,en/index limit what is shot
+const opt = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`)) ?? `--${n}=${d}`).split("=")[1].split(",");
+const THEMES = opt("themes", "light,dark");
+const PAGES = opt("pages", "index,download,en/index,en/download,security,privacy");
 mkdirSync(out, { recursive: true });
 
 const { chromium } = createRequire(join(SITE, "..", "packages", "web", "package.json"))(
@@ -41,10 +45,11 @@ const devices = {
   desktop: { viewport: { width: 1366, height: 860 }, deviceScaleFactor: 1 },
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 };
-for (const page of ["index", "download", "security", "privacy"]) {
+for (const page of PAGES) {
+  const tag = page.replace("/", "-");
   for (const [device, opts] of Object.entries(devices)) {
-    for (const theme of ["light", "dark"]) {
-      for (const lang of ["it", "en"]) {
+    for (const theme of THEMES) {
+      for (const lang of page.startsWith("en/") ? ["en"] : page === "index" || page === "download" ? ["it"] : ["it", "en"]) {
         const ctx = await browser.newContext({
           ...opts,
           colorScheme: theme,
@@ -63,7 +68,7 @@ for (const page of ["index", "download", "security", "privacy"]) {
           window.scrollTo(0, 0);
         });
         await p.waitForTimeout(500);
-        const file = join(out, `${page}-${device}-${theme}-${lang}.png`);
+        const file = join(out, `${tag}-${device}-${theme}-${lang}.png`);
         await p.screenshot({ path: file, fullPage: true });
         console.log(file);
         // The same page in slices, easier to look at closely (<outdir>/parts/).
@@ -72,7 +77,7 @@ for (const page of ["index", "download", "security", "privacy"]) {
         mkdirSync(join(out, "parts"), { recursive: true });
         for (let y = 0, i = 1; y < height; y += step, i++) {
           const clip = { x: 0, y, width: opts.viewport.width, height: Math.min(step, height - y) };
-          await p.screenshot({ path: join(out, "parts", `${page}-${device}-${theme}-${lang}-${i}.png`), fullPage: true, clip });
+          await p.screenshot({ path: join(out, "parts", `${tag}-${device}-${theme}-${lang}-${i}.png`), fullPage: true, clip });
         }
         await ctx.close();
       }

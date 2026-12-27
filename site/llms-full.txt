@@ -1,0 +1,106 @@
+# Rasgeth: full description
+
+Rasgeth is a free, open source (MIT licence), self-hosted team of AI agents. You install it on your own computer or server and talk to one assistant, God, from the browser, your phone or your chats; a team of agents behind it codes, automates and creates. There is no Rasgeth account and no paid tier, and Rasgeth sends no telemetry.
+
+Pronunciation: "RAHS-get" (hard g), after Rasalgethi, the star at the head of Hercules. Until version 3.8 the project was called RedGiant: same project, new name. Repository: https://github.com/Frostmoore/rasgeth. Site: https://rasgeth.it/.
+
+(In italiano: Rasgeth è un team di agenti AI gratuito, open source (MIT) e self-hosted. Lo installi sul tuo computer o server e parli con God dal browser, dal telefono o dalle chat; dietro c'è una squadra di agenti che programma, automatizza e crea. Nessun account, nessuna versione a pagamento, nessuna telemetria.)
+
+## What it is
+
+- A hierarchy of agents: God (the platform's lead agent), Demi-God (God's spokesperson on the chats), one orchestrator per project, agents (each in its own git worktree) and short-lived sub-agents, plus a read-only Inspector per project. Requests an agent cannot decide climb the hierarchy until they reach the person.
+- Tasks that really close: a task ends only when its verifier command exits 0, or with a justified "not testable"; an agent that stops early is reminded.
+- Every agent can have its own model and effort; a fallback model can pick up an abandoned task.
+
+## Models
+
+- Flat subscriptions: Claude (through Anthropic's Claude Agent SDK) and ChatGPT (through OpenAI's Codex app server), with the plan's limits shown in the header. Using a personal subscription in a third-party tool may not be allowed by the provider's terms: Rasgeth links them and asks the person to read them before turning it on.
+- API keys: Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Fireworks, Cerebras; any OpenAI-compatible server of your own (vLLM, Ollama, llama.cpp).
+- Local models: llama.cpp is bundled and native (CUDA or Vulkan on Windows, Metal on the Mac). Pick a GGUF from Hugging Face; Rasgeth estimates how fast it will run before downloading.
+- Deep Field ("SSD stream"): a model bigger than the graphics card keeps what is used most on the card and in RAM and reads the rest from the SSD; for mixture-of-experts models, recently used experts stay on the card and the next ones are loaded ahead. Persistar saves the context of conversations with local models on disk so they resume after a restart without being read again.
+
+## Everything else
+
+- Nodes: paired Rasgeth computers offer what they have (sandboxes and commands, local models, room for backups). The app is a node too: agents can use your computer (commands, files, screen, mouse and keyboard) and your Android phone (files, commands, screen), under your rules, with a bar and a Stop button.
+- Canvas (Nebula): any file opens beside the chat (video, audio, PDF, Word, Excel, PowerPoint, 3D models, archives, fonts, code, data); documents, sheets, slides, pictures and video are edited in the same editor by the person and the agent; closed formats convert to open ones; agents can drive Blender.
+- Keychain: an encrypted password manager (AES-256-GCM) kept on your computer, never in a project or repository. Agents use credentials by name: Rasgeth puts the value on the outgoing request, only towards hosts the person allowed, and hides it in the answer. Imports from Bitwarden, 1Password, Chrome, Edge and Firefox; a browser extension fills sign-ins.
+- Automations, integrations and extensions in plain words: God asks what it needs, writes what is missing with tests, tries it in a closed sandbox and waits for the person's yes.
+- Knowledge: folders, files (scanned PDFs through OCR on your computer), web pages and, if wanted, mail and chats are indexed locally; answers cite file, page and line.
+- Requests and approvals reach the person on the page and on every linked chat at once (Telegram, WhatsApp, Discord, Slack, Signal, Matrix); the first answer closes the other copies. Truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always ask the person; if time runs out the answer is no.
+- Safety: commands run in containers; a guardian asks before writing outside the project; every step goes to a tamper-evident event log; every release is signed with Rasgeth's update key.
+- Privacy: no telemetry, no account. Rasgeth contacts GitHub to look for updates (public files, nothing about you). Cloud models receive what the agent sends them; with a local model conversations never leave the computer.
+
+## Install and requirements
+
+- Windows 10 (2004) or newer, x64: Rasgeth-Setup.exe. No WSL, no Docker. Not code-signed yet (SmartScreen asks for "Run anyway"); updates are signed with Rasgeth's own key.
+- macOS 13+, Apple silicon: Rasgeth-mac-arm64.dmg, signed and notarized.
+- Linux and servers: `curl -fsSL https://raw.githubusercontent.com/Frostmoore/rasgeth/main/install.sh | bash`; Docker Engine 26+ with Compose v2, 4 GB RAM, 10 GB disk (more for local models).
+- Rasgeth OS: a small Debian-based system for a dedicated PC, mini PC, VM or Raspberry Pi (USB stick, Proxmox, Hyper-V, VirtualBox, VMware, cloud).
+- The app alone (Windows, Linux) connects to a Rasgeth running elsewhere; Android and iPhone apps are coming soon. The page also installs as a phone app (PWA) and can be reached from outside home through Tailscale, Cloudflare or your own domain.
+- Updates: Windows and Mac update themselves (only changed files are downloaded); on Linux/Docker run the installer again; a broken update rolls back by itself.
+
+Downloads: https://rasgeth.it/en/download.html . Releases: https://github.com/Frostmoore/rasgeth/releases/latest . Install guide: https://github.com/Frostmoore/rasgeth/blob/main/docs/INSTALL.md .
+
+## Frequently asked questions
+
+### How much does Rasgeth cost?
+Nothing: Rasgeth is free and open source under the MIT licence, with no account and no paid tier. You only pay the model providers you choose to connect (a subscription or API keys); with a local model you pay nobody.
+
+### Which models can I use?
+The Claude and ChatGPT subscriptions, API keys for Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Fireworks and Cerebras, any OpenAI-compatible server (vLLM, Ollama, llama.cpp) and local GGUF models with the bundled llama.cpp. Every agent can have its own model.
+
+### Can I use my Claude or ChatGPT subscription instead of API keys?
+Yes: Rasgeth connects to the Claude subscription (through Anthropic's Agent SDK) and the ChatGPT one (through OpenAI's Codex app server) and shows the plan's limits in the header. Using a personal subscription in a third-party tool may not be allowed by the provider's terms: Rasgeth links them and asks you to read them before you turn it on.
+
+### What happens to my data?
+They stay on your computer or your server: conversations, projects, documents and the keychain. A cloud model receives only what the agent sends it; with a local model your conversations never leave the computer. Rasgeth sends no telemetry: it contacts GitHub to look for updates, reading public files and sending nothing about you.
+
+### What hardware do I need?
+With Docker, 4 GB of RAM and 10 GB of disk are enough (more for local models). Windows needs Windows 10 2004 or newer, 64-bit; the Mac an Apple silicon with macOS 13 or newer. Cloud models need no graphics card; for local ones, a model bigger than the card still runs, slower, reading the rest from RAM and the SSD.
+
+### Can I use it from my phone?
+Yes. Rasgeth's page has a phone layout you can install as an app, reachable from outside home through Tailscale, Cloudflare or your own domain, and you can talk to God from chats (Telegram, WhatsApp, Discord, Slack, Signal, Matrix). The app for Windows and Linux is already out; the ones for Android and iPhone are coming soon.
+
+### How is it different from a cloud coding assistant or a single-agent CLI?
+Rasgeth runs on your own computer or server, not on someone else's service. It is a hierarchical team (God, orchestrators per project, agents and sub-agents, a read-only Inspector) rather than a single assistant; a task closes only when its verifier passes; agents use keys by name without seeing them; requests reach you on the page and on every linked chat. You can connect a subscription, keys or a local model, even together.
+
+### What licence is it under?
+MIT: use it, change it, even sell it. The code is on GitHub (Frostmoore/rasgeth) and every release is signed with Rasgeth's update key.
+
+### How do I update it?
+On Windows and Mac it updates itself, downloading only the files that changed; on Linux and Docker you run the installer again, which keeps your configuration; Rasgeth OS brings itself to the latest version. If an update does not come up, the previous version keeps running.
+
+### Is it safe to let agents work on their own?
+It is safe by default: commands run in containers, a guardian asks before anything is written outside the project, and the truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always reach you, whatever setting you choose. Every step goes to a tamper-evident log. The Security and Privacy pages have the details.
+
+## Domande frequenti (italiano)
+
+### Quanto costa Rasgeth?
+Niente: Rasgeth è gratuito e open source con licenza MIT, senza account e senza versione a pagamento. Paghi solo i fornitori di modelli che scegli di collegare (un abbonamento o le chiavi API); con un modello locale non paghi nessuno.
+
+### Quali modelli posso usare?
+Gli abbonamenti Claude e ChatGPT, le chiavi API di Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Fireworks e Cerebras, qualsiasi server compatibile con OpenAI (vLLM, Ollama, llama.cpp) e modelli locali GGUF con il llama.cpp incluso. Ogni agente può avere il suo modello.
+
+### Posso usare il mio abbonamento Claude o ChatGPT invece delle chiavi API?
+Sì: Rasgeth si collega all'abbonamento Claude (tramite l'Agent SDK di Anthropic) e a quello ChatGPT (tramite il server Codex di OpenAI) e mostra i limiti del piano nell'intestazione. Usare un abbonamento personale in uno strumento di terzi può non essere permesso dalle condizioni del fornitore: Rasgeth le collega e ti chiede di leggerle prima di attivarlo.
+
+### Che fine fanno i miei dati?
+Restano sul tuo computer o sul tuo server: conversazioni, progetti, documenti e portachiavi. Un modello nel cloud riceve solo quello che l'agente gli manda; con un modello locale le conversazioni non lasciano mai il computer. Rasgeth non invia telemetria: contatta GitHub per cercare gli aggiornamenti e legge file pubblici, senza inviare nulla su di te.
+
+### Che computer mi serve?
+Con Docker bastano 4 GB di RAM e 10 GB di disco (di più per i modelli locali). Windows richiede Windows 10 2004 o più recente a 64 bit, il Mac un Apple silicon con macOS 13 o più recente. Con i modelli in cloud non serve una scheda video; per quelli locali, un modello più grande della scheda gira lo stesso, più lento, leggendo il resto da RAM e SSD.
+
+### Posso usarlo dal telefono?
+Sì. La pagina di Rasgeth ha un'interfaccia per il telefono installabile come app, raggiungibile anche da fuori casa con Tailscale, Cloudflare o un tuo dominio, e puoi parlare con God dalle chat (Telegram, WhatsApp, Discord, Slack, Signal, Matrix). L'app per Windows e Linux c'è già; quelle per Android e iPhone sono in arrivo.
+
+### In cosa è diverso da un assistente di programmazione nel cloud o da una CLI con un solo agente?
+Rasgeth gira sul tuo computer o sul tuo server, non sul servizio di qualcun altro. È una squadra gerarchica (God, orchestratori per progetto, agenti e sotto-agenti, un Ispettore in sola lettura) invece di un solo assistente; un compito si chiude solo quando la sua verifica passa; gli agenti usano le chiavi per nome senza vederle; le richieste ti raggiungono sulla pagina e su ogni chat collegata. Puoi collegare l'abbonamento, le chiavi o un modello locale, anche insieme.
+
+### Con che licenza è distribuito?
+MIT: puoi usarlo, modificarlo e anche venderlo. Il codice è su GitHub (Frostmoore/rasgeth) e ogni versione è firmata con la chiave di aggiornamento di Rasgeth.
+
+### Come si aggiorna?
+Su Windows e Mac si aggiorna da solo, scaricando solo i file cambiati; su Linux e Docker rilanci l'installatore, che tiene la tua configurazione; Rasgeth OS si porta da solo all'ultima versione. Se un aggiornamento non parte, resta in funzione la versione precedente.
+
+### È sicuro lasciare che gli agenti lavorino da soli?
+È sicuro di base: i comandi girano in contenitori, un guardiano chiede prima di scrivere fuori dal progetto, e le richieste davvero pericolose (file di sistema, cancellazioni definitive, segreti che escono, pagamenti reali) arrivano sempre a te, qualunque impostazione tu scelga. Ogni passo finisce in un registro che non si può manomettere di nascosto. Le pagine Sicurezza e Privacy spiegano i dettagli.
