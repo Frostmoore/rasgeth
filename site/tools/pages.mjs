@@ -5,12 +5,21 @@
 // cards and JSON-LD (SoftwareApplication, WebSite/Organization, FAQPage built from the very FAQ
 // shown on the page). Also writes robots.txt, sitemap.xml, llms.txt and llms-full.txt.
 // Called by build.mjs, which passes the mascots drawn by @redgiant/mascot.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ORIGIN = "https://rasgeth.it";
 const REPO = "https://github.com/Frostmoore/rasgeth";
 const RAW = "https://raw.githubusercontent.com/Frostmoore/rasgeth/main";
+
+/** Width and height of a PNG of assets/img (from its header), so the page reserves the right room. */
+let SITE_DIR = "";
+const pngSize = (rel) => {
+  const f = join(SITE_DIR, "assets", "img", rel);
+  if (!existsSync(f)) return [1440, 900];
+  const b = readFileSync(f);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+};
 
 const esc = (s) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -90,6 +99,16 @@ const FAQ = [
   },
   {
     q: {
+      it: "Serve essere programmatori per usarlo?",
+      en: "Do I need to be a programmer to use it?",
+    },
+    a: {
+      it: "No. C'è un'interfaccia semplice, con una grande casella per chiedere quello che ti serve, i tuoi argomenti in corso e poche impostazioni, senza agenti o strumenti in vista. Chi vuole vedere come funziona dentro può passare alla vista completa, quando vuole e su ogni dispositivo.",
+      en: "No. There is a simple interface, with a big box to ask for what you need, your topics in progress and a few settings, with no agents or tools in sight. Whoever wants to see how it works inside can switch to the full view whenever they like, on each device.",
+    },
+  },
+  {
+    q: {
       it: "Con che licenza è distribuito?",
       en: "What licence is it under?",
     },
@@ -118,6 +137,24 @@ const FAQ = [
       en: "It is safe by default: commands run in containers, a guardian asks before anything is written outside the project, and the truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always reach you, whatever setting you choose. Every step goes to a tamper-evident log. The Security and Privacy pages have the details.",
     },
   },
+];
+
+const FEATURES = [
+  { it: "Una squadra di agenti gerarchica: God, orchestratori per progetto, agenti, sotto-agenti e un Ispettore in sola lettura", en: "A hierarchical team of agents: God, orchestrators per project, agents, sub-agents and a read-only Inspector" },
+  { it: "Compiti che si chiudono solo quando la loro verifica passa", en: "Tasks that close only when their verifier passes" },
+  { it: "Abbonamenti Claude e ChatGPT, chiavi API e modelli locali, anche insieme, un modello diverso per agente", en: "Claude and ChatGPT subscriptions, API keys and local models, even together, a different model per agent" },
+  { it: "Modelli locali più grandi della scheda video, con il resto letto dall'SSD (Deep Field)", en: "Local models bigger than the graphics card, the rest read from the SSD (Deep Field)" },
+  { it: "Nodi: gli agenti usano file, programmi e comandi sui tuoi computer, e l'app è un nodo", en: "Nodes: agents use files, programs and commands on your computers, and the app is a node" },
+  { it: "Canvas: qualsiasi file in formati aperti accanto alla chat, con editor condivisi con l'agente", en: "Canvas: any file in open formats beside the chat, with editors shared with the agent" },
+  { it: "Portachiavi cifrato che gli agenti usano per nome senza vedere i valori", en: "Encrypted keychain that agents use by name without seeing the values" },
+  { it: "Automazioni, integrazioni ed estensioni a parole", en: "Automations, integrations and extensions in plain words" },
+  { it: "Richieste e approvazioni su pagina, app e ogni chat collegata insieme", en: "Requests and approvals on the page, the app and every linked chat at once" },
+  { it: "Notifiche anche con l'app chiusa, con ore di quiete", en: "Notifications even with the app closed, with quiet hours" },
+  { it: "Ispettore di sola lettura in ogni progetto, ragionamento e conversazioni in finestre a parte", en: "A read-only Inspector in every project, reasoning and conversations in windows of their own" },
+  { it: "Artefatti (piccole app nel Canvas), varianti affiancate da scegliere e bacheca del progetto", en: "Artifacts (small apps in the Canvas), variants side by side to choose from, and the project board" },
+  { it: "Interfaccia semplice per tutti i giorni e vista completa", en: "A simple interface for everyday use and a full view" },
+  { it: "Collegamenti a caselle di posta, chat, calendari, servizi e server MCP", en: "Connections to mailboxes, chats, calendars, services and MCP servers" },
+  { it: "Sicuro di base, nessuna telemetria, nessun account", en: "Safe by default, no telemetry, no account" },
 ];
 
 // ---------------------------------------------------------------- pieces
@@ -298,6 +335,7 @@ const softwareLd = (X) => ({
   installUrl: `${ORIGIN}/${X.en ? "en/" : ""}download.html`,
   codeRepository: REPO,
   softwareHelp: `${REPO}/blob/main/docs/INSTALL.md`,
+  featureList: FEATURES.map((f) => f[X.L]),
   inLanguage: ["it", "en"],
   publisher: { "@id": `${ORIGIN}/#org` },
 });
@@ -325,10 +363,10 @@ function mascotItems(X, mascots, name) {
 }
 
 function homePage(X, mascots) {
-  const { up, c, en } = X;
+  const { up, c, en, L } = X;
   const I = (n, cls) => ic(up, n, cls);
-  const shot = (file, w, h, alt, extra = "", lazy = true) =>
-    `<img class="shot" src="${up}assets/img/shots/${file}.png" width="${w}" height="${h}"${lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'} alt="${esc(alt)}"${extra} />`;
+  const shot = (file, _w, _h, alt, extra = "", lazy = true) =>
+    `<img class="shot" src="${up}assets/img/shots/${L}/${file}.png" width="${pngSize(`shots/${L}/${file}.png`)[0]}" height="${pngSize(`shots/${L}/${file}.png`)[1]}"${lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'} alt="${esc(alt)}"${extra} />`;
 
   const title = c(
     "Rasgeth: il tuo team di agenti AI open source, sul tuo computer",
@@ -355,6 +393,19 @@ function homePage(X, mascots) {
     ["i-cpu", "Deep Field", c("Modelli locali più grandi della scheda video: il resto arriva dall'SSD, e i prossimi esperti si caricano in anticipo.", "Local models bigger than the graphics card: the rest comes from the SSD, and the next experts are loaded ahead.")],
     ["i-layers", "Filament", c("La disciplina della cache: lo stesso prefisso per tutta la conversazione, una storia che cresce come un filo.", "Prompt-cache discipline: the same prefix for the whole conversation, a history that only grows, like a thread.")],
     ["i-disk", "Persistar", c("Il contesto di ogni conversazione con un modello locale salvato su disco: tornandoci, anche dopo un riavvio, non si rilegge tutto.", "Each conversation's context with a local model saved on disk: coming back, even after a restart, does not read everything again.")],
+  ];
+
+
+  const more = [
+    ["inspector", c("Un Ispettore in ogni progetto", "An Inspector in every project"), c("Chiedigli del progetto senza rischi: legge file, git, registro delle attività, compiti, bacheca e budget, e non cambia niente. Può anche avvisarti su Telegram quando qualcosa va storto e mandarti un riepilogo del giorno.", "Ask it about the project without risk: it reads files, git, the activity log, tasks, the board and the budget, and changes nothing. It can also tell you on Telegram when something goes wrong and send a daily summary."), c("L'Ispettore di un progetto, pronto a rispondere in sola lettura", "A project's Inspector, ready to answer read-only"), 1440, 900],
+    ["reasoning", c("Il ragionamento di un agente, in diretta", "An agent's reasoning, live"), c("Aprilo in una finestra a parte: lo vedi intero, senza tagli, e segue il ragionamento mentre scorre. Da una risposta passata mostra quella, finché non torni alla diretta.", "Open it in a window of its own: you see all of it, never cut, and it follows the reasoning as it streams. From a past answer it shows that one, until you go back to live."), c("Il ragionamento di una conversazione in una finestra tutta sua", "A conversation's reasoning in a window of its own"), 1000, 700],
+    ["window", c("Ogni conversazione, in una finestra sua", "Any conversation, in a window of its own"), c("Apri una conversazione da sola, nella pagina e nell'app sul computer, e tienila accanto al resto del lavoro: la finestra prende il nome della conversazione.", "Open a conversation by itself, in the page and in the app on computers, and keep it beside your other work: the window is named after the conversation."), c("Una conversazione aperta in una finestra separata", "A conversation open in a separate window"), 1000, 700],
+    ["artifacts", c("Piccole app fatte dagli agenti", "Small apps made by agents"), c("Un agente ti prepara un'app in un solo file (un esploratore di CSV, un calcolatore di preventivi) che gira subito nel Canvas, con il codice a un clic. Non esce mai su internet; in Impostazioni le vedi tutte e le esporti per un altro Rasgeth.", "An agent makes you a small one-file app (a CSV explorer, a quote calculator) that runs at once in the Canvas, with its code one click away. It never reaches the internet; in Settings you see them all and export them for another Rasgeth."), c("Impostazioni, Artefatti: le app fatte dagli agenti, con aprire, esportare, importare", "Settings, Artifacts: apps made by agents, with open, export, import"), 898, 817],
+    ["board", c("Varianti affiancate: scegli e commenta", "Variants side by side: choose and comment"), c("L'agente pubblica più varianti di una pagina, affiancate alla larghezza di un computer, di un tablet o di un telefono. Ne scegli una, la apri a schermo intero o la commenti: quello che dici gli torna come messaggio.", "The agent publishes several variants of a page, side by side at a computer, tablet or phone width. You pick one, open it full screen or comment on it: what you say goes back to the agent as a message."), c("Una tavola con tre varianti da scegliere o commentare", "A board with three variants to choose or comment on"), 1440, 900],
+    ["bacheca", c("La bacheca del progetto", "The project board"), c("Gli agenti vi scrivono e la leggono: compiti, risultati, domande, decisioni, blocchi, note, con lo stato di ogni discussione (aperta, risolta, bloccata). Rispondi anche tu, e si cerca in tutto il testo.", "Agents write to it and read it: tasks, results, questions, decisions, blockers, notes, with each thread's status (open, resolved, blocked). You reply too, and it is searchable by full text."), c("La bacheca di un progetto con le discussioni degli agenti", "A project's board with the agents' threads"), 1440, 900],
+    ["simple", c("Un'interfaccia semplice, per tutti i giorni", "A simple interface for everyday use"), c("Una grande casella per chiedere quello che ti serve, i tuoi argomenti in corso e poche impostazioni: nessun agente o strumento in vista. Chi vuole vedere come funziona dentro passa alla vista completa.", "A big box to ask for what you need, your topics in progress and a few settings: no agents or tools in sight. Whoever wants to see how it works inside switches to the full view."), c("L'interfaccia semplice: la casella per God e gli argomenti in corso", "The simple interface: the box for God and the topics in progress"), 1280, 820],
+    ["notifications", c("Notifiche, anche con l'app chiusa", "Notifications, even with the app closed"), c("Richieste, lavoro finito e consigli di God arrivano sul telefono e sui computer. Scegli cosa e quando, con le ore di quiete: in quelle ore passa solo una richiesta davvero pericolosa.", "Requests, finished work and God's advice reach your phone and computers. Choose what and when, with quiet hours: only a truly dangerous request gets through in those hours."), c("Impostazioni, Notifiche: cosa ti deve raggiungere e quando", "Settings, Notifications: what should reach you and when"), 898, 817],
+    ["connections", c("Collega gli agenti a ciò che usi", "Connect agents to what you use"), c("Caselle di posta, chat, calendari e servizi (anche server MCP), in qualunque numero: ogni agente vede soltanto quello che gli colleghi.", "Mailboxes, chats, calendars and services (MCP servers too), in any number: each agent sees only what you connect to it."), c("Impostazioni, Collegamenti: servizi e account da collegare agli agenti", "Settings, Connections: services and accounts to connect to agents"), 898, 817],
   ];
 
   const channels = ["Telegram", "WhatsApp", "Discord", "Slack", "Signal", "Matrix"];
@@ -451,7 +502,8 @@ ${mascotItems(X, mascots, "hierarchy")}
 
   <section aria-labelledby="h-nodes">
     <div class="wrap feature flip">
-      <div class="media">
+      <div class="media stack">
+        ${shot("nodes", 898, 560, c("Impostazioni, Nodi: il nome di questo computer e l'albero delle macchine che lavorano insieme", "Settings, Nodes: this computer's name and the tree of machines working together"), ' style="max-height:262px;object-fit:cover;object-position:top"')}
         <div class="tree" role="img" aria-label="${c("Un Rasgeth principale con tre nodi: un mini PC con i modelli locali, un server per i comandi, un Raspberry Pi per le copie", "A main Rasgeth with three nodes: a mini PC with local models, a server for commands, a Raspberry Pi for backups")}">
           <div class="node main">${I("i-monitor")}<div>${c("Il tuo Rasgeth", "Your Rasgeth")}<small>${c("sceglie dove gira cosa", "picks what runs where")}</small></div></div>
           <div class="stem"></div>
@@ -466,6 +518,7 @@ ${mascotItems(X, mascots, "hierarchy")}
         <div class="kicker">${I("i-nodes")}${c("Nodi", "Nodes")}</div>
         <h3 class="h2" id="h-nodes">${c("I tuoi computer, comandati dall'app", "Your computers, driven from the app")}</h3>
         <p>${c("Un Rasgeth abbina gli altri come nodi, con un codice monouso e un canale cifrato. Ogni nodo offre quello che ha (sandbox e comandi, modelli locali, spazio per le copie) e tu scegli dove gira cosa, con gli stessi permessi e lo stesso guardiano.", "One Rasgeth pairs the others as nodes, with a one-time code and an encrypted channel. Each node offers what it has (sandboxes and commands, local models, room for backups) and you choose what runs where, with the same permissions and the same guardian.")}</p>
+        <p>${c("Ogni agente sa su quale macchina gira e quali altre può raggiungere (nome, sistema, hardware, indirizzi), così lavora sui tuoi file, programmi e comandi dove servono.", "Every agent knows which machine it runs on and which others it can reach (name, system, hardware, addresses), so it works on your files, programs and commands where they are.")}</p>
         <p>${c("L'app stessa è un nodo: gli agenti possono usare il tuo computer (comandi, file, schermo, mouse e tastiera) e il tuo telefono Android (file, comandi, schermo), secondo le tue regole, con una barra e un pulsante «Stop» mentre lavorano.", "The app is a node too: agents can use your computer (commands, files, screen, mouse and keyboard) and your Android phone (files, commands, screen), under your rules, with a bar and a «Stop» button while they work.")}</p>
       </div>
     </div>
@@ -565,7 +618,17 @@ ${systems.map(([i, t, d]) => `        <li><h3><span class="badge">${I(i)}</span>
     </div>
   </section>
 
-  <section id="how" class="alt" aria-labelledby="h-how">
+  <section id="more" class="alt" aria-labelledby="h-more">
+    <div class="wrap">
+      <h2 id="h-more">${c("E c'è di più", "And there is more")}</h2>
+      <p class="dimmed">${c("Altre cose pensate per chi lavora ogni giorno con una squadra di agenti.", "More things made for people who work every day with a team of agents.")}</p>
+      <ul class="more">
+${more.map(([img, t, d, alt]) => `        <li><img class="shot" src="${up}assets/img/shots/${L}/${img}.png" width="${pngSize(`shots/${L}/${img}.png`)[0]}" height="${pngSize(`shots/${L}/${img}.png`)[1]}" loading="lazy" decoding="async" alt="${esc(alt)}" /><h3>${t}</h3><p>${d}</p></li>`).join("\n")}
+      </ul>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="h-how">
     <div class="wrap">
       <h2 id="h-how">${c("Come funziona, in tre passi", "How it works, in three steps")}</h2>
       <ol class="how">
@@ -576,7 +639,7 @@ ${systems.map(([i, t, d]) => `        <li><h3><span class="badge">${I(i)}</span>
     </div>
   </section>
 
-  <section aria-labelledby="h-who">
+  <section class="alt" aria-labelledby="h-who">
     <div class="wrap">
       <h2 id="h-who">${c("Per chi è Rasgeth", "Who Rasgeth is for")}</h2>
       <div class="trio">
@@ -587,7 +650,7 @@ ${systems.map(([i, t, d]) => `        <li><h3><span class="badge">${I(i)}</span>
     </div>
   </section>
 
-  <section id="compare" class="alt" aria-labelledby="h-compare">
+  <section id="compare" aria-labelledby="h-compare">
     <div class="wrap">
       <h2 id="h-compare">${c("Rasgeth a confronto con altri tipi di strumenti", "Rasgeth next to other kinds of tools")}</h2>
       <p class="dimmed">${c("Un quadro generale per categoria: i singoli prodotti sono diversi e cambiano, controlla sempre quello che ti interessa.", "A general picture by category: individual products differ and change, always check the one you care about.")}</p>
@@ -603,7 +666,7 @@ ${compare.rows.map((r) => `            <tr><th scope="row">${r[0]}</th>${r.slice
     </div>
   </section>
 
-  <section id="trust" aria-labelledby="h-trust">
+  <section id="trust" class="alt" aria-labelledby="h-trust">
     <div class="wrap feature">
       <div class="text">
         <div class="kicker">${I("i-shield")}${c("Sicurezza e privacy", "Security and privacy")}</div>
@@ -623,7 +686,7 @@ ${compare.rows.map((r) => `            <tr><th scope="row">${r[0]}</th>${r.slice
     </div>
   </section>
 
-  <section id="faq" class="alt" aria-labelledby="h-faq">
+  <section id="faq" aria-labelledby="h-faq">
     <div class="wrap narrow">
       <h2 id="h-faq">${c("Domande frequenti", "Frequently asked questions")}</h2>
       <div class="faq">
@@ -815,6 +878,8 @@ Best for: people searching for a self-hosted AI agent team, open source AI codin
 - Automations in plain words: say what you want, God builds it, tests it in a sandbox and waits for your yes.
 - Requests and approvals reach you on the page, in the app and on every linked chat (Telegram, WhatsApp, Discord, Slack, Signal, Matrix) at once.
 - Safe by default: commands run in containers, a guardian asks before writing outside the project, truly dangerous requests always ask the person, tamper-evident log. No telemetry.
+- An Inspector in every project (read-only: files, git, activity log, tasks, board, budget), an agent's reasoning and any conversation in windows of their own, artifacts (small apps that run in the Canvas), variant boards to choose from and comment on, and the project board where agents post tasks, results, questions, decisions and blockers.
+- A simple interface for everyday use (a big box for God, topics in progress, a few settings) besides the full view; notifications even with the app closed, with quiet hours; connections to mailboxes, chats, calendars, services and MCP servers.
 - The app on phone, tablet and computer (Windows and Linux app available; Android and iPhone coming soon).
 
 ## Install
@@ -871,6 +936,13 @@ Pronunciation: "RAHS-get" (hard g), after Rasalgethi, the star at the head of He
 - Canvas (Nebula): any file opens beside the chat (video, audio, PDF, Word, Excel, PowerPoint, 3D models, archives, fonts, code, data); documents, sheets, slides, pictures and video are edited in the same editor by the person and the agent; closed formats convert to open ones; agents can drive Blender.
 - Keychain: an encrypted password manager (AES-256-GCM) kept on your computer, never in a project or repository. Agents use credentials by name: Rasgeth puts the value on the outgoing request, only towards hosts the person allowed, and hides it in the answer. Imports from Bitwarden, 1Password, Chrome, Edge and Firefox; a browser extension fills sign-ins.
 - Automations, integrations and extensions in plain words: God asks what it needs, writes what is missing with tests, tries it in a closed sandbox and waits for the person's yes.
+- Inspector: every project has a read-only agent that answers questions about it (files, git, the activity log, tasks, the board and the budget) and changes nothing; it can warn on Telegram about an abandoned task, an exceeded budget, a blocker or a failed automation, and send a daily summary.
+- Windows of their own: any conversation, and an agent's reasoning (live, never cut), open in a separate window in the page and in the desktop app.
+- Artifacts: an agent can make a small one-file app (a CSV explorer, a quote calculator) that runs in the Canvas with its source one click away; artifacts never reach the internet and can be exported for another Rasgeth. Boards: the agent publishes variants of a design side by side at computer, tablet or phone width; the person chooses, opens or comments and the answer goes back to the agent.
+- Project board: agents and the person post threads (task, result, question, decision, blocker, note) with a status (open, resolved, blocked); agents mention each other, and the board is full-text searchable. Everyone reads and writes their own project's board; the Inspector only reads.
+- Simple interface: a big box to ask for what you need, topics in progress and a few settings, with no agents or tools in sight; the full view is one switch away.
+- Notifications: requests, finished tasks, agents' answers and God's advice reach phone and computers even with the app closed; quiet hours hold everything except a truly dangerous request.
+- Connections: any number of mailboxes, chats, calendars and services (MCP servers included), each agent seeing only what is connected to it.
 - Knowledge: folders, files (scanned PDFs through OCR on your computer), web pages and, if wanted, mail and chats are indexed locally; answers cite file, page and line.
 - Requests and approvals reach the person on the page and on every linked chat at once (Telegram, WhatsApp, Discord, Slack, Signal, Matrix); the first answer closes the other copies. Truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always ask the person; if time runs out the answer is no.
 - Safety: commands run in containers; a guardian asks before writing outside the project; every step goes to a tamper-evident event log; every release is signed with Rasgeth's update key.
@@ -919,6 +991,7 @@ const AI_BOTS = [
 ];
 
 export function writePages(site, mascots) {
+  SITE_DIR = site;
   mkdirSync(join(site, "en"), { recursive: true });
   const it = ctx("it");
   const en = ctx("en");

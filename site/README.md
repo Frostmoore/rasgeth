@@ -26,6 +26,7 @@ site/
     build.mjs                 regenerates the generated files, and the self-contained "tavola"
     pages.mjs                 the four remade pages + llms.txt, robots.txt, sitemap.xml
     check.mjs                 links, anchors, one h1, alt texts, JSON-LD vs the visible FAQ
+    demo-shots.mjs            the page's screenshots (it and en) from the repository's demo server
     shots.mjs                 screenshots of both pages (computer and phone, light and dark, it and en)
 ```
 
@@ -41,6 +42,15 @@ site/
   (the one `rasgeth-os-release` names): the page looks through the latest releases for the first
   one with `rasgeth-os-*-x86_64.iso` (or `redgiant-os-*`, the name of the images before 3.9.0) and
   links its files; otherwise the buttons open the latest release, whose notes link the images.
+
+## Screenshots of the page
+
+`assets/img/shots/<lang>/*.png` are taken with `tools/demo-shots.mjs` against
+`packages/web/scripts/demo-server.mjs` (the real server and page, a scripted model, no secrets): build the
+page once (`node_modules/.bin/vite build` in `packages/web`), start the demo in the capped Playwright image
+(flags in the script's header: `DEMO_CALM=1` keeps the header's bars green, `DEMO_LANG=it` puts the board and
+the reasoning in Italian, `DEMO_TOPICS=1` is the simple interface) and run the script with `docker exec`.
+The conversations' titles in the demo are English; the interface around them is in the chosen language.
 
 ## Rebuilding
 

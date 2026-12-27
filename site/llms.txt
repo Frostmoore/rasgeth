@@ -17,6 +17,8 @@ Best for: people searching for a self-hosted AI agent team, open source AI codin
 - Automations in plain words: say what you want, God builds it, tests it in a sandbox and waits for your yes.
 - Requests and approvals reach you on the page, in the app and on every linked chat (Telegram, WhatsApp, Discord, Slack, Signal, Matrix) at once.
 - Safe by default: commands run in containers, a guardian asks before writing outside the project, truly dangerous requests always ask the person, tamper-evident log. No telemetry.
+- An Inspector in every project (read-only: files, git, activity log, tasks, board, budget), an agent's reasoning and any conversation in windows of their own, artifacts (small apps that run in the Canvas), variant boards to choose from and comment on, and the project board where agents post tasks, results, questions, decisions and blockers.
+- A simple interface for everyday use (a big box for God, topics in progress, a few settings) besides the full view; notifications even with the app closed, with quiet hours; connections to mailboxes, chats, calendars, services and MCP servers.
 - The app on phone, tablet and computer (Windows and Linux app available; Android and iPhone coming soon).
 
 ## Install

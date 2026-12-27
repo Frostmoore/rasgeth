@@ -25,6 +25,13 @@ Pronunciation: "RAHS-get" (hard g), after Rasalgethi, the star at the head of He
 - Canvas (Nebula): any file opens beside the chat (video, audio, PDF, Word, Excel, PowerPoint, 3D models, archives, fonts, code, data); documents, sheets, slides, pictures and video are edited in the same editor by the person and the agent; closed formats convert to open ones; agents can drive Blender.
 - Keychain: an encrypted password manager (AES-256-GCM) kept on your computer, never in a project or repository. Agents use credentials by name: Rasgeth puts the value on the outgoing request, only towards hosts the person allowed, and hides it in the answer. Imports from Bitwarden, 1Password, Chrome, Edge and Firefox; a browser extension fills sign-ins.
 - Automations, integrations and extensions in plain words: God asks what it needs, writes what is missing with tests, tries it in a closed sandbox and waits for the person's yes.
+- Inspector: every project has a read-only agent that answers questions about it (files, git, the activity log, tasks, the board and the budget) and changes nothing; it can warn on Telegram about an abandoned task, an exceeded budget, a blocker or a failed automation, and send a daily summary.
+- Windows of their own: any conversation, and an agent's reasoning (live, never cut), open in a separate window in the page and in the desktop app.
+- Artifacts: an agent can make a small one-file app (a CSV explorer, a quote calculator) that runs in the Canvas with its source one click away; artifacts never reach the internet and can be exported for another Rasgeth. Boards: the agent publishes variants of a design side by side at computer, tablet or phone width; the person chooses, opens or comments and the answer goes back to the agent.
+- Project board: agents and the person post threads (task, result, question, decision, blocker, note) with a status (open, resolved, blocked); agents mention each other, and the board is full-text searchable. Everyone reads and writes their own project's board; the Inspector only reads.
+- Simple interface: a big box to ask for what you need, topics in progress and a few settings, with no agents or tools in sight; the full view is one switch away.
+- Notifications: requests, finished tasks, agents' answers and God's advice reach phone and computers even with the app closed; quiet hours hold everything except a truly dangerous request.
+- Connections: any number of mailboxes, chats, calendars and services (MCP servers included), each agent seeing only what is connected to it.
 - Knowledge: folders, files (scanned PDFs through OCR on your computer), web pages and, if wanted, mail and chats are indexed locally; answers cite file, page and line.
 - Requests and approvals reach the person on the page and on every linked chat at once (Telegram, WhatsApp, Discord, Slack, Signal, Matrix); the first answer closes the other copies. Truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always ask the person; if time runs out the answer is no.
 - Safety: commands run in containers; a guardian asks before writing outside the project; every step goes to a tamper-evident event log; every release is signed with Rasgeth's update key.
@@ -64,6 +71,9 @@ Yes. Rasgeth's page has a phone layout you can install as an app, reachable from
 ### How is it different from a cloud coding assistant or a single-agent CLI?
 Rasgeth runs on your own computer or server, not on someone else's service. It is a hierarchical team (God, orchestrators per project, agents and sub-agents, a read-only Inspector) rather than a single assistant; a task closes only when its verifier passes; agents use keys by name without seeing them; requests reach you on the page and on every linked chat. You can connect a subscription, keys or a local model, even together.
 
+### Do I need to be a programmer to use it?
+No. There is a simple interface, with a big box to ask for what you need, your topics in progress and a few settings, with no agents or tools in sight. Whoever wants to see how it works inside can switch to the full view whenever they like, on each device.
+
 ### What licence is it under?
 MIT: use it, change it, even sell it. The code is on GitHub (Frostmoore/rasgeth) and every release is signed with Rasgeth's update key.
 
@@ -95,6 +105,9 @@ Sì. La pagina di Rasgeth ha un'interfaccia per il telefono installabile come ap
 
 ### In cosa è diverso da un assistente di programmazione nel cloud o da una CLI con un solo agente?
 Rasgeth gira sul tuo computer o sul tuo server, non sul servizio di qualcun altro. È una squadra gerarchica (God, orchestratori per progetto, agenti e sotto-agenti, un Ispettore in sola lettura) invece di un solo assistente; un compito si chiude solo quando la sua verifica passa; gli agenti usano le chiavi per nome senza vederle; le richieste ti raggiungono sulla pagina e su ogni chat collegata. Puoi collegare l'abbonamento, le chiavi o un modello locale, anche insieme.
+
+### Serve essere programmatori per usarlo?
+No. C'è un'interfaccia semplice, con una grande casella per chiedere quello che ti serve, i tuoi argomenti in corso e poche impostazioni, senza agenti o strumenti in vista. Chi vuole vedere come funziona dentro può passare alla vista completa, quando vuole e su ogni dispositivo.
 
 ### Con che licenza è distribuito?
 MIT: puoi usarlo, modificarlo e anche venderlo. Il codice è su GitHub (Frostmoore/rasgeth) e ogni versione è firmata con la chiave di aggiornamento di Rasgeth.

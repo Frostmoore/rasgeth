@@ -1546,3 +1546,68 @@ article.rec {
 .feature .chips2 > li::before {
   display: none;
 }
+
+/* More features: a grid of cards with a real screenshot each. */
+.more {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+@media (max-width: 960px) {
+  .more {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .more {
+    grid-template-columns: 1fr;
+  }
+}
+.more li {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.more .shot {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+  object-position: top left;
+}
+.more h3 {
+  margin: 16px 18px 6px;
+}
+.more p {
+  margin: 0 18px 18px;
+  color: var(--dim);
+  font-size: 0.95rem;
+}
+.feature .media.stack {
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.feature .media.stack .shot {
+  max-height: none;
+  width: 100%;
+}
+.how li,
+.table-wrap {
+  background: var(--panel);
+}
+.alt .how li {
+  background: var(--bg);
+}
+.faq details {
+  background: var(--panel);
+}

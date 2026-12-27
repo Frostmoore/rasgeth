@@ -56,6 +56,23 @@
   "installUrl": "https://rasgeth.it/en/download.html",
   "codeRepository": "https://github.com/Frostmoore/rasgeth",
   "softwareHelp": "https://github.com/Frostmoore/rasgeth/blob/main/docs/INSTALL.md",
+  "featureList": [
+    "A hierarchical team of agents: God, orchestrators per project, agents, sub-agents and a read-only Inspector",
+    "Tasks that close only when their verifier passes",
+    "Claude and ChatGPT subscriptions, API keys and local models, even together, a different model per agent",
+    "Local models bigger than the graphics card, the rest read from the SSD (Deep Field)",
+    "Nodes: agents use files, programs and commands on your computers, and the app is a node",
+    "Canvas: any file in open formats beside the chat, with editors shared with the agent",
+    "Encrypted keychain that agents use by name without seeing the values",
+    "Automations, integrations and extensions in plain words",
+    "Requests and approvals on the page, the app and every linked chat at once",
+    "Notifications even with the app closed, with quiet hours",
+    "A read-only Inspector in every project, reasoning and conversations in windows of their own",
+    "Artifacts (small apps in the Canvas), variants side by side to choose from, and the project board",
+    "A simple interface for everyday use and a full view",
+    "Connections to mailboxes, chats, calendars, services and MCP servers",
+    "Safe by default, no telemetry, no account"
+  ],
   "inLanguage": [
     "it",
     "en"
@@ -159,6 +176,14 @@
     },
     {
       "@type": "Question",
+      "name": "Do I need to be a programmer to use it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. There is a simple interface, with a big box to ask for what you need, your topics in progress and a few settings, with no agents or tools in sight. Whoever wants to see how it works inside can switch to the full view whenever they like, on each device."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "What licence is it under?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -223,7 +248,7 @@
         <a class="btn big" href="#how"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-arrowright" /></svg>See how it works</a>
       </div>
       <p class="hero-note">Windows, Mac, Linux and Rasgeth OS · <a href="download.html">all downloads</a><span hidden> · latest version <strong data-latest-v></strong></span></p>
-      <img class="shot" src="../assets/img/shots/team.png" width="1440" height="780" fetchpriority="high" alt="God split a release among three sub-agents: one of them waits for your permission, background commands run beside the chat" />
+      <img class="shot" src="../assets/img/shots/en/team.png" width="1440" height="780" fetchpriority="high" alt="God split a release among three sub-agents: one of them waits for your permission, background commands run beside the chat" />
     </div>
   </div>
 
@@ -286,13 +311,14 @@
           <li>The cache is saved on disk: a long conversation does not start over, even after a restart.</li>
         </ul>
       </div>
-      <div class="media"><img class="shot" src="../assets/img/shots/local-models.png" width="898" height="817" loading="lazy" decoding="async" alt="This computer: the graphics card, the RAM and the SSD, with SSD stream switched on" /></div>
+      <div class="media"><img class="shot" src="../assets/img/shots/en/local-models.png" width="898" height="817" loading="lazy" decoding="async" alt="This computer: the graphics card, the RAM and the SSD, with SSD stream switched on" /></div>
     </div>
   </section>
 
   <section aria-labelledby="h-nodes">
     <div class="wrap feature flip">
-      <div class="media">
+      <div class="media stack">
+        <img class="shot" src="../assets/img/shots/en/nodes.png" width="898" height="817" loading="lazy" decoding="async" alt="Settings, Nodes: this computer's name and the tree of machines working together" style="max-height:262px;object-fit:cover;object-position:top" />
         <div class="tree" role="img" aria-label="A main Rasgeth with three nodes: a mini PC with local models, a server for commands, a Raspberry Pi for backups">
           <div class="node main"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-monitor" /></svg><div>Your Rasgeth<small>picks what runs where</small></div></div>
           <div class="stem"></div>
@@ -307,6 +333,7 @@
         <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-nodes" /></svg>Nodes</div>
         <h3 class="h2" id="h-nodes">Your computers, driven from the app</h3>
         <p>One Rasgeth pairs the others as nodes, with a one-time code and an encrypted channel. Each node offers what it has (sandboxes and commands, local models, room for backups) and you choose what runs where, with the same permissions and the same guardian.</p>
+        <p>Every agent knows which machine it runs on and which others it can reach (name, system, hardware, addresses), so it works on your files, programs and commands where they are.</p>
         <p>The app is a node too: agents can use your computer (commands, files, screen, mouse and keyboard) and your Android phone (files, commands, screen), under your rules, with a bar and a «Stop» button while they work.</p>
       </div>
     </div>
@@ -326,7 +353,7 @@
           <li>Closed formats (IDML, Sketch, PSD, Office) convert beside the original keeping the layout; agents drive Blender.</li>
         </ul>
       </div>
-      <img class="shot" src="../assets/img/shots/canvas.png" width="1440" height="900" loading="lazy" decoding="async" alt="The Canvas beside the chat: a 3D model to turn and zoom" style="margin-top:28px;width:100%" />
+      <img class="shot" src="../assets/img/shots/en/canvas.png" width="1440" height="900" loading="lazy" decoding="async" alt="The Canvas beside the chat: a 3D model to turn and zoom" style="margin-top:28px;width:100%" />
     </div>
   </section>
 
@@ -341,13 +368,13 @@
           <li>Import from Bitwarden, 1Password, Chrome, Edge and Firefox; the browser extension fills sign-ins only on their own site.</li>
         </ul>
       </div>
-      <div class="media"><img class="shot" src="../assets/img/shots/keychain.png" width="898" height="817" loading="lazy" decoding="async" alt="The keychain: credentials agents use by name, never seeing them" /></div>
+      <div class="media"><img class="shot" src="../assets/img/shots/en/keychain.png" width="898" height="817" loading="lazy" decoding="async" alt="The keychain: credentials agents use by name, never seeing them" /></div>
     </div>
   </section>
 
   <section class="alt" aria-labelledby="h-magic">
     <div class="wrap feature flip">
-      <div class="media"><img class="shot" src="../assets/img/shots/magic-automation.png" width="640" height="846" loading="lazy" decoding="async" alt="An automation in plain words: say what should happen, God builds it with you" style="max-height:520px" /></div>
+      <div class="media"><img class="shot" src="../assets/img/shots/en/magic-automation.png" width="640" height="846" loading="lazy" decoding="async" alt="An automation in plain words: say what should happen, God builds it with you" style="max-height:520px" /></div>
       <div class="text">
         <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-wand" /></svg>Automations</div>
         <h3 class="h2" id="h-magic">Say it in your own words, and Rasgeth builds it</h3>
@@ -386,7 +413,7 @@
 
   <section class="alt" aria-labelledby="h-app">
     <div class="wrap feature flip">
-      <div class="media"><img class="shot" src="../assets/img/shots/phone.png" width="390" height="844" loading="lazy" decoding="async" alt="On the phone: the same conversation with its sub-agents" style="max-height:560px" /></div>
+      <div class="media"><img class="shot" src="../assets/img/shots/en/phone.png" width="780" height="1688" loading="lazy" decoding="async" alt="On the phone: the same conversation with its sub-agents" style="max-height:560px" /></div>
       <div class="text">
         <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-phone" /></svg>The app</div>
         <h3 class="h2" id="h-app">Your team in your pocket, with its mascots</h3>
@@ -421,7 +448,25 @@
     </div>
   </section>
 
-  <section id="how" class="alt" aria-labelledby="h-how">
+  <section id="more" class="alt" aria-labelledby="h-more">
+    <div class="wrap">
+      <h2 id="h-more">And there is more</h2>
+      <p class="dimmed">More things made for people who work every day with a team of agents.</p>
+      <ul class="more">
+        <li><img class="shot" src="../assets/img/shots/en/inspector.png" width="1440" height="900" loading="lazy" decoding="async" alt="A project's Inspector, ready to answer read-only" /><h3>An Inspector in every project</h3><p>Ask it about the project without risk: it reads files, git, the activity log, tasks, the board and the budget, and changes nothing. It can also tell you on Telegram when something goes wrong and send a daily summary.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/reasoning.png" width="1000" height="270" loading="lazy" decoding="async" alt="A conversation's reasoning in a window of its own" /><h3>An agent's reasoning, live</h3><p>Open it in a window of its own: you see all of it, never cut, and it follows the reasoning as it streams. From a past answer it shows that one, until you go back to live.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/window.png" width="1000" height="700" loading="lazy" decoding="async" alt="A conversation open in a separate window" /><h3>Any conversation, in a window of its own</h3><p>Open a conversation by itself, in the page and in the app on computers, and keep it beside your other work: the window is named after the conversation.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/artifacts.png" width="718" height="740" loading="lazy" decoding="async" alt="Settings, Artifacts: apps made by agents, with open, export, import" /><h3>Small apps made by agents</h3><p>An agent makes you a small one-file app (a CSV explorer, a quote calculator) that runs at once in the Canvas, with its code one click away. It never reaches the internet; in Settings you see them all and export them for another Rasgeth.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/board.png" width="1440" height="900" loading="lazy" decoding="async" alt="A board with three variants to choose or comment on" /><h3>Variants side by side: choose and comment</h3><p>The agent publishes several variants of a page, side by side at a computer, tablet or phone width. You pick one, open it full screen or comment on it: what you say goes back to the agent as a message.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/bacheca.png" width="1440" height="900" loading="lazy" decoding="async" alt="A project's board with the agents' threads" /><h3>The project board</h3><p>Agents write to it and read it: tasks, results, questions, decisions, blockers, notes, with each thread's status (open, resolved, blocked). You reply too, and it is searchable by full text.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/simple.png" width="1280" height="820" loading="lazy" decoding="async" alt="The simple interface: the box for God and the topics in progress" /><h3>A simple interface for everyday use</h3><p>A big box to ask for what you need, your topics in progress and a few settings: no agents or tools in sight. Whoever wants to see how it works inside switches to the full view.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/notifications.png" width="898" height="817" loading="lazy" decoding="async" alt="Settings, Notifications: what should reach you and when" /><h3>Notifications, even with the app closed</h3><p>Requests, finished work and God's advice reach your phone and computers. Choose what and when, with quiet hours: only a truly dangerous request gets through in those hours.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/connections.png" width="898" height="817" loading="lazy" decoding="async" alt="Settings, Connections: services and accounts to connect to agents" /><h3>Connect agents to what you use</h3><p>Mailboxes, chats, calendars and services (MCP servers too), in any number: each agent sees only what you connect to it.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="h-how">
     <div class="wrap">
       <h2 id="h-how">How it works, in three steps</h2>
       <ol class="how">
@@ -432,7 +477,7 @@
     </div>
   </section>
 
-  <section aria-labelledby="h-who">
+  <section class="alt" aria-labelledby="h-who">
     <div class="wrap">
       <h2 id="h-who">Who Rasgeth is for</h2>
       <div class="trio">
@@ -443,7 +488,7 @@
     </div>
   </section>
 
-  <section id="compare" class="alt" aria-labelledby="h-compare">
+  <section id="compare" aria-labelledby="h-compare">
     <div class="wrap">
       <h2 id="h-compare">Rasgeth next to other kinds of tools</h2>
       <p class="dimmed">A general picture by category: individual products differ and change, always check the one you care about.</p>
@@ -465,7 +510,7 @@
     </div>
   </section>
 
-  <section id="trust" aria-labelledby="h-trust">
+  <section id="trust" class="alt" aria-labelledby="h-trust">
     <div class="wrap feature">
       <div class="text">
         <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-shield" /></svg>Security and privacy</div>
@@ -485,7 +530,7 @@
     </div>
   </section>
 
-  <section id="faq" class="alt" aria-labelledby="h-faq">
+  <section id="faq" aria-labelledby="h-faq">
     <div class="wrap narrow">
       <h2 id="h-faq">Frequently asked questions</h2>
       <div class="faq">
@@ -496,6 +541,7 @@
         <details><summary>What hardware do I need?</summary><p>With Docker, 4 GB of RAM and 10 GB of disk are enough (more for local models). Windows needs Windows 10 2004 or newer, 64-bit; the Mac an Apple silicon with macOS 13 or newer. Cloud models need no graphics card; for local ones, a model bigger than the card still runs, slower, reading the rest from RAM and the SSD.</p></details>
         <details><summary>Can I use it from my phone?</summary><p>Yes. Rasgeth's page has a phone layout you can install as an app, reachable from outside home through Tailscale, Cloudflare or your own domain, and you can talk to God from chats (Telegram, WhatsApp, Discord, Slack, Signal, Matrix). The app for Windows and Linux is already out; the ones for Android and iPhone are coming soon.</p></details>
         <details><summary>How is it different from a cloud coding assistant or a single-agent CLI?</summary><p>Rasgeth runs on your own computer or server, not on someone else's service. It is a hierarchical team (God, orchestrators per project, agents and sub-agents, a read-only Inspector) rather than a single assistant; a task closes only when its verifier passes; agents use keys by name without seeing them; requests reach you on the page and on every linked chat. You can connect a subscription, keys or a local model, even together.</p></details>
+        <details><summary>Do I need to be a programmer to use it?</summary><p>No. There is a simple interface, with a big box to ask for what you need, your topics in progress and a few settings, with no agents or tools in sight. Whoever wants to see how it works inside can switch to the full view whenever they like, on each device.</p></details>
         <details><summary>What licence is it under?</summary><p>MIT: use it, change it, even sell it. The code is on GitHub (Frostmoore/rasgeth) and every release is signed with Rasgeth's update key.</p></details>
         <details><summary>How do I update it?</summary><p>On Windows and Mac it updates itself, downloading only the files that changed; on Linux and Docker you run the installer again, which keeps your configuration; Rasgeth OS brings itself to the latest version. If an update does not come up, the previous version keeps running.</p></details>
         <details><summary>Is it safe to let agents work on their own?</summary><p>It is safe by default: commands run in containers, a guardian asks before anything is written outside the project, and the truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always reach you, whatever setting you choose. Every step goes to a tamper-evident log. The Security and Privacy pages have the details.</p></details>

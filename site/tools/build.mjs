@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Rebuilds the generated parts of the site from the repository:
-//   - assets/img/: the logo and the README's screenshots (docs/screenshots), copied (wordmark.png and
-//     share.jpg are not generated: see site/README.md);
+//   - assets/img/: the logo and the favicons, copied (wordmark.png and share.jpg are not generated: see
+//     site/README.md; the screenshots come from tools/demo-shots.mjs);
 //   - assets/icons.svg: the drawn icons, taken from packages/web/src/icons.tsx (the same shapes
 //     as Rasgeth's page) plus a few platform logos from simple-icons (CC0), as one sprite;
 //   - assets/mascot-motion.css and the mascots, drawn by @redgiant/mascot (needs `pnpm build`
@@ -29,19 +29,7 @@ const PUBLIC_URL = "https://rasgeth.it/";
 
 const IMG = join(SITE, "assets", "img");
 mkdirSync(join(IMG, "shots"), { recursive: true });
-const shots = [
-  "canvas",
-  "keychain",
-  "knowledge",
-  "local-models",
-  "magic-automation",
-  "phone",
-  "team",
-  "tools",
-];
-for (const s of shots) {
-  copyFileSync(join(ROOT, "docs", "screenshots", `${s}.png`), join(IMG, "shots", `${s}.png`));
-}
+// The screenshots in assets/img/shots/<lang>/ are made by tools/demo-shots.mjs (see its header).
 const pub = join(ROOT, "packages", "web", "public");
 copyFileSync(join(pub, "icon-192.png"), join(IMG, "logo.png"));
 copyFileSync(join(pub, "favicon.png"), join(IMG, "favicon.png"));
