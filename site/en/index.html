@@ -313,6 +313,42 @@
       </div>
       <div class="media"><img class="shot" src="../assets/img/shots/en/local-models.png" width="898" height="817" loading="lazy" decoding="async" alt="This computer: the graphics card, the RAM and the SSD, with SSD stream switched on" /></div>
     </div>
+    <div class="wrap made" aria-labelledby="h-made">
+      <h3 class="h2" id="h-made">How we did it: llama.cpp, changed by us</h3>
+      <p class="lead-s">Rasgeth bundles llama.cpp with a few changes of our own, public as patches. Here is what they do and what we measured.</p>
+      <div class="made-grid">
+        <div class="made-card">
+          <div class="made-num">7,9 → 50 <small>t/s</small></div>
+          <h4>A million tokens on a 16 GB card</h4>
+          <p>In models with sliding-window layers only a few layers look at the whole context: their cache goes to RAM and the model stays on the card. The CPU attends to that part with our own code (AVX-512 VNNI, 49-60 GB/s instead of about 8), and its result joins the card's attention as extra rows: the maths stays exact, the same tokens as the stock engine.</p>
+          <p class="made-res">Inkling 2 Mini (26B mixture of experts) with 1M context booked: from 7.9 to 50 tokens per second in a short conversation; with a long prompt, reading from 44 to 502 t/s.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">+36-46%</div>
+          <h4>Experts arrive before they are needed</h4>
+          <p>When a model's experts live in RAM, llama.cpp copies them to the card and the card waits. Our change copies the next step's experts on a second stream while the card computes the current ones.</p>
+          <p class="made-res">Qwen3 30B A3B, prompt reading: from 2832 to 3844 t/s, and from 3297 to 4807 with the weights pinned in memory. Writing answers is unchanged. Experimental, off by default.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">SSD</div>
+          <h4>A model bigger than the card, all the same</h4>
+          <p>What is used most stays on the card and in RAM, the rest is read from the SSD; in mixture-of-experts models the recently used experts stay on the card. Rasgeth tries three ways of splitting the card between experts and context, measures, and keeps the fastest.</p>
+          <p class="made-res">And before you download a model from Hugging Face it tells you how fast it will run on your computer.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">+13-20%</div>
+          <h4>Less work when the weights are in RAM</h4>
+          <p>Many of a model's activations are almost zero: for the weights in RAM our change skips the columns that do not matter. The right threshold differs from model to model, and we measure it before using it.</p>
+          <p class="made-res">Qwen3 14B with part of the weights in RAM: 13 to 20% faster with 57-60% of activations skipped. Experimental.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">Persistar</div>
+          <h4>The conversation does not start over</h4>
+          <p>The context the model has already read is saved on disk and found again by the start of the conversation, even after a restart: a long conversation resumes at once instead of being read again. Inspired by antirez's DwarfStar 4.</p>
+        </div>
+      </div>
+      <p class="made-note">Measured on one computer: NVIDIA RTX 4080 SUPER 16 GB, AMD Ryzen 9 9900X, 64 GB of RAM, Windows, llama.cpp b12679. The changes are public: <a href="https://github.com/Frostmoore/rasgeth/tree/main/engine/llama-patches">engine/llama-patches</a> · <a href="https://github.com/Frostmoore/rasgeth/blob/main/docs/LONG-CONTEXT.md">how we got the long context</a>.</p>
+    </div>
   </section>
 
   <section aria-labelledby="h-nodes">

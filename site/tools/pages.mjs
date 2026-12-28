@@ -498,6 +498,42 @@ ${mascotItems(X, mascots, "hierarchy")}
       </div>
       <div class="media">${shot("local-models", 898, 817, c("Questo computer: la scheda video, la RAM e l'SSD, con il flusso dall'SSD acceso", "This computer: the graphics card, the RAM and the SSD, with SSD stream switched on"))}</div>
     </div>
+    <div class="wrap made" aria-labelledby="h-made">
+      <h3 class="h2" id="h-made">${c("Come l'abbiamo fatto: llama.cpp, modificato da noi", "How we did it: llama.cpp, changed by us")}</h3>
+      <p class="lead-s">${c("Rasgeth include llama.cpp con alcune modifiche nostre, pubbliche come patch. Ecco cosa fanno e cosa abbiamo misurato.", "Rasgeth bundles llama.cpp with a few changes of our own, public as patches. Here is what they do and what we measured.")}</p>
+      <div class="made-grid">
+        <div class="made-card">
+          <div class="made-num">7,9 → 50 <small>t/s</small></div>
+          <h4>${c("Un milione di token su una scheda da 16 GB", "A million tokens on a 16 GB card")}</h4>
+          <p>${c("Nei modelli con strati a finestra solo pochi strati guardano tutto il contesto: la loro cache va nella RAM, il modello resta sulla scheda. L'attenzione su quella parte la fa la CPU con un codice nostro (AVX-512 VNNI, 49-60 GB/s contro circa 8), e il suo risultato entra in quella della scheda come righe in più: il calcolo resta esatto, stessi token del motore originale.", "In models with sliding-window layers only a few layers look at the whole context: their cache goes to RAM and the model stays on the card. The CPU attends to that part with our own code (AVX-512 VNNI, 49-60 GB/s instead of about 8), and its result joins the card's attention as extra rows: the maths stays exact, the same tokens as the stock engine.")}</p>
+          <p class="made-res">${c("Inkling 2 Mini (26B a esperti) con 1M di contesto prenotato: da 7,9 a 50 token al secondo in una conversazione breve; con un prompt lungo, lettura da 44 a 502 t/s.", "Inkling 2 Mini (26B mixture of experts) with 1M context booked: from 7.9 to 50 tokens per second in a short conversation; with a long prompt, reading from 44 to 502 t/s.")}</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">+36-46%</div>
+          <h4>${c("Gli esperti arrivano prima che servano", "Experts arrive before they are needed")}</h4>
+          <p>${c("Quando gli esperti di un modello stanno nella RAM, llama.cpp li copia sulla scheda e la scheda aspetta. La nostra modifica copia quelli del passo successivo su una seconda coda mentre la scheda calcola quelli di adesso.", "When a model's experts live in RAM, llama.cpp copies them to the card and the card waits. Our change copies the next step's experts on a second stream while the card computes the current ones.")}</p>
+          <p class="made-res">${c("Qwen3 30B A3B, lettura dei prompt: da 2832 a 3844 t/s, e da 3297 a 4807 con i pesi bloccati in memoria. La scrittura delle risposte non cambia. Sperimentale, spento di serie.", "Qwen3 30B A3B, prompt reading: from 2832 to 3844 t/s, and from 3297 to 4807 with the weights pinned in memory. Writing answers is unchanged. Experimental, off by default.")}</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">${c("SSD", "SSD")}</div>
+          <h4>${c("Il modello più grande della scheda, lo stesso", "A model bigger than the card, all the same")}</h4>
+          <p>${c("Quello che si usa di più resta sulla scheda e in RAM, il resto si legge dall'SSD; nei modelli a esperti quelli usati di recente restano sulla scheda. Rasgeth prova tre modi di dividere la scheda tra esperti e contesto, misura, e tiene il più veloce.", "What is used most stays on the card and in RAM, the rest is read from the SSD; in mixture-of-experts models the recently used experts stay on the card. Rasgeth tries three ways of splitting the card between experts and context, measures, and keeps the fastest.")}</p>
+          <p class="made-res">${c("E prima di scaricare un modello da Hugging Face ti dice quanto andrà veloce sul tuo computer.", "And before you download a model from Hugging Face it tells you how fast it will run on your computer.")}</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">+13-20%</div>
+          <h4>${c("Meno calcoli quando i pesi sono in RAM", "Less work when the weights are in RAM")}</h4>
+          <p>${c("Molte attivazioni di un modello sono quasi zero: per i pesi che stanno nella RAM la nostra modifica salta le colonne che non contano. La soglia giusta cambia da modello a modello, e la misuriamo prima di usarla.", "Many of a model's activations are almost zero: for the weights in RAM our change skips the columns that do not matter. The right threshold differs from model to model, and we measure it before using it.")}</p>
+          <p class="made-res">${c("Qwen3 14B con parte dei pesi in RAM: dal 13 al 20% più veloce al 57-60% di attivazioni saltate. Sperimentale.", "Qwen3 14B with part of the weights in RAM: 13 to 20% faster with 57-60% of activations skipped. Experimental.")}</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">Persistar</div>
+          <h4>${c("La conversazione non ricomincia da capo", "The conversation does not start over")}</h4>
+          <p>${c("Il contesto già letto dal modello si salva su disco e si ritrova dall'inizio della conversazione, anche dopo un riavvio: una conversazione lunga riprende subito invece di essere letta di nuovo. Idea ispirata a DwarfStar 4 di antirez.", "The context the model has already read is saved on disk and found again by the start of the conversation, even after a restart: a long conversation resumes at once instead of being read again. Inspired by antirez's DwarfStar 4.")}</p>
+        </div>
+      </div>
+      <p class="made-note">${c("Misure su un solo computer: NVIDIA RTX 4080 SUPER 16 GB, AMD Ryzen 9 9900X, 64 GB di RAM, Windows, llama.cpp b12679. Le modifiche sono pubbliche:", "Measured on one computer: NVIDIA RTX 4080 SUPER 16 GB, AMD Ryzen 9 9900X, 64 GB of RAM, Windows, llama.cpp b12679. The changes are public:")} <a href="https://github.com/Frostmoore/rasgeth/tree/main/engine/llama-patches">engine/llama-patches</a> · <a href="https://github.com/Frostmoore/rasgeth/blob/main/docs/LONG-CONTEXT.md">${c("come abbiamo ottenuto il contesto lungo", "how we got the long context")}</a>.</p>
+    </div>
   </section>
 
   <section aria-labelledby="h-nodes">

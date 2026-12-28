@@ -313,6 +313,42 @@
       </div>
       <div class="media"><img class="shot" src="assets/img/shots/it/local-models.png" width="898" height="817" loading="lazy" decoding="async" alt="Questo computer: la scheda video, la RAM e l'SSD, con il flusso dall'SSD acceso" /></div>
     </div>
+    <div class="wrap made" aria-labelledby="h-made">
+      <h3 class="h2" id="h-made">Come l'abbiamo fatto: llama.cpp, modificato da noi</h3>
+      <p class="lead-s">Rasgeth include llama.cpp con alcune modifiche nostre, pubbliche come patch. Ecco cosa fanno e cosa abbiamo misurato.</p>
+      <div class="made-grid">
+        <div class="made-card">
+          <div class="made-num">7,9 → 50 <small>t/s</small></div>
+          <h4>Un milione di token su una scheda da 16 GB</h4>
+          <p>Nei modelli con strati a finestra solo pochi strati guardano tutto il contesto: la loro cache va nella RAM, il modello resta sulla scheda. L'attenzione su quella parte la fa la CPU con un codice nostro (AVX-512 VNNI, 49-60 GB/s contro circa 8), e il suo risultato entra in quella della scheda come righe in più: il calcolo resta esatto, stessi token del motore originale.</p>
+          <p class="made-res">Inkling 2 Mini (26B a esperti) con 1M di contesto prenotato: da 7,9 a 50 token al secondo in una conversazione breve; con un prompt lungo, lettura da 44 a 502 t/s.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">+36-46%</div>
+          <h4>Gli esperti arrivano prima che servano</h4>
+          <p>Quando gli esperti di un modello stanno nella RAM, llama.cpp li copia sulla scheda e la scheda aspetta. La nostra modifica copia quelli del passo successivo su una seconda coda mentre la scheda calcola quelli di adesso.</p>
+          <p class="made-res">Qwen3 30B A3B, lettura dei prompt: da 2832 a 3844 t/s, e da 3297 a 4807 con i pesi bloccati in memoria. La scrittura delle risposte non cambia. Sperimentale, spento di serie.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">SSD</div>
+          <h4>Il modello più grande della scheda, lo stesso</h4>
+          <p>Quello che si usa di più resta sulla scheda e in RAM, il resto si legge dall'SSD; nei modelli a esperti quelli usati di recente restano sulla scheda. Rasgeth prova tre modi di dividere la scheda tra esperti e contesto, misura, e tiene il più veloce.</p>
+          <p class="made-res">E prima di scaricare un modello da Hugging Face ti dice quanto andrà veloce sul tuo computer.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">+13-20%</div>
+          <h4>Meno calcoli quando i pesi sono in RAM</h4>
+          <p>Molte attivazioni di un modello sono quasi zero: per i pesi che stanno nella RAM la nostra modifica salta le colonne che non contano. La soglia giusta cambia da modello a modello, e la misuriamo prima di usarla.</p>
+          <p class="made-res">Qwen3 14B con parte dei pesi in RAM: dal 13 al 20% più veloce al 57-60% di attivazioni saltate. Sperimentale.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">Persistar</div>
+          <h4>La conversazione non ricomincia da capo</h4>
+          <p>Il contesto già letto dal modello si salva su disco e si ritrova dall'inizio della conversazione, anche dopo un riavvio: una conversazione lunga riprende subito invece di essere letta di nuovo. Idea ispirata a DwarfStar 4 di antirez.</p>
+        </div>
+      </div>
+      <p class="made-note">Misure su un solo computer: NVIDIA RTX 4080 SUPER 16 GB, AMD Ryzen 9 9900X, 64 GB di RAM, Windows, llama.cpp b12679. Le modifiche sono pubbliche: <a href="https://github.com/Frostmoore/rasgeth/tree/main/engine/llama-patches">engine/llama-patches</a> · <a href="https://github.com/Frostmoore/rasgeth/blob/main/docs/LONG-CONTEXT.md">come abbiamo ottenuto il contesto lungo</a>.</p>
+    </div>
   </section>
 
   <section aria-labelledby="h-nodes">
