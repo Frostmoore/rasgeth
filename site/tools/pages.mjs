@@ -529,7 +529,7 @@ ${mascotItems(X, mascots, "hierarchy")}
         <div class="made-card">
           <div class="made-num">Persistar</div>
           <h4>${c("La conversazione non ricomincia da capo", "The conversation does not start over")}</h4>
-          <p>${c("Il contesto già letto dal modello si salva su disco e si ritrova dall'inizio della conversazione, anche dopo un riavvio: una conversazione lunga riprende subito invece di essere letta di nuovo. Idea ispirata a DwarfStar 4 di antirez.", "The context the model has already read is saved on disk and found again by the start of the conversation, even after a restart: a long conversation resumes at once instead of being read again. Inspired by antirez's DwarfStar 4.")}</p>
+          <p>${c("Il contesto già letto dal modello si salva su disco e si ritrova dall'inizio della conversazione, anche dopo un riavvio: una conversazione lunga riprende subito invece di essere letta di nuovo.", "The context the model has already read is saved on disk and found again by the start of the conversation, even after a restart: a long conversation resumes at once instead of being read again.")}</p>
         </div>
       </div>
       <p class="made-note">${c("Misure su un solo computer: NVIDIA RTX 4080 SUPER 16 GB, AMD Ryzen 9 9900X, 64 GB di RAM, Windows, llama.cpp b12679. Le modifiche sono pubbliche:", "Measured on one computer: NVIDIA RTX 4080 SUPER 16 GB, AMD Ryzen 9 9900X, 64 GB of RAM, Windows, llama.cpp b12679. The changes are public:")} <a href="https://github.com/Frostmoore/rasgeth/tree/main/engine/llama-patches">engine/llama-patches</a> · <a href="https://github.com/Frostmoore/rasgeth/blob/main/docs/LONG-CONTEXT.md">${c("come abbiamo ottenuto il contesto lungo", "how we got the long context")}</a>.</p>
