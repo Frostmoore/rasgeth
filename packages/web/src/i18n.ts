@@ -4426,7 +4426,7 @@ const en = {
   dwProjectHelp:
     "Counts the whole project folder, every agent's worktree included. You are told once, and again only after it grows by half as much more.",
   dwDisk: "Tell me when the disk is more than",
-  dwDiskHelp: "The disk where Rasgeth keeps its data.",
+  dwDiskHelp: "The disk where {product} keeps its data.",
   dwSaved: "Saved.",
   dwGb: "{n} GB",
   dwPct: "{n}% full",
@@ -14237,7 +14237,7 @@ const it: Record<Key, string> = {
   dwProjectHelp:
     "Conta tutta la cartella del progetto, con i worktree di ogni agente. Ti avviso una volta, e di nuovo solo quando cresce di altrettanto per metà.",
   dwDisk: "Avvisami quando il disco è pieno oltre il",
-  dwDiskHelp: "Il disco dove Rasgeth tiene i suoi dati.",
+  dwDiskHelp: "Il disco dove {product} tiene i suoi dati.",
   dwSaved: "Salvato.",
   dwGb: "{n} GB",
   dwPct: "pieno al {n}%",
