@@ -49,6 +49,7 @@ describe("the project's folder on this computer", () => {
     await (await s.core.send("me", sid, "Solve it")).done;
     const system = seen[0]?.system ?? "";
     expect(system).toContain("## Your folder\nYour project is ");
+    expect(system).toContain("## Your build folder");
     expect(system).toContain(shellPath(project.path));
     expect(seen.every((r) => r.system === system)).toBe(true);
     // The walk of the whole disk was answered at once, with the same folder.

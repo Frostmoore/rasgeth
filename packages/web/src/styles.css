@@ -22317,6 +22317,11 @@ fieldset.saved-filter legend {
 .pal-box {
   margin-bottom: 14px;
 }
+.dw-size {
+  margin: 0 0 6px;
+  font-size: calc(13.5px * var(--text-scale, 1));
+  overflow-wrap: anywhere;
+}
 .pal-over {
   margin: 0;
 }

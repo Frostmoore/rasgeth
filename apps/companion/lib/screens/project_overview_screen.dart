@@ -15,6 +15,7 @@ import '../desktop/mascot_rail.dart' show inspectorFace, inspectorOf;
 import '../ui/common.dart';
 import '../ui/icons.dart';
 import '../ui/project_agents.dart';
+import '../ui/project_disk.dart';
 import '../ui/project_menu.dart';
 import 'activity_screen.dart' show outcomeWord;
 import 'agent_conversations_screen.dart';
@@ -227,6 +228,12 @@ class _ProjectOverviewState extends State<ProjectOverview> {
         final teamPart = [
           // How many agents it may have besides its lead (2026-11-18), where its team is.
           AgentLimitTile(project: p),
+          // How much disk it takes, every worktree included (p3.20.9).
+          if (p.sizeBytes != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: ProjectSizeLine(project: p),
+            ),
           if (teamRows.isNotEmpty) ...[
             ListHeading(l.pmTeam, icon: RgIcons.users),
             for (final r in teamRows) SessionTile(row: r, who: agentOf(r.agentId)),

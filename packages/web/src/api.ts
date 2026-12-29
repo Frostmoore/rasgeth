@@ -475,6 +475,16 @@ export interface Project {
   maxAgents?: number;
   /** How many count toward that limit now: its agents, and the sub-agents at work. */
   agents?: number;
+  /** The folder's size in bytes, every worktree included (p3.20.9); once the server has measured it. */
+  sizeBytes?: number;
+  /** Its biggest folders. */
+  sizeTop?: { path: string; bytes: number }[];
+}
+
+/** When a project, or the disk, is told to the person (p3.20.9). */
+export interface DiskWarn {
+  projectGb: number;
+  diskPct: number;
 }
 
 /** Who works in a project now: what archiving it stops (the window says it first). */
@@ -1111,6 +1121,8 @@ export class Api {
   /** The project's agent limit (2026-11-18): in the history, undoable; removes nobody. */
   setProjectMaxAgents = (id: string, maxAgents: number) =>
     this.call<PlatformChange>("PUT", `/api/projects/${id}/max-agents`, { maxAgents });
+  diskWarning = () => this.call<DiskWarn>("GET", "/api/disk-warning");
+  setDiskWarning = (v: DiskWarn) => this.call<DiskWarn>("PUT", "/api/disk-warning", v);
   agents = () => this.call<Agent[]>("GET", "/api/agents");
   teamOrder = () => this.call<TeamOrderPref>("GET", "/api/settings/team-order");
   setTeamOrder = (p: TeamOrderPref) =>

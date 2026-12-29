@@ -202,6 +202,10 @@ const Project = z
     maxAgents: z.number().int(),
     /** How many count toward that limit now (in the list). */
     agents: z.number().int().optional(),
+    /** The folder's size in bytes, all its worktrees included (p3.20.9); in the list, once measured. */
+    sizeBytes: z.number().optional(),
+    /** Its biggest folders (top 3) with their sizes. */
+    sizeTop: z.array(z.object({ path: z.string(), bytes: z.number() })).optional(),
   })
   .openapi("Project");
 const Agent = z
@@ -1276,6 +1280,19 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   });
   const human = (c: Context<Env>) => ({ type: "human" as const, ownerId: owner(c) });
 
+  // A project's measured size (p3.20.9): nothing until the disk watch has measured it.
+  const sizeOf = (id: string) => {
+    const m = core.diskWatch.sizeOf(id);
+    return m
+      ? { sizeBytes: m.bytes, sizeTop: m.top.map((f) => ({ path: f.rel, bytes: f.bytes })) }
+      : {};
+  };
+  // The thresholds of the disk warning (Settings > Projects).
+  app.get("/api/disk-warning", async (c) => c.json(await core.diskWarnSettings(owner(c)), 200));
+  app.put("/api/disk-warning", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as unknown;
+    return c.json(await core.setDiskWarnSettings(owner(c), body), 200);
+  });
   app.openapi(routes.listProjects, async (c) => {
     const list = await core.projects.list(owner(c));
     // Whether each folder has its repository: Settings > Projects offers «Initialise git» (3.5.12).
@@ -1286,6 +1303,7 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
           ...p,
           git: await hasOwnRepo(p.path),
           agents: core.registry.agentRoom(owner(c), p.id, 0).count,
+          ...sizeOf(p.id),
         })),
       ),
       200,

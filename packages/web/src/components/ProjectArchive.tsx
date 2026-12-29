@@ -28,6 +28,7 @@ import {
   sessionRows,
   toggleExplorer,
 } from "../state.js";
+import { DiskWarningControl, ProjectSize } from "./DiskWarning.js";
 import { AgentLimitControl } from "./ProjectAgentLimit.js";
 import { Acts, Box, Head, Row, Sub, WzPage } from "./SettingsKit.js";
 import { Modal } from "./ui.js";
@@ -369,10 +370,15 @@ export function ProjectsPage() {
                 <IconArchive size={16} /> {t("paArchive")}
               </button>
             </Row>
+            <ProjectSize project={p} />
             <AgentLimitControl project={p} />
           </div>
         ))}
         {done && <p class="notice">{done}</p>}
+      </Box>
+      <Sub title={t("dwTitle")} />
+      <Box>
+        <DiskWarningControl />
       </Box>
       <Sub title={t("paArchivedTitle")} lead={t("paArchivedLead")} />
       <Box>

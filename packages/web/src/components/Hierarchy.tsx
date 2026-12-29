@@ -34,6 +34,7 @@ import { askInspector } from "./AgentMenu.js";
 import { AgentTools } from "./AgentTools.js";
 import { AgentWizard } from "./AgentWizard.js";
 import { LimitEditor } from "./Budgets.js";
+import { ProjectSize } from "./DiskWarning.js";
 import { askConfirm } from "./dialogs.js";
 import { Mascot } from "./Mascot.js";
 import { modelName } from "./ModelMenu.js";
@@ -1001,6 +1002,7 @@ function AgentsPage({ projectId = null }: { projectId?: string | null }) {
       {project && (
         <div class="wz-card wz-left st-box pal-box">
           <AgentLimitControl project={project} />
+          <ProjectSize project={project} />
         </div>
       )}
       {/* Before the other windows: «Agent under it» opens on top of it. */}

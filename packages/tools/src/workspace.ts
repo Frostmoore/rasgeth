@@ -478,6 +478,8 @@ export class LocalWorkspace implements Workspace {
     private readonly shell: string = defaultShell(),
     /** How long a stopped command may keep its output open before it is let go (p3.4.0). */
     private readonly stopGraceMs = 5_000,
+    /** Extra environment for every command and terminal here (the project's shared build folder, p3.20.9). */
+    private readonly baseEnv: Record<string, string> = {},
   ) {
     this.root = resolve(root);
   }
@@ -593,7 +595,7 @@ export class LocalWorkspace implements Workspace {
         cols,
         rows,
         cwd: this.root,
-        env: { ...agentEnv(), TERM: "xterm-256color" } as Record<string, string>,
+        env: { ...agentEnv(), ...this.baseEnv, TERM: "xterm-256color" } as Record<string, string>,
       },
     );
     return {
@@ -611,7 +613,7 @@ export class LocalWorkspace implements Workspace {
       process.env.SHELL && process.env.SHELL.length > 0 ? process.env.SHELL : "/bin/bash";
     const child = spawn("python3", ["-c", PTY_HELPER, String(cols), String(rows), shell], {
       cwd: this.root,
-      env: { ...agentEnv(), TERM: "xterm-256color" },
+      env: { ...agentEnv(), ...this.baseEnv, TERM: "xterm-256color" },
       stdio: ["pipe", "pipe", "pipe", "pipe"],
     });
     const control = child.stdio[3] as import("node:stream").Writable;
@@ -655,7 +657,7 @@ export class LocalWorkspace implements Workspace {
     const batch = /\.(cmd|bat)$/i.test(program);
     const child = spawn(program, batch ? args.map(windowsQuote) : args, {
       cwd,
-      env: o.env ? { ...agentEnv(), ...o.env } : agentEnv(),
+      env: { ...agentEnv(), ...this.baseEnv, ...o.env },
       detached: group,
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
@@ -713,7 +715,7 @@ export class LocalWorkspace implements Workspace {
       const child = spawn(file, args, {
         cwd,
         ...(shell && { shell }),
-        env: env ? { ...agentEnv(), ...env } : agentEnv(),
+        env: { ...agentEnv(), ...this.baseEnv, ...env },
         detached: group,
         // No input (p3.4.0, the benchmark on Windows): a program that waits for it, such as a
         // `cmd.exe` that opened interactively, reads end-of-file and ends instead of hanging.

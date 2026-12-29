@@ -240,6 +240,13 @@ import { Programs } from "./convert-programs.js";
 import { convertTools, vaultFigma } from "./convert-tools.js";
 import { debugLog } from "./debug-log.js";
 import { DeviceStore, migrateDevices } from "./devices.js";
+import {
+  cleanWarnSettings,
+  type DiskWarnSettings,
+  DiskWatch,
+  type DiskWatchOptions,
+  type WarnState,
+} from "./disk-watch.js";
 import { ConversationIndex, echoReaders, migrateEcho, searchConversationsTool } from "./echo.js";
 import { copyOfAnyOriginal, originalOfSheetCopy } from "./editor/copies.js";
 import { EditorHost, type EditorHostOptions } from "./editor/host.js";
@@ -570,6 +577,8 @@ export interface CoreOptions {
    */
   /** The home whose Claude Code files this machine lends to a node that manages it (tests; default: the user's). */
   nodeHome?: string;
+  /** Tests: the disk watch's clock, its measure and its disk. */
+  diskWatch?: Partial<Pick<DiskWatchOptions, "measure" | "disk" | "now" | "everyMs" | "checkMs">>;
   nodes?: Pick<NodesOptions, "dial" | "reconnectMs" | "waitMs" | "pollMs" | "hostName">;
   /** Email for the agents (G38.1): how mailboxes are reached and mail leaves (tests: servers in the process). */
   mailClient?: MailClient;
@@ -907,6 +916,10 @@ export function modelChangedNote(model: ModelSpec): string {
   return `From this message on you are the model "${modelLabel(model)}", running ${whereItRuns(model)}: this replaces what your instructions say about where you run.`;
 }
 
+/** The build folder is one per project (p3.20.9): said once, in the agent's system facts. */
+export const SHARED_BUILD_LINE =
+  "## Your build folder\nCargo builds of this project share one folder (CARGO_TARGET_DIR, under .redgiant/build in the project) among all its agents, so a build another agent is running makes yours wait for the lock: that is normal, not a hang. Do not make a target/ of your own.";
+
 /**
  * Where the agent's files are, on this computer (p3.4.0, the benchmark on Windows: an agent that
  * had moved away with cd could not find its project again and searched the whole disk). Set when
@@ -1169,6 +1182,42 @@ export class RedGiantCore implements OrchestrationHost {
     | undefined;
   /** God's friendly nudges (3.12.1): a notification, never a request. */
   readonly nudges: NudgeService;
+  /** The projects' size and the disk's fullness (p3.20.9). */
+  readonly diskWatch: DiskWatch;
+  /** When a person's thresholds were set (Settings > Projects); the default until then. */
+  async diskWarnSettings(ownerId: string): Promise<DiskWarnSettings> {
+    const [row] = await this.o.db.query<{ value: unknown }>(
+      "SELECT value FROM rg_settings WHERE owner_id = $1 AND key = 'disk_warn'",
+      [ownerId],
+    );
+    return cleanWarnSettings(row && settingValue(row.value));
+  }
+  async setDiskWarnSettings(ownerId: string, raw: unknown): Promise<DiskWarnSettings> {
+    const next = cleanWarnSettings(raw);
+    await this.o.db.query(
+      `INSERT INTO rg_settings (owner_id, key, value) VALUES ($1, 'disk_warn', $2)
+       ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value`,
+      [ownerId, JSON.stringify(next)],
+    );
+    return next;
+  }
+  /** One disk notice on every channel at once: the page, the app (push) and the linked chats. */
+  private async diskNotice(
+    ownerId: string,
+    n: { title: string; text: string; key: string },
+  ): Promise<void> {
+    const text = `**${n.title}**\n${n.text}`;
+    const notice = {
+      automationId: n.key,
+      runId: `${n.key}:${Date.now()}`,
+      name: n.title,
+      status: "ok",
+      sessionId: null,
+    } satisfies NoticeInfo;
+    for (const l of this.noticeListeners) l(ownerId, text, notice);
+    this.push.automationNotice(ownerId, text, notice);
+    await this.notify?.(ownerId, text).catch(() => undefined);
+  }
   /** God's round (p3.16.0): advice from the facts of the person's day. */
   readonly godRound: GodRound;
   private readonly nudgeListeners = new Set<(ownerId: string, nudge: GodNudge) => void>();
@@ -1445,6 +1494,36 @@ export class RedGiantCore implements OrchestrationHost {
         this.registry.list({ ownerId, activeOnly: true }).find((a) => a.kind === "god")?.name,
       quiet: async (ownerId) => (await this.push.noticeSettings(ownerId)).quiet,
       deliver: (ownerId, nudge, godName) => this.announce(ownerId, nudge, godName),
+    });
+    // The projects' size and the disk (p3.20.9): measured now and then, told once per crossing.
+    this.diskWatch = new DiskWatch({
+      projects: async () =>
+        (await this.projects.listAll()).map((p) => ({
+          ownerId: p.ownerId,
+          id: p.id,
+          name: p.name,
+          path: p.path,
+        })),
+      settings: (ownerId) => this.diskWarnSettings(ownerId),
+      loadState: async (ownerId) => {
+        const [row] = await this.o.db.query<{ value: unknown }>(
+          "SELECT value FROM rg_settings WHERE owner_id = $1 AND key = 'disk_warn_state'",
+          [ownerId],
+        );
+        const v = (row && settingValue(row.value)) as Partial<WarnState> | undefined;
+        return { projects: { ...v?.projects }, disk: typeof v?.disk === "number" ? v.disk : null };
+      },
+      saveState: async (ownerId, state) => {
+        await this.o.db.query(
+          `INSERT INTO rg_settings (owner_id, key, value) VALUES ($1, 'disk_warn_state', $2)
+           ON CONFLICT (owner_id, key) DO UPDATE SET value = EXCLUDED.value`,
+          [ownerId, JSON.stringify(state)],
+        );
+      },
+      notify: (ownerId, n) => this.diskNotice(ownerId, n),
+      language: (ownerId) => this.language(ownerId),
+      dataDir: dirname(o.workspacesDir),
+      ...o.diskWatch,
     });
     // God's round (p3.16.0): advice from the person's day; the fixed nudge above is its fallback.
     this.godRound = new GodRound(godRoundHost(this));
@@ -2513,6 +2592,7 @@ export class RedGiantCore implements OrchestrationHost {
     await core.broker.restoreSpent().catch(() => {});
     // Echo (3.9.6): the conversations' index catches up with the log, then follows it.
     core.echo.start();
+    core.diskWatch.start();
     await core.wakes.start().catch(() => {});
     await core.reapCommands();
     // The links to this machine's parent and the polls of its nodes (G39.4).
@@ -2719,6 +2799,7 @@ export class RedGiantCore implements OrchestrationHost {
       localPath: project.path,
       mount: { type: "bind", source: project.path },
       readOnly,
+      sharedBuild: true,
     });
     const root = sb.workspace();
     // Agents and sub-agents each get their own git worktree (RD14).
@@ -2746,6 +2827,7 @@ export class RedGiantCore implements OrchestrationHost {
         localPath: project.path,
         mount: { type: "bind", source: project.path },
         readOnly,
+        sharedBuild: true,
         image: mine.image,
       });
       base =
@@ -3419,6 +3501,8 @@ export class RedGiantCore implements OrchestrationHost {
               tools.some((t) => t.def.name === "find_files"),
             )
           : "",
+        // One build folder for the project's agents (p3.20.9), where the agent reads about its commands.
+        agent.projectId && agent.kind !== "inspector" ? SHARED_BUILD_LINE : "",
         // The project's remotes (3.12.10): where its code goes, read from the project's folder.
         this.agentRoots.get(agentId)?.[1]
           ? await yourRepository(this.agentRoots.get(agentId)?.[1] as string)
@@ -11592,6 +11676,7 @@ export class RedGiantCore implements OrchestrationHost {
     this.sharedMemory.stop();
     this.portrait.stop();
     this.echo.stop();
+    this.diskWatch.stop();
     clearInterval(this.sweeper);
     clearInterval(this.topicsTimer);
     clearInterval(this.remindersTimer);

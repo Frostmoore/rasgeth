@@ -18,6 +18,11 @@ export interface SandboxSpec {
   limits?: SandboxLimits;
   /** Extra environment; never put secrets here (they belong to egress routes). */
   env?: Record<string, string>;
+  /**
+   * A project's sandbox (p3.20.9): its agents' commands build into one folder shared by all of them
+   * (`CARGO_TARGET_DIR`), not one per worktree. Never for a read-only sandbox.
+   */
+  sharedBuild?: boolean;
   /** Another image than the provider's (a subproject with its own tools, G24.14c). */
   image?: string;
 }
