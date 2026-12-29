@@ -13953,6 +13953,78 @@ abstract class AppLocalizations {
   /// **'Saved. It is in the history of changes, where you can undo it.'**
   String get palSaved;
 
+  /// No description provided for @dwSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes {size} of disk'**
+  String dwSize(String size);
+
+  /// No description provided for @dwSizeTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Biggest: {top}'**
+  String dwSizeTop(String top);
+
+  /// No description provided for @dwTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk warning'**
+  String get dwTitle;
+
+  /// No description provided for @dwProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when a project takes more than'**
+  String get dwProject;
+
+  /// No description provided for @dwProjectHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts the whole project folder, every agent\'s worktree included. You are told once, and again only after it grows by half as much more.'**
+  String get dwProjectHelp;
+
+  /// No description provided for @dwDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when the disk is more than'**
+  String get dwDisk;
+
+  /// No description provided for @dwDiskHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The disk where Rasgeth keeps its data.'**
+  String get dwDiskHelp;
+
+  /// No description provided for @dwSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get dwSaved;
+
+  /// No description provided for @dwGb.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} GB'**
+  String dwGb(String n);
+
+  /// No description provided for @dwPct.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}% full'**
+  String dwPct(String n);
+
+  /// No description provided for @dwNotMeasured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not measured yet: the server measures every half hour.'**
+  String get dwNotMeasured;
+
+  /// No description provided for @pmDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk: {size}'**
+  String pmDisk(String size);
+
   /// No description provided for @pmAgentLimit.
   ///
   /// In en, this message translates to:

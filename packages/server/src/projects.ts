@@ -579,6 +579,15 @@ export class ProjectStore {
     ).map((r) => ({ ownerId: r.owner_id, id: r.id }));
   }
 
+  /** Every project in use, whoever owns it (the disk watch measures them, p3.20.9). */
+  async listAll(): Promise<Project[]> {
+    return (
+      await this.db.query<Row>(
+        "SELECT * FROM rg_projects WHERE archived_at IS NULL ORDER BY created_at",
+      )
+    ).map(fromRow);
+  }
+
   async list(ownerId: string): Promise<Project[]> {
     return (
       await this.db.query<Row>(

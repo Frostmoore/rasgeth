@@ -1570,6 +1570,8 @@ class Project {
     this.path,
     this.maxAgents = projectAgentsDefault,
     this.agents,
+    this.sizeBytes,
+    this.sizeTop = const [],
   });
 
   factory Project.fromJson(Map<String, dynamic> j) => Project(
@@ -1582,6 +1584,12 @@ class Project {
     path: _str(j['path']),
     maxAgents: j['maxAgents'] is num ? (j['maxAgents'] as num).toInt() : projectAgentsDefault,
     agents: j['agents'] is num ? (j['agents'] as num).toInt() : null,
+    sizeBytes: j['sizeBytes'] is num ? (j['sizeBytes'] as num).toInt() : null,
+    sizeTop: [
+      for (final f in (j['sizeTop'] is List ? j['sizeTop'] as List : const []))
+        if (f is Map && f['path'] is String && f['bytes'] is num)
+          (path: f['path'] as String, bytes: (f['bytes'] as num).toInt()),
+    ],
   );
 
   /// The page's `PROJECT_AGENTS_DEFAULT` and `PROJECT_AGENTS_MAX` (protocol, 2026-11-18).
@@ -1610,6 +1618,12 @@ class Project {
   /// How many count toward [maxAgents] now (its agents and the sub-agents at work); null from
   /// servers that do not say.
   final int? agents;
+
+  /// The folder's size, every agent's worktree included (p3.20.9); null until the server measured it.
+  final int? sizeBytes;
+
+  /// Its biggest folders.
+  final List<({String path, int bytes})> sizeTop;
 }
 
 /// A part of a project in its own folder (G24.13, `Subproject` of the page's api.ts).

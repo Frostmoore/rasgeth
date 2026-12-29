@@ -4418,6 +4418,18 @@ const en = {
   paPageQ: "Projects",
   paPageLead:
     "Archive a project you are not working on: it leaves the lists, nothing is deleted, and it comes back as it was.",
+  // The disk: a project's size and the warning thresholds (p3.20.9).
+  dwSize: "Takes {size} of disk",
+  dwSizeTop: "Biggest: {top}",
+  dwTitle: "Disk warning",
+  dwProject: "Tell me when a project takes more than",
+  dwProjectHelp:
+    "Counts the whole project folder, every agent's worktree included. You are told once, and again only after it grows by half as much more.",
+  dwDisk: "Tell me when the disk is more than",
+  dwDiskHelp: "The disk where Rasgeth keeps its data.",
+  dwSaved: "Saved.",
+  dwGb: "{n} GB",
+  dwPct: "{n}% full",
   // A project's agent limit (2026-11-18).
   palTitle: "Agents at most in this project",
   palZero: "Orchestrator only",
@@ -14218,6 +14230,17 @@ const it: Record<Key, string> = {
   paPageQ: "Progetti",
   paPageLead:
     "Archivia un progetto su cui non lavori: esce dagli elenchi, niente viene cancellato e torna com'era.",
+  dwSize: "Occupa {size} di disco",
+  dwSizeTop: "Le più grosse: {top}",
+  dwTitle: "Avviso sul disco",
+  dwProject: "Avvisami quando un progetto occupa più di",
+  dwProjectHelp:
+    "Conta tutta la cartella del progetto, con i worktree di ogni agente. Ti avviso una volta, e di nuovo solo quando cresce di altrettanto per metà.",
+  dwDisk: "Avvisami quando il disco è pieno oltre il",
+  dwDiskHelp: "Il disco dove Rasgeth tiene i suoi dati.",
+  dwSaved: "Salvato.",
+  dwGb: "{n} GB",
+  dwPct: "pieno al {n}%",
   palTitle: "Agenti al massimo in questo progetto",
   palZero: "Solo orchestratore",
   palHelp:

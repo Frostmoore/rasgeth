@@ -8142,6 +8142,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get palSaved => 'Saved. It is in the history of changes, where you can undo it.';
 
   @override
+  String dwSize(String size) {
+    return 'Takes $size of disk';
+  }
+
+  @override
+  String dwSizeTop(String top) {
+    return 'Biggest: $top';
+  }
+
+  @override
+  String get dwTitle => 'Disk warning';
+
+  @override
+  String get dwProject => 'Tell me when a project takes more than';
+
+  @override
+  String get dwProjectHelp =>
+      'Counts the whole project folder, every agent\'s worktree included. You are told once, and again only after it grows by half as much more.';
+
+  @override
+  String get dwDisk => 'Tell me when the disk is more than';
+
+  @override
+  String get dwDiskHelp => 'The disk where Rasgeth keeps its data.';
+
+  @override
+  String get dwSaved => 'Saved.';
+
+  @override
+  String dwGb(String n) {
+    return '$n GB';
+  }
+
+  @override
+  String dwPct(String n) {
+    return '$n% full';
+  }
+
+  @override
+  String get dwNotMeasured => 'Not measured yet: the server measures every half hour.';
+
+  @override
+  String pmDisk(String size) {
+    return 'Disk: $size';
+  }
+
+  @override
   String pmAgentLimit(String n) {
     return 'Agents at most: $n';
   }

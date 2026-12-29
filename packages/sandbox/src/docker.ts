@@ -12,6 +12,7 @@ import {
 } from "@redgiant/tools";
 import Docker from "dockerode";
 import type { Sandbox, SandboxLimits, SandboxProvider, SandboxSpec } from "./provider.js";
+import { sharedBuildEnv } from "./shared-build.js";
 
 export interface DockerSandboxOptions {
   docker?: Docker;
@@ -126,6 +127,10 @@ export class DockerSandboxProvider implements SandboxProvider {
         REDGIANT_EGRESS: proxy,
       }),
       ...spec.env,
+      // One build folder for the project's agents (p3.20.9); in the container the project is /workspace.
+      ...(spec.sharedBuild && !spec.readOnly
+        ? await sharedBuildEnv(spec.localPath, "/workspace", spec.env)
+        : {}),
     };
     const user =
       this.o.user ??

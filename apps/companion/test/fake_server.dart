@@ -829,6 +829,11 @@ class FakeRedGiant {
   int demoAgents = 2;
   final maxAgentPuts = <int>[];
 
+  /// The demo project's measured size (p3.20.9), the disk warning's thresholds and every one saved.
+  int? demoSizeBytes = 205 * 1024 * 1024 * 1024;
+  Map<String, dynamic> diskWarn = {'projectGb': 50, 'diskPct': 85};
+  final diskWarnPuts = <Map<String, dynamic>>[];
+
   /// The control room's «new» tiles (3.9.0): without the demo project, without any agent but
   /// God and Demi-God, the projects made with `POST /api/projects` (and their bodies), and a
   /// server where git is missing (the new project has no repository).
@@ -2132,6 +2137,11 @@ class FakeRedGiant {
             if (archived) 'archivedAt': '2026-11-16T00:00:00.000Z',
             'maxAgents': demoMaxAgents,
             'agents': demoAgents,
+            if (demoSizeBytes != null) 'sizeBytes': demoSizeBytes,
+            if (demoSizeBytes != null)
+              'sizeTop': [
+                {'path': '.worktrees/agent_x/target', 'bytes': demoSizeBytes! * 6 ~/ 10},
+              ],
           },
         ...madeProjects,
       ]);
@@ -2187,6 +2197,14 @@ class FakeRedGiant {
       }
       subprojectImages[sub] = b['image'] as String?;
       return _json(r, 200, {'ok': true});
+    }
+    // The disk warning's thresholds (p3.20.9, app.ts).
+    if (path == '/api/disk-warning') {
+      if (r.method == 'PUT') {
+        diskWarn = jsonDecode(await utf8.decodeStream(r)) as Map<String, dynamic>;
+        diskWarnPuts.add(diskWarn);
+      }
+      return _json(r, 200, diskWarn);
     }
     // A project's agent limit (2026-11-18, app.ts): 0 to 10, in the history.
     if (r.method == 'PUT' && path == '/api/projects/demo/max-agents') {

@@ -6301,6 +6301,23 @@
     }
   },
   "palSaved": "Saved. It is in the history of changes, where you can undo it.",
+  "dwSize": "Takes {size} of disk",
+  "@dwSize": {"placeholders": {"size": {"type": "String"}}},
+  "dwSizeTop": "Biggest: {top}",
+  "@dwSizeTop": {"placeholders": {"top": {"type": "String"}}},
+  "dwTitle": "Disk warning",
+  "dwProject": "Tell me when a project takes more than",
+  "dwProjectHelp": "Counts the whole project folder, every agent's worktree included. You are told once, and again only after it grows by half as much more.",
+  "dwDisk": "Tell me when the disk is more than",
+  "dwDiskHelp": "The disk where Rasgeth keeps its data.",
+  "dwSaved": "Saved.",
+  "dwGb": "{n} GB",
+  "@dwGb": {"placeholders": {"n": {"type": "String"}}},
+  "dwPct": "{n}% full",
+  "@dwPct": {"placeholders": {"n": {"type": "String"}}},
+  "dwNotMeasured": "Not measured yet: the server measures every half hour.",
+  "pmDisk": "Disk: {size}",
+  "@pmDisk": {"placeholders": {"size": {"type": "String"}}},
   "pmAgentLimit": "Agents at most: {n}",
   "@pmAgentLimit": {
     "placeholders": {

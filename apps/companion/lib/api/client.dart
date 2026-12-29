@@ -1028,6 +1028,19 @@ class RedGiantClient {
     {'maxAgents': maxAgents},
   );
 
+  /// `GET /api/disk-warning` (p3.20.9): when a project, or the disk, is told to the person.
+  Future<({int projectGb, int diskPct})> diskWarning() async {
+    final j = _object(await _get('/api/disk-warning'));
+    return (
+      projectGb: (j['projectGb'] as num?)?.toInt() ?? 50,
+      diskPct: (j['diskPct'] as num?)?.toInt() ?? 85,
+    );
+  }
+
+  /// `PUT /api/disk-warning`.
+  Future<void> setDiskWarning(int projectGb, int diskPct) =>
+      _call('PUT', '/api/disk-warning', {'projectGb': projectGb, 'diskPct': diskPct});
+
   /// `POST /api/projects/:id/git` (3.5.12): «Initialise git» for a project without a repository.
   Future<void> initProjectGit(String projectId) =>
       _call('POST', '/api/projects/${Uri.encodeComponent(projectId)}/git', const {});

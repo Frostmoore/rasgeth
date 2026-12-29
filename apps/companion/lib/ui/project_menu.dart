@@ -17,6 +17,7 @@ import '../theme/colors.dart';
 import 'dialogs.dart';
 import 'icons.dart';
 import 'project_agents.dart';
+import 'project_disk.dart';
 import 'rg_menu.dart';
 
 /// Right click or long press on a project.
@@ -40,7 +41,7 @@ class ProjectPress extends StatelessWidget {
   );
 }
 
-enum _P { open, code, tasks, board, inspector, agents, limit, git, archive, restore }
+enum _P { open, code, tasks, board, inspector, agents, limit, disk, git, archive, restore }
 
 /// [p]'s menu: at [at] on a computer, the sheet without it.
 Future<void> showProjectMenu(BuildContext context, Project p, {Offset? at}) async {
@@ -67,6 +68,14 @@ Future<void> showProjectMenu(BuildContext context, Project p, {Offset? at}) asyn
         RgIcons.users,
         l.pmAgentLimit(p.maxAgents == 0 ? l.palZero : '${p.maxAgents}'),
         key: const Key('proj-menu-limit'),
+      ),
+    // How much disk it takes, and when the person is told (p3.20.9).
+    if (!p.archived)
+      RgMenuEntry(
+        _P.disk,
+        RgIcons.folder,
+        p.sizeBytes == null ? l.dwTitle : l.pmDisk(sizeWord(p.sizeBytes!)),
+        key: const Key('proj-menu-disk'),
       ),
     if (p.git == false && !p.archived)
       RgMenuEntry(_P.git, RgIcons.gitBranch, l.pmInitGit, key: const Key('proj-menu-git')),
@@ -125,6 +134,8 @@ Future<void> showProjectMenu(BuildContext context, Project p, {Offset? at}) asyn
       }
     case _P.limit:
       await askProjectAgentLimit(context, p);
+    case _P.disk:
+      await askProjectDisk(context, p);
     case _P.git:
       say(await app.initProjectGit(p.id) ? l.pmInitGitDone(p.name) : l.cmFailed);
     case _P.archive:
