@@ -1691,13 +1691,19 @@ const fmt = await core.board.createThread({
   first: {
     author: orch.id,
     kind: "question",
-    body: L(`Which format should \`src/app.py\` print? @${coder.id}`, `Che formato deve stampare \`src/app.py\`? @${coder.id}`),
+    body: L(
+      `Which format should \`src/app.py\` print? @${coder.id}`,
+      `Che formato deve stampare \`src/app.py\`? @${coder.id}`,
+    ),
   },
 });
 await core.board.reply("local", fmt.thread.id, {
   author: coder.id,
   kind: "decision",
-  body: L("Plain text for humans, `--json` for scripts. I will add tests for both.", "Testo semplice per le persone, `--json` per gli script. Aggiungo i test per entrambi."),
+  body: L(
+    "Plain text for humans, `--json` for scripts. I will add tests for both.",
+    "Testo semplice per le persone, `--json` per gli script. Aggiungo i test per entrambi.",
+  ),
 });
 await core.board.reply("local", fmt.thread.id, {
   author: "human",
@@ -1711,7 +1717,10 @@ await core.board.createThread({
   first: {
     author: coder.id,
     kind: "blocker",
-    body: L("`match` statements need Python 3.10+. Drop 3.9 or rewrite?", "Le istruzioni `match` richiedono Python 3.10 o più recente. Togliamo la 3.9 o riscriviamo?"),
+    body: L(
+      "`match` statements need Python 3.10+. Drop 3.9 or rewrite?",
+      "Le istruzioni `match` richiedono Python 3.10 o più recente. Togliamo la 3.9 o riscriviamo?",
+    ),
   },
 });
 await core.board.createThread({
@@ -1721,7 +1730,10 @@ await core.board.createThread({
   first: {
     author: coder.id,
     kind: "result",
-    body: L("README now explains install and usage. Verified with `python -m doctest README.md`.", "Il README ora spiega installazione e uso. Verificato con `python -m doctest README.md`."),
+    body: L(
+      "README now explains install and usage. Verified with `python -m doctest README.md`.",
+      "Il README ora spiega installazione e uso. Verificato con `python -m doctest README.md`.",
+    ),
   },
 });
 await core.extensions.propose({
@@ -2046,12 +2058,22 @@ notify:
 `,
 );
 await (await core.automations.runNow("local", digest.automation.id)).done;
-await core.config.setBudget("local", god.id, { scope: "project", id: "demo" }, { usd: calm ? 100 : 5 });
+await core.config.setBudget(
+  "local",
+  god.id,
+  { scope: "project", id: "demo" },
+  { usd: calm ? 100 : 5 },
+);
 await core.config.configureAgent("local", god.id, coder.id, {
   model: { provider: "fake", model: "demo-model-small", effort: "low" },
   mode: "auto",
 });
-await core.config.setBudget("local", "human", { scope: "global", id: "local" }, { usd: calm ? 800 : 40 });
+await core.config.setBudget(
+  "local",
+  "human",
+  { scope: "global", id: "local" },
+  { usd: calm ? 800 : 40 },
+);
 await core.config.setPolicy("local", god.id, {
   rules: [{ tool: "bash", match: "\\bnpm publish\\b", decision: "deny" }],
   humanOnly: ["git-push"],

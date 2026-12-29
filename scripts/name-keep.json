@@ -374,5 +374,23 @@
     "pattern": "RedGiant.{1,4}RGCompanion",
     "group": "history",
     "why": "the app's Windows folder before 3.9.0 (%APPDATA%\\RedGiant\\RGCompanion), read once to carry its keystore and servers over (3.9.8)"
+  },
+  {
+    "path": "site/**",
+    "pattern": "(si chiamava|was called) RedGiant",
+    "group": "history",
+    "why": "the site says once that Rasgeth was called RedGiant until 3.8, so people looking for the old name find it"
+  },
+  {
+    "path": "site/**",
+    "pattern": "~/redgiant",
+    "group": "paths",
+    "why": "the Linux and Docker installer still puts everything in ~/redgiant: the site names the real folder"
+  },
+  {
+    "path": "site/**",
+    "pattern": "alternateName\"?: \"RedGiant\"",
+    "group": "history",
+    "why": "the site's structured data names RedGiant as Rasgeth's former name, for search engines and agents"
   }
 ]
