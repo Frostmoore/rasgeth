@@ -8,6 +8,7 @@ import {
 } from "@redgiant/protocol";
 import { trimResult, withoutReasoning } from "./compaction.js";
 import { isNativeCallId } from "./engine.js";
+import { lightImage } from "./image-memory.js";
 
 /** A conversation message plus the sequence number of the first event it came from. */
 export interface HistoryEntry {
@@ -16,13 +17,13 @@ export interface HistoryEntry {
 }
 
 /**
- * A message's pictures as the model gets them. The caller resolves stored references first
- * (`EventStore.withImageBytes`); one whose bytes are gone cannot be sent, and says so in words.
+ * A message's pictures in the history. One stored by reference stays a reference (p3.20.9: the
+ * bytes come back right before a request, `hydrateMessages`; one whose bytes are gone says so in
+ * words then). An old one with its bytes keeps them: `EventStore.lightenImages` moves those first.
  */
-function pictures(images: readonly StoredImagePart[] | undefined): UserPart[] {
+function pictures(images: readonly StoredImagePart[] | undefined, ownerId: string): UserPart[] {
   return (images ?? []).map(
-    (im): UserPart =>
-      "data" in im ? im : { type: "text", text: "[a picture that is no longer available]" },
+    (im): UserPart => ("data" in im ? im : lightImage(im, { ownerId, blob: im.blob })),
   );
 }
 
@@ -88,7 +89,7 @@ export function rebuildHistory(events: Iterable<Event>, o: RebuildOptions = {}):
         if (e.payload.steer && pendingResults && open.length === 0) {
           pendingResults.images.push(
             { type: "text", text: quotedText(e.payload.text, e.payload.quotes, e.payload.notes) },
-            ...pictures(e.payload.images),
+            ...pictures(e.payload.images, e.ownerId),
           );
           break;
         }
@@ -99,7 +100,7 @@ export function rebuildHistory(events: Iterable<Event>, o: RebuildOptions = {}):
             role: "user",
             parts: [
               { type: "text", text: quotedText(e.payload.text, e.payload.quotes, e.payload.notes) },
-              ...pictures(e.payload.images),
+              ...pictures(e.payload.images, e.ownerId),
             ],
           },
           firstSeq: e.seq,
@@ -133,7 +134,7 @@ export function rebuildHistory(events: Iterable<Event>, o: RebuildOptions = {}):
           ...(!e.payload.ok && { isError: true }),
           ...(e.payload.refs?.length && { refs: e.payload.refs }),
         };
-        const images = pictures(e.payload.images);
+        const images = pictures(e.payload.images, e.ownerId);
         open = open.filter((c) => c.callId !== e.payload.callId);
         if (pendingResults) {
           pendingResults.parts.push(part);

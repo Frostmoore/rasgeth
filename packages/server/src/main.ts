@@ -34,6 +34,7 @@ import { FirstBoot } from "./firstboot.js";
 import { backupScheduler } from "./firstboot-routes.js";
 import { GitHosts } from "./git-hosts.js";
 import { godotSandboxMount } from "./godot.js";
+import { startHeapWatch } from "./heap-watch.js";
 import { HuggingFace } from "./hf.js";
 import { EmbeddingError, type KeyedFetch } from "./knowledge/embedders.js";
 import { LocalEmbedServers } from "./knowledge/local-embed.js";
@@ -304,6 +305,12 @@ await debugLog.configure({
   dir: join(dataDir, "logs"),
   winDir: winEngine?.dir,
   forced: env.REDGIANT_DEBUG === "1",
+});
+// The heap against its ceiling (p3.20.9): said before the server chokes, with the numbers.
+startHeapWatch((level, line) => {
+  if (level === "error") console.error(line);
+  else console.warn(line);
+  debugLog.write("heap", line, { level });
 });
 // Every chat the person reads (Telegram and the others, G29.5) gets the core's messages.
 const outlets = new Outlets(core);

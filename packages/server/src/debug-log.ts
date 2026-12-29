@@ -13,6 +13,7 @@ import { createWriteStream, type WriteStream } from "node:fs";
 import { mkdir, readdir, readFile, rm, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { type HeapStatus, heapStatus } from "./heap-watch.js";
 
 const MAX_BYTES = 300 * 1024 * 1024;
 
@@ -24,6 +25,8 @@ export interface DebugLogState {
   forced: boolean;
   bytes: number;
   files: number;
+  /** The server's used heap against its ceiling (p3.20.9). */
+  heap: HeapStatus;
 }
 
 class DebugLog {
@@ -169,6 +172,7 @@ class DebugLog {
       forced: this.forced,
       bytes: files.reduce((n, f) => n + f.size, 0),
       files: files.length,
+      heap: heapStatus(),
     };
   }
 

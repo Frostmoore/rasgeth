@@ -36,6 +36,11 @@
   essential ones.
 - Cache discipline: reasoning is always sent back (Anthropic native blocks; `reasoning_content` for local servers),
   effort/thinking stay fixed for a session (only the human changes the model or effort, from the composer: `setSessionModel`), and compaction reuses the exact same request plus one message.
+- Memory (p3.20.9): a session's history holds pictures only by reference (`image-memory.ts`: empty `data` plus a hidden
+  blob key); old inline ones move to `rg_blobs` when a history is rebuilt (the log is never rewritten) and the bytes
+  come back right before each request (`fullRequest`, bounded LRU `REDGIANT_IMAGE_CACHE_MB`). Every way of starting the
+  server sets `--max-old-space-size` to half the usable memory (`packages/supervisor/src/heap.ts`; the Windows launcher and
+  the Mac app mirror it; the administrator's `NODE_OPTIONS` wins). Listeners added after an `await` need a "gone" check.
 - Keys (G36.20): every key Rasgeth keeps (providers, chats, mailboxes, MCP sign-ins, GitHub/Gitea…) lives in the
   encrypted keychain as an entry with `usedBy` (`Vault.setSystem`/`syncSystem`/`systemValue`), held in memory by the
   server, never in a file in clear, a log, an event or an answer. `secrets.json` and the private files are used only

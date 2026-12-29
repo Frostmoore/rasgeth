@@ -8,7 +8,13 @@ import { promisify } from "node:util";
 import type { Tool } from "@redgiant/agent";
 import type { AgentRecord } from "@redgiant/hierarchy";
 import { PRODUCT_NAME } from "@redgiant/protocol";
-import { type ReleaseRequest, readRelease, requestFile, writeJson } from "@redgiant/supervisor";
+import {
+  cleanEnvNodeArgs,
+  type ReleaseRequest,
+  readRelease,
+  requestFile,
+  writeJson,
+} from "@redgiant/supervisor";
 import { z } from "zod";
 import type { PlatformChange, PlatformChanges } from "./platform.js";
 
@@ -215,7 +221,8 @@ export class CodeChanges {
   private async canary(cwd: string): Promise<{ ok: boolean; output: string }> {
     const cfg = this.o.canary ?? {
       command: process.execPath,
-      args: ["packages/server/dist/main.js"],
+      // The same ceiling as the real server (p3.20.9): a trial copy must not run on a smaller one.
+      args: [...cleanEnvNodeArgs(), "packages/server/dist/main.js"],
     };
     const port = await freePort();
     const token = randomBytes(18).toString("hex");

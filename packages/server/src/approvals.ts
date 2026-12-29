@@ -23,6 +23,13 @@ export class HumanApprovals extends EventEmitter<{
   closed: [ownerId: string, requestId: string, decision: "allow" | "deny", via: string | undefined];
 }> {
   private readonly pending = new Map<string, Pending>();
+
+  constructor() {
+    super();
+    // One listener per open page, app, terminal and chat: more than Node's ten is normal.
+    // The connections remove theirs when they close (a test holds the count flat).
+    this.setMaxListeners(64);
+  }
   /** Where each closed request was answered, until the broker records it (`takeVia`). */
   private readonly answered = new Map<string, string>();
   /** «Always allow for this job» answers (3.9.8), until the broker records them (`takeScope`). */

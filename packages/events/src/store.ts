@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { type Event, type EventBody, LOCAL_OWNER_ID } from "@redgiant/protocol";
-import { carriesImageBytes, externalizeImages, getBlob, inlineImages, withRefs } from "./blobs.js";
+import {
+  carriesImageBytes,
+  externalizeImages,
+  getBlob,
+  inlineImages,
+  putBlob,
+  withRefs,
+} from "./blobs.js";
 import { canonicalJson } from "./canonical.js";
 import { eventHash, payloadHashOf } from "./hash.js";
 import type { Redactor } from "./redact.js";
@@ -139,6 +146,36 @@ export class EventStore {
   /** The bytes of a stored picture of this owner (`sha256:<hex>`), or undefined. */
   async blob(ownerId: string, blob: string) {
     return getBlob(this.db, ownerId, blob);
+  }
+
+  /**
+   * Writes one picture of the log's old form (inline base64) into the blob store (idempotent) and
+   * returns its reference, or undefined when the base64 would not come back letter for letter
+   * (such a picture stays inline: the request must be byte-identical). The event log is not touched.
+   */
+  async putImage(ownerId: string, mediaType: string, data: string): Promise<string | undefined> {
+    const bytes = Buffer.from(data, "base64");
+    if (bytes.toString("base64") !== data) return undefined;
+    return putBlob(this.db, ownerId, mediaType, bytes);
+  }
+
+  /**
+   * The events with the bytes of every picture moved to the blob store (in the returned copies
+   * only: the log keeps what it has, nothing is rewritten). What a session rebuilds its history
+   * from, so a conversation full of old inline pictures does not hold them in memory (p3.20.9).
+   * One event at a time, so the bytes never pile up.
+   */
+  async lightenImages(events: Event[]): Promise<Event[]> {
+    const out: Event[] = [];
+    for (const e of events) {
+      if (!e.payload || !carriesImageBytes(e.payload)) {
+        out.push(e);
+        continue;
+      }
+      const payload = await externalizeImages(this.db, e.ownerId, e.payload);
+      out.push(payload === e.payload ? e : ({ ...e, payload } as Event));
+    }
+    return out;
   }
 
   /**

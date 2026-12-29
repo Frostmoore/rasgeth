@@ -32,6 +32,13 @@ export class HumanQuestions extends EventEmitter<{
   closed: [ownerId: string, requestId: string, via: string | undefined];
 }> {
   private readonly pending = new Map<string, Pending>();
+
+  constructor() {
+    super();
+    // One listener per open page, app, terminal and chat: more than Node's ten is normal.
+    // The connections remove theirs when they close (a test holds the count flat).
+    this.setMaxListeners(64);
+  }
   /** Where each closed question was answered, until it is recorded (`takeVia`). */
   private readonly answered = new Map<string, string>();
 

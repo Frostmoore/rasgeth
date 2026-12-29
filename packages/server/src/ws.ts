@@ -235,6 +235,7 @@ export function attachWebSocket(
       return file.success ? `doc\u0000${docKey(file.data)}` : undefined;
     };
 
+    let gone = false;
     const handle = async (raw: import("ws").RawData) => {
       let msg: ClientMessage;
       try {
@@ -252,8 +253,12 @@ export function attachWebSocket(
             );
             return ws.close(4002, "protocol");
           }
-          principal = await auth.authenticate(msg.token);
-          if (!principal) return ws.close(4003, "unauthorized");
+          const who = await auth.authenticate(msg.token);
+          if (!who) return ws.close(4003, "unauthorized");
+          // Gone while it was checked: its "close" already ran, so nothing may be hooked up now
+          // (the listeners it would add would never be removed).
+          if (gone) return;
+          principal = who;
           clearTimeout(helloTimer);
           if (principal.device) {
             core.devices.on("revoked", onRevoked);
@@ -769,6 +774,7 @@ export function attachWebSocket(
     };
 
     ws.on("close", () => {
+      gone = true;
       clearTimeout(helloTimer);
       for (const off of follows.values()) off();
       for (const off of editorLinks.values()) off();

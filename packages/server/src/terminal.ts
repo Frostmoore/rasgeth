@@ -50,6 +50,8 @@ export function handleTerminal(ws: WebSocket, core: RedGiantCore, auth: AuthProv
     }
     const principal = await auth.authenticate(hello.token);
     if (!principal) return ws.close(4003, "unauthorized");
+    // Gone while it was checked: no "close" will come, so nothing may be hooked up now.
+    if (ws.readyState !== ws.OPEN) return;
     // A device revoked (G40.1): its terminal closes at once.
     const device = principal.device?.id;
     if (device) {
@@ -79,6 +81,10 @@ export function handleTerminal(ws: WebSocket, core: RedGiantCore, auth: AuthProv
             : `Cannot open a terminal: ${(err as Error).message}`,
       });
       return ws.close(4004, "unavailable");
+    }
+    if (ws.readyState !== ws.OPEN) {
+      term.kill();
+      return;
     }
     started = true;
     openPerOwner.set(owner, (openPerOwner.get(owner) ?? 0) + 1);

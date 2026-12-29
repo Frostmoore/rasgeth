@@ -69,6 +69,7 @@ export class DeviceStore extends EventEmitter<{
     private readonly o: { now?: () => number } = {},
   ) {
     super();
+    this.setMaxListeners(64);
   }
 
   private now() {

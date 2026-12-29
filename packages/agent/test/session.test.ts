@@ -937,3 +937,89 @@ describe("pictures out of the log (p3.20.7)", () => {
     expect(JSON.stringify(last(a.fake))).toContain(data);
   });
 });
+
+describe("pictures out of memory (p3.20.9)", () => {
+  const data = Buffer.from("old picture bytes, inline in the log".repeat(80)).toString("base64");
+  const image = { type: "image" as const, mediaType: "image/png" as const, data, name: "a.png" };
+  const dbOf = () => (store as unknown as { db: import("@redgiant/events").SqlClient }).db;
+
+  async function oldLog(sessionId: string) {
+    // A session as it was written before 3.20.7: the bytes inside the events.
+    const a = setup([{ text: "seen" }], { sessionId: "src" });
+    const s = await AgentSession.start(a.options);
+    await s.send("look", undefined, { images: [image] });
+    const inlined = await store.withImageBytes(await store.list({ sessionId: "src" }));
+    for (const [i, e] of inlined.entries())
+      await dbOf().query(
+        `INSERT INTO rg_events (seq, id, ts, owner_id, session_id, type, payload, payload_hash, hash)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'h', 'h')`,
+        [
+          5000 + i,
+          `old-${sessionId}-${i}`,
+          e.ts,
+          e.ownerId,
+          sessionId,
+          e.type,
+          e.payload === null ? null : JSON.stringify(e.payload),
+        ],
+      );
+  }
+
+  it("a resumed old conversation holds no bytes, the log is not rewritten, the request is the same", async () => {
+    await oldLog("old");
+    const before = JSON.stringify(await store.list({ sessionId: "old" }));
+    expect(before).toContain(data);
+    const b = setup([{ text: "again" }], { sessionId: "old" });
+    const resumed = await AgentSession.resume(b.options);
+    expect(JSON.stringify(resumed.messages)).not.toContain(data.slice(0, 60));
+    await resumed.send("more");
+    // The log of the old events keeps its bytes (nothing was rewritten).
+    expect(JSON.stringify((await store.list({ sessionId: "old" })).slice(0, 3))).toContain(data);
+    // The request carries them, exactly.
+    const first = b.fake.requests.at(-1)?.messages[0];
+    expect(first?.parts).toEqual([
+      { type: "text", text: "look" },
+      { type: "image", mediaType: "image/png", data, name: "a.png" },
+    ]);
+    expect(JSON.stringify(b.fake.requests.at(-1)?.messages)).toContain(data);
+    // The bytes are in the blob store now.
+    const rows = await dbOf().query("SELECT hash FROM rg_blobs");
+    expect(rows.length).toBe(1);
+  });
+
+  it("a live session keeps only references after a turn and still sends the bytes", async () => {
+    const a = setup([{ text: "one" }, { text: "two" }], { sessionId: "live" });
+    const s = await AgentSession.start(a.options);
+    await s.send("look", undefined, { images: [image] });
+    await s.send("again");
+    expect(JSON.stringify(s.messages)).not.toContain(data.slice(0, 60));
+    for (const r of a.fake.requests) expect(JSON.stringify(r.messages)).toContain(data);
+    expect(JSON.stringify(a.fake.requests[0]?.messages)).toBe(
+      JSON.stringify(a.fake.requests[1]?.messages.slice(0, 1)),
+    );
+  });
+
+  it("base64 that would not come back letter for letter stays inline", async () => {
+    const odd = { ...image, data: `${data.slice(0, 40)}\n${data.slice(40)}` };
+    const a = setup([{ text: "one" }], { sessionId: "odd" });
+    const s = await AgentSession.start(a.options);
+    await s.send("look", undefined, { images: [odd] });
+    expect(JSON.stringify(s.messages)).toContain(odd.data.slice(0, 40));
+    expect((await dbOf().query("SELECT hash FROM rg_blobs")).length).toBe(0);
+  });
+
+  it("the cache is bounded and evicts the least recently used", async () => {
+    const { ImageBytesCache } = await import("../src/index.js");
+    const c = new ImageBytesCache(100);
+    const r = (n: number) => ({ ownerId: "o", blob: `sha256:${n}` });
+    c.set(r(1), Buffer.alloc(60));
+    c.set(r(2), Buffer.alloc(30));
+    c.get(r(1));
+    c.set(r(3), Buffer.alloc(30));
+    expect(c.get(r(2))).toBeUndefined();
+    expect(c.get(r(1))).toBeDefined();
+    expect(c.size).toBeLessThanOrEqual(100);
+    c.set(r(4), Buffer.alloc(500));
+    expect(c.get(r(4))).toBeUndefined();
+  });
+});

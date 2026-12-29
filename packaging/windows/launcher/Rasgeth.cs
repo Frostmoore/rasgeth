@@ -266,6 +266,25 @@ sealed class Launcher : ApplicationContext
         }
     }
 
+    /**
+     * The server's heap ceiling (p3.20.9): half of the computer's memory, between 2 GB (or three
+     * quarters of a small one) and 32 GB, unless the administrator set one in NODE_OPTIONS. The
+     * same rule as packages/supervisor/src/heap.ts: change both together.
+     */
+    static string HeapArg()
+    {
+        try
+        {
+            string opts = Environment.GetEnvironmentVariable("NODE_OPTIONS") ?? "";
+            if (opts.Contains("max-old-space-size") || opts.Contains("max_old_space_size")) return "";
+            long ramMb = Memory.TotalMb();
+            if (ramMb <= 0) return "";
+            long mb = Math.Min(32768L, Math.Max(Math.Min(2048L, ramMb * 3 / 4), ramMb / 2));
+            return "--max-old-space-size=" + mb.ToString(CultureInfo.InvariantCulture) + " ";
+        }
+        catch { return ""; }
+    }
+
     /** Where the installer put Node, the server and the web page (next to Rasgeth.exe). */
     public static string AppDir { get { return Path.GetDirectoryName(Application.ExecutablePath); } }
     static string NodeExe { get { return Path.Combine(AppDir, "node", "node.exe"); } }
@@ -403,7 +422,7 @@ sealed class Launcher : ApplicationContext
         url = null;
         string token = Token();
         int port = FreePort();
-        var info = new ProcessStartInfo(NodeExe, "\"" + ServerMain + "\"")
+        var info = new ProcessStartInfo(NodeExe, HeapArg() + "\"" + ServerMain + "\"")
         {
             UseShellExecute = false,
             CreateNoWindow = true,

@@ -54,6 +54,13 @@ static class Memory
         Diag.Log("memory", "model turned off: nothing to empty without WSL");
     }
 
+    /** The computer's physical memory in MB (0 when Windows does not say). */
+    public static long TotalMb()
+    {
+        var m = new MemoryStatusEx();
+        return GlobalMemoryStatusEx(m) ? (long)(m.ullTotalPhys / (1024UL * 1024UL)) : 0;
+    }
+
     static void Write()
     {
         var m = new MemoryStatusEx();

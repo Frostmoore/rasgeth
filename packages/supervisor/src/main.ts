@@ -2,6 +2,7 @@
 // Runs the RedGiant server under supervision: rebuilds it when God promotes a change and rolls
 // back to the last good version when the new one does not come up (G14.2).
 import { join, resolve } from "node:path";
+import { serverNodeArgs } from "./heap.js";
 import { DEFAULT_BUILD, Supervisor } from "./supervisor.js";
 
 const env = process.env;
@@ -14,7 +15,10 @@ const supervisor = new Supervisor({
   sourceDir,
   stateDir,
   build: env.REDGIANT_BUILD_COMMAND ?? DEFAULT_BUILD,
-  start: { command: process.execPath, args: ["packages/server/dist/main.js"] },
+  start: {
+    command: process.execPath,
+    args: [...serverNodeArgs(env), "packages/server/dist/main.js"],
+  },
   // The server knows it is supervised (it may ask for a restart) and where to leave requests.
   env: {
     ...env,

@@ -52,6 +52,7 @@ import {
 } from "./engine.js";
 import { sessionLog } from "./forks.js";
 import type { Hooks, StopNote, ToolCallInfo } from "./hooks.js";
+import { hydrateMessages, lightenHistory } from "./image-memory.js";
 import { type HistoryEntry, rebuildHistory, summaryMessage } from "./rebuild.js";
 import { repairJson } from "./repair.js";
 import { TodoWatch } from "./todos.js";
@@ -482,8 +483,9 @@ export class AgentSession {
   /** Reopens an existing session from the event log. */
   static async resume(options: AgentSessionOptions): Promise<AgentSession> {
     // A conversation that goes on from another one (G36.23) has the origin's start and history.
-    // Pictures come back from the blob store as the exact bytes they were (p3.20.7).
-    const events = await options.store.withImageBytes(
+    // Pictures stay out of memory (p3.20.9): old inline ones move to the blob store (the log is not
+    // rewritten), and the history holds references; the bytes are put back right before a request.
+    const events = await options.store.lightenImages(
       await sessionLog(options.store, options.sessionId),
     );
     // The system prompt the conversation started with, never the one rebuilt now (2026-11-05:
@@ -1332,11 +1334,21 @@ export class AgentSession {
     }
   }
 
+  /**
+   * The request with the bytes of every picture put back (p3.20.9): the history holds them only
+   * by reference. Pictures new to the history go to the blob store first.
+   */
+  private async fullRequest() {
+    await lightenHistory(this.o.store, this.ctx.ownerId, this.history);
+    const r = this.request();
+    return { ...r, messages: await hydrateMessages(this.o.store, r.messages) };
+  }
+
   private async streamModel(signal?: AbortSignal): Promise<Completion> {
     for await (const e of streamWithFallback(
       this.o.providers,
       this.o.model,
-      this.request(),
+      await this.fullRequest(),
       signal,
     )) {
       if (e.type === "done") return this.hideSecrets(e.completion);
@@ -1843,10 +1855,14 @@ export class AgentSession {
       // appended: the request reuses the whole cached prefix (prompt cache or KV cache).
       // Changing tools or tool_choice would invalidate it, so `none` is only a fallback for a
       // model that calls a tool anyway.
+      await lightenHistory(this.o.store, this.ctx.ownerId, this.history);
       const summaryRequest = {
         ...this.request(),
         messages: [
-          ...toSummarise.map((h) => h.message),
+          ...(await hydrateMessages(
+            this.o.store,
+            toSummarise.map((h) => h.message),
+          )),
           { role: "user" as const, parts: [{ type: "text" as const, text: prompt }] },
         ],
       };
@@ -1919,7 +1935,7 @@ export class AgentSession {
       return false;
     await this.record({ type: "compaction.undone", payload: { compactionSeq: last.seq } });
     this.history = rebuildHistory(
-      await this.o.store.withImageBytes(await sessionLog(this.o.store, this.ctx.sessionId)),
+      await this.o.store.lightenImages(await sessionLog(this.o.store, this.ctx.sessionId)),
       {
         maxResultChars: this.maxResultChars,
       },
@@ -1966,7 +1982,7 @@ export class AgentSession {
         }
       : {
           ...this.request(),
-          messages: asideMessages(this.messages, question),
+          messages: asideMessages((await this.fullRequest()).messages, question),
           // Its own key: a turn running now keeps its local engine slot.
           cacheKey: `${this.ctx.sessionId}:aside`,
         };

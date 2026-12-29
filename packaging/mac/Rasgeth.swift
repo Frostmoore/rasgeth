@@ -239,7 +239,18 @@ final class App: NSObject, NSApplicationDelegate {
     let t = token()
     let p = Process()
     p.executableURL = resources.appendingPathComponent("node/node")
-    p.arguments = [resources.appendingPathComponent("server/dist/main.js").path]
+    // The heap ceiling (p3.20.9): half of the Mac's memory, between 2 GB (or three quarters of a
+    // small Mac) and 32 GB, unless the administrator set one in NODE_OPTIONS. The same rule as
+    // packages/supervisor/src/heap.ts: change both together.
+    var nodeArgs: [String] = []
+    if !(ProcessInfo.processInfo.environment["NODE_OPTIONS"] ?? "").contains("max-old-space-size")
+      && !(ProcessInfo.processInfo.environment["NODE_OPTIONS"] ?? "").contains("max_old_space_size")
+    {
+      let ramMb = Int(ProcessInfo.processInfo.physicalMemory / 1_048_576)
+      let heapMb = min(32768, max(min(2048, ramMb * 3 / 4), ramMb / 2))
+      nodeArgs = ["--max-old-space-size=\(heapMb)"]
+    }
+    p.arguments = nodeArgs + [resources.appendingPathComponent("server/dist/main.js").path]
     p.currentDirectoryURL = resources.appendingPathComponent("server")
     var env = ProcessInfo.processInfo.environment
     env["REDGIANT_TOKEN"] = t
