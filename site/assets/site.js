@@ -16,7 +16,7 @@
   // ---------- Language ----------
   // Texts are written twice in the HTML (lang="it" / lang="en"); attributes come from
   // data-<attr>-it / data-<attr>-en.
-  const ATTRS = ["alt", "aria-label", "title", "content"];
+  const ATTRS = ["alt", "aria-label", "title", "content", "href"];
   function applyLang(lang) {
     d.lang = lang;
     for (const el of $$("[data-i18n]")) {
@@ -28,7 +28,7 @@
     const title = document.querySelector("title");
     const t = title?.getAttribute(`data-${lang}`);
     if (title && t) title.textContent = t;
-    for (const b of $$("[data-set-lang]")) {
+    for (const b of $$("button[data-set-lang]")) {
       b.setAttribute("aria-pressed", String(b.dataset.setLang === lang));
     }
     renderLatest();
@@ -47,7 +47,9 @@
     const lb = target?.closest("[data-set-lang]");
     if (lb) {
       save("rg-site-lang", lb.dataset.setLang);
-      applyLang(lb.dataset.setLang);
+      // On the separate-language pages the switch is a plain link to the other page: it only
+      // remembers the choice. On the bilingual pages (security, privacy) it switches in place.
+      if (lb.tagName !== "A") applyLang(lb.dataset.setLang);
       return;
     }
     const tb = target?.closest("[data-set-theme]");
@@ -78,6 +80,37 @@
     const live = document.getElementById("live");
     if (live) live.textContent = d.lang === "it" ? "Comando copiato" : "Command copied";
     setTimeout(() => button.classList.remove("done"), 1800);
+  }
+
+  // ---------- The visitor's system: the home page's main button ----------
+  function detectOs() {
+    const ua = navigator.userAgent || "";
+    const p = navigator.userAgentData?.platform || navigator.platform || "";
+    if (/android/i.test(ua)) return "android";
+    if (/iphone|ipad|ipod/i.test(ua)) return "ios";
+    if (/win/i.test(p) || /windows/i.test(ua)) return "windows";
+    if (/mac/i.test(p) || /macintosh/i.test(ua)) return "mac";
+    if (/linux|cros|x11/i.test(p + ua)) return "linux";
+    return "";
+  }
+  const os = detectOs();
+  const OS_FILE = { windows: "rasgethWindows", mac: "rasgethMac" };
+  for (const a of $$("[data-os-dl]")) {
+    const key = OS_FILE[os];
+    const label = a.querySelector("[data-os-label]");
+    const text = a.dataset[`label${os[0]?.toUpperCase() ?? ""}${os.slice(1)}`];
+    if (key && cfg.files[key]) {
+      a.href = latestDl + encodeURIComponent(cfg.files[key]);
+    } else if (os === "linux") {
+      a.href = a.dataset.linuxHref || a.href;
+    } else if (os === "android" || os === "ios") {
+      a.href = a.dataset.phoneHref || a.href;
+    }
+    if (label && text) label.textContent = text;
+  }
+  // The download page marks the card for the visitor's system.
+  for (const el of $$("[data-for-os]")) {
+    if (el.dataset.forOs.split(" ").includes(os)) el.classList.add("rec");
   }
 
   // ---------- Download links ----------
@@ -136,14 +169,22 @@
     if (notes && /^https:\/\/github\.com\//.test(latest.html_url)) notes.href = latest.html_url;
     box.hidden = false;
   }
+  function renderVersion() {
+    if (!latest?.tag_name) return;
+    for (const el of $$("[data-latest-v]")) {
+      el.textContent = latest.tag_name;
+      el.closest("[hidden]")?.removeAttribute("hidden");
+    }
+  }
 
   async function loadLatest() {
     const links = $$("[data-dl]");
-    if (!document.getElementById("latest") && !links.length) return;
+    if (!document.getElementById("latest") && !links.length && !$$("[data-latest-v]").length) return;
     const r = await getJson("/releases/latest", "rg-site-latest");
     if (r && typeof r.tag_name === "string" && /^v?\d+\.\d+\.\d+/.test(r.tag_name)) {
       latest = r;
       renderLatest();
+      renderVersion();
       // A file the latest release does not carry yet (a release from before the names it links):
       // «coming soon» instead of a link that would answer 404. It turns on by itself later.
       const names = new Set((r.assets ?? []).map((a) => a.name));

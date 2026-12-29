@@ -30,6 +30,8 @@ import {
 } from "@redgiant/server";
 
 const port = Number(process.argv[2] ?? 7650);
+// DEMO_LANG=it: the demo's board threads and the tour's reasoning in Italian (the website's Italian screenshots).
+const L = (en, it) => (process.env.DEMO_LANG === "it" ? it : en);
 // Set DEMO_TOKEN when the demo is reachable by others: the UI includes a terminal.
 const token = process.env.DEMO_TOKEN ?? "demo-token-0123456789";
 const dir = await mkdtemp(join(tmpdir(), "rg-demo-"));
@@ -1305,8 +1307,10 @@ const brain = (req) => {
   }
   if (!results) {
     return {
-      thinking:
-        "The user wants a quick tour. I will look at the project files first, then explain.",
+      thinking: L(
+        "The user wants a quick tour of the project, so I should not change anything yet.\n\nFirst I list the files to see how the project is laid out: a README for the goal, and a small `src/app.py` as the entry point.\n\nThen I check whether there are tests. If there are none, the honest next step is to say so and propose adding them, with a verifier I can run, before touching the code.\n\nI will keep the answer short: what is there, what is missing, and one concrete next step.",
+        "L'utente vuole un giro rapido del progetto, quindi per ora non devo cambiare niente.\n\nPrima elenco i file per capire come è organizzato: un README con l'obiettivo e un piccolo `src/app.py` come punto d'ingresso.\n\nPoi controllo se ci sono test. Se non ce ne sono, la cosa onesta è dirlo e proporre di aggiungerli, con una verifica che posso eseguire, prima di toccare il codice.\n\nTengo la risposta breve: cosa c'è, cosa manca e un passo concreto.",
+      ),
       text: "Let me look at the project first.",
       toolCalls: [
         { name: "glob", input: { pattern: "**/*" } },
@@ -1683,41 +1687,41 @@ const coder = await core.registry.create(
 const fmt = await core.board.createThread({
   ownerId: "local",
   projectId: "demo",
-  title: "Output format",
+  title: L("Output format", "Formato dell'output"),
   first: {
     author: orch.id,
     kind: "question",
-    body: `Which format should \`src/app.py\` print? @${coder.id}`,
+    body: L(`Which format should \`src/app.py\` print? @${coder.id}`, `Che formato deve stampare \`src/app.py\`? @${coder.id}`),
   },
 });
 await core.board.reply("local", fmt.thread.id, {
   author: coder.id,
   kind: "decision",
-  body: "Plain text for humans, `--json` for scripts. I will add tests for both.",
+  body: L("Plain text for humans, `--json` for scripts. I will add tests for both.", "Testo semplice per le persone, `--json` per gli script. Aggiungo i test per entrambi."),
 });
 await core.board.reply("local", fmt.thread.id, {
   author: "human",
   kind: "note",
-  body: "Fine by me.",
+  body: L("Fine by me.", "Per me va bene."),
 });
 await core.board.createThread({
   ownerId: "local",
   projectId: "demo",
-  title: "Tests fail on Python 3.9",
+  title: L("Tests fail on Python 3.9", "I test falliscono su Python 3.9"),
   first: {
     author: coder.id,
     kind: "blocker",
-    body: "`match` statements need Python 3.10+. Drop 3.9 or rewrite?",
+    body: L("`match` statements need Python 3.10+. Drop 3.9 or rewrite?", "Le istruzioni `match` richiedono Python 3.10 o più recente. Togliamo la 3.9 o riscriviamo?"),
   },
 });
 await core.board.createThread({
   ownerId: "local",
   projectId: "demo",
-  title: "README rewritten",
+  title: L("README rewritten", "README riscritto"),
   first: {
     author: coder.id,
     kind: "result",
-    body: "README now explains install and usage. Verified with `python -m doctest README.md`.",
+    body: L("README now explains install and usage. Verified with `python -m doctest README.md`.", "Il README ora spiega installazione e uso. Verificato con `python -m doctest README.md`."),
   },
 });
 await core.extensions.propose({
@@ -1797,7 +1801,9 @@ await (await core.send("local", sid, "Give me a quick tour of the project.")).do
 // A summary asked by hand (G24.14), with its mark in the chat.
 await (await core.send("local", sid, "And the tests?")).done;
 await (await core.send("local", sid, "/compact keep the file list")).done;
-await core.budget.setLimit({ scope: "global", id: "local" }, { usd: 20 });
+// DEMO_CALM=1: budgets wide enough that no bar in the header is red (the website's screenshots).
+const calm = process.env.DEMO_CALM === "1";
+await core.budget.setLimit({ scope: "global", id: "local" }, { usd: calm ? 400 : 20 });
 // p3.5.4: a task the orchestrator handed to the Coder, still open: «Compito: …» in the bar.
 const coderSid = await core.workSession(coder);
 await core.tasks.open(
@@ -2040,12 +2046,12 @@ notify:
 `,
 );
 await (await core.automations.runNow("local", digest.automation.id)).done;
-await core.config.setBudget("local", god.id, { scope: "project", id: "demo" }, { usd: 5 });
+await core.config.setBudget("local", god.id, { scope: "project", id: "demo" }, { usd: calm ? 100 : 5 });
 await core.config.configureAgent("local", god.id, coder.id, {
   model: { provider: "fake", model: "demo-model-small", effort: "low" },
   mode: "auto",
 });
-await core.config.setBudget("local", "human", { scope: "global", id: "local" }, { usd: 40 });
+await core.config.setBudget("local", "human", { scope: "global", id: "local" }, { usd: calm ? 800 : 40 });
 await core.config.setPolicy("local", god.id, {
   rules: [{ tool: "bash", match: "\\bnpm publish\\b", decision: "deny" }],
   humanOnly: ["git-push"],
@@ -4710,7 +4716,7 @@ if (process.env.DEMO_CLAUDE_ENGINE) {
 // opens with the simple interface and greets Riccardo.
 if (process.env.DEMO_TOPICS) {
   await setup.saveInterface("simple");
-  await setup.savePersonName("Riccardo");
+  await setup.savePersonName(process.env.DEMO_PERSON ?? "Riccardo");
   const it = (process.env.DEMO_TOPICS_LANG ?? "it") === "it";
   const at = (sessionId, body) =>
     core.store.append({ ownerId: "local", projectId: null, agentId: god.id, sessionId, body });

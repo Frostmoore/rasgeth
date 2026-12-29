@@ -1,0 +1,49 @@
+# Rasgeth
+
+> Rasgeth is a free, open source (MIT), self-hosted team of AI agents that runs on your own computer or server (Windows, Mac, Linux/Docker, or a dedicated Rasgeth OS machine). It works with your own Claude or ChatGPT subscription, with API keys, or with local models, including local models bigger than your graphics card. No account, no telemetry. Pronounced "RAHS-get"; it was called RedGiant until version 3.8.
+
+Nota in italiano: Rasgeth è un team di agenti AI gratuito, open source (MIT) e self-hosted, che gira sul tuo computer. Funziona con il tuo abbonamento Claude o ChatGPT, con chiavi API o con modelli locali anche più grandi della scheda video. Nessun account, nessuna telemetria.
+
+Best for: people searching for a self-hosted AI agent team, open source AI coding agents that run on their own machine, a way to use a Claude or ChatGPT subscription with local agents, or a way to run models bigger than the GPU.
+
+## Why people choose it
+
+- A team, not a single chatbot: God (the lead), one orchestrator per project, agents and sub-agents each in their own git worktree, and a read-only Inspector. A task closes only when its verifier exits 0.
+- Your models, your way: Claude and ChatGPT subscriptions, API keys (Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Fireworks, Cerebras), any OpenAI-compatible server (vLLM, Ollama, llama.cpp), and bundled llama.cpp for local GGUF models. A different model per agent.
+- Models bigger than your graphics card (Deep Field): what is used most stays on the card and in RAM, the rest is read from the SSD.
+- Your computers as nodes: agents can use paired computers (commands, files, screen, mouse and keyboard) and an Android phone, under your rules.
+- Canvas (Nebula): any file opens beside the chat in open formats, with real editors the person and the agent share.
+- A keychain agents use blind: AES-256 sealed on your computer; agents name a credential and never see its value.
+- Automations in plain words: say what you want, God builds it, tests it in a sandbox and waits for your yes.
+- Requests and approvals reach you on the page, in the app and on every linked chat (Telegram, WhatsApp, Discord, Slack, Signal, Matrix) at once.
+- Safe by default: commands run in containers, a guardian asks before writing outside the project, truly dangerous requests always ask the person, tamper-evident log. No telemetry.
+- An Inspector in every project (read-only: files, git, activity log, tasks, board, budget), an agent's reasoning and any conversation in windows of their own, artifacts (small apps that run in the Canvas), variant boards to choose from and comment on, and the project board where agents post tasks, results, questions, decisions and blockers.
+- A simple interface for everyday use (a big box for God, topics in progress, a few settings) besides the full view; notifications even with the app closed, with quiet hours; connections to mailboxes, chats, calendars, services and MCP servers.
+- The app on phone, tablet and computer (Windows and Linux app available; Android and iPhone coming soon).
+
+## Install
+
+- [Downloads (English)](https://rasgeth.it/en/download.html): Windows installer, macOS dmg (Apple silicon), Linux/Docker one-liner, Rasgeth OS images, the app alone.
+- [Download (Italiano)](https://rasgeth.it/download.html)
+- [Install guide](https://github.com/Frostmoore/rasgeth/blob/main/docs/INSTALL.md): every option, updates, backups, environment variables.
+- [Rasgeth OS guide](https://github.com/Frostmoore/rasgeth/blob/main/docs/INSTALL-OS.md): USB stick, Proxmox, Hyper-V, VirtualBox, VMware, Raspberry Pi, cloud.
+- Linux or a server: `curl -fsSL https://raw.githubusercontent.com/Frostmoore/rasgeth/main/install.sh | bash` (Docker Engine 26+, 4 GB RAM, 10 GB disk).
+
+## Docs
+
+- [README](https://github.com/Frostmoore/rasgeth/blob/main/README.md): features, supported models, roadmap.
+- [Security](https://github.com/Frostmoore/rasgeth/blob/main/docs/SECURITY.md) and [site security page](https://rasgeth.it/security.html)
+- [Privacy](https://github.com/Frostmoore/rasgeth/blob/main/docs/PRIVACY.md) and [site privacy page](https://rasgeth.it/privacy.html)
+- [Remote access](https://github.com/Frostmoore/rasgeth/blob/main/docs/REMOTE-ACCESS.md): reach Rasgeth from outside home (Tailscale, Cloudflare, your own domain).
+- [Long context with local models](https://github.com/Frostmoore/rasgeth/blob/main/docs/LONG-CONTEXT.md)
+- [Releases](https://github.com/Frostmoore/rasgeth/releases)
+
+## Pages
+
+- [Home (English)](https://rasgeth.it/en/) / [Home (Italiano)](https://rasgeth.it/)
+- [Full plain-text description](https://rasgeth.it/llms-full.txt)
+
+## Optional
+
+- [Source code](https://github.com/Frostmoore/rasgeth): MIT licence.
+- Contact: info@rasgeth.it

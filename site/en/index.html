@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en" data-theme="system" data-lang-fixed data-other="../index.html">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rasgeth: a free, open source team of AI agents on your own computer</title>
+<meta name="description" content="Rasgeth is a free, open source, self-hosted team of AI agents. Use your Claude or ChatGPT subscription, API keys or local models even bigger than your graphics card. Windows, Mac, Linux." />
+<meta name="theme-color" content="#04081f" />
+<link rel="canonical" href="https://rasgeth.it/en/" />
+<link rel="alternate" hreflang="it" href="https://rasgeth.it/" />
+<link rel="alternate" hreflang="en" href="https://rasgeth.it/en/" />
+<link rel="alternate" hreflang="x-default" href="https://rasgeth.it/en/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Rasgeth" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:locale:alternate" content="it_IT" />
+<meta property="og:url" content="https://rasgeth.it/en/" />
+<meta property="og:title" content="Rasgeth: a free, open source team of AI agents on your own computer" />
+<meta property="og:description" content="Rasgeth is a free, open source, self-hosted team of AI agents. Use your Claude or ChatGPT subscription, API keys or local models even bigger than your graphics card. Windows, Mac, Linux." />
+<meta property="og:image" content="https://rasgeth.it/assets/img/share.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Rasgeth: a crowned star smiling among its small stars, the agents" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Rasgeth: a free, open source team of AI agents on your own computer" />
+<meta name="twitter:description" content="Rasgeth is a free, open source, self-hosted team of AI agents. Use your Claude or ChatGPT subscription, API keys or local models even bigger than your graphics card. Windows, Mac, Linux." />
+<meta name="twitter:image" content="https://rasgeth.it/assets/img/share.jpg" />
+<meta name="color-scheme" content="light dark" />
+<meta name="referrer" content="no-referrer" />
+<link rel="icon" href="../assets/img/favicon.png" type="image/png" />
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png" />
+<script src="../assets/boot.js"></script>
+<link rel="stylesheet" href="../assets/site.css" />
+<link rel="stylesheet" href="../assets/mascot-motion.css" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "@id": "https://rasgeth.it/#software",
+  "name": "Rasgeth",
+  "alternateName": "RedGiant",
+  "description": "A free, open source, self-hosted team of AI agents that runs on your own computer: use your Claude or ChatGPT subscription, API keys or local models, even bigger than your graphics card.",
+  "url": "https://rasgeth.it/",
+  "image": "https://rasgeth.it/assets/img/share.jpg",
+  "applicationCategory": "DeveloperApplication",
+  "applicationSubCategory": "AI agents",
+  "operatingSystem": "Windows 10+, macOS 13+, Linux (Docker)",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+  },
+  "downloadUrl": "https://rasgeth.it/en/download.html",
+  "installUrl": "https://rasgeth.it/en/download.html",
+  "codeRepository": "https://github.com/Frostmoore/rasgeth",
+  "softwareHelp": "https://github.com/Frostmoore/rasgeth/blob/main/docs/INSTALL.md",
+  "featureList": [
+    "A hierarchical team of agents: God, orchestrators per project, agents, sub-agents and a read-only Inspector",
+    "Tasks that close only when their verifier passes",
+    "Claude and ChatGPT subscriptions, API keys and local models, even together, a different model per agent",
+    "Local models bigger than the graphics card, the rest read from the SSD (Deep Field)",
+    "Nodes: agents use files, programs and commands on your computers, and the app is a node",
+    "Canvas: any file in open formats beside the chat, with editors shared with the agent",
+    "Encrypted keychain that agents use by name without seeing the values",
+    "Automations, integrations and extensions in plain words",
+    "Requests and approvals on the page, the app and every linked chat at once",
+    "Notifications even with the app closed, with quiet hours",
+    "A read-only Inspector in every project, reasoning and conversations in windows of their own",
+    "Artifacts (small apps in the Canvas), variants side by side to choose from, and the project board",
+    "A simple interface for everyday use and a full view",
+    "Connections to mailboxes, chats, calendars, services and MCP servers",
+    "Safe by default, no telemetry, no account"
+  ],
+  "inLanguage": [
+    "it",
+    "en"
+  ],
+  "publisher": {
+    "@id": "https://rasgeth.it/#org"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://rasgeth.it/#website",
+  "url": "https://rasgeth.it/",
+  "name": "Rasgeth",
+  "inLanguage": [
+    "it",
+    "en"
+  ],
+  "publisher": {
+    "@id": "https://rasgeth.it/#org"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://rasgeth.it/#org",
+  "name": "Rasgeth",
+  "url": "https://rasgeth.it/",
+  "logo": "https://rasgeth.it/assets/img/logo.png",
+  "email": "info@rasgeth.it",
+  "sameAs": [
+    "https://github.com/Frostmoore/rasgeth"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "en",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How much does Rasgeth cost?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Nothing: Rasgeth is free and open source under the MIT licence, with no account and no paid tier. You only pay the model providers you choose to connect (a subscription or API keys); with a local model you pay nobody."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which models can I use?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The Claude and ChatGPT subscriptions, API keys for Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Fireworks and Cerebras, any OpenAI-compatible server (vLLM, Ollama, llama.cpp) and local GGUF models with the bundled llama.cpp. Every agent can have its own model."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use my Claude or ChatGPT subscription instead of API keys?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes: Rasgeth connects to the Claude subscription (through Anthropic's Agent SDK) and the ChatGPT one (through OpenAI's Codex app server) and shows the plan's limits in the header. Using a personal subscription in a third-party tool may not be allowed by the provider's terms: Rasgeth links them and asks you to read them before you turn it on."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens to my data?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "They stay on your computer or your server: conversations, projects, documents and the keychain. A cloud model receives only what the agent sends it; with a local model your conversations never leave the computer. Rasgeth sends no telemetry: it contacts GitHub to look for updates, reading public files and sending nothing about you."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What hardware do I need?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "With Docker, 4 GB of RAM and 10 GB of disk are enough (more for local models). Windows needs Windows 10 2004 or newer, 64-bit; the Mac an Apple silicon with macOS 13 or newer. Cloud models need no graphics card; for local ones, a model bigger than the card still runs, slower, reading the rest from RAM and the SSD."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use it from my phone?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Rasgeth's page has a phone layout you can install as an app, reachable from outside home through Tailscale, Cloudflare or your own domain, and you can talk to God from chats (Telegram, WhatsApp, Discord, Slack, Signal, Matrix). The app for Windows and Linux is already out; the ones for Android and iPhone are coming soon."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How is it different from a cloud coding assistant or a single-agent CLI?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rasgeth runs on your own computer or server, not on someone else's service. It is a hierarchical team (God, orchestrators per project, agents and sub-agents, a read-only Inspector) rather than a single assistant; a task closes only when its verifier passes; agents use keys by name without seeing them; requests reach you on the page and on every linked chat. You can connect a subscription, keys or a local model, even together."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need to be a programmer to use it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. There is a simple interface, with a big box to ask for what you need, your topics in progress and a few settings, with no agents or tools in sight. Whoever wants to see how it works inside can switch to the full view whenever they like, on each device."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What licence is it under?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "MIT: use it, change it, even sell it. The code is on GitHub (Frostmoore/rasgeth) and every release is signed with Rasgeth's update key."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I update it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "On Windows and Mac it updates itself, downloading only the files that changed; on Linux and Docker you run the installer again, which keeps your configuration; Rasgeth OS brings itself to the latest version. If an update does not come up, the previous version keeps running."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is it safe to let agents work on their own?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It is safe by default: commands run in containers, a guardian asks before anything is written outside the project, and the truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always reach you, whatever setting you choose. Every step goes to a tamper-evident log. The Security and Privacy pages have the details."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="../assets/img/logo.png" alt="" width="32" height="32" /><span>Rasgeth</span></a>
+    <nav class="nav" aria-label="Main">
+      <a class="hide-s" href="#features">Features</a>
+      <a class="hide-m" href="#how">How it works</a>
+      <a class="hide-m" href="#faq">FAQ</a>
+      <a href="download.html"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-download" /></svg>Download</a>
+      <a href="https://github.com/Frostmoore/rasgeth" aria-label="Rasgeth on GitHub"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#b-github" /></svg><span class="hide-s">GitHub</span></a>
+    </nav>
+    <div class="prefs">
+      <div class="seg" role="group" aria-label="Language">
+        <a href="../index.html" hreflang="it" data-set-lang="it" title="Italiano" aria-label="Italiano">IT</a>
+        <span aria-current="true" title="English">EN</span>
+      </div>
+      <div class="seg" role="group" aria-label="Theme">
+        <button type="button" data-set-theme="system" aria-pressed="true" title="System theme" aria-label="System theme"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-monitor" /></svg></button>
+        <button type="button" data-set-theme="light" aria-pressed="false" title="Light theme" aria-label="Light theme"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-sun" /></svg></button>
+        <button type="button" data-set-theme="dark" aria-pressed="false" title="Dark theme" aria-label="Dark theme"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-moon" /></svg></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Open source · self-hosted · MIT licence</p>
+      <h1>Your own team of AI agents, on your own computer.</h1>
+      <p class="lead">Rasgeth is a free, open source team of AI agents: it codes, automates and creates with the models you choose, your own Claude or ChatGPT subscription, your API keys or local models even bigger than your graphics card.</p>
+      <div class="btns">
+        <a class="btn primary big" href="download.html" data-os-dl data-linux-href="download.html#linux" data-phone-href="download.html#companion" data-label-windows="Download for Windows" data-label-mac="Download for Mac" data-label-linux="Download for Linux" data-label-android="See the downloads" data-label-ios="See the downloads"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-download" /></svg><span data-os-label>Download Rasgeth</span></a>
+        <a class="btn big" href="#how"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-arrowright" /></svg>See how it works</a>
+      </div>
+      <p class="hero-note">Windows, Mac, Linux and Rasgeth OS · <a href="download.html">all downloads</a><span hidden> · latest version <strong data-latest-v></strong></span></p>
+      <img class="shot" src="../assets/img/shots/en/team.png" width="1440" height="780" fetchpriority="high" alt="God split a release among three sub-agents: one of them waits for your permission, background commands run beside the chat" />
+    </div>
+  </div>
+
+  <section id="thirty" aria-labelledby="h-thirty">
+    <div class="wrap">
+      <h2 id="h-thirty">Rasgeth in 30 seconds</h2>
+      <ul class="facts">
+        <li><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-check" /></svg></span><h3>Free and open source</h3><p>MIT licence, no account, no paid tier.</p></li>
+        <li><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-monitor" /></svg></span><h3>On your own computer</h3><p>Self-hosted on Windows, Mac, Linux and servers, or on a Rasgeth OS machine. Your data stays yours.</p></li>
+        <li><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-users" /></svg></span><h3>A team of agents</h3><p>God leads, an orchestrator per project, agents and sub-agents work in parallel.</p></li>
+        <li><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-cloud" /></svg></span><h3>Your models, your way</h3><p>Claude or ChatGPT subscription, API keys or local models: even all together.</p></li>
+        <li><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-phone" /></svg></span><h3>The app on every device</h3><p>Phone, tablet and computer; from chats such as Telegram and WhatsApp too.</p></li>
+        <li><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-shield" /></svg></span><h3>Safe by default</h3><p>The dangerous part is always your call. No telemetry.</p></li>
+      </ul>
+      <p class="say">Pronounced «ràs-ghet» (RAHS-get, with a hard g), after Rasalgethi, the star at the head of Hercules. Until 3.8 it was called RedGiant: same project, new name.</p>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="h-features" class="intro">
+    <div class="wrap">
+      <h2 id="h-features">The features that make the difference</h2>
+      <p class="dimmed">Seven things you get in Rasgeth, and rarely all together elsewhere.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-team">
+    <div class="wrap">
+      <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-tree" /></svg>A team, not a chatbot</div>
+      <h3 class="h2" id="h-team">Talk to God: a team of agents works for you</h3>
+      <p class="dimmed">God runs your projects; each project has an orchestrator that creates agents (each in its own git worktree) and sub-agents, hands out the tasks and merges the work. From the browser, your phone or a chat.</p>
+      <ul class="mascots chain">
+<!-- mascots:hierarchy -->
+<li class="masc-card"><span class="mascot" style="--j:0.00"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-idle" viewBox="0 0 100 100" width="64" height="64" style="--h:55;--c:0.13;--h2:205;--k0:0.564;--k1:0.901;--k2:0.158;--k3:0.925;--k4:0.341;--k5:0.046;--k6:0.15;--k7:0.886;--k8:0.159;--k9:0.726;--k10:0.76;--k11:0.823;--k12:0.239;--k13:0.273;--k14:0.171;--k15:0.544" aria-hidden="true"><defs><radialGradient id="hierarchy0-b" cx=".4" cy=".36" r=".72"><stop offset="0" stop-color="#fffae4"/><stop offset=".45" stop-color="#ffe69d"/><stop offset=".85" stop-color="#ffbd4f"/><stop offset="1" stop-color="#af711f"/></radialGradient><radialGradient id="hierarchy0-h"><stop offset=".5" stop-color="#ffbd4f" stop-opacity=".5"/><stop offset="1" stop-color="#ffbd4f" stop-opacity="0"/></radialGradient><clipPath id="hierarchy0-c"><circle cx="50" cy="61" r="28.5"/></clipPath><linearGradient id="hierarchy0-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".45" stop-color="#f5c04a"/><stop offset="1" stop-color="#c9861a"/></linearGradient></defs><g transform="translate(7.5 13.5) scale(0.85)"><g class="hal" style="transform-origin:50px 61px"><circle cx="50" cy="61" r="42" fill="url(#hierarchy0-h)" opacity=".9"/></g></g><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g transform="translate(7.5 13.5) scale(0.85)"><circle cx="50" cy="61" r="28.5" fill="url(#hierarchy0-b)" stroke="#af711f" stroke-width="2"/><ellipse cx="37" cy="47" rx="6.5" ry="3.4" fill="#fff" opacity=".6" transform="rotate(-35 37 47)"/><path d="M27 43Q50 30 73 43" fill="none" stroke="#8a5a00" stroke-width="5.4" stroke-linecap="round"/><path d="M27 43Q50 30 73 43" fill="none" stroke="#f5c04a" stroke-width="3" stroke-linecap="round"/><path d="M50 30.5L55 36.5L50 42.5L45 36.5Z" fill="#e5371f" stroke="#7d1b12" stroke-width="1.4" stroke-linejoin="round"/><path d="M48.2 35.2L50 33L51 34.4" fill="none" stroke="#fff" stroke-width="1" opacity=".8" stroke-linecap="round"/><g class="eyes" style="transform-origin:50px 59px"><path d="M33.6 58.4Q39 63.6 44.4 58.4" fill="none" stroke="#1b1e27" stroke-width="2.8" stroke-linecap="round"/><path d="M55.6 58.4Q61 63.6 66.4 58.4" fill="none" stroke="#1b1e27" stroke-width="2.8" stroke-linecap="round"/></g><g class="eyw" opacity="0" style="transform-origin:50px 59px"><ellipse cx="39" cy="59" rx="6" ry="6.4" fill="#1b1e27"/><circle cx="41" cy="56.7" r="2.3" fill="#fff"/><circle cx="36.8" cy="61.4" r="1" fill="#fff"/><ellipse cx="61" cy="59" rx="6" ry="6.4" fill="#1b1e27"/><circle cx="63" cy="56.7" r="2.3" fill="#fff"/><circle cx="58.8" cy="61.4" r="1" fill="#fff"/></g><ellipse cx="30.5" cy="67" rx="5.4" ry="3.7" fill="#ff7a6a" opacity="0.6"/><ellipse cx="69.5" cy="67" rx="5.4" ry="3.7" fill="#ff7a6a" opacity="0.6"/><g class="mouth" style="transform-origin:50px 68px"><path d="M44.5 68Q50 73.2 55.5 68" fill="none" stroke="#1b1e27" stroke-width="2.6" stroke-linecap="round"/></g><g class="yn" opacity="0" style="transform-origin:50px 69px"><ellipse cx="50" cy="69" rx="3.6" ry="4.2" fill="#1b1e27"/><ellipse cx="50" cy="71.4" rx="2.1" ry="1.3" fill="#ff8f9c"/></g><g class="gl" opacity="0" style="transform-origin:50px 31px"><path d="M50 26.8L51.1 29.9L54.2 31L51.1 32.1L50 35.2L48.9 32.1L45.8 31L48.9 29.9Z" fill="#fff"/></g><g class="bub" opacity="0" style="transform-origin:60px 66px"><circle cx="60" cy="66" r="3.8" fill="#dff1ff" fill-opacity=".6" stroke="#8dbbe0" stroke-width="1.1"/><circle cx="58.7" cy="64.7" r=".9" fill="#fff"/></g><g class="pop" opacity="0" style="transform-origin:60px 66px"><path d="M60 62v-2.4M63.6 63.6l1.8-1.6M56.4 63.6l-1.8-1.6M64.4 67h2.2M55.6 67h-2.2" fill="none" stroke="#8dbbe0" stroke-width="1.2" stroke-linecap="round"/></g></g></g></g><g class="mk idle" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g class="z3" opacity="0" style="transform-origin:81.5px 13px"><path d="M78 9h7l-7 8h7"/></g><g class="z1" style="transform-origin:81.5px 13px"><path d="M78 9h7l-7 8h7"/></g><g class="z2" style="transform-origin:91.5px 5px"><path d="M89 2h5l-5 6h5"/></g></g></svg></span><strong>Demi-God</strong><small>on the chats</small></li>
+<li class="masc-card"><span class="mascot" style="--j:0.37"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-active" viewBox="0 0 100 100" width="64" height="64" style="--h:25;--c:0.13;--h2:175;--k0:0.509;--k1:0.402;--k2:0.321;--k3:0.769;--k4:0.371;--k5:0.456;--k6:0.955;--k7:0.882;--k8:0.741;--k9:0.8;--k10:0.339;--k11:0.06;--k12:0.781;--k13:0.938;--k14:0.2;--k15:0.758" aria-hidden="true"><defs><radialGradient id="hierarchy1-b" cx=".4" cy=".36" r=".72"><stop offset="0" stop-color="#ffb45a"/><stop offset=".45" stop-color="#f45a26"/><stop offset=".85" stop-color="#d8311a"/><stop offset="1" stop-color="#8f1d12"/></radialGradient><radialGradient id="hierarchy1-h"><stop offset=".5" stop-color="#d8311a" stop-opacity=".5"/><stop offset="1" stop-color="#d8311a" stop-opacity="0"/></radialGradient><clipPath id="hierarchy1-c"><circle cx="50" cy="61" r="28.5"/></clipPath><linearGradient id="hierarchy1-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".45" stop-color="#f5c04a"/><stop offset="1" stop-color="#c9861a"/></linearGradient></defs><g class="hal" style="transform-origin:50px 61px"><circle cx="50" cy="61" r="42" fill="url(#hierarchy1-h)" opacity=".8"/></g><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><path d="M8 66A43 12 -14 0 1 92 46" fill="none" stroke="#ffb36b" stroke-width="1.2" opacity=".55"/><g class="orbb" opacity="0" style="transform-origin:17px 70.5px"><circle cx="17" cy="70.5" r="4.59" fill="#ffe7a0" stroke="#c98a1a" stroke-width="0.9"/><circle cx="15.44" cy="70.17" r="0.61" fill="#1b1e27"/><circle cx="18.56" cy="70.17" r="0.61" fill="#1b1e27"/><path d="M15.85 71.73Q17 72.71 18.15 71.73" fill="none" stroke="#1b1e27" stroke-width="0.57" stroke-linecap="round"/></g><g class="orbb2" opacity="1" style="transform-origin:83px 41.5px"><circle cx="83" cy="41.5" r="4.59" fill="#fff4d6" stroke="#c9a35a" stroke-width="0.9"/><circle cx="81.44" cy="41.17" r="0.61" fill="#1b1e27"/><circle cx="84.56" cy="41.17" r="0.61" fill="#1b1e27"/><path d="M81.85 42.73Q83 43.71 84.15 42.73" fill="none" stroke="#1b1e27" stroke-width="0.57" stroke-linecap="round"/></g><g class="orbb3" opacity="0" style="transform-origin:81.29px 56.45px"><circle cx="81.2905" cy="56.4485" r="4.59" fill="#ff9a72" stroke="#b0412a" stroke-width="0.9"/><circle cx="79.73" cy="56.12" r="0.61" fill="#1b1e27"/><circle cx="82.85" cy="56.12" r="0.61" fill="#1b1e27"/><path d="M80.14 57.68Q81.2905 58.66 82.44 57.68" fill="none" stroke="#1b1e27" stroke-width="0.57" stroke-linecap="round"/></g><circle cx="50" cy="61" r="28.5" fill="url(#hierarchy1-b)" stroke="#a3200f" stroke-width="1.6"/><g clip-path="url(#hierarchy1-c)" fill="none" stroke-linecap="round"><path d="M18 52C30 44 42 56 56 47S76 44 84 50" stroke="#ffcf6b" stroke-width="3.2" opacity=".45"/><path d="M24 82C36 74 48 86 62 78S78 76 86 70" stroke="#c4261a" stroke-width="5" opacity=".35"/><path d="M30 88C44 84 56 92 70 86" stroke="#c4261a" stroke-width="3" opacity=".3"/></g><ellipse cx="37" cy="44" rx="7" ry="3.6" fill="#fff" opacity=".3" transform="rotate(-35 37 44)"/><g class="eyes" style="transform-origin:50px 57px"><path d="M32.9 58.8Q38.5 50.8 44.1 58.8" fill="none" stroke="#1b1e27" stroke-width="3.3" stroke-linecap="round"/><path d="M55.9 58.8Q61.5 50.8 67.1 58.8" fill="none" stroke="#1b1e27" stroke-width="3.3" stroke-linecap="round"/></g><ellipse cx="30.5" cy="65.5" rx="5.4" ry="3.7" fill="#ff5f5f" opacity="0.55"/><ellipse cx="69.5" cy="65.5" rx="5.4" ry="3.7" fill="#ff5f5f" opacity="0.55"/><g class="mouth" style="transform-origin:50px 66px"><path d="M44.5 66Q50 71.2 55.5 66" fill="none" stroke="#1b1e27" stroke-width="2.6" stroke-linecap="round"/></g><path d="M92 46A43 12 -14 0 1 8 66" fill="none" stroke="#ffb36b" stroke-width="1.4" opacity=".8"/><g class="orbf" opacity="1" style="transform-origin:17px 70.5px"><circle cx="17" cy="70.5" r="5.6" fill="#ffe7a0" stroke="#c98a1a" stroke-width="1.1"/><circle cx="15.1" cy="70.1" r="0.75" fill="#1b1e27"/><circle cx="18.9" cy="70.1" r="0.75" fill="#1b1e27"/><path d="M15.6 72Q17 73.2 18.4 72" fill="none" stroke="#1b1e27" stroke-width="0.7" stroke-linecap="round"/></g><g class="orbf2" opacity="0" style="transform-origin:83px 41.5px"><circle cx="83" cy="41.5" r="5.6" fill="#fff4d6" stroke="#c9a35a" stroke-width="1.1"/><circle cx="81.1" cy="41.1" r="0.75" fill="#1b1e27"/><circle cx="84.9" cy="41.1" r="0.75" fill="#1b1e27"/><path d="M81.6 43Q83 44.2 84.4 43" fill="none" stroke="#1b1e27" stroke-width="0.7" stroke-linecap="round"/></g><g class="orbf3" opacity="1" style="transform-origin:81.29px 56.45px"><circle cx="81.2905" cy="56.4485" r="5.6" fill="#ff9a72" stroke="#b0412a" stroke-width="1.1"/><circle cx="79.39" cy="56.05" r="0.75" fill="#1b1e27"/><circle cx="83.19" cy="56.05" r="0.75" fill="#1b1e27"/><path d="M79.89 57.95Q81.2905 59.15 82.69 57.95" fill="none" stroke="#1b1e27" stroke-width="0.7" stroke-linecap="round"/></g><g transform="translate(63 35.5) rotate(18) scale(0.8)"><path d="M-11 0L-12.5 -11.5L-5.2 -4.6L0 -14L5.2 -4.6L12.5 -11.5L11 0Z" fill="url(#hierarchy1-g)" stroke="#8a5a00" stroke-width="2.13" stroke-linejoin="round"/><rect x="-11.6" y="-3.2" width="23.2" height="4.6" rx="1.6" fill="#f2b632" stroke="#8a5a00" stroke-width="2.13"/><g fill="#ffe9a6" stroke="#8a5a00" stroke-width="1.38"><circle cx="-12.5" cy="-11.5" r="2.5"/><circle cx="0" cy="-14" r="2.8"/><circle cx="12.5" cy="-11.5" r="2.5"/></g><circle cx="0" cy="-.9" r="1.5" fill="#e5371f"/></g><g class="gl" opacity="0" style="transform-origin:66.46px 24.85px"><path d="M66.46 20.650000000000002L67.55999999999999 23.75L70.66 24.85L67.55999999999999 25.950000000000003L66.46 29.05L65.36 25.950000000000003L62.25999999999999 24.85L65.36 23.75Z" fill="#fff"/></g></g></g></svg></span><strong>God</strong><small>runs Rasgeth</small></li>
+<li class="masc-card"><span class="mascot" style="--j:0.74"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-think" viewBox="0 0 100 100" width="64" height="64" style="--h:268;--c:0.13;--h2:58;--k0:0.482;--k1:0.703;--k2:0.787;--k3:0.696;--k4:0.917;--k5:0.981;--k6:0.752;--k7:0.868;--k8:0.568;--k9:0.011;--k10:0.664;--k11:0.797;--k12:0.837;--k13:0.748;--k14:0.673;--k15:0.254" aria-hidden="true"><defs><clipPath id="hierarchy2-"><path d="M50 31a29.5 29.5 0 1 1 0 59a29.5 29.5 0 1 1 0-59Z"/></clipPath></defs><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g><g class="hb" style="transform-origin:50px 35px"><path d="M50 34Q47 24 52 19" fill="none" class="so" stroke-width="2.4" stroke-linecap="round"/><circle cx="52.5" cy="16.5" r="4" class="l so" stroke-width="2"/></g><ellipse cx="39" cy="89.5" rx="7" ry="3.6" class="o"/><ellipse cx="61" cy="89.5" rx="7" ry="3.6" class="o"/><path d="M50 31a29.5 29.5 0 1 1 0 59a29.5 29.5 0 1 1 0-59Z" class="b so" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#hierarchy2-)"><ellipse cx="50" cy="81" rx="17" ry="11" class="l" opacity=".85"/><ellipse cx="50" cy="100" rx="42" ry="14" class="o" opacity=".22"/></g><ellipse cx="35.75" cy="44" rx="6.5" ry="3.6" fill="#fff" opacity=".4" transform="rotate(-38 35.75 44)"/><g class="eyes" style="transform-origin:50px 55px"><circle cx="41" cy="54" r="3.4" fill="#1b1e27"/><circle cx="42.6" cy="52.699999999999996" r="1" fill="#fff"/><circle cx="59" cy="54" r="3.4" fill="#1b1e27"/><circle cx="60.6" cy="52.699999999999996" r="1" fill="#fff"/></g><g class="mouth" style="transform-origin:50px 69px"><path d="M43.5 68Q50 74 56.5 68" fill="none" stroke="#1b1e27" stroke-width="2.4" stroke-linecap="round"/><path d="M48.6 70.6h3v2.4a1.5 1.5 0 0 1-3 0Z" fill="#fff" stroke="#1b1e27" stroke-width="1"/></g><g class="hs" style="transform-origin:50px 54px"><path d="M23 54C23 15 77 15 77 54" fill="none" stroke="#2b2f3a" stroke-width="3.4" stroke-linecap="round"/><rect x="18" y="47" width="9" height="15" rx="4" fill="#2b2f3a"/><rect x="73" y="47" width="9" height="15" rx="4" fill="#2b2f3a"/><path d="M23 60Q25 73 40.5 72.5" fill="none" stroke="#2b2f3a" stroke-width="2.2" stroke-linecap="round"/><circle cx="39.5" cy="72.5" r="2.6" fill="#2b2f3a"/><circle class="hsled" cx="77.5" cy="54.5" r="1.6"/></g></g></g></g><g class="mk think"><g class="tc1" opacity="0.5" style="transform-origin:64.5px 25.5px"><circle cx="64.5" cy="25.5" r="1.7"/></g><g class="tc2" opacity="0.5" style="transform-origin:68.5px 20px"><circle cx="68.5" cy="20" r="2.3"/></g><g class="d1" opacity="0.35" style="transform-origin:74px 13px"><circle cx="74" cy="13" r="3.2"/></g><g class="d2" opacity="0.65" style="transform-origin:83px 13px"><circle cx="83" cy="13" r="3.2"/></g><g class="d3" opacity="1" style="transform-origin:92px 13px"><circle cx="92" cy="13" r="3.2"/></g></g></svg></span><strong>Orchestrator</strong><small>one per project</small></li>
+<li class="masc-card"><span class="mascot" style="--j:1.11"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-work" viewBox="0 0 100 100" width="64" height="64" style="--h:245;--c:0.13;--h2:35;--k0:0.101;--k1:0.047;--k2:0.586;--k3:0.948;--k4:0.093;--k5:0.175;--k6:0.578;--k7:0.359;--k8:0.303;--k9:0.914;--k10:0.842;--k11:0.688;--k12:0.221;--k13:0.675;--k14:0.741;--k15:0.321" aria-hidden="true"><defs><clipPath id="hierarchy3-"><path d="M50 26C65 26 72 38 73 54C74 68 82 76 82 83C82 88 79 90 74 90H26C21 90 18 88 18 83C18 76 26 68 27 54C28 38 35 26 50 26Z"/></clipPath></defs><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g><path d="M50 26C65 26 72 38 73 54C74 68 82 76 82 83C82 88 79 90 74 90H26C21 90 18 88 18 83C18 76 26 68 27 54C28 38 35 26 50 26Z" class="b so" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#hierarchy3-)"><circle cx="27" cy="73" r="5" class="l" opacity=".8"/><circle cx="74" cy="64" r="4" class="l" opacity=".8"/><circle cx="68" cy="83" r="5.5" class="l" opacity=".8"/><ellipse cx="50" cy="100" rx="42" ry="14" class="o" opacity=".22"/></g><ellipse cx="40.25" cy="39" rx="6.5" ry="3.6" fill="#fff" opacity=".4" transform="rotate(-38 40.25 39)"/><ellipse cx="31" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><ellipse cx="69" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><g class="eyes" style="transform-origin:50px 55px"><ellipse cx="40.5" cy="55" rx="6" ry="7" fill="#fff" stroke="#1b1e27" stroke-width="1.8"/><circle cx="41.7" cy="56.4" r="3.5" fill="#1b1e27"/><circle cx="42.7" cy="55.2" r="1.1" fill="#fff"/><ellipse cx="59.5" cy="55" rx="6" ry="7" fill="#fff" stroke="#1b1e27" stroke-width="1.8"/><circle cx="58.3" cy="56.4" r="3.5" fill="#1b1e27"/><circle cx="59.3" cy="55.2" r="1.1" fill="#fff"/></g><g class="mouth" style="transform-origin:50px 69px"><path d="M44.5 69.5Q51 73 56.5 67" fill="none" stroke="#1b1e27" stroke-width="2.4" stroke-linecap="round"/></g><g class="hf" style="transform-origin:50px 30px"><path d="M50 28V19" class="so" stroke-width="2.4" stroke-linecap="round"/><path d="M50 20C45 11 36 13 37 20C41 23 47 23 50 20Z" class="l so" stroke-width="2" stroke-linejoin="round"/><path d="M50 19C54 12 61 13 61 18C58 21 53 21 50 19Z" class="l so" stroke-width="2" stroke-linejoin="round"/></g><g class="hand" style="transform-origin:21px 73px"><circle cx="21" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="tool" style="transform-origin:79px 73px"><g transform="translate(79 73) rotate(18)"><path d="M-1.9 -3V-17M1.9 -3V-17" class="so" stroke-width="1.5"/><rect x="-1.9" y="-17" width="3.8" height="14" fill="#b7bdc8"/><path d="M-6 -22.5a6 6 0 1 0 12 0l-2.6 0l0 -4.2a6 6 0 0 0 -6.8 0l0 4.2Z" fill="#b7bdc8" class="so" stroke-width="1.6" stroke-linejoin="round"/></g><circle cx="79" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="spk" opacity="0" style="transform-origin:80px 45px"><path d="M80 41v-4.4M83.6 42.6l3-3M76.4 42.6l-3-3M84.4 46h4" fill="none" stroke="#ffc94a" stroke-width="2" stroke-linecap="round"/></g></g></g></g><g class="mk work" fill="none" stroke-width="2.4" stroke-linecap="round"><g class="w1" style="transform-origin:9px 60px"><path d="M9 54q-3 6 0 12"/></g><g class="w2" style="transform-origin:4px 60px"><path d="M4 50q-4.5 10 0 20"/></g></g></svg></span><strong>Agents</strong><small>each in its own worktree</small></li>
+<li class="masc-card"><span class="mascot" style="--j:1.48"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-work" viewBox="0 0 100 100" width="64" height="64" style="--h:245;--c:0.13;--h2:35;--k0:0.21;--k1:0.044;--k2:0.29;--k3:0.955;--k4:0.546;--k5:0.794;--k6:0.38;--k7:0.098;--k8:0.696;--k9:0.082;--k10:0.462;--k11:0.288;--k12:0.231;--k13:0.276;--k14:0.842;--k15:0.223" aria-hidden="true"><defs><clipPath id="hierarchy4-"><path d="M50 26C65 26 72 38 73 54C74 68 82 76 82 83C82 88 79 90 74 90H26C21 90 18 88 18 83C18 76 26 68 27 54C28 38 35 26 50 26Z"/></clipPath></defs><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g transform="translate(10 18) scale(.8)"><path d="M50 26C65 26 72 38 73 54C74 68 82 76 82 83C82 88 79 90 74 90H26C21 90 18 88 18 83C18 76 26 68 27 54C28 38 35 26 50 26Z" class="b so" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#hierarchy4-)"><circle cx="27" cy="73" r="5" class="l" opacity=".8"/><circle cx="74" cy="64" r="4" class="l" opacity=".8"/><circle cx="68" cy="83" r="5.5" class="l" opacity=".8"/><ellipse cx="50" cy="100" rx="42" ry="14" class="o" opacity=".22"/></g><ellipse cx="40.25" cy="39" rx="6.5" ry="3.6" fill="#fff" opacity=".4" transform="rotate(-38 40.25 39)"/><ellipse cx="31" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><ellipse cx="69" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><g class="eyes" style="transform-origin:50px 55px"><ellipse cx="40" cy="55" rx="5" ry="5.5" fill="#1b1e27"/><circle cx="41.7" cy="53" r="1.8" fill="#fff"/><ellipse cx="60" cy="55" rx="5" ry="5.5" fill="#1b1e27"/><circle cx="61.7" cy="53" r="1.8" fill="#fff"/></g><g class="mouth" style="transform-origin:50px 69px"><path d="M43 68Q46.5 73 50 68.5Q53.5 73 57 68" fill="none" stroke="#1b1e27" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g><g class="hf" style="transform-origin:50px 30px"><path d="M50 28V19" class="so" stroke-width="2.4" stroke-linecap="round"/><path d="M50 20C45 11 36 13 37 20C41 23 47 23 50 20Z" class="l so" stroke-width="2" stroke-linejoin="round"/><path d="M50 19C54 12 61 13 61 18C58 21 53 21 50 19Z" class="l so" stroke-width="2" stroke-linejoin="round"/></g><g class="hand" style="transform-origin:21px 73px"><circle cx="21" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="tool" style="transform-origin:79px 73px"><g transform="translate(79 73) rotate(18)"><rect x="-3" y="-13" width="6" height="10" rx="2.5" class="tint2 so" stroke-width="1.5"/><rect x="-1" y="-26" width="2" height="13" fill="#b7bdc8" class="so" stroke-width="1"/></g><circle cx="79" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="spk" opacity="0" style="transform-origin:80px 45px"><path d="M80 41v-4.4M83.6 42.6l3-3M76.4 42.6l-3-3M84.4 46h4" fill="none" stroke="#ffc94a" stroke-width="2" stroke-linecap="round"/></g></g></g></g><g class="mk work" fill="none" stroke-width="2.4" stroke-linecap="round"><g class="w1" style="transform-origin:9px 60px"><path d="M9 54q-3 6 0 12"/></g><g class="w2" style="transform-origin:4px 60px"><path d="M4 50q-4.5 10 0 20"/></g></g></svg></span><strong>Sub-agents</strong><small>short-lived</small></li>
+<!-- /mascots:hierarchy -->
+      </ul>
+      <div class="trio">
+        <div class="card"><h4><svg class="i ok-i" aria-hidden="true"><use href="../assets/icons.svg#i-check" /></svg>Tasks that really close</h4>
+          <p>A task closes only with a verifier that passes, or the reason it cannot be tested. An agent that stops early is reminded.</p></div>
+        <div class="card"><h4><svg class="i ok-i" aria-hidden="true"><use href="../assets/icons.svg#i-layers" /></svg>A model per agent</h4>
+          <p>Each agent can have its own model and effort; a fallback model picks up an abandoned task.</p></div>
+        <div class="card"><h4><svg class="i ok-i" aria-hidden="true"><use href="../assets/icons.svg#i-users" /></svg>A read-only Inspector</h4>
+          <p>Every project has an Inspector that answers questions about the work without touching anything.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="h-local">
+    <div class="wrap feature">
+      <div class="text">
+        <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-cpu" /></svg>Local models · Deep Field</div>
+        <h3 class="h2" id="h-local">Models bigger than your graphics card</h3>
+        <p>A model bigger than the card still runs: it keeps what is used most on the card and in RAM and reads the rest from the SSD; in mixture-of-experts models the recently used experts stay on the card and the next ones are loaded ahead.</p>
+        <ul>
+          <li>llama.cpp bundled and native: CUDA or Vulkan on Windows, Metal on the Mac.</li>
+          <li>Pick a GGUF from Hugging Face and Rasgeth estimates how fast it will run on your computer before you download it.</li>
+          <li>The cache is saved on disk: a long conversation does not start over, even after a restart.</li>
+        </ul>
+      </div>
+      <div class="media"><img class="shot" src="../assets/img/shots/en/local-models.png" width="898" height="817" loading="lazy" decoding="async" alt="This computer: the graphics card, the RAM and the SSD, with SSD stream switched on" /></div>
+    </div>
+    <div class="wrap made" aria-labelledby="h-made">
+      <h3 class="h2" id="h-made">How we did it: llama.cpp, changed by us</h3>
+      <p class="lead-s">Rasgeth bundles llama.cpp with a few changes of our own, public as patches. Here is what they do and what we measured.</p>
+      <div class="made-grid">
+        <div class="made-card">
+          <div class="made-num">7,9 → 50 <small>t/s</small></div>
+          <h4>A million tokens on a 16 GB card</h4>
+          <p>In models with sliding-window layers only a few layers look at the whole context: their cache goes to RAM and the model stays on the card. The CPU attends to that part with our own code (AVX-512 VNNI, 49-60 GB/s instead of about 8), and its result joins the card's attention as extra rows: the maths stays exact, the same tokens as the stock engine.</p>
+          <p class="made-res">Inkling 2 Mini (26B mixture of experts) with 1M context booked: from 7.9 to 50 tokens per second in a short conversation; with a long prompt, reading from 44 to 502 t/s.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">+36-46%</div>
+          <h4>Experts arrive before they are needed</h4>
+          <p>When a model's experts live in RAM, llama.cpp copies them to the card and the card waits. Our change copies the next step's experts on a second stream while the card computes the current ones.</p>
+          <p class="made-res">Qwen3 30B A3B, prompt reading: from 2832 to 3844 t/s, and from 3297 to 4807 with the weights pinned in memory. Writing answers is unchanged. Experimental, off by default.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">SSD</div>
+          <h4>A model bigger than the card, all the same</h4>
+          <p>What is used most stays on the card and in RAM, the rest is read from the SSD; in mixture-of-experts models the recently used experts stay on the card. Rasgeth tries three ways of splitting the card between experts and context, measures, and keeps the fastest.</p>
+          <p class="made-res">And before you download a model from Hugging Face it tells you how fast it will run on your computer.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">+13-20%</div>
+          <h4>Less work when the weights are in RAM</h4>
+          <p>Many of a model's activations are almost zero: for the weights in RAM our change skips the columns that do not matter. The right threshold differs from model to model, and we measure it before using it.</p>
+          <p class="made-res">Qwen3 14B with part of the weights in RAM: 13 to 20% faster with 57-60% of activations skipped. Experimental.</p>
+        </div>
+        <div class="made-card">
+          <div class="made-num">Persistar</div>
+          <h4>The conversation does not start over</h4>
+          <p>The context the model has already read is saved on disk and found again by the start of the conversation, even after a restart: a long conversation resumes at once instead of being read again.</p>
+        </div>
+      </div>
+      <p class="made-note">Measured on one computer: NVIDIA RTX 4080 SUPER 16 GB, AMD Ryzen 9 9900X, 64 GB of RAM, Windows, llama.cpp b12679. The changes are public: <a href="https://github.com/Frostmoore/rasgeth/tree/main/engine/llama-patches">engine/llama-patches</a> · <a href="https://github.com/Frostmoore/rasgeth/blob/main/docs/LONG-CONTEXT.md">how we got the long context</a>.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-nodes">
+    <div class="wrap feature flip">
+      <div class="media stack">
+        <div class="tree" role="img" aria-label="Your Rasgeth linked to four nodes: your computer with the app, your Android phone, a mini PC with local models and a server for commands">
+          <div class="node main"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-nodes" /></svg><div>Your Rasgeth<small>picks what runs where</small></div></div>
+          <div class="stem"></div>
+          <div class="kids">
+            <div class="node"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-monitor" /></svg><div>Your computer<small>the app: commands, files, screen</small></div></div>
+            <div class="node"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#b-android" /></svg><div>Android phone<small>files, commands, screen</small></div></div>
+            <div class="node"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-cpu" /></svg><div>Mini PC<small>local models</small></div></div>
+            <div class="node"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-server" /></svg><div>Server<small>sandboxes and commands</small></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="text">
+        <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-nodes" /></svg>Nodes</div>
+        <h3 class="h2" id="h-nodes">Your computers, driven from the app</h3>
+        <p>One Rasgeth pairs the others as nodes, with a one-time code and an encrypted channel. Each node offers what it has (sandboxes and commands, local models, room for backups) and you choose what runs where, with the same permissions and the same guardian.</p>
+        <p>Every agent knows which machine it runs on and which others it can reach (name, system, hardware, addresses), so it works on your files, programs and commands where they are.</p>
+        <p>The app is a node too: agents can use your computer (commands, files, screen, mouse and keyboard) and your Android phone (files, commands, screen), under your rules, with a bar and a «Stop» button while they work.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="h-canvas">
+    <div class="wrap">
+      <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-canvas" /></svg>Canvas · Nebula</div>
+      <h3 class="h2" id="h-canvas">Any file, in open formats, beside the chat</h3>
+      <div class="feature">
+        <ul>
+          <li>Ask an agent to show you a file and it opens beside the chat: video and audio, PDF, Word, Excel and PowerPoint, 3D models to turn, archives, fonts, code and data.</li>
+          <li>Edit it there, with the agent in the same editor: code, sheets, documents and slides. Every change says who made it and can be undone.</li>
+        </ul>
+        <ul>
+          <li>PDFs with highlighter, notes, signatures and forms; redaction really removes what is underneath.</li>
+          <li>Closed formats (IDML, Sketch, PSD, Office) convert beside the original keeping the layout; agents drive Blender.</li>
+        </ul>
+      </div>
+      <img class="shot" src="../assets/img/shots/en/canvas.png" width="1440" height="900" loading="lazy" decoding="async" alt="The Canvas beside the chat: a 3D model to turn and zoom" style="margin-top:28px;width:100%" />
+    </div>
+  </section>
+
+  <section aria-labelledby="h-keychain">
+    <div class="wrap feature">
+      <div class="text">
+        <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-key" /></svg>Keychain</div>
+        <h3 class="h2" id="h-keychain">Agents use your keys without seeing them</h3>
+        <ul>
+          <li>A built-in password manager: API keys, tokens and passwords sealed with AES-256 on your computer, never inside a project or a repository.</li>
+          <li>An agent names a credential; Rasgeth puts the value on the outgoing request, only towards the sites you allowed, and hides it in the answer. Every use is recorded.</li>
+          <li>Import from Bitwarden, 1Password, Chrome, Edge and Firefox; the browser extension fills sign-ins only on their own site.</li>
+        </ul>
+      </div>
+      <div class="media"><img class="shot" src="../assets/img/shots/en/keychain.png" width="898" height="817" loading="lazy" decoding="async" alt="The keychain: credentials agents use by name, never seeing them" /></div>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="h-magic">
+    <div class="wrap feature flip">
+      <div class="media"><img class="shot" src="../assets/img/shots/en/magic-automation.png" width="640" height="846" loading="lazy" decoding="async" alt="An automation in plain words: say what should happen, God builds it with you" style="max-height:520px" /></div>
+      <div class="text">
+        <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-wand" /></svg>Automations</div>
+        <h3 class="h2" id="h-magic">Say it in your own words, and Rasgeth builds it</h3>
+        <p>God asks what it needs, writes what is missing with its tests, tries it in a closed sandbox and shows you the result. Nothing starts or installs until you say yes, and keys never go through the chat.</p>
+        <p class="quote">«Every morning at 8 read the invoices that came in, put them in a sheet and tell me the total on Telegram.»</p>
+        <p class="quote">«Connect me to Notion: search my pages and create new ones.»</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-requests">
+    <div class="wrap feature">
+      <div class="text">
+        <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-chat" /></svg>Requests and approvals</div>
+        <h3 class="h2" id="h-requests">Requests find you wherever you are</h3>
+        <p>What an agent cannot decide climbs the hierarchy up to you, on the page and on every linked chat at once: the first answer closes the other copies. The truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always reach you; if time runs out, the answer is no.</p>
+      </div>
+      <div class="media">
+        <div class="channels" role="img" aria-label="An agent's request reaches the page, the app and Telegram, WhatsApp, Discord, Slack, Signal and Matrix">
+          <div class="node main"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-users" /></svg><div>An agent asks for your yes<small>for example: publish the package</small></div></div>
+          <div class="stem"></div>
+          <ul class="chips2">
+            <li><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-monitor" /></svg>The page</li>
+            <li><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-phone" /></svg>The app</li>
+            <li><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-chat" /></svg>Telegram</li>
+            <li><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-chat" /></svg>WhatsApp</li>
+            <li><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-chat" /></svg>Discord</li>
+            <li><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-chat" /></svg>Slack</li>
+            <li><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-chat" /></svg>Signal</li>
+            <li><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-chat" /></svg>Matrix</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="h-app">
+    <div class="wrap feature flip">
+      <div class="media"><img class="shot" src="../assets/img/shots/en/phone.png" width="780" height="1688" loading="lazy" decoding="async" alt="On the phone: the same conversation with its sub-agents" style="max-height:560px" /></div>
+      <div class="text">
+        <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-phone" /></svg>The app</div>
+        <h3 class="h2" id="h-app">Your team in your pocket, with its mascots</h3>
+        <p>Phone, tablet and computer: the live team, the conversations, the requests waiting for you, the tasks, the Canvas, notifications, voice. Every agent has a mascot that shows what it is doing.</p>
+        <ul class="mascots">
+<!-- mascots:team -->
+<li class="masc-card"><span class="mascot" style="--j:0.00"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-active" viewBox="0 0 100 100" width="72" height="72" style="--h:25;--c:0.13;--h2:175;--k0:0.509;--k1:0.402;--k2:0.321;--k3:0.769;--k4:0.371;--k5:0.456;--k6:0.955;--k7:0.882;--k8:0.741;--k9:0.8;--k10:0.339;--k11:0.06;--k12:0.781;--k13:0.938;--k14:0.2;--k15:0.758" aria-hidden="true"><defs><radialGradient id="team0-b" cx=".4" cy=".36" r=".72"><stop offset="0" stop-color="#ffb45a"/><stop offset=".45" stop-color="#f45a26"/><stop offset=".85" stop-color="#d8311a"/><stop offset="1" stop-color="#8f1d12"/></radialGradient><radialGradient id="team0-h"><stop offset=".5" stop-color="#d8311a" stop-opacity=".5"/><stop offset="1" stop-color="#d8311a" stop-opacity="0"/></radialGradient><clipPath id="team0-c"><circle cx="50" cy="61" r="28.5"/></clipPath><linearGradient id="team0-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset=".45" stop-color="#f5c04a"/><stop offset="1" stop-color="#c9861a"/></linearGradient></defs><g class="hal" style="transform-origin:50px 61px"><circle cx="50" cy="61" r="42" fill="url(#team0-h)" opacity=".8"/></g><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><path d="M8 66A43 12 -14 0 1 92 46" fill="none" stroke="#ffb36b" stroke-width="1.2" opacity=".55"/><g class="orbb" opacity="0" style="transform-origin:17px 70.5px"><circle cx="17" cy="70.5" r="4.59" fill="#ffe7a0" stroke="#c98a1a" stroke-width="0.9"/><circle cx="15.44" cy="70.17" r="0.61" fill="#1b1e27"/><circle cx="18.56" cy="70.17" r="0.61" fill="#1b1e27"/><path d="M15.85 71.73Q17 72.71 18.15 71.73" fill="none" stroke="#1b1e27" stroke-width="0.57" stroke-linecap="round"/></g><g class="orbb2" opacity="1" style="transform-origin:83px 41.5px"><circle cx="83" cy="41.5" r="4.59" fill="#fff4d6" stroke="#c9a35a" stroke-width="0.9"/><circle cx="81.44" cy="41.17" r="0.61" fill="#1b1e27"/><circle cx="84.56" cy="41.17" r="0.61" fill="#1b1e27"/><path d="M81.85 42.73Q83 43.71 84.15 42.73" fill="none" stroke="#1b1e27" stroke-width="0.57" stroke-linecap="round"/></g><g class="orbb3" opacity="0" style="transform-origin:81.29px 56.45px"><circle cx="81.2905" cy="56.4485" r="4.59" fill="#ff9a72" stroke="#b0412a" stroke-width="0.9"/><circle cx="79.73" cy="56.12" r="0.61" fill="#1b1e27"/><circle cx="82.85" cy="56.12" r="0.61" fill="#1b1e27"/><path d="M80.14 57.68Q81.2905 58.66 82.44 57.68" fill="none" stroke="#1b1e27" stroke-width="0.57" stroke-linecap="round"/></g><circle cx="50" cy="61" r="28.5" fill="url(#team0-b)" stroke="#a3200f" stroke-width="1.6"/><g clip-path="url(#team0-c)" fill="none" stroke-linecap="round"><path d="M18 52C30 44 42 56 56 47S76 44 84 50" stroke="#ffcf6b" stroke-width="3.2" opacity=".45"/><path d="M24 82C36 74 48 86 62 78S78 76 86 70" stroke="#c4261a" stroke-width="5" opacity=".35"/><path d="M30 88C44 84 56 92 70 86" stroke="#c4261a" stroke-width="3" opacity=".3"/></g><ellipse cx="37" cy="44" rx="7" ry="3.6" fill="#fff" opacity=".3" transform="rotate(-35 37 44)"/><g class="eyes" style="transform-origin:50px 57px"><path d="M32.9 58.8Q38.5 50.8 44.1 58.8" fill="none" stroke="#1b1e27" stroke-width="3.3" stroke-linecap="round"/><path d="M55.9 58.8Q61.5 50.8 67.1 58.8" fill="none" stroke="#1b1e27" stroke-width="3.3" stroke-linecap="round"/></g><ellipse cx="30.5" cy="65.5" rx="5.4" ry="3.7" fill="#ff5f5f" opacity="0.55"/><ellipse cx="69.5" cy="65.5" rx="5.4" ry="3.7" fill="#ff5f5f" opacity="0.55"/><g class="mouth" style="transform-origin:50px 66px"><path d="M44.5 66Q50 71.2 55.5 66" fill="none" stroke="#1b1e27" stroke-width="2.6" stroke-linecap="round"/></g><path d="M92 46A43 12 -14 0 1 8 66" fill="none" stroke="#ffb36b" stroke-width="1.4" opacity=".8"/><g class="orbf" opacity="1" style="transform-origin:17px 70.5px"><circle cx="17" cy="70.5" r="5.6" fill="#ffe7a0" stroke="#c98a1a" stroke-width="1.1"/><circle cx="15.1" cy="70.1" r="0.75" fill="#1b1e27"/><circle cx="18.9" cy="70.1" r="0.75" fill="#1b1e27"/><path d="M15.6 72Q17 73.2 18.4 72" fill="none" stroke="#1b1e27" stroke-width="0.7" stroke-linecap="round"/></g><g class="orbf2" opacity="0" style="transform-origin:83px 41.5px"><circle cx="83" cy="41.5" r="5.6" fill="#fff4d6" stroke="#c9a35a" stroke-width="1.1"/><circle cx="81.1" cy="41.1" r="0.75" fill="#1b1e27"/><circle cx="84.9" cy="41.1" r="0.75" fill="#1b1e27"/><path d="M81.6 43Q83 44.2 84.4 43" fill="none" stroke="#1b1e27" stroke-width="0.7" stroke-linecap="round"/></g><g class="orbf3" opacity="1" style="transform-origin:81.29px 56.45px"><circle cx="81.2905" cy="56.4485" r="5.6" fill="#ff9a72" stroke="#b0412a" stroke-width="1.1"/><circle cx="79.39" cy="56.05" r="0.75" fill="#1b1e27"/><circle cx="83.19" cy="56.05" r="0.75" fill="#1b1e27"/><path d="M79.89 57.95Q81.2905 59.15 82.69 57.95" fill="none" stroke="#1b1e27" stroke-width="0.7" stroke-linecap="round"/></g><g transform="translate(63 35.5) rotate(18) scale(0.8)"><path d="M-11 0L-12.5 -11.5L-5.2 -4.6L0 -14L5.2 -4.6L12.5 -11.5L11 0Z" fill="url(#team0-g)" stroke="#8a5a00" stroke-width="2.13" stroke-linejoin="round"/><rect x="-11.6" y="-3.2" width="23.2" height="4.6" rx="1.6" fill="#f2b632" stroke="#8a5a00" stroke-width="2.13"/><g fill="#ffe9a6" stroke="#8a5a00" stroke-width="1.38"><circle cx="-12.5" cy="-11.5" r="2.5"/><circle cx="0" cy="-14" r="2.8"/><circle cx="12.5" cy="-11.5" r="2.5"/></g><circle cx="0" cy="-.9" r="1.5" fill="#e5371f"/></g><g class="gl" opacity="0" style="transform-origin:66.46px 24.85px"><path d="M66.46 20.650000000000002L67.55999999999999 23.75L70.66 24.85L67.55999999999999 25.950000000000003L66.46 29.05L65.36 25.950000000000003L62.25999999999999 24.85L65.36 23.75Z" fill="#fff"/></g></g></g></svg></span><strong>God</strong><small>answering you</small></li>
+<li class="masc-card"><span class="mascot" style="--j:0.37"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-idle" viewBox="0 0 100 100" width="72" height="72" style="--h:205;--c:0.13;--h2:355;--k0:0.383;--k1:0.984;--k2:0.699;--k3:0.071;--k4:0.018;--k5:0.241;--k6:0.626;--k7:0.639;--k8:0.893;--k9:0.328;--k10:0.024;--k11:0.952;--k12:0.222;--k13:0.258;--k14:0.133;--k15:0.215" aria-hidden="true"><defs><clipPath id="team1-"><path d="M50 31a29.5 29.5 0 1 1 0 59a29.5 29.5 0 1 1 0-59Z"/></clipPath></defs><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g><g class="hb" style="transform-origin:50px 35px"><path d="M44 35Q40 25 36 21M56 35Q60 25 64 21" fill="none" class="so" stroke-width="2.3" stroke-linecap="round"/><circle cx="35" cy="20" r="3.2" class="l so" stroke-width="1.8"/><circle cx="65" cy="20" r="3.2" class="l so" stroke-width="1.8"/></g><ellipse cx="39" cy="89.5" rx="7" ry="3.6" class="o"/><ellipse cx="61" cy="89.5" rx="7" ry="3.6" class="o"/><path d="M50 31a29.5 29.5 0 1 1 0 59a29.5 29.5 0 1 1 0-59Z" class="b so" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#team1-)"><ellipse cx="50" cy="100" rx="42" ry="14" class="o" opacity=".22"/></g><ellipse cx="35.75" cy="44" rx="6.5" ry="3.6" fill="#fff" opacity=".4" transform="rotate(-38 35.75 44)"/><ellipse cx="31" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><ellipse cx="69" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><g class="eyes" style="transform-origin:50px 55px"><circle cx="50" cy="55" r="10" fill="#fff" stroke="#1b1e27" stroke-width="2"/><circle cx="50" cy="55.5" r="5.4" fill="#1b1e27"/><circle cx="52" cy="53.2" r="1.9" fill="#fff"/><path d="M38 42.5H62V52Q50 54.6 38 52Z" class="b"/><path d="M39.4 52.2Q50 54.8 60.6 52.2" fill="none" stroke="#1b1e27" stroke-width="2" stroke-linecap="round"/></g><g class="eyw" opacity="0" style="transform-origin:50px 55px"><circle cx="50" cy="55" r="10" fill="#fff" stroke="#1b1e27" stroke-width="2"/><circle cx="50" cy="55.5" r="5.4" fill="#1b1e27"/><circle cx="52" cy="53.2" r="1.9" fill="#fff"/></g><g class="mouth" style="transform-origin:50px 73px"><path d="M43.5 72Q50 78 56.5 72" fill="none" stroke="#1b1e27" stroke-width="2.4" stroke-linecap="round"/></g><g class="yn" opacity="0" style="transform-origin:50px 74px"><ellipse cx="50" cy="74" rx="3.6" ry="4.2" fill="#1b1e27"/><ellipse cx="50" cy="76.4" rx="2.1" ry="1.3" fill="#ff8f9c"/></g><g class="bub" opacity="0" style="transform-origin:60px 71px"><circle cx="60" cy="71" r="3.8" fill="#dff1ff" fill-opacity=".6" stroke="#8dbbe0" stroke-width="1.1"/><circle cx="58.7" cy="69.7" r=".9" fill="#fff"/></g><g class="pop" opacity="0" style="transform-origin:60px 71px"><path d="M60 67v-2.4M63.6 68.6l1.8-1.6M56.4 68.6l-1.8-1.6M64.4 72h2.2M55.6 72h-2.2" fill="none" stroke="#8dbbe0" stroke-width="1.2" stroke-linecap="round"/></g></g></g></g><g class="mk idle" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g class="z3" opacity="0" style="transform-origin:81.5px 13px"><path d="M78 9h7l-7 8h7"/></g><g class="z1" style="transform-origin:81.5px 13px"><path d="M78 9h7l-7 8h7"/></g><g class="z2" style="transform-origin:91.5px 5px"><path d="M89 2h5l-5 6h5"/></g></g></svg></span><strong>Chat</strong><small>resting</small></li>
+<li class="masc-card"><span class="mascot" style="--j:0.74"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-work" viewBox="0 0 100 100" width="72" height="72" style="--h:245;--c:0.13;--h2:35;--k0:0.101;--k1:0.047;--k2:0.586;--k3:0.948;--k4:0.093;--k5:0.175;--k6:0.578;--k7:0.359;--k8:0.303;--k9:0.914;--k10:0.842;--k11:0.688;--k12:0.221;--k13:0.675;--k14:0.741;--k15:0.321" aria-hidden="true"><defs><clipPath id="team2-"><path d="M50 26C65 26 72 38 73 54C74 68 82 76 82 83C82 88 79 90 74 90H26C21 90 18 88 18 83C18 76 26 68 27 54C28 38 35 26 50 26Z"/></clipPath></defs><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g><path d="M50 26C65 26 72 38 73 54C74 68 82 76 82 83C82 88 79 90 74 90H26C21 90 18 88 18 83C18 76 26 68 27 54C28 38 35 26 50 26Z" class="b so" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#team2-)"><circle cx="27" cy="73" r="5" class="l" opacity=".8"/><circle cx="74" cy="64" r="4" class="l" opacity=".8"/><circle cx="68" cy="83" r="5.5" class="l" opacity=".8"/><ellipse cx="50" cy="100" rx="42" ry="14" class="o" opacity=".22"/></g><ellipse cx="40.25" cy="39" rx="6.5" ry="3.6" fill="#fff" opacity=".4" transform="rotate(-38 40.25 39)"/><ellipse cx="31" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><ellipse cx="69" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><g class="eyes" style="transform-origin:50px 55px"><ellipse cx="40.5" cy="55" rx="6" ry="7" fill="#fff" stroke="#1b1e27" stroke-width="1.8"/><circle cx="41.7" cy="56.4" r="3.5" fill="#1b1e27"/><circle cx="42.7" cy="55.2" r="1.1" fill="#fff"/><ellipse cx="59.5" cy="55" rx="6" ry="7" fill="#fff" stroke="#1b1e27" stroke-width="1.8"/><circle cx="58.3" cy="56.4" r="3.5" fill="#1b1e27"/><circle cx="59.3" cy="55.2" r="1.1" fill="#fff"/></g><g class="mouth" style="transform-origin:50px 69px"><path d="M44.5 69.5Q51 73 56.5 67" fill="none" stroke="#1b1e27" stroke-width="2.4" stroke-linecap="round"/></g><g class="hf" style="transform-origin:50px 30px"><path d="M50 28V19" class="so" stroke-width="2.4" stroke-linecap="round"/><path d="M50 20C45 11 36 13 37 20C41 23 47 23 50 20Z" class="l so" stroke-width="2" stroke-linejoin="round"/><path d="M50 19C54 12 61 13 61 18C58 21 53 21 50 19Z" class="l so" stroke-width="2" stroke-linejoin="round"/></g><g class="hand" style="transform-origin:21px 73px"><circle cx="21" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="tool" style="transform-origin:79px 73px"><g transform="translate(79 73) rotate(18)"><path d="M-1.9 -3V-17M1.9 -3V-17" class="so" stroke-width="1.5"/><rect x="-1.9" y="-17" width="3.8" height="14" fill="#b7bdc8"/><path d="M-6 -22.5a6 6 0 1 0 12 0l-2.6 0l0 -4.2a6 6 0 0 0 -6.8 0l0 4.2Z" fill="#b7bdc8" class="so" stroke-width="1.6" stroke-linejoin="round"/></g><circle cx="79" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="spk" opacity="0" style="transform-origin:80px 45px"><path d="M80 41v-4.4M83.6 42.6l3-3M76.4 42.6l-3-3M84.4 46h4" fill="none" stroke="#ffc94a" stroke-width="2" stroke-linecap="round"/></g></g></g></g><g class="mk work" fill="none" stroke-width="2.4" stroke-linecap="round"><g class="w1" style="transform-origin:9px 60px"><path d="M9 54q-3 6 0 12"/></g><g class="w2" style="transform-origin:4px 60px"><path d="M4 50q-4.5 10 0 20"/></g></g></svg></span><strong>Ada</strong><small>working</small></li>
+<li class="masc-card"><span class="mascot" style="--j:1.11"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-think" viewBox="0 0 100 100" width="72" height="72" style="--h:315;--c:0.13;--h2:105;--k0:0.175;--k1:0.605;--k2:0.995;--k3:0.903;--k4:0.489;--k5:0.505;--k6:0.951;--k7:0.591;--k8:0.366;--k9:0.881;--k10:0.291;--k11:0.954;--k12:0.793;--k13:0.665;--k14:0.11;--k15:0.912" aria-hidden="true"><defs><clipPath id="team3-"><path d="M50 22C63 22 74 32 74 46V66C74 80 63 90 50 90C37 90 26 80 26 66V46C26 32 37 22 50 22Z"/></clipPath></defs><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g><ellipse cx="39" cy="89.5" rx="7" ry="3.6" class="o"/><ellipse cx="61" cy="89.5" rx="7" ry="3.6" class="o"/><path d="M50 22C63 22 74 32 74 46V66C74 80 63 90 50 90C37 90 26 80 26 66V46C26 32 37 22 50 22Z" class="b so" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#team3-)"><ellipse cx="50" cy="100" rx="42" ry="14" class="o" opacity=".22"/></g><ellipse cx="38" cy="35" rx="6.5" ry="3.6" fill="#fff" opacity=".4" transform="rotate(-38 38 35)"/><ellipse cx="31" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><ellipse cx="69" cy="64" rx="4.6" ry="2.8" fill="#ff8f9c" opacity=".5"/><g class="eyes" style="transform-origin:50px 55px"><ellipse cx="41" cy="54.2" rx="4.3" ry="6.8" fill="#1b1e27"/><circle cx="43.4" cy="50" r="1.7" fill="#fff"/><ellipse cx="59" cy="54.2" rx="4.3" ry="6.8" fill="#1b1e27"/><circle cx="61.4" cy="50" r="1.7" fill="#fff"/></g><g class="mouth" style="transform-origin:50px 69px"><ellipse cx="50" cy="70" rx="2.6" ry="3.1" fill="#1b1e27"/></g><g class="hf" style="transform-origin:50px 26px"><path d="M50 24V15" class="so" stroke-width="2.4" stroke-linecap="round"/><path d="M50 16C45 7 36 9 37 16C41 19 47 19 50 16Z" class="l so" stroke-width="2" stroke-linejoin="round"/><path d="M50 15C54 8 61 9 61 14C58 17 53 17 50 15Z" class="l so" stroke-width="2" stroke-linejoin="round"/></g><g class="hand" style="transform-origin:24px 73px"><circle cx="24" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="tool" style="transform-origin:76px 73px"><g transform="translate(76 73) rotate(18)"><path d="M-2.5 -26H2.5V-20L7 -7C8 -4 6 -2.5 3.5 -2.5H-3.5C-6 -2.5 -8 -4 -7 -7L-2.5 -20Z" fill="#fff" fill-opacity=".55" class="so" stroke-width="1.6" stroke-linejoin="round"/><path d="M-5.6 -10H5.6L7 -7C8 -4 6 -2.5 3.5 -2.5H-3.5C-6 -2.5 -8 -4 -7 -7Z" class="tint2"/></g><circle cx="76" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g></g></g></g><g class="mk think"><g class="tc1" opacity="0.5" style="transform-origin:64.5px 25.5px"><circle cx="64.5" cy="25.5" r="1.7"/></g><g class="tc2" opacity="0.5" style="transform-origin:68.5px 20px"><circle cx="68.5" cy="20" r="2.3"/></g><g class="d1" opacity="0.35" style="transform-origin:74px 13px"><circle cx="74" cy="13" r="3.2"/></g><g class="d2" opacity="0.65" style="transform-origin:83px 13px"><circle cx="83" cy="13" r="3.2"/></g><g class="d3" opacity="1" style="transform-origin:92px 13px"><circle cx="92" cy="13" r="3.2"/></g></g></svg></span><strong>Linus</strong><small>thinking</small></li>
+<li class="masc-card"><span class="mascot" style="--j:1.48"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-wait" viewBox="0 0 100 100" width="72" height="72" style="--h:225;--c:0.13;--h2:15;--k0:0.005;--k1:0.6;--k2:0.887;--k3:0.631;--k4:0.303;--k5:0.82;--k6:0.55;--k7:0.175;--k8:0.328;--k9:0.587;--k10:0.585;--k11:0.935;--k12:0.448;--k13:0.493;--k14:0.649;--k15:0.559" aria-hidden="true"><defs><clipPath id="team4-"><path d="M50 24C67 24 79 44 79 62C79 79 66 90 50 90C34 90 21 79 21 62C21 44 33 24 50 24Z"/></clipPath></defs><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g><ellipse cx="39" cy="89.5" rx="7" ry="3.6" class="o"/><ellipse cx="61" cy="89.5" rx="7" ry="3.6" class="o"/><path d="M50 24C67 24 79 44 79 62C79 79 66 90 50 90C34 90 21 79 21 62C21 44 33 24 50 24Z" class="b so" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#team4-)"><ellipse cx="50" cy="81" rx="17" ry="11" class="l" opacity=".85"/><ellipse cx="50" cy="100" rx="42" ry="14" class="o" opacity=".22"/></g><ellipse cx="38.75" cy="37" rx="6.5" ry="3.6" fill="#fff" opacity=".4" transform="rotate(-38 38.75 37)"/><g class="eyes" style="transform-origin:50px 55px"><circle cx="41" cy="55" r="3.4" fill="#1b1e27"/><circle cx="42" cy="53.9" r="1" fill="#fff"/><circle cx="59" cy="55" r="3.4" fill="#1b1e27"/><circle cx="60" cy="53.9" r="1" fill="#fff"/></g><g class="mouth" style="transform-origin:50px 69px"><path d="M43 67Q50 78 57 67Z" fill="#1b1e27" stroke="#1b1e27" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="50" cy="71.6" rx="3" ry="1.6" fill="#ef8c8c"/></g><g class="hf" style="transform-origin:50px 28px"><g fill="none" class="so" stroke-width="2.6" stroke-linecap="round"><path d="M50 25C48 19 52 14 56 15"/><path d="M46 26C42 21 42 16 45 14"/><path d="M54 26C57 22 61 21 63 23"/></g></g><g class="hand" style="transform-origin:20px 73px"><circle cx="20" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="tool" style="transform-origin:80px 73px"><g transform="translate(80 73) rotate(18)"><rect x="-2" y="-16" width="4" height="13" rx="2" fill="#b98552" class="so" stroke-width="1.4"/><rect x="-2.6" y="-20" width="5.2" height="4.5" fill="#c3c8d1" class="so" stroke-width="1.4"/><path d="M-3 -20C-3.5 -24 -1.5 -28 0 -29C1.5 -28 3.5 -24 3 -20Z" class="tint2 so" stroke-width="1.4" stroke-linejoin="round"/></g><circle cx="80" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g></g></g></g><g class="mk wait"><g class="rng" style="transform-origin:86px 14px"><circle class="ring" cx="86" cy="14" r="9"/></g><g class="dt" style="transform-origin:86px 14px"><circle class="dot" cx="86" cy="14" r="5.5"/></g></g></svg></span><strong>Grace</strong><small>waiting for your yes</small></li>
+<li class="masc-card"><span class="mascot" style="--j:1.85"><svg xmlns="http://www.w3.org/2000/svg" class="masc st-idle" viewBox="0 0 100 100" width="72" height="72" style="--h:245;--c:0.035;--h2:35;--k0:0.294;--k1:0.831;--k2:0.392;--k3:0.156;--k4:0.205;--k5:0.224;--k6:0.073;--k7:0.069;--k8:0.371;--k9:0.499;--k10:0.025;--k11:0.134;--k12:0.173;--k13:0.924;--k14:0.45;--k15:0.235" aria-hidden="true"><defs><clipPath id="team5-"><path d="M50 24C67 24 79 44 79 62C79 79 66 90 50 90C34 90 21 79 21 62C21 44 33 24 50 24Z"/></clipPath></defs><g class="core" style="transform-origin:50px 90px"><g class="ev" style="transform-origin:50px 90px"><g><g class="hb" style="transform-origin:50px 28px"><path d="M44 37L34 19L28 39Z" class="b so" stroke-width="2.4" stroke-linejoin="round"/><path d="M39.5 35L34 26L31.5 36Z" class="l"/><path d="M56 37L66 19L72 39Z" class="b so" stroke-width="2.4" stroke-linejoin="round"/><path d="M60.5 35L66 26L68.5 36Z" class="l"/></g><ellipse cx="39" cy="89.5" rx="7" ry="3.6" class="o"/><ellipse cx="61" cy="89.5" rx="7" ry="3.6" class="o"/><path d="M50 24C67 24 79 44 79 62C79 79 66 90 50 90C34 90 21 79 21 62C21 44 33 24 50 24Z" class="b so" stroke-width="2.6" stroke-linejoin="round"/><g clip-path="url(#team5-)"><ellipse cx="50" cy="100" rx="42" ry="14" class="o" opacity=".22"/></g><ellipse cx="38.75" cy="37" rx="6.5" ry="3.6" fill="#fff" opacity=".4" transform="rotate(-38 38.75 37)"/><g class="eyes" style="transform-origin:50px 55px"><circle cx="39" cy="55" r="7.5" fill="#fff" opacity=".35"/><circle cx="39" cy="55" r="3.3" fill="#1b1e27"/><circle cx="40.2" cy="53.8" r="1.1" fill="#fff"/><path d="M29.5 45H48.5V52.75Q39 55.35 29.5 52.75Z" class="b"/><path d="M30.9 52.95Q39 55.55 47.1 52.95" fill="none" stroke="#1b1e27" stroke-width="2" stroke-linecap="round"/><circle cx="61" cy="55" r="7.5" fill="#fff" opacity=".35"/><circle cx="61" cy="55" r="3.3" fill="#1b1e27"/><circle cx="62.2" cy="53.8" r="1.1" fill="#fff"/><path d="M51.5 45H70.5V52.75Q61 55.35 51.5 52.75Z" class="b"/><path d="M52.9 52.95Q61 55.55 69.1 52.95" fill="none" stroke="#1b1e27" stroke-width="2" stroke-linecap="round"/></g><g class="eyw" opacity="0" style="transform-origin:50px 55px"><circle cx="39" cy="55" r="7.5" fill="#fff" opacity=".35"/><circle cx="39" cy="55" r="3.3" fill="#1b1e27"/><circle cx="40.2" cy="53.8" r="1.1" fill="#fff"/><circle cx="61" cy="55" r="7.5" fill="#fff" opacity=".35"/><circle cx="61" cy="55" r="3.3" fill="#1b1e27"/><circle cx="62.2" cy="53.8" r="1.1" fill="#fff"/></g><g fill="none" stroke="#1b1e27" stroke-width="2.2"><circle cx="39" cy="55" r="7.5"/><circle cx="61" cy="55" r="7.5"/><path d="M46.5 54Q50 51 53.5 54"/></g><g class="mouth" style="transform-origin:50px 69px"><path d="M46.5 69Q50 72 53.5 69" fill="none" stroke="#1b1e27" stroke-width="2.2" stroke-linecap="round"/></g><g class="yn" opacity="0" style="transform-origin:50px 70px"><ellipse cx="50" cy="70" rx="3.6" ry="4.2" fill="#1b1e27"/><ellipse cx="50" cy="72.4" rx="2.1" ry="1.3" fill="#ff8f9c"/></g><g class="bub" opacity="0" style="transform-origin:60px 67px"><circle cx="60" cy="67" r="3.8" fill="#dff1ff" fill-opacity=".6" stroke="#8dbbe0" stroke-width="1.1"/><circle cx="58.7" cy="65.7" r=".9" fill="#fff"/></g><g class="pop" opacity="0" style="transform-origin:60px 67px"><path d="M60 63v-2.4M63.6 64.6l1.8-1.6M56.4 64.6l-1.8-1.6M64.4 68h2.2M55.6 68h-2.2" fill="none" stroke="#8dbbe0" stroke-width="1.2" stroke-linecap="round"/></g><g class="hand" style="transform-origin:20px 73px"><circle cx="20" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g><g class="tool" style="transform-origin:80px 73px"><g transform="translate(80 73) rotate(18)"><rect x="-1.8" y="-14" width="3.6" height="11" rx="1.6" fill="#6b5640" class="so" stroke-width="1.3"/><circle cx="0" cy="-20" r="7" fill="#dff1ff" fill-opacity=".55" class="so" stroke-width="2.4"/><path d="M-3 -23a4 4 0 0 1 3 -1.6" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/></g><circle cx="80" cy="73" r="4.8" class="b so" stroke-width="2.2"/></g></g></g></g><g class="mk idle" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g class="z3" opacity="0" style="transform-origin:81.5px 13px"><path d="M78 9h7l-7 8h7"/></g><g class="z1" style="transform-origin:81.5px 13px"><path d="M78 9h7l-7 8h7"/></g><g class="z2" style="transform-origin:91.5px 5px"><path d="M89 2h5l-5 6h5"/></g></g></svg></span><strong>Inspector</strong><small>read-only</small></li>
+<!-- /mascots:team -->
+        </ul>
+        <div class="btns" style="margin-top:22px"><a class="btn primary" href="download.html#companion"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-download" /></svg>Get the app</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-systems">
+    <div class="wrap">
+      <h2 id="h-systems">Rasgeth's own systems</h2>
+      <p class="dimmed">Six things only Rasgeth does have a name of their own; everything else keeps its plain name.</p>
+      <ul class="points systems">
+        <li><h3><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-users" /></svg></span>Constellation</h3><p>The team of agents in levels, each with its permissions: a request climbs the levels and reaches you only when it has to.</p></li>
+        <li><h3><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-shield" /></svg></span>Event Horizon</h3><p>The protections: truly dangerous requests always reach you, everywhere; the rest follows your choice, with a classifier that gives its reason.</p></li>
+        <li><h3><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-canvas" /></svg></span>Nebula</h3><p>The Canvas beside the chat, with real editors that you and the agent use on the same file.</p></li>
+        <li><h3><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-cpu" /></svg></span>Deep Field</h3><p>Local models bigger than the graphics card: the rest comes from the SSD, and the next experts are loaded ahead.</p></li>
+        <li><h3><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-layers" /></svg></span>Filament</h3><p>Prompt-cache discipline: the same prefix for the whole conversation, a history that only grows, like a thread.</p></li>
+        <li><h3><span class="badge"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-disk" /></svg></span>Persistar</h3><p>Each conversation's context with a local model saved on disk: coming back, even after a restart, does not read everything again.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="more" class="alt" aria-labelledby="h-more">
+    <div class="wrap">
+      <h2 id="h-more">And there is more</h2>
+      <p class="dimmed">More things made for people who work every day with a team of agents.</p>
+      <ul class="more">
+        <li><img class="shot" src="../assets/img/shots/en/inspector.png" width="1440" height="900" loading="lazy" decoding="async" alt="A project's Inspector, ready to answer read-only" /><h3>An Inspector in every project</h3><p>Ask it about the project without risk: it reads files, git, the activity log, tasks, the board and the budget, and changes nothing. It can also tell you on Telegram when something goes wrong and send a daily summary.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/reasoning.png" width="1000" height="270" loading="lazy" decoding="async" alt="A conversation's reasoning in a window of its own" /><h3>An agent's reasoning, live</h3><p>Open it in a window of its own: you see all of it, never cut, and it follows the reasoning as it streams. From a past answer it shows that one, until you go back to live.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/window.png" width="1000" height="700" loading="lazy" decoding="async" alt="A conversation open in a separate window" /><h3>Any conversation, in a window of its own</h3><p>Open a conversation by itself, in the page and in the app on computers, and keep it beside your other work: the window is named after the conversation.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/artifacts.png" width="718" height="740" loading="lazy" decoding="async" alt="Settings, Artifacts: apps made by agents, with open, export, import" /><h3>Small apps made by agents</h3><p>An agent makes you a small one-file app (a CSV explorer, a quote calculator) that runs at once in the Canvas, with its code one click away. It never reaches the internet; in Settings you see them all and export them for another Rasgeth.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/board.png" width="1440" height="900" loading="lazy" decoding="async" alt="A board with three variants to choose or comment on" /><h3>Variants side by side: choose and comment</h3><p>The agent publishes several variants of a page, side by side at a computer, tablet or phone width. You pick one, open it full screen or comment on it: what you say goes back to the agent as a message.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/bacheca.png" width="1440" height="900" loading="lazy" decoding="async" alt="A project's board with the agents' threads" /><h3>The project board</h3><p>Agents write to it and read it: tasks, results, questions, decisions, blockers, notes, with each thread's status (open, resolved, blocked). You reply too, and it is searchable by full text.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/simple.png" width="1280" height="820" loading="lazy" decoding="async" alt="The simple interface: the box for God and the topics in progress" /><h3>A simple interface for everyday use</h3><p>A big box to ask for what you need, your topics in progress and a few settings: no agents or tools in sight. Whoever wants to see how it works inside switches to the full view.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/notifications.png" width="898" height="817" loading="lazy" decoding="async" alt="Settings, Notifications: what should reach you and when" /><h3>Notifications, even with the app closed</h3><p>Requests, finished work and God's advice reach your phone and computers. Choose what and when, with quiet hours: only a truly dangerous request gets through in those hours.</p></li>
+        <li><img class="shot" src="../assets/img/shots/en/connections.png" width="898" height="817" loading="lazy" decoding="async" alt="Settings, Connections: services and accounts to connect to agents" /><h3>Connect agents to what you use</h3><p>Mailboxes, chats, calendars and services (MCP servers too), in any number: each agent sees only what you connect to it.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="h-how">
+    <div class="wrap">
+      <h2 id="h-how">How it works, in three steps</h2>
+      <ol class="how">
+        <li><span class="n">1</span><h3>Install</h3><p>Windows and Mac: download the installer and click through. Linux and servers: one command with Docker. Or a ready-made Rasgeth OS machine.</p><p><a href="download.html">Choose your download</a></p></li>
+        <li><span class="n">2</span><h3>Connect a model</h3><p>The first run asks one thing at a time: a Claude or ChatGPT subscription, API keys, your own server or a local model. You can also import instructions, skills and memories from Claude Code, Codex and Cursor.</p></li>
+        <li><span class="n">3</span><h3>Talk to God</h3><p>Say what you want, from the browser, your phone or a chat. God plans, the agents work, and the decisions that matter come to you.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="h-who">
+    <div class="wrap">
+      <h2 id="h-who">Who Rasgeth is for</h2>
+      <div class="trio">
+        <div class="card"><h3><svg class="i ok-i" aria-hidden="true"><use href="../assets/icons.svg#i-terminal" /></svg>Developers</h3><p>An orchestrator per project, agents each in their own git worktree, tasks that close with a passing verifier, and your favourite model for each.</p></div>
+        <div class="card"><h3><svg class="i ok-i" aria-hidden="true"><use href="../assets/icons.svg#i-users" /></svg>Freelancers and agencies</h3><p>A project per client, automations in plain words, files in open formats in the Canvas, and costs under control: you pay only the models you choose.</p></div>
+        <div class="card"><h3><svg class="i ok-i" aria-hidden="true"><use href="../assets/icons.svg#i-lock" /></svg>People who want their data at home</h3><p>Everything on your computer or your server, no account, no telemetry; with a local model your conversations never leave.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare" aria-labelledby="h-compare">
+    <div class="wrap">
+      <h2 id="h-compare">Rasgeth next to other kinds of tools</h2>
+      <p class="dimmed">A general picture by category: individual products differ and change, always check the one you care about.</p>
+      <div class="table-wrap">
+        <table class="cmp">
+          <caption class="sr">Comparison by kind of tool</caption>
+          <thead><tr><th scope="col"><span class="sr">Aspect</span></th><th scope="col">Cloud coding assistants</th><th scope="col">Single-agent CLIs</th><th scope="col">Local chat UIs</th><th scope="col" class="us">Rasgeth</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Where it runs</th><td>On the provider's service, or in an editor plugin</td><td>In your terminal</td><td>On your computer</td><td class="us">On your computer or your server</td></tr>
+            <tr><th scope="row">Who does the work</th><td>Usually one assistant</td><td>Usually one agent</td><td>A chat with one model</td><td class="us">A hierarchical team: God, orchestrators, agents, sub-agents, Inspector</td></tr>
+            <tr><th scope="row">Models</th><td>The provider's own</td><td>The provider's, or your API keys</td><td>Local models</td><td class="us">Claude or ChatGPT subscription, API keys, local models: a different one per agent</td></tr>
+            <tr><th scope="row">Models bigger than the graphics card</th><td>Not applicable</td><td>Not applicable</td><td>Depends on the engine</td><td class="us">Yes: the rest is read from the SSD (Deep Field)</td></tr>
+            <tr><th scope="row">Keys and passwords</th><td>Handled by the service</td><td>Usually environment variables or config files</td><td>Usually not needed</td><td class="us">Encrypted keychain: agents use them by name, never seeing them</td></tr>
+            <tr><th scope="row">Permission requests</th><td>In the editor or on the page</td><td>In the terminal</td><td>Usually none</td><td class="us">On the page and every linked chat at once</td></tr>
+            <tr><th scope="row">Cost</th><td>Subscription or pay-per-use</td><td>Varies: free or pay-per-use</td><td>Often free</td><td class="us">Free, MIT licence: you pay only the models you choose</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="trust" class="alt" aria-labelledby="h-trust">
+    <div class="wrap feature">
+      <div class="text">
+        <div class="kicker"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-shield" /></svg>Security and privacy</div>
+        <h2 id="h-trust">The dangerous part is always your call</h2>
+        <ul>
+          <li>Commands run in containers; a guardian asks before anything is written outside the project.</li>
+          <li>The truly dangerous requests always reach you, whatever setting you choose.</li>
+          <li>Every step goes to a tamper-evident log; every release is signed.</li>
+          <li>No telemetry, no account; your data stays on your computer.</li>
+        </ul>
+        <div class="btns" style="margin-top:20px">
+          <a class="btn" href="../security.html"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-shield" /></svg>Read about security</a>
+          <a class="btn" href="../privacy.html"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-lock" /></svg>Read about privacy</a>
+        </div>
+      </div>
+      <div class="media"><div class="seal"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-shield" /></svg><strong>Safe by default</strong><small>Approvals · containers · tamper-evident log</small></div></div>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="h-faq">
+    <div class="wrap narrow">
+      <h2 id="h-faq">Frequently asked questions</h2>
+      <div class="faq">
+        <details><summary>How much does Rasgeth cost?</summary><p>Nothing: Rasgeth is free and open source under the MIT licence, with no account and no paid tier. You only pay the model providers you choose to connect (a subscription or API keys); with a local model you pay nobody.</p></details>
+        <details><summary>Which models can I use?</summary><p>The Claude and ChatGPT subscriptions, API keys for Anthropic, OpenAI, Gemini, Mistral, DeepSeek, xAI, Groq, OpenRouter, Together, Fireworks and Cerebras, any OpenAI-compatible server (vLLM, Ollama, llama.cpp) and local GGUF models with the bundled llama.cpp. Every agent can have its own model.</p></details>
+        <details><summary>Can I use my Claude or ChatGPT subscription instead of API keys?</summary><p>Yes: Rasgeth connects to the Claude subscription (through Anthropic's Agent SDK) and the ChatGPT one (through OpenAI's Codex app server) and shows the plan's limits in the header. Using a personal subscription in a third-party tool may not be allowed by the provider's terms: Rasgeth links them and asks you to read them before you turn it on.</p></details>
+        <details><summary>What happens to my data?</summary><p>They stay on your computer or your server: conversations, projects, documents and the keychain. A cloud model receives only what the agent sends it; with a local model your conversations never leave the computer. Rasgeth sends no telemetry: it contacts GitHub to look for updates, reading public files and sending nothing about you.</p></details>
+        <details><summary>What hardware do I need?</summary><p>With Docker, 4 GB of RAM and 10 GB of disk are enough (more for local models). Windows needs Windows 10 2004 or newer, 64-bit; the Mac an Apple silicon with macOS 13 or newer. Cloud models need no graphics card; for local ones, a model bigger than the card still runs, slower, reading the rest from RAM and the SSD.</p></details>
+        <details><summary>Can I use it from my phone?</summary><p>Yes. Rasgeth's page has a phone layout you can install as an app, reachable from outside home through Tailscale, Cloudflare or your own domain, and you can talk to God from chats (Telegram, WhatsApp, Discord, Slack, Signal, Matrix). The app for Windows and Linux is already out; the ones for Android and iPhone are coming soon.</p></details>
+        <details><summary>How is it different from a cloud coding assistant or a single-agent CLI?</summary><p>Rasgeth runs on your own computer or server, not on someone else's service. It is a hierarchical team (God, orchestrators per project, agents and sub-agents, a read-only Inspector) rather than a single assistant; a task closes only when its verifier passes; agents use keys by name without seeing them; requests reach you on the page and on every linked chat. You can connect a subscription, keys or a local model, even together.</p></details>
+        <details><summary>Do I need to be a programmer to use it?</summary><p>No. There is a simple interface, with a big box to ask for what you need, your topics in progress and a few settings, with no agents or tools in sight. Whoever wants to see how it works inside can switch to the full view whenever they like, on each device.</p></details>
+        <details><summary>What licence is it under?</summary><p>MIT: use it, change it, even sell it. The code is on GitHub (Frostmoore/rasgeth) and every release is signed with Rasgeth's update key.</p></details>
+        <details><summary>How do I update it?</summary><p>On Windows and Mac it updates itself, downloading only the files that changed; on Linux and Docker you run the installer again, which keeps your configuration; Rasgeth OS brings itself to the latest version. If an update does not come up, the previous version keeps running.</p></details>
+        <details><summary>Is it safe to let agents work on their own?</summary><p>It is safe by default: commands run in containers, a guardian asks before anything is written outside the project, and the truly dangerous requests (system files, deletions for good, secrets leaving, real payments) always reach you, whatever setting you choose. Every step goes to a tamper-evident log. The Security and Privacy pages have the details.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta" aria-labelledby="h-cta">
+    <div class="wrap">
+      <h2 id="h-cta">Ready in a few minutes</h2>
+      <p>Free, open source, on your computer. No account, no telemetry.</p>
+      <div class="btns">
+        <a class="btn primary big" href="download.html" data-os-dl data-linux-href="download.html#linux" data-phone-href="download.html#companion" data-label-windows="Download for Windows" data-label-mac="Download for Mac" data-label-linux="Download for Linux" data-label-android="See the downloads" data-label-ios="See the downloads"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#i-download" /></svg><span data-os-label>Download Rasgeth</span></a>
+        <a class="btn big" href="https://github.com/Frostmoore/rasgeth"><svg class="i" aria-hidden="true"><use href="../assets/icons.svg#b-github" /></svg>The code on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Rasgeth is open source, MIT licence. This site uses no cookies and no trackers.</span>
+    <nav aria-label="Links">
+      <a href="download.html">Download</a>
+      <a href="https://github.com/Frostmoore/rasgeth/blob/main/docs/INSTALL.md">Documentation</a>
+      <a href="https://github.com/Frostmoore/rasgeth/releases">Releases</a>
+      <a href="https://github.com/Frostmoore/rasgeth">GitHub</a>
+      <a href="../security.html">Security</a>
+      <a href="../privacy.html">Privacy</a>
+      <a href="../llms.txt">llms.txt</a>
+      <a href="mailto:info@rasgeth.it">Contact</a>
+    </nav>
+  </div>
+</footer>
+<div id="live" class="sr" aria-live="polite"></div>
+<script src="../assets/config.js"></script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
