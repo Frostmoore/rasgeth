@@ -794,7 +794,7 @@ export interface McpEntry {
   project_id: string | null;
   transport:
     | { type: "stdio"; command: string; args?: string[] }
-    | { type: "http"; url: string; oauth?: boolean };
+    | { type: "http"; url: string; oauth?: boolean; loopback?: boolean };
 }
 
 /** A part of a project in its own folder (G24.13). */
@@ -1353,10 +1353,17 @@ export class Api {
   mcpStatus = () => this.call<McpStatus[]>("GET", "/api/extensions/mcp/status");
   /** Signs in to a server: either it already works, or the service's sign-in page. */
   mcpLogin = (name: string, origin: string) =>
-    this.call<{ connected: true; tools: number } | { authorizeUrl: string }>(
+    this.call<{ connected: true; tools: number } | { authorizeUrl: string; manual?: true }>(
       "POST",
       `/api/extensions/mcp/${encodeURIComponent(name)}/login`,
       { origin },
+    );
+  /** Finishes a loopback sign-in with the address the browser landed on (3.20.10). */
+  mcpFinish = (name: string, url: string) =>
+    this.call<{ connected: true; name: string; tools: number }>(
+      "POST",
+      `/api/extensions/mcp/${encodeURIComponent(name)}/finish`,
+      { url },
     );
   removeMcp = (name: string) =>
     this.call("DELETE", `/api/extensions/mcp/${encodeURIComponent(name)}`);

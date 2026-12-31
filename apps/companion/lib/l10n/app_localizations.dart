@@ -22899,6 +22899,36 @@ abstract class AppLocalizations {
   /// **'It signs in on its own page (OAuth)'**
   String get xtExtManualOauth;
 
+  /// No description provided for @xtExtManualLoopback.
+  ///
+  /// In en, this message translates to:
+  /// **'Local return address (the service accepts only localhost)'**
+  String get xtExtManualLoopback;
+
+  /// No description provided for @xtPasteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the sign-in'**
+  String get xtPasteTitle;
+
+  /// No description provided for @xtPasteLead.
+  ///
+  /// In en, this message translates to:
+  /// **'After you sign in, the browser opens a page that does not load. Copy its address (the whole line in the address bar) and paste it here.'**
+  String get xtPasteLead;
+
+  /// No description provided for @xtPasteField.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of the page'**
+  String get xtPasteField;
+
+  /// No description provided for @xtPasteBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get xtPasteBtn;
+
   /// No description provided for @xtExtManualToken.
   ///
   /// In en, this message translates to:

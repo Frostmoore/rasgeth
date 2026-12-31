@@ -13,6 +13,8 @@ export type McpTransportConfig =
       headers?: Record<string, string>;
       /** Signs in with the service's OAuth (G24.9): tokens kept by RedGiant, never here. */
       oauth?: boolean;
+      /** The service accepts only `http://localhost` as return address (3.20.10). */
+      loopback?: boolean;
     };
 
 export interface McpServerConfig {

@@ -278,6 +278,44 @@ void main() {
       await done(tester);
     });
 
+    testWidgets('a service that accepts only localhost: the pasted address finishes the sign-in', (
+      tester,
+    ) async {
+      await start(tester);
+      await pushPage(tester, ExtPage.connections);
+      await type(tester, 'xt-search', 'canva');
+      await _settle(tester);
+      await tap(tester, 'xt-cat-entry-canva');
+      await tap(tester, 'xt-add');
+      // Saved with the flag, then the service's page, then the paste step.
+      expect(
+        (ext.bodies['PUT /api/extensions/mcp'] as Map)['transport'],
+        containsPair('loopback', true),
+      );
+      expect(opened.last, contains('server=canva'));
+      expect(find.byKey(const Key('xt-paste-canva')), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('xt-paste-go'))).onPressed, isNull);
+      // A wrong address: the server's words, the step stays.
+      await type(
+        tester,
+        'xt-paste-url',
+        'http://localhost:7600/api/extensions/oauth/callback?code=c&state=bad',
+      );
+      await tap(tester, 'xt-paste-go');
+      expect(find.byKey(const Key('xt-paste-error')), findsOneWidget);
+      expect(find.textContaining('start the connection again'), findsOneWidget);
+      // The right one finishes it and the step closes.
+      await type(
+        tester,
+        'xt-paste-url',
+        'http://localhost:7600/api/extensions/oauth/callback?code=c&state=good',
+      );
+      await tap(tester, 'xt-paste-go');
+      expect(ext.calls, contains('POST /api/extensions/mcp/canva/finish'));
+      expect(find.byKey(const Key('xt-paste-canva')), findsNothing);
+      await done(tester);
+    });
+
     testWidgets('a server\'s window: sign in again, remove', (tester) async {
       await start(tester);
       await pushPage(tester, ExtPage.connections);

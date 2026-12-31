@@ -2808,6 +2808,13 @@ const en = {
   extTransportHttp: "Online (address)",
   extTransportStdio: "On this server (command)",
   extManualOauth: "It signs in on its own page (OAuth)",
+  extManualLoopback: "Local return address (the service accepts only localhost)",
+  extPasteTitle: "Finish the sign-in",
+  extPasteLead:
+    "After you sign in, the browser opens a page that does not load. Copy its address (the whole line in the address bar) and paste it here.",
+  extPasteField: "Address of the page",
+  extPasteBtn: "Finish",
+  extPasteDone: "Connected ({n} tools).",
   extManualToken: "Key (optional, sent as Bearer)",
   extProposals: "Waiting for you",
   extProposalsHelp:
@@ -12615,6 +12622,13 @@ const it: Record<Key, string> = {
   extTransportHttp: "Online (indirizzo)",
   extTransportStdio: "Su questo server (comando)",
   extManualOauth: "Si accede sulla sua pagina (OAuth)",
+  extManualLoopback: "Indirizzo di ritorno locale (il servizio accetta solo localhost)",
+  extPasteTitle: "Concludi l'accesso",
+  extPasteLead:
+    "Dopo l'accesso il browser apre una pagina che non si carica: copia il suo indirizzo (tutta la riga della barra) e incollalo qui.",
+  extPasteField: "Indirizzo della pagina",
+  extPasteBtn: "Concludi",
+  extPasteDone: "Collegato ({n} strumenti).",
   extManualToken: "Chiave (facoltativa, inviata come Bearer)",
   extProposals: "Aspettano te",
   extProposalsHelp:

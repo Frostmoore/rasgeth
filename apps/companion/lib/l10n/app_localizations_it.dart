@@ -13367,6 +13367,23 @@ class AppLocalizationsIt extends AppLocalizations {
   String get xtExtManualOauth => 'Si accede sulla sua pagina (OAuth)';
 
   @override
+  String get xtExtManualLoopback =>
+      'Indirizzo di ritorno locale (il servizio accetta solo localhost)';
+
+  @override
+  String get xtPasteTitle => 'Concludi l\'accesso';
+
+  @override
+  String get xtPasteLead =>
+      'Dopo l\'accesso il browser apre una pagina che non si carica: copia il suo indirizzo (tutta la riga della barra) e incollalo qui.';
+
+  @override
+  String get xtPasteField => 'Indirizzo della pagina';
+
+  @override
+  String get xtPasteBtn => 'Concludi';
+
+  @override
   String get xtExtManualToken => 'Chiave (facoltativa, inviata come Bearer)';
 
   @override

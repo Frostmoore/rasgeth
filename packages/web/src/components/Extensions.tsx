@@ -4,6 +4,8 @@
 // throwaway sandbox), the services connected, the generation of pictures, video and sound, the
 // catalog, the skills and tools installed and the hand-made ones, all as the wizard's squares
 // that open a window (a sheet from below on phones).
+
+import { signal } from "@preact/signals";
 import {
   catalogConfig,
   type Guide,
@@ -232,6 +234,69 @@ export function ProposalView({
   );
 }
 
+/** The server whose loopback sign-in waits for the pasted address (3.20.10). */
+export const pasteFor = signal<string | undefined>(undefined);
+
+/**
+ * The step after a loopback sign-in: the browser lands on a page that does not load, the person
+ * copies its address and pastes it here; the server checks it against the sign-in it started.
+ */
+export function PasteBack({
+  name,
+  onDone,
+  onClose,
+}: {
+  name: string;
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [tools, setTools] = useState<number>();
+  const finish = async (e: Event) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    try {
+      const r = await getApi().mcpFinish(name, text.trim());
+      setTools(r.tools);
+      onDone();
+    } catch (err) {
+      setError(explain(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title={t("extPasteTitle")} onClose={onClose}>
+      <form class="xw-form" onSubmit={(e) => void finish(e)}>
+        <p class="wz-lead2">{t("extPasteLead")}</p>
+        <Field label={t("extPasteField")}>
+          <input
+            class="wz-field mono"
+            required
+            autocomplete="off"
+            spellcheck={false}
+            value={text}
+            onInput={(e) => setText(value(e))}
+          />
+        </Field>
+        {error && <p class="notice warn">{error}</p>}
+        {tools !== undefined && <p class="ui-help">{t("extPasteDone", { n: String(tools) })}</p>}
+        <div class="wz-acts">
+          <button type="button" class="wz-btn quiet" onClick={onClose}>
+            {t("cancel")}
+          </button>
+          <button type="submit" class="wz-btn primary" disabled={busy || !text.trim()}>
+            {t("extPasteBtn")}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 /**
  * Opens the service's sign-in page in a new tab. The tab is opened before asking the server,
  * while the click still counts, or the browser would block it.
@@ -241,6 +306,8 @@ export async function signIn(name: string): Promise<boolean> {
   try {
     const r = await getApi().mcpLogin(name, location.origin);
     if ("authorizeUrl" in r) {
+      // A service that accepts only localhost: the person will paste the address back.
+      if (r.manual) pasteFor.value = name;
       if (tab) tab.location.href = r.authorizeUrl;
       else location.href = r.authorizeUrl;
       return false;
@@ -983,13 +1050,14 @@ export function McpForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
   const [args, setArgs] = useState("");
   const [url, setUrl] = useState("");
   const [oauth, setOauth] = useState(false);
+  const [loopback, setLoopback] = useState(false);
   const [token, setToken] = useState("");
   const [scope, setScope] = useState("");
   const submit = async (e: Event) => {
     e.preventDefault();
     const transport =
       type === "http"
-        ? { type, url, ...(oauth && { oauth }) }
+        ? { type, url, ...(oauth && { oauth }), ...(oauth && loopback && { loopback }) }
         : { type, command, args: args.split(" ").filter(Boolean) };
     const secrets =
       type === "http" && !oauth && token.trim()
@@ -1045,6 +1113,9 @@ export function McpForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
             />
           </Field>
           <SwitchRow title={t("extManualOauth")} on={oauth} onChange={setOauth} />
+          {oauth && (
+            <SwitchRow title={t("extManualLoopback")} on={loopback} onChange={setLoopback} />
+          )}
           {!oauth && (
             <Field label={t("extManualToken")}>
               <input
@@ -1571,6 +1642,18 @@ export function CapShell({
               onChange={(signingIn) => {
                 close();
                 reload(signingIn);
+              }}
+            />
+          )}
+          {pasteFor.value && (
+            <PasteBack
+              name={pasteFor.value}
+              onDone={() => {
+                pasteFor.value = undefined;
+                reload();
+              }}
+              onClose={() => {
+                pasteFor.value = undefined;
               }}
             />
           )}

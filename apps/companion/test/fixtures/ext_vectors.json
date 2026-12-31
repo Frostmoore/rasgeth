@@ -797,27 +797,29 @@
         "fields": {},
         "app": {
           "clientId": " client-1 ",
-          "clientSecret": "s3"
+          "clientSecret": ""
         }
       },
       "ok": {
         "transport": {
           "type": "http",
-          "url": "https://api.canva.com/connect/v1/mcp",
-          "oauth": true
-        },
-        "secrets": {
-          "app": {
-            "clientId": "client-1",
-            "clientSecret": "s3"
-          }
+          "url": "https://mcp.canva.com/mcp",
+          "oauth": true,
+          "loopback": true
         }
       }
     },
     {
       "id": "canva",
       "input": {},
-      "error": "Canva needs your app's details"
+      "ok": {
+        "transport": {
+          "type": "http",
+          "url": "https://mcp.canva.com/mcp",
+          "oauth": true,
+          "loopback": true
+        }
+      }
     },
     {
       "id": "slack",

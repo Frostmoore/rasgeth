@@ -281,12 +281,24 @@ extension ExtensionsApi on RedGiantClient {
 
   Future<void> removeMcp(String name) => callJson('DELETE', '/api/extensions/mcp/${_e(name)}');
 
-  /// Signs in to a server: null when it already works, or the service's sign-in page.
-  Future<String?> mcpLogin(String name, String origin) async => _s(
-    objectOf(
+  /// Signs in to a server: no `url` when it already works, or the service's sign-in page;
+  /// `manual` when the service accepts only a localhost return address and the person has to
+  /// paste the address the browser lands on ([mcpFinish]).
+  Future<({String? url, bool manual})> mcpLogin(String name, String origin) async {
+    final r = objectOf(
       await callJson('POST', '/api/extensions/mcp/${_e(name)}/login', {'origin': origin}),
-    )['authorizeUrl'],
-  );
+    );
+    return (url: _s(r['authorizeUrl']), manual: r['manual'] == true);
+  }
+
+  /// Finishes a loopback sign-in with the address the browser landed on; the number of tools.
+  Future<int> mcpFinish(String name, String url) async =>
+      _n(
+        objectOf(
+          await callJson('POST', '/api/extensions/mcp/${_e(name)}/finish', {'url': url}),
+        )['tools'],
+      ) ??
+      0;
 
   // ---- magic integrations and extensions (G38.3) ----
 

@@ -73,6 +73,12 @@ export interface McpCatalogEntry {
    * added to it; `transport.url` is then only an example.
    */
   userUrl?: { example: string; path: string };
+  /**
+   * The service's sign-in refuses return addresses on ordinary domains and accepts only
+   * `http://localhost`: RedGiant then uses its own port on localhost and asks the person to
+   * paste the address the browser lands on (3.20.10).
+   */
+  redirect?: "loopback";
   /** Not confirmed on the vendor's own pages: shown as such. */
   unverified?: boolean;
   /** What to know before choosing it (a plan needed, a preview…). */
@@ -561,29 +567,12 @@ export const MCP_CATALOG: readonly McpCatalogEntry[] = [
       it: "I tuoi progetti su Canva: trovarli, crearli e modificarli, esportarli.",
       en: "Your designs on Canva: find them, create and edit them, export them.",
     },
-    transport: { type: "http", url: "https://api.canva.com/connect/v1/mcp" },
-    auth: {
-      type: "app",
-      consoleUrl: "https://www.canva.com/developers/integrations",
-      secret: true,
-      guide: {
-        it: [
-          "Accedi a canva.com/developers (Developer Portal) e crea una nuova integrazione/app.",
-          "Apri 'Outside Canva' (fuori da Canva) e premi 'Start integrating'.",
-          "In 'Integration methods' attiva 'Canva MCP'.",
-          "In 'Credentials' copia il Client ID, premi 'Generate secret' e copia subito il secret (viene mostrato una sola volta).",
-          "In 'Redirect URLs' aggiungi {redirect}.",
-          `Incolla Client ID e secret in ${PRODUCT_NAME}, premi Collega e accedi con il tuo account Canva.`,
-        ],
-        en: [
-          "Sign in at canva.com/developers (Developer Portal) and create a new integration/app.",
-          "Open 'Outside Canva' and click 'Start integrating'.",
-          "Under 'Integration methods', switch on 'Canva MCP'.",
-          "Under 'Credentials', copy the Client ID, click 'Generate secret' and copy the secret immediately (it is shown only once).",
-          "Under 'Redirect URLs', add {redirect}.",
-          `Paste Client ID and secret into ${PRODUCT_NAME}, click Connect and sign in with your Canva account.`,
-        ],
-      },
+    transport: { type: "http", url: "https://mcp.canva.com/mcp" },
+    auth: { type: "oauth" },
+    redirect: "loopback",
+    note: {
+      it: "Canva accetta solo un indirizzo di ritorno locale: dopo l'accesso il browser apre una pagina che non si carica, e ti chiediamo di incollare qui il suo indirizzo.",
+      en: "Canva accepts only a local return address: after you sign in the browser opens a page that does not load, and we ask you to paste its address here.",
     },
     homepage: "https://www.canva.dev/blog/developers/canva-mcp-ga/",
   },
@@ -992,7 +981,7 @@ export function catalogConfig(
   input: string | CatalogInput = {},
 ): {
   transport:
-    | { type: "http"; url: string; oauth?: boolean }
+    | { type: "http"; url: string; oauth?: boolean; loopback?: boolean }
     | { type: "stdio"; command: string; args: string[] };
   secrets?: {
     headers?: Record<string, string>;
@@ -1017,7 +1006,11 @@ export function catalogConfig(
     transport = { type: "http", url };
   }
   if (transport.type === "http" && (a.type === "oauth" || a.type === "app"))
-    transport = { ...transport, oauth: true };
+    transport = {
+      ...transport,
+      oauth: true,
+      ...(entry.redirect === "loopback" && { loopback: true }),
+    };
   if (a.type === "app") {
     const id = given.app?.clientId.trim() ?? "";
     const secret = given.app?.clientSecret?.trim() ?? "";

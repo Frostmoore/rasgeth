@@ -836,6 +836,8 @@ const routes = {
                   url: z.url(),
                   headers: z.record(z.string(), z.string()).optional(),
                   oauth: z.boolean().optional(),
+                  /** The service accepts only a localhost return address (3.20.10). */
+                  loopback: z.boolean().optional(),
                 }),
               ]),
               /** Keys for the server: kept in a private file, never shown again. */
@@ -4060,7 +4062,34 @@ export function createApp(core: RedGiantCore, auth: AuthProvider, options: AppOp
   app.post("/api/extensions/mcp/:name/login", async (c) => {
     const b = z.object({ origin: z.url() }).safeParse(await c.req.json().catch(() => ({})));
     if (!b.success) return c.json({ error: `${PRODUCT_NAME}'s address (origin) is needed` }, 400);
-    return c.json(await core.startMcpAuth(owner(c), c.req.param("name"), b.data.origin), 200);
+    const loopback = `http://localhost:${process.env.REDGIANT_PORT ?? 7600}`;
+    return c.json(
+      await core.startMcpAuth(owner(c), c.req.param("name"), b.data.origin, loopback),
+      200,
+    );
+  });
+  // Loopback sign-ins (3.20.10): the person pastes the address the browser landed on.
+  app.post("/api/extensions/mcp/:name/finish", async (c) => {
+    const b = z
+      .object({
+        url: z.string().max(8000).optional(),
+        code: z.string().max(4000).optional(),
+        state: z.string().max(500).optional(),
+      })
+      .safeParse(await c.req.json().catch(() => ({})));
+    if (!b.success) return c.json({ error: "The pasted address is needed" }, 400);
+    try {
+      const r = await core.finishMcpAuthPasted(
+        owner(c),
+        c.req.param("name"),
+        b.data,
+        core.uiLanguageOf(LOCAL_OWNER_ID) === "it" ? "it" : "en",
+      );
+      return c.json({ connected: true, ...r }, 200);
+    } catch (err) {
+      if (err instanceof BadRequestError) return c.json({ error: err.message }, 400);
+      return c.json({ error: (err as Error).message }, 502);
+    }
   });
   app.get("/api/extensions/oauth/callback", async (c) => {
     const page = (title: string, text: string, ok: boolean) =>

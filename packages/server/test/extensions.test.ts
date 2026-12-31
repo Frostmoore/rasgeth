@@ -1,7 +1,9 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CompletionRequest } from "@redgiant/providers";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { startServer } from "./helpers.js";
 
 type Server = Awaited<ReturnType<typeof startServer>>;
@@ -214,5 +216,142 @@ describe("extensions end to end", () => {
       "/api/extensions/mcp/status",
     );
     expect(status.body).toEqual([expect.objectContaining({ name: "gmail", state: "login" })]);
+  });
+
+  it("signs in to a service that accepts only localhost: the pasted address finishes it (3.20.10)", async () => {
+    // A service in miniature: 401 with its metadata, registration, tokens, and an empty tool list.
+    const registered: { redirect_uris?: string[] }[] = [];
+    let base = "";
+    const service = http.createServer(async (req, res) => {
+      const url = new URL(req.url ?? "/", base);
+      let body = "";
+      for await (const c of req) body += c;
+      const json = (status: number, data: unknown, h: Record<string, string> = {}) => {
+        res.writeHead(status, { "content-type": "application/json", ...h });
+        res.end(JSON.stringify(data));
+      };
+      if (url.pathname.startsWith("/.well-known/oauth-protected-resource"))
+        return json(200, { resource: `${base}/mcp`, authorization_servers: [base] });
+      if (url.pathname === "/.well-known/oauth-authorization-server")
+        return json(200, {
+          issuer: base,
+          authorization_endpoint: `${base}/authorize`,
+          token_endpoint: `${base}/token`,
+          registration_endpoint: `${base}/register`,
+          response_types_supported: ["code"],
+          grant_types_supported: ["authorization_code", "refresh_token"],
+          code_challenge_methods_supported: ["S256"],
+          token_endpoint_auth_methods_supported: ["none"],
+        });
+      if (url.pathname === "/register") {
+        const meta = JSON.parse(body) as { redirect_uris?: string[] };
+        registered.push(meta);
+        return json(201, { ...meta, client_id: "client-1" });
+      }
+      if (url.pathname === "/token")
+        return json(200, { access_token: "tok-1", token_type: "bearer", expires_in: 3600 });
+      if (url.pathname === "/mcp") {
+        if (req.headers.authorization !== "Bearer tok-1")
+          return json(
+            401,
+            { error: "invalid_token" },
+            {
+              "www-authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource"`,
+            },
+          );
+        const msg = body ? (JSON.parse(body) as { id?: number; method: string }) : undefined;
+        if (!msg || msg.id === undefined) {
+          res.writeHead(202);
+          return res.end();
+        }
+        const result =
+          msg.method === "initialize"
+            ? {
+                protocolVersion: "2025-06-18",
+                capabilities: { tools: {} },
+                serverInfo: { name: "fake", version: "1" },
+              }
+            : msg.method === "tools/list"
+              ? { tools: [{ name: "ping", description: "Ping", inputSchema: { type: "object" } }] }
+              : {};
+        return json(200, { jsonrpc: "2.0", id: msg.id, result });
+      }
+      json(404, { error: "not found" });
+    });
+    await new Promise<void>((ok) => service.listen(0, "127.0.0.1", ok));
+    base = `http://127.0.0.1:${(service.address() as AddressInfo).port}`;
+    try {
+      s = await startServer(() => ({ text: "ok" }));
+      expect(
+        (
+          await s.api("PUT", "/api/extensions/mcp", {
+            name: "loop",
+            projectId: null,
+            transport: { type: "http", url: `${base}/mcp`, oauth: true, loopback: true },
+          })
+        ).status,
+      ).toBe(200);
+      const login = await s.api<{ authorizeUrl: string; manual?: boolean }>(
+        "POST",
+        "/api/extensions/mcp/loop/login",
+        { origin: "https://rg.example.org" },
+      );
+      expect(login.status).toBe(200);
+      expect(login.body.manual).toBe(true);
+      // The return address is localhost on RedGiant's port, never the browser's own address.
+      const redirect = new URL(login.body.authorizeUrl).searchParams.get("redirect_uri") ?? "";
+      expect(redirect).toBe(
+        `http://localhost:${process.env.REDGIANT_PORT ?? 7600}/api/extensions/oauth/callback`,
+      );
+      expect(registered.at(-1)?.redirect_uris).toEqual([redirect]);
+      const state = new URL(login.body.authorizeUrl).searchParams.get("state") ?? "";
+      const finish = (name: string, body: unknown) =>
+        s?.api<{ error?: string; tools?: number }>(
+          "POST",
+          `/api/extensions/mcp/${name}/finish`,
+          body,
+        );
+
+      // Wrong state, missing code, nothing at all, another server's name: all refused in words.
+      const wrong = await finish("loop", { url: `${redirect}?code=SECRETCODE&state=nope` });
+      expect(wrong?.status).toBe(400);
+      expect(wrong?.body.error).toMatch(/not valid any more or has expired/);
+      expect(JSON.stringify(wrong?.body)).not.toContain("SECRETCODE");
+      expect((await finish("loop", { url: `${redirect}?state=${state}` }))?.body.error).toMatch(
+        /no code/,
+      );
+      expect((await finish("loop", { url: "" }))?.status).toBe(400);
+      expect((await finish("other", { url: `${redirect}?code=c&state=${state}` }))?.status).toBe(
+        400,
+      );
+
+      // Too old: the sign-in is forgotten after fifteen minutes.
+      const now = Date.now();
+      const spy = vi.spyOn(Date, "now").mockReturnValue(now + 16 * 60_000);
+      const late = await finish("loop", { url: `${redirect}?code=c&state=${state}` });
+      spy.mockRestore();
+      expect(late?.status).toBe(400);
+      expect(late?.body.error).toMatch(/expired/);
+
+      // A fresh sign-in, finished by the pasted address.
+      const again = await s.api<{ authorizeUrl: string }>(
+        "POST",
+        "/api/extensions/mcp/loop/login",
+        {
+          origin: "https://rg.example.org",
+        },
+      );
+      const st2 = new URL(again.body.authorizeUrl).searchParams.get("state") ?? "";
+      const ok = await finish("loop", { url: `${redirect}?code=goodcode&state=${st2}` });
+      expect(ok?.status).toBe(200);
+      expect(ok?.body.tools).toBe(1);
+      const status = await s.api<{ name: string; state: string }[]>(
+        "GET",
+        "/api/extensions/mcp/status",
+      );
+      expect(status.body).toEqual([expect.objectContaining({ name: "loop", state: "connected" })]);
+    } finally {
+      await new Promise((ok) => service.close(ok));
+    }
   });
 });

@@ -312,7 +312,18 @@ class FakeExtensions {
     }
     final login = RegExp(r'^/api/extensions/mcp/([^/]+)/login$').firstMatch(path);
     if (m == 'POST' && login != null) {
-      return ok({'authorizeUrl': 'https://auth.example.com/authorize?server=${login.group(1)}'});
+      return ok({
+        'authorizeUrl': 'https://auth.example.com/authorize?server=${login.group(1)}',
+        if (login.group(1) == 'canva') 'manual': true,
+      });
+    }
+    final finish = RegExp(r'^/api/extensions/mcp/([^/]+)/finish$').firstMatch(path);
+    if (m == 'POST' && finish != null) {
+      final url = '${b['url'] ?? ''}';
+      if (!url.contains('state=good')) {
+        return ok({'error': 'This sign-in has expired: start the connection again.'}, 400);
+      }
+      return ok({'connected': true, 'name': finish.group(1), 'tools': 42});
     }
     final remove = RegExp(r'^/api/extensions/mcp/([^/]+)$').firstMatch(path);
     if (m == 'DELETE' && remove != null) {

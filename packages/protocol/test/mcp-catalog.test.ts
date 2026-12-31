@@ -104,4 +104,19 @@ describe("MCP catalog", () => {
     ).toEqual({ WP_API_URL: "https://x/wp-json/mcp", WP_API_USERNAME: "m", WP_API_PASSWORD: "p" });
     expect(() => catalogConfig(wp, { fields: { WP_API_URL: "x" } })).toThrow(/needs/);
   });
+
+  it("Canva signs in by itself with a localhost return address (3.20.10)", () => {
+    const canva = MCP_CATALOG.find((e) => e.id === "canva") as McpCatalogEntry;
+    expect(canva.auth.type).toBe("oauth");
+    expect(canva.redirect).toBe("loopback");
+    expect(catalogConfig(canva).transport).toEqual({
+      type: "http",
+      url: "https://mcp.canva.com/mcp",
+      oauth: true,
+      loopback: true,
+    });
+    // Others keep their own address: no loopback flag.
+    const gitlab = MCP_CATALOG.find((e) => e.id === "gitlab") as McpCatalogEntry;
+    expect(catalogConfig(gitlab).transport).not.toHaveProperty("loopback");
+  });
 });

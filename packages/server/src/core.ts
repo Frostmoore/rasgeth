@@ -42,6 +42,7 @@ import {
   type McpSecrets,
   type McpServerConfig,
   migrateExtensions,
+  parsePastedReturn,
   proposeTool,
   StoredOAuthProvider,
   skillsIndex,
@@ -5054,18 +5055,21 @@ export class RedGiantCore implements OrchestrationHost {
     ownerId: string,
     name: string,
     origin: string,
-  ): Promise<{ connected: true; tools: number } | { authorizeUrl: string }> {
+    /** RedGiant's own address on localhost, for services that accept no other (3.20.10). */
+    loopbackOrigin?: string,
+  ): Promise<{ connected: true; tools: number } | { authorizeUrl: string; manual?: true }> {
     const row = (await this.mcpRows(ownerId)).find((r) => r.name === name);
     if (!row) throw new NotFoundError(`No MCP server "${name}"`);
     if (row.transport.type !== "http" || !row.transport.oauth)
       throw new BadRequestError(`"${name}" does not sign in with OAuth`);
     const state = randomBytes(16).toString("base64url");
     let page: URL | undefined;
+    const manual = row.transport.loopback === true;
     const conn = await this.mcpConnection(
       ownerId,
       name,
       row.transport,
-      `${origin.replace(/\/$/, "")}/api/extensions/oauth/callback`,
+      `${(manual ? (loopbackOrigin ?? "http://localhost:7600") : origin).replace(/\/$/, "")}/api/extensions/oauth/callback`,
       (u) => {
         page = u;
       },
@@ -5081,8 +5085,52 @@ export class RedGiantCore implements OrchestrationHost {
       for (const [k, p] of this.mcpPending)
         if (Date.now() - p.at > 15 * 60_000) this.mcpPending.delete(k);
       this.mcpPending.set(state, { ownerId, name, conn, at: Date.now() });
-      return { authorizeUrl: page.toString() };
+      return { authorizeUrl: page.toString(), ...(manual && { manual: true as const }) };
     }
+  }
+
+  /**
+   * Loopback sign-in (3.20.10): the person pastes the address their browser landed on. It must
+   * belong to a sign-in this person started for this server and still be fresh. The code is
+   * never logged or put in a message.
+   */
+  async finishMcpAuthPasted(
+    ownerId: string,
+    name: string,
+    input: { url?: string | undefined; code?: string | undefined; state?: string | undefined },
+    lang: "it" | "en" = "en",
+  ): Promise<{ name: string; tools: number }> {
+    const it = lang === "it";
+    const r = parsePastedReturn(input);
+    if (!r.ok) {
+      const msg = {
+        empty: it
+          ? "Incolla l'indirizzo della pagina che non si carica."
+          : "Paste the address of the page that does not load.",
+        "no-code": it
+          ? "In questo indirizzo manca il codice: copia l'indirizzo intero, dopo l'accesso."
+          : "This address has no code: copy the whole address, after signing in.",
+        "no-state": it
+          ? "In questo indirizzo manca il parametro state: copia l'indirizzo intero."
+          : "This address has no state: copy the whole address.",
+        refused: it
+          ? `Il servizio ha rifiutato l'accesso${r.detail ? `: ${r.detail}` : ""}. Riavvia il collegamento.`
+          : `The service refused the sign-in${r.detail ? `: ${r.detail}` : ""}. Start the connection again.`,
+      }[r.reason];
+      throw new BadRequestError(msg);
+    }
+    const p = this.mcpPending.get(r.state);
+    const fresh = p !== undefined && Date.now() - p.at <= 15 * 60_000;
+    if (!p || p.ownerId !== ownerId || p.name !== name || !fresh) {
+      if (p && !fresh) this.mcpPending.delete(r.state);
+      throw new BadRequestError(
+        it
+          ? "Questo collegamento non è più valido o è scaduto: riavvia il collegamento."
+          : "This sign-in is not valid any more or has expired: start the connection again.",
+      );
+    }
+    const done = await this.finishMcpAuth(r.state, r.code);
+    return { name: done.name, tools: done.tools };
   }
 
   /** The service sent the person back with a code: the sign-in is finished and kept. */

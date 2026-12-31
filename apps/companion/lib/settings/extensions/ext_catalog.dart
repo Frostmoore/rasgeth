@@ -50,6 +50,9 @@ class CatalogEntry {
   String get homepage => '${j['homepage'] ?? ''}';
   Json? get userUrl => j['userUrl'] as Json?;
   bool get unverified => j['unverified'] == true;
+
+  /// The service accepts only a localhost return address: the person pastes it back.
+  bool get loopback => j['redirect'] == 'loopback';
   String? note(String lang) => j['note'] == null ? null : inLang(j['note'], lang);
   List<CatalogField> get fields => [
     for (final f in (auth['fields'] as List? ?? const [])) CatalogField(f as Json),
@@ -108,7 +111,11 @@ Json catalogConfig(CatalogEntry entry, CatalogInput given) {
     transport = {'type': 'http', 'url': base.endsWith(path) ? base : '$base$path'};
   }
   if (transport['type'] == 'http' && (type == 'oauth' || type == 'app')) {
-    transport = {...transport, 'oauth': true};
+    transport = {
+      ...transport,
+      'oauth': true,
+      if (entry.j['redirect'] == 'loopback') 'loopback': true,
+    };
   }
   if (type == 'app') {
     final id = given.clientId.trim();

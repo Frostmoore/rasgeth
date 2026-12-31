@@ -194,3 +194,46 @@ export class StoredOAuthProvider implements OAuthClientProvider {
     return v;
   }
 }
+
+/** What the person pasted after a loopback sign-in, or why it cannot be used. */
+export type PastedReturn =
+  | { ok: true; code: string; state: string }
+  | { ok: false; reason: "empty" | "no-code" | "no-state" | "refused"; detail?: string };
+
+/**
+ * Reads the address the browser landed on after the service's sign-in (a page that does not load
+ * on `localhost`), or a bare query string, or `code` and `state` given apart. The code is never
+ * put in a message.
+ */
+export function parsePastedReturn(
+  input:
+    | string
+    | { url?: string | undefined; code?: string | undefined; state?: string | undefined },
+): PastedReturn {
+  const given = typeof input === "string" ? { url: input } : input;
+  let code = given.code?.trim() ?? "";
+  let state = given.state?.trim() ?? "";
+  const raw = given.url?.trim() ?? "";
+  if (raw) {
+    let params: URLSearchParams | undefined;
+    try {
+      params = new URL(raw).searchParams;
+    } catch {
+      const q = raw.includes("?") ? raw.slice(raw.indexOf("?") + 1) : raw;
+      params = /(^|&)(code|state|error)=/.test(q)
+        ? new URLSearchParams(q.replace(/^#/, ""))
+        : undefined;
+    }
+    if (params) {
+      const error = params.get("error");
+      if (error)
+        return { ok: false, reason: "refused", detail: params.get("error_description") ?? error };
+      code ||= params.get("code")?.trim() ?? "";
+      state ||= params.get("state")?.trim() ?? "";
+    }
+  }
+  if (!code && !state && !raw) return { ok: false, reason: "empty" };
+  if (!code) return { ok: false, reason: "no-code" };
+  if (!state) return { ok: false, reason: "no-state" };
+  return { ok: true, code, state };
+}

@@ -255,7 +255,8 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     final c = _client;
     if (c == null) return;
     final l = AppLocalizations.of(context);
-    final url = await c.mcpLogin(name, c.base.origin);
+    final r = await c.mcpLogin(name, c.base.origin);
+    final url = r.url;
     if (url == null) {
       await _load();
       return;
@@ -263,6 +264,22 @@ class _ExtensionsScreenState extends State<ExtensionsScreen> {
     _watchUntil = DateTime.now().add(const Duration(minutes: 5));
     if (mounted) setState(() => _note = l.g4211SignInOpened);
     await openOutside(url);
+    if (r.manual && mounted) {
+      // The service sends the browser to a localhost page that does not load: paste it here.
+      await openAutoWindow<void>(
+        context,
+        title: l.xtPasteTitle,
+        key: Key('xt-paste-$name'),
+        child: (ctx, close) => _PasteBack(
+          name: name,
+          close: close,
+          onDone: () async {
+            close();
+            await _load();
+          },
+        ),
+      );
+    }
     await _loadStatus();
   }
 
@@ -1762,6 +1779,7 @@ class _McpFormState extends State<_McpForm> {
   String _args = '';
   String _url = '';
   bool _oauth = false;
+  bool _loopback = false;
   String _token = '';
   String _scope = '';
   bool _busy = false;
@@ -1781,7 +1799,12 @@ class _McpFormState extends State<_McpForm> {
       _error = null;
     });
     final transport = _type == 'http'
-        ? {'type': 'http', 'url': _url.trim(), if (_oauth) 'oauth': true}
+        ? {
+            'type': 'http',
+            'url': _url.trim(),
+            if (_oauth) 'oauth': true,
+            if (_oauth && _loopback) 'loopback': true,
+          }
         : {
             'type': 'stdio',
             'command': _command.trim(),
@@ -1851,6 +1874,13 @@ class _McpFormState extends State<_McpForm> {
             on: _oauth,
             onChanged: (v) => setState(() => _oauth = v),
           ),
+          if (_oauth)
+            SwitchLine(
+              key: const Key('xt-server-loopback'),
+              title: l.xtExtManualLoopback,
+              on: _loopback,
+              onChanged: (v) => setState(() => _loopback = v),
+            ),
           if (!_oauth)
             SecretField(
               label: l.xtExtManualToken,
@@ -1882,6 +1912,71 @@ class _McpFormState extends State<_McpForm> {
               key: const Key('xt-server-add'),
               onPressed: _busy || !_ok ? null : _add,
               child: Text(l.xtAddServer),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The step after a loopback sign-in (3.20.10): the browser landed on a localhost page that does
+/// not load; the person pastes its address and the server checks it against its own sign-in.
+class _PasteBack extends StatefulWidget {
+  const _PasteBack({required this.name, required this.onDone, required this.close});
+
+  final String name;
+  final Future<void> Function() onDone;
+  final void Function([void]) close;
+
+  @override
+  State<_PasteBack> createState() => _PasteBackState();
+}
+
+class _PasteBackState extends State<_PasteBack> {
+  String _text = '';
+  String? _error;
+  bool _busy = false;
+
+  Future<void> _finish() async {
+    final c = AppScope.read(context).client;
+    if (c == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await c.mcpFinish(widget.name, _text.trim());
+      await widget.onDone();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AutoHelp(l.xtPasteLead),
+        AutoField(
+          label: l.xtPasteField,
+          value: _text,
+          mono: true,
+          fieldKey: const Key('xt-paste-url'),
+          onChanged: (v) => setState(() => _text = v),
+        ),
+        if (_error != null) AutoNotice(_error!, error: true, key: const Key('xt-paste-error')),
+        WindowActs(
+          children: [
+            TextButton(onPressed: () => widget.close(), child: Text(l.xtCancel)),
+            FilledButton(
+              key: const Key('xt-paste-go'),
+              onPressed: _busy || _text.trim().isEmpty ? null : _finish,
+              child: Text(l.xtPasteBtn),
             ),
           ],
         ),

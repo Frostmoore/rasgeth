@@ -13329,6 +13329,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xtExtManualOauth => 'It signs in on its own page (OAuth)';
 
   @override
+  String get xtExtManualLoopback => 'Local return address (the service accepts only localhost)';
+
+  @override
+  String get xtPasteTitle => 'Finish the sign-in';
+
+  @override
+  String get xtPasteLead =>
+      'After you sign in, the browser opens a page that does not load. Copy its address (the whole line in the address bar) and paste it here.';
+
+  @override
+  String get xtPasteField => 'Address of the page';
+
+  @override
+  String get xtPasteBtn => 'Finish';
+
+  @override
   String get xtExtManualToken => 'Key (optional, sent as Bearer)';
 
   @override

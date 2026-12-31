@@ -192,4 +192,35 @@ describe("signing in to a remote MCP server", () => {
     expect((await conn.tools()).length).toBe(1);
     await conn.close();
   });
+
+  it("registers and signs in with a localhost return address for services that accept only that (3.20.10)", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "rg-oauth-loop-"));
+    const store = new McpCredentialStore(dir);
+    const redirect = "http://localhost:7600/api/extensions/oauth/callback";
+    let page: URL | undefined;
+    const before = registered.length;
+    const conn = new McpConnection(
+      {
+        name: "loop",
+        transport: { type: "http", url: `${base}/mcp`, oauth: true, loopback: true },
+      },
+      undefined,
+      {
+        authProvider: new StoredOAuthProvider(store, "me", "loop", redirect, "st-loop", (u) => {
+          page = u;
+        }),
+      },
+    );
+    await expect(conn.tools()).rejects.toThrow();
+    expect(registered).toHaveLength(before + 1);
+    expect(registered.at(-1)).toMatchObject({ redirect_uris: [redirect] });
+    expect(page?.searchParams.get("redirect_uri")).toBe(redirect);
+    // The browser lands on the dead address; the code in it finishes the sign-in.
+    const r = await fetch(page as URL, { redirect: "manual" });
+    const landed = new URL(r.headers.get("location") ?? "");
+    expect(landed.origin).toBe("http://localhost:7600");
+    await conn.finishAuth(landed.searchParams.get("code") ?? "");
+    expect((await conn.tools()).length).toBe(1);
+    await conn.close();
+  });
 });
