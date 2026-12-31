@@ -12,6 +12,7 @@ import '../api/code.dart';
 import '../api/types.dart';
 import '../app_state.dart';
 import '../app_update/updater.dart';
+import '../ui/upload_bar.dart' show UploadTracker;
 
 /// The places in the bar at the top. The last four only with the advanced interface.
 enum DeskView { team, projects, knowledge, activity, code, terminals, git, log }
@@ -310,13 +311,37 @@ class DeskController extends ChangeNotifier {
 
   // ---- the side panel ----
 
+  /// The first message (and its files) of a panel whose conversation is already floating: the
+  /// files go as the conversation's composer packs them, so the quick chat never loses them.
+  Future<void> _sendFirst(PanelConversation c) async {
+    final first = c.firstMessage;
+    if (first == null && c.firstAttached.isEmpty) return;
+    final text = first ?? '';
+    if (c.firstAttached.isEmpty) {
+      await app.send(c.sessionId, text);
+      return;
+    }
+    final client = app.client;
+    final packed = await packMessage(
+      text.trim().isEmpty ? 'Attachment' : text,
+      c.firstAttached,
+      upload: client == null ? null : UploadTracker((_) {}).into(client, attachmentScope(c.agent)),
+    );
+    await app.send(
+      c.sessionId,
+      packed.text,
+      images: packed.images,
+      shown: text.trim().isEmpty ? 'Attachment' : text,
+    );
+    discardAttached(c.firstAttached);
+  }
+
   void show(PanelContent c) {
     // Already floating: brought to the front instead of shown twice.
     if (c is PanelConversation) {
       final f = floating.where((x) => x.content.sessionId == c.sessionId).firstOrNull;
       if (f != null) {
-        final first = c.firstMessage;
-        if (first != null) unawaited(app.send(c.sessionId, first));
+        unawaited(_sendFirst(c));
         floating
           ..remove(f)
           ..add(f);
