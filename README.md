@@ -514,6 +514,7 @@ Rasgeth is in pre-alpha. What comes next, in order:
 - **3.20.6**: every project shows its Inspector; an agent's reasoning opens in a window of its own; a board opens at once even in a very long conversation.
 - **3.20.7**: pictures are kept apart from the conversation's log, and no screen downloads a whole conversation: big conversations stay fast; an MCP server connected while a conversation is open reaches it at once.
 - **3.20.8**: the agents at work in other conversations are one small pill over the composer, instead of a line each.
+- **3.20.10**: import a project into one you already have (conversations to its orchestrator, notes to its knowledge, files never overwritten), adopt a folder already inside Rasgeth's data, Claude Code transcripts as they are; services that accept only localhost (Canva) connect with a paste step; the app's quick chat gets files, the menu and the microphone like a conversation.
 - **3.20.9**: Rasgeth sizes its memory to the machine and keeps old pictures out of memory, so huge conversations no longer choke it; one build folder per project and a warning when a project or the disk grows too big; the new rasgeth.it.
 - **4.0 — Alpha**: documentation, security and privacy pages, and a stability round on everything.
 - **Then** the beta (community, documentation site) and the production release.
