@@ -4,6 +4,8 @@
 // float inside the window. One ChangeNotifier per window, given to the tree by [DeskScope].
 import 'dart:async';
 
+import '../api/attachments.dart';
+
 import 'package:flutter/material.dart';
 
 import '../api/code.dart';
@@ -29,7 +31,12 @@ sealed class PanelContent {
 }
 
 class PanelConversation extends PanelContent {
-  const PanelConversation(this.sessionId, {this.agent, this.firstMessage});
+  const PanelConversation(
+    this.sessionId, {
+    this.agent,
+    this.firstMessage,
+    this.firstAttached = const [],
+  });
 
   final String sessionId;
   final Agent? agent;
@@ -37,10 +44,13 @@ class PanelConversation extends PanelContent {
   /// Sent once the conversation opens (the God and Chat fields on the wall).
   final String? firstMessage;
 
+  /// Files that go with the first message (the quick chat's attachments).
+  final List<Attached> firstAttached;
+
   /// With a first message the conversation is made again, so that the message goes (a second
   /// question from God's field while God's conversation is open).
   @override
-  String get id => firstMessage == null
+  String get id => firstMessage == null && firstAttached.isEmpty
       ? 'conversation:$sessionId'
       : 'conversation:$sessionId:${identityHashCode(this)}';
 }

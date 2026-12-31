@@ -103,6 +103,7 @@ class _SidePanelState extends State<SidePanel> {
           sessionId: content.sessionId,
           agent: content.agent,
           firstMessage: content.firstMessage,
+          firstAttached: content.firstAttached,
           embedded: true,
           drops: _drops,
           headerActions: [

@@ -14,10 +14,15 @@ import '../ui/dialogs.dart';
 import '../ui/icons.dart';
 import '../ui/no_internet_notice.dart';
 import '../ui/rename_notice.dart';
-import '../ui/send_keys.dart';
+import '../api/attachments.dart';
+import '../api/image_shrink.dart' show prepareFile;
+import '../api/live_model.dart' show SessionView;
+import '../ui/attach_sheet.dart';
+import '../ui/chat/composer.dart';
 import '../voice/hands_free/indicator.dart';
 import 'activity_screen.dart';
 import 'chat_screen.dart';
+import 'conversation_more.dart';
 import 'conversation_screen.dart';
 import 'inbox_screen.dart';
 import 'projects_screen.dart';
@@ -161,7 +166,8 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// The Chat's field over the bar.
+/// The Chat's field over the bar: the same composer as a conversation's (attach, «…», the
+/// microphone, send), starting a new conversation with Chat that carries its attachments.
 class ChatField extends StatefulWidget {
   const ChatField({super.key});
 
@@ -171,63 +177,104 @@ class ChatField extends StatefulWidget {
 
 class _ChatFieldState extends State<ChatField> {
   final _text = TextEditingController();
+  final _attached = <Attached>[];
+  String _before = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(_pasted);
+  }
 
   @override
   void dispose() {
+    _text.removeListener(_pasted);
     _text.dispose();
     super.dispose();
   }
 
+  /// A long paste becomes a card beside the message, as in a conversation.
+  void _pasted() {
+    final before = _before;
+    _before = _text.text;
+    final card = takeLongPaste(_text, before);
+    if (card == null) return;
+    _before = before;
+    setState(() => _attached.add(card));
+  }
+
   void _send() {
     final t = _text.text;
-    if (t.trim().isEmpty) return;
-    AppScope.of(context).startChat(t);
+    if (t.trim().isEmpty && _attached.isEmpty) return;
+    AppScope.of(context).startChat(t, attached: _attached);
     _text.clear();
+    setState(_attached.clear);
+  }
+
+  Future<void> _attach() async {
+    final files = await chooseAttachments(context, pickFilesForAttach);
+    for (final f in files) {
+      if (!mounted) return;
+      await _add(f);
+    }
+  }
+
+  Future<void> _add(PickedFile f) async {
+    final a = await prepareFile(f);
+    if (!mounted) return;
+    setState(() => _attached.add(a));
+  }
+
+  void _take(List<PickedFile> files) {
+    for (final f in files) {
+      unawaited(_add(f));
+    }
+  }
+
+  Future<void> _talkEnd() async {
+    final app = AppScope.read(context);
+    final l = AppLocalizations.of(context);
+    final lang = app.locale?.languageCode ?? Localizations.localeOf(context).languageCode;
+    final text = await app.voice.stopAndTranscribe(l, lang);
+    if (!mounted || text == null) return;
+    final now = _text.text.trimRight();
+    _text.text = now.isEmpty ? text : '$now $text';
+    _text.selection = TextSelection.collapsed(offset: _text.text.length);
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = RgColors.of(context);
+    final app = AppScope.of(context);
     final l = AppLocalizations.of(context);
-    return Container(
-      color: c.bg,
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: SendKeys(
-              onSend: _send,
-              child: TextField(
-                key: const Key('chat-field'),
+    final agent = app.chatAgent;
+    return MaxWidthCenter(
+      child: Composer(
+        keyPrefix: 'quick',
+        controller: _text,
+        sending: false,
+        hint: l.composerHint,
+        attachments: _attached.isEmpty
+            ? null
+            : AttachmentStrip(
+                keyPrefix: 'quick',
+                attached: _attached,
                 controller: _text,
-                minLines: 1,
-                maxLines: 4,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _send(),
-                decoration: InputDecoration(hintText: l.composerHint, isDense: true),
+                onChanged: () => setState(() {}),
+                onTextBack: (text) => _before = text,
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Semantics(
-            button: true,
-            label: l.composerSend,
-            child: Material(
-              color: c.accent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                key: const Key('chat-send'),
-                customBorder: const CircleBorder(),
-                onTap: _send,
-                child: const SizedBox(
-                  width: 42,
-                  height: 42,
-                  child: Center(child: RgIcon(RgIcons.send, size: 19, color: Colors.white)),
-                ),
-              ),
-            ),
-          ),
-        ],
+        onAttach: _attach,
+        onFiles: _take,
+        onSend: _send,
+        onTalkStart: () => app.voice.startRecording(l),
+        onTalkEnd: _talkEnd,
+        onTalkCancel: () => unawaited(app.voice.cancelRecording()),
+        onTalkTap: () =>
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.voiceHoldToTalk))),
+        changed: moreChanged(app, '', agent),
+        // No conversation yet: «…» keeps the Chat's mode and model, without the entries that
+        // need an open one (meanwhile, summarise, add an agent).
+        onMore: () =>
+            showMoreSheet(context, sessionId: '', agent: agent, view: SessionView(''), quick: true),
       ),
     );
   }
