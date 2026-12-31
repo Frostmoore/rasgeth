@@ -182,7 +182,16 @@ class _ChatScreenState extends State<ChatScreen> {
     // close), instead of being pushed over the list without them (3.8.4).
     final desk = mounted ? DeskScope.maybeRead(context) : null;
     if (desk != null) {
-      desk.show(PanelConversation(id, agent: agent, firstMessage: first, firstAttached: attached));
+      // Files alone: the panel may already be floating, where no localizations reach the send.
+      final onlyFiles = (first ?? '').trim().isEmpty && attached.isNotEmpty;
+      desk.show(
+        PanelConversation(
+          id,
+          agent: agent,
+          firstMessage: onlyFiles ? l.attachmentOnly : first,
+          firstAttached: attached,
+        ),
+      );
       return;
     }
     await nav.push(
