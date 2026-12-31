@@ -28,7 +28,7 @@ typedef ArchivePick = Future<ArchiveFile?> Function();
 Future<ArchiveFile?> systemArchivePick() async {
   final r = await FilePicker.pickFiles(
     type: FileType.custom,
-    allowedExtensions: const ['zip', 'gz', 'tgz'],
+    allowedExtensions: const ['zip', 'gz', 'tgz', 'tar'],
   );
   if (r.isEmpty) return null;
   final f = r.first.xFile;
@@ -455,6 +455,7 @@ class _ClaudeExplorerState extends State<ClaudeExplorer> {
               spacing: 10,
               children: [
                 Text(w('impClArchiveHelp'), style: TextStyle(color: c.dim)),
+                Text(w('impWinZip'), style: TextStyle(color: c.dim)),
                 if (_up != null)
                   Column(
                     key: const Key('impcl-sending'),

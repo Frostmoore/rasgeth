@@ -10,6 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../api/client.dart';
+import '../api/conversation.dart' show Project;
 import '../app_state.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/new_agent_screen.dart' show RgSwitch;
@@ -118,6 +119,11 @@ class _ImportScreenState extends State<ImportScreen> {
   final _mode = <String, String>{};
   final _knowledge = <String, bool>{};
   final _conversations = <String, bool>{};
+
+  /// 3.20.10: a project item into an existing project (item id → project id), and the project every
+  /// conversation and memory of the import goes to ('' = none).
+  final _into = <String, String>{};
+  String _batchInto = '';
   final _folder = TextEditingController();
   final _repos = TextEditingController();
   bool _scanning = false;
@@ -165,6 +171,8 @@ class _ImportScreenState extends State<ImportScreen> {
   void _show(Map<String, dynamic> p, {ClaudePicked? picked}) {
     _on.clear();
     _mode.clear();
+    _into.clear();
+    _batchInto = '';
     for (final i in (p['items'] as List? ?? const []).whereType<Map<dynamic, dynamic>>()) {
       final id = '${i['id']}';
       _on[id] = i['on'] == true;
@@ -246,7 +254,10 @@ class _ImportScreenState extends State<ImportScreen> {
                 'conversationIds': [...?_picked!.ids[_claudeIdOf(i)]]
               else
                 'conversations': _conversations['${i['id']}'] ?? false,
-            },
+              if (_into['${i['id']}'] case final String into) 'intoProject': into,
+            } else if ((i['kind'] == 'conversation' || i['kind'] == 'memory') &&
+                _batchInto.isNotEmpty)
+              'intoProject': _batchInto,
           },
     ];
     setState(() => _working = w('impDo', {'n': '${choices.length}'}));
@@ -539,6 +550,93 @@ class _ImportScreenState extends State<ImportScreen> {
         ),
       );
 
+  List<Project> get _activeProjects => [
+    for (final p in app.projects)
+      if (!p.archived) p,
+  ];
+
+  /// 3.20.10: a new project (today's way, «name 2» when taken) or an existing one, and what happens to its files.
+  List<Widget> _where(Map<dynamic, dynamic> i, Map<dynamic, dynamic> pr, String? mode, RgColors c) {
+    final id = '${i['id']}';
+    final have = _activeProjects;
+    if (have.isEmpty) return const [];
+    final dim = TextStyle(color: c.dim, fontSize: 12);
+    final existing = pr['existing'] as Map<dynamic, dynamic>?;
+    final into = _into[id];
+    final folder = mode == 'adopt'
+        ? 'adopt'
+        : (existing != null && into == existing['id'] ? '${existing['folder']}' : 'other');
+    return [
+      if (existing != null) Text(w('impWhereTaken', {'name': '${existing['name']}'}), style: dim),
+      AutoChips<String>(
+        key: Key('imp-where-$id'),
+        options: [('new', w('impWhereNew')), ('existing', w('impWhereExisting'))],
+        value: [into == null ? 'new' : 'existing'],
+        keyOf: (m) => 'imp-where-$id-$m',
+        onChanged: (v) {
+          if (v.isEmpty) return;
+          setState(() {
+            if (v.first == 'new') {
+              _into.remove(id);
+            } else {
+              _into[id] = '${existing?['id'] ?? have.first.id}';
+            }
+          });
+        },
+      ),
+      if (into != null) ...[
+        AutoChips<String>(
+          key: Key('imp-where-project-$id'),
+          options: [for (final p in have) (p.id, p.name)],
+          value: [into],
+          keyOf: (m) => 'imp-where-project-$id-$m',
+          onChanged: (v) {
+            if (v.isNotEmpty) setState(() => _into[id] = v.first);
+          },
+        ),
+        Text(
+          w('impWhereHelp', {
+            'made': existing != null && existing['id'] == into && existing['orchestrator'] == true
+                ? ''
+                : w('impWhereMade'),
+            'folder': w('impWhereFolder_$folder'),
+          }),
+          style: dim,
+        ),
+      ],
+    ];
+  }
+
+  /// 3.20.10: every conversation and memory of the import into one existing project.
+  List<Widget> _batchProject(List<Map<dynamic, dynamic>> items, RgColors c) {
+    final have = _activeProjects;
+    if (have.isEmpty || !items.any((i) => i['kind'] == 'conversation' || i['kind'] == 'memory')) {
+      return const [];
+    }
+    return [
+      SectionHead(w('impConvProject')),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            AutoChips<String>(
+              key: const Key('imp-batch-project'),
+              options: [('', w('impConvProjectNone')), for (final p in have) (p.id, p.name)],
+              value: [_batchInto],
+              keyOf: (m) => 'imp-batch-project-${m.isEmpty ? 'none' : m}',
+              onChanged: (v) {
+                if (v.isNotEmpty) setState(() => _batchInto = v.first);
+              },
+            ),
+            Text(w('impConvProjectHelp'), style: TextStyle(color: c.dim, fontSize: 12)),
+          ],
+        ),
+      ),
+    ];
+  }
+
   List<String> _modes(Map<dynamic, dynamic> i) => [
     for (final m in ((i['project'] as Map<dynamic, dynamic>?)?['modes'] as List? ?? const [])) '$m',
   ];
@@ -580,6 +678,7 @@ class _ImportScreenState extends State<ImportScreen> {
         Text(w('impProjSecrets', {'files': secrets.take(6).join(', ')}), style: dim),
       if (machine.isNotEmpty) Text(w('impProjMachine', {'n': '${machine.length}'}), style: dim),
       if ((_on[id] ?? false) && modes.isNotEmpty) ...[
+        ..._where(i, pr, mode, c),
         AutoChips<String>(
           key: Key('imp-mode-$id'),
           options: [for (final m in modes) (m, w('impProjMode_$m'))],
@@ -661,6 +760,7 @@ class _ImportScreenState extends State<ImportScreen> {
         lead: w('impFoundSub', {'n': '${items.length}', 'files': '${p['read'] ?? 0}'}),
       ),
       if (items.isEmpty) NoteLine(icon: RgIcons.info, text: w('impNothing')),
+      ..._batchProject(items, c),
       for (final k in importKinds)
         if (items.any((i) => i['kind'] == k)) ...[
           SectionHead(w('impKind_$k')),

@@ -13,7 +13,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import type {
   ClaudeConversationInfo,
   ClaudeOpened,
@@ -479,14 +479,16 @@ describe("the explorer (I.6)", () => {
 
 describe("an uploaded archive (I.6)", () => {
   it("opens a zip and a tar.gz, keeps only what is read, and deletes the folder after apply", async () => {
-    for (const kind of ["zip", "tar"] as const) {
+    for (const kind of ["zip", "tar", "plain-tar"] as const) {
       const { s, importer } = await importerOn();
       const site = FAR_SITE;
       const files = HOME_FILES(site);
       const data =
         kind === "zip"
           ? zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, enc(v)])))
-          : tarGz(Object.entries(files).map(([k, v]) => [k, v]));
+          : kind === "tar"
+            ? tarGz(Object.entries(files).map(([k, v]) => [k, v]))
+            : gunzipSync(tarGz(Object.entries(files).map(([k, v]) => [k, v])));
       const id = await upload(importer, data);
       expect(await tmpEntries(importer)).toEqual([`import-${id}`]);
       const o: ClaudeOpened = await importer.openClaude("me", { kind: "archive", uploadId: id });
@@ -603,7 +605,7 @@ describe("an uploaded archive (I.6)", () => {
     expect(o2.projects[0]?.conversations).toBe(1);
 
     // Not an archive, no Claude Code files, and the number of files.
-    await expect(bad(enc("just text"))).rejects.toThrow(/zip or a .tar.gz/);
+    await expect(bad(enc("just text"))).rejects.toThrow(/zip, a .tar.gz or a .tar/);
     await expect(bad(zipSync({ "readme.md": enc("hi") }))).rejects.toThrow(/No Claude Code files/);
     const { s } = await importerOn();
     const tight = new Importer(s.core, {

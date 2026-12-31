@@ -36,10 +36,21 @@ const within = (parent: string, child: string) => {
 };
 
 /** Does `real` sit inside (or is it) one of the folders Rasgeth keeps for itself? */
-export async function insideForbidden(real: string, forbidden: string[]): Promise<boolean> {
+export async function insideForbidden(
+  real: string,
+  forbidden: string[],
+  /** 3.20.10: folders that stay readable though they sit inside a forbidden one (the workspaces). */
+  allow: string[] = [],
+): Promise<boolean> {
+  const allowed: string[] = [];
+  for (const a of allow) allowed.push(await realpath(resolve(a)).catch(() => resolve(a)));
+  const room = allowed.find((a) => within(a, real));
   for (const f of forbidden) {
     const keep = await realpath(resolve(f)).catch(() => resolve(f));
-    if (within(keep, real)) return true;
+    if (!within(keep, real)) continue;
+    // A forbidden folder that only holds the allowed one (the data folder) gives way to it.
+    if (room && within(keep, room) && !within(room, keep)) continue;
+    return true;
   }
   return false;
 }
@@ -106,11 +117,15 @@ export async function detectLayoutDeep(root: string): Promise<ClaudeLayout | und
 }
 
 /** After detection, the places that will be read must not lead into Rasgeth's own files (a symlink). */
-export async function checkLayout(layout: ClaudeLayout, forbidden: string[]): Promise<void> {
+export async function checkLayout(
+  layout: ClaudeLayout,
+  forbidden: string[],
+  allow: string[] = [],
+): Promise<void> {
   for (const p of [layout.projectsDir, layout.claudeJson]) {
     if (!p) continue;
     const real = await realpath(p).catch(() => undefined);
-    if (real && (await insideForbidden(real, forbidden)))
+    if (real && (await insideForbidden(real, forbidden, allow)))
       throw new BadRequestError("That folder holds files Rasgeth keeps for itself: choose another");
   }
 }
