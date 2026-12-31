@@ -125,6 +125,16 @@ export interface ImportItem {
     modes: ("adopt" | "copy" | "clone" | "empty")[];
     /** Claude Code's id of the project: its conversations are listed by `/api/import/claude/:id/...`. */
     claudeId?: string;
+    /**
+     * A project here with the same name or folder (3.20.10): the person can put the conversations, memories and
+     * notes into it instead of making `name-2`. `folder`: what is in its folder now (files are never overwritten).
+     */
+    existing?: {
+      id: string;
+      name: string;
+      orchestrator: boolean;
+      folder: "missing" | "empty" | "has-files";
+    };
   };
   /** What RedGiant already has: `same` = nothing to add; `taken` = the name is in use. */
   exists?: "same" | "taken";
@@ -169,6 +179,12 @@ export const ImportChoice = z.object({
    * It wins over `conversations`; ones above the size cap are refused.
    */
   conversationIds: z.array(z.string().min(1).max(200)).max(5000).optional(),
+  /**
+   * 3.20.10, an existing project's id: a project item goes into it instead of a new `name-2` (files are never
+   * overwritten: a folder with files is skipped, an empty or missing one is filled); a conversation goes to its
+   * orchestrator (made when missing); a memory to its notes (Knowledge).
+   */
+  intoProject: z.string().min(1).max(120).optional(),
 });
 export type ImportChoice = z.infer<typeof ImportChoice>;
 

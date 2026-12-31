@@ -525,6 +525,7 @@ export function ClaudeWindow({
           {place === "archive" && (
             <>
               <p class="ui-help">{t("impClArchiveHelp")}</p>
+              <p class="ui-help">{t("impWinZip")}</p>
               {up ? (
                 <div class="imp-sending">
                   <b>{t("impClSending", { name: up.name })}</b>

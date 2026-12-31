@@ -53,7 +53,12 @@ import {
   uploadFolder,
 } from "./import-archive.js";
 import { readChatExports } from "./import-chats.js";
-import { listTranscripts, readTranscript, redactTranscript } from "./import-claude-code.js";
+import {
+  listTranscripts,
+  parseTranscriptFile,
+  readTranscript,
+  redactTranscript,
+} from "./import-claude-code.js";
 import {
   ConversationExplorer,
   checkLayout,
@@ -79,6 +84,7 @@ import {
 } from "./import-readers.js";
 import type { JobHandle } from "./jobs.js";
 import { NodeError } from "./nodes/service.js";
+import { slug } from "./projects.js";
 import { looksSecret, sameFact } from "./shared-memory.js";
 
 /** Where the person's instructions for every agent are kept (the setup's settings). */
@@ -109,7 +115,9 @@ type Undo =
   | { kind: "mcp"; name: string }
   | { kind: "memory"; memoryId: string }
   | { kind: "conversation"; sessionId: string }
-  | { kind: "project"; projectId: string };
+  | { kind: "project"; projectId: string }
+  /** Notes written into a project's Knowledge (3.20.10): taken out again, the collection stays. */
+  | { kind: "notes"; collectionId: string; files: string[] };
 
 interface Held {
   ownerId: string;
@@ -203,6 +211,11 @@ export class Importer {
     return [dirname(this.core.backupsDir), this.tmpDir, ...this.core.protectedFiles()];
   }
 
+  /** Inside the forbidden data folder, the workspaces stay readable (3.20.10: projects live there). */
+  private allowed(): string[] {
+    return [this.core.workspacesRoot];
+  }
+
   private migrate(): Promise<void> {
     this.migrated ??= this.core.db
       .query(
@@ -291,9 +304,39 @@ export class Importer {
         found,
       );
     }
+    if (places.folder?.trim())
+      projects.push(...(await this.workspaceFolders(ownerId, normalize(places.folder.trim()))));
     for (const [i, f] of found.entries())
       if (i >= before && i < projectsEnd) scope.set(f.path, "project");
     return this.preview(ownerId, found, scope, projects);
+  }
+
+  /**
+   * Folders already inside the owner's workspaces (`<data>/workspaces/<owner>/<name>`) that no project holds yet
+   * (3.20.10: a folder moved there by hand), as projects an import can adopt. `dir` is the workspaces folder of
+   * the owner (all its folders) or one of them; any other place gives none.
+   */
+  private async workspaceFolders(ownerId: string, dir: string): Promise<FoundProject[]> {
+    const root = await realpath(join(this.core.workspacesRoot, slug(ownerId) || "owner")).catch(
+      () => undefined,
+    );
+    const real = await realpath(dir).catch(() => undefined);
+    if (!root || !real) return [];
+    let folders: string[] = [];
+    if (real === root)
+      folders = (await readdir(root, { withFileTypes: true }).catch(() => []))
+        .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+        .map((e) => join(root, e.name));
+    else if (dirname(real) === root) folders = [real];
+    const have = new Set(
+      (await this.core.projects.list(ownerId).catch(() => [])).map((p) => p.path),
+    );
+    const out: FoundProject[] = [];
+    for (const f of folders.sort()) {
+      if (have.has(f)) continue;
+      out.push({ ...(await readProject(f, join(f, ".no-claude-code"))), local: true });
+    }
+    return out;
   }
 
   /** A folder for one batch of picked files. */
@@ -333,14 +376,14 @@ export class Importer {
           part,
           join(root, rel.replace(/\.zip$/i, "")),
           limits,
-          wanted,
+          wantedUpload,
         );
         return done.files;
       } finally {
         await rm(part, { force: true });
       }
     }
-    if (!wanted(rel)) return 0;
+    if (!wantedUpload(rel)) return 0;
     await streamBodyToFile(join(root, ...rel.split("/")), body, declared, limits, rel);
     return 1;
   }
@@ -349,24 +392,66 @@ export class Importer {
   async previewUpload(ownerId: string, id: string): Promise<ImportPreview> {
     const root = this.uploadDir(id);
     const found: FoundFile[] = [];
+    const transcripts: { abs: string; rel: string }[] = [];
     const visit = async (abs: string, rel: string) => {
       for (const e of await readdir(abs, { withFileTypes: true }).catch(() => [])) {
         const a = join(abs, e.name);
         const r = rel ? `${rel}/${e.name}` : e.name;
         if (e.isDirectory()) await visit(a, r);
         else if (e.isFile()) {
-          const s = await stat(a);
-          found.push({ path: r, size: s.size, read: () => readFile(a) });
+          // A Claude Code transcript (3.20.10) is read as a stream below, never held whole.
+          if (/\.jsonl$/i.test(e.name)) transcripts.push({ abs: a, rel: r });
+          else {
+            const s = await stat(a);
+            found.push({ path: r, size: s.size, read: () => readFile(a) });
+          }
         }
       }
     };
     await visit(root, "");
     try {
-      return await this.preview(ownerId, found, new Map());
+      return await this.preview(
+        ownerId,
+        found,
+        new Map(),
+        [],
+        undefined,
+        await this.transcriptCandidates(transcripts),
+      );
     } finally {
       // Everything needed is in memory now: the picked files go.
       await rm(root, { recursive: true, force: true });
     }
+  }
+
+  /** Claude Code `.jsonl` transcripts picked as they are, as conversations (3.20.10); secrets are hidden here. */
+  private async transcriptCandidates(files: { abs: string; rel: string }[]): Promise<Candidate[]> {
+    const redactText =
+      this.core.redactor && ((s: string) => this.core.redactor?.redactText(s).text ?? s);
+    const out: Candidate[] = [];
+    for (const f of files.slice(0, 2000)) {
+      const id = basename(f.rel).replace(/\.jsonl$/i, "");
+      const t = await parseTranscriptFile(f.abs, id).catch(() => undefined);
+      if (!t?.messages.length) continue;
+      const { more: _more, ...parsed } = t;
+      const c = redactTranscript(parsed, redactText);
+      out.push({
+        kind: "conversation",
+        source: "claude-code",
+        from: f.rel,
+        name: c.title,
+        preview: c.messages[0]?.text.slice(0, 300) ?? "",
+        conversation: {
+          messages: c.messages.length,
+          ...(c.createdAt && { createdAt: c.createdAt }),
+          ...(c.updatedAt && { updatedAt: c.updatedAt }),
+          ...(c.model && { model: c.model }),
+        },
+        notes: [],
+        data: { ...c, originalId: `claude-code:${id}` },
+      });
+    }
+    return out;
   }
 
   // ---- the preview ----------------------------------------------------------------------------
@@ -377,15 +462,19 @@ export class Importer {
     scope: Map<string, "home" | "project">,
     projects: FoundProject[] = [],
     opened?: string,
+    extra: Candidate[] = [],
   ): Promise<ImportPreview> {
     this.sweep();
     const chats = await readChatExports(found);
     const agents = await readAgentFiles(found.filter((f) => !chats.used.has(f.path)));
     const ORDER = ["project", "instructions", "skill", "mcp", "memory", "conversation"];
     // Kind by kind, as the page lists them (stable inside each kind).
-    const all = [...projects.map(projectCandidate), ...agents.candidates, ...chats.candidates].sort(
-      (a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind),
-    );
+    const all = [
+      ...projects.map(projectCandidate),
+      ...agents.candidates,
+      ...chats.candidates,
+      ...extra,
+    ].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
     // What RedGiant has now, to say what is there already.
     const everyone = this.o.instructions?.get() ?? "";
     const skills = await loadSkills(
@@ -396,11 +485,13 @@ export class Importer {
     const memories = await this.core.sharedMemory.entries(ownerId);
     const imported = await this.core.importedOriginals(ownerId);
     const have = projects.length ? await this.core.projects.list(ownerId).catch(() => []) : [];
+    const agentsNow = projects.length ? this.core.registry.list({ ownerId, activeOnly: true }) : [];
     const items = new Map<string, Candidate & { id: string }>();
     const shown: ImportItem[] = [];
     for (const [i, c] of all.entries()) {
       const id = `i${i + 1}`;
       let exists: ImportItem["exists"];
+      let existing: NonNullable<ImportItem["project"]>["existing"];
       let on = true;
       const notes = [...c.notes];
       if (c.kind === "instructions") {
@@ -421,7 +512,20 @@ export class Importer {
         if (s) exists = sameJson(s.transport, c.data.transport) ? "same" : "taken";
       } else if (c.kind === "project") {
         // Already a project here (same folder, or the same name): off, the person decides.
-        if (have.some((p) => p.path === c.data.path || p.name === c.data.name)) exists = "taken";
+        const same = have.find(
+          (p) => p.path === c.data.path || p.name === c.data.name || p.id === slug(c.data.name),
+        );
+        if (same) {
+          exists = "taken";
+          existing = {
+            id: same.id,
+            name: same.name,
+            orchestrator: agentsNow.some(
+              (a) => a.kind === "orchestrator" && a.projectId === same.id,
+            ),
+            folder: await folderState(same.path),
+          };
+        }
         if (c.data.out || notes.some((n) => n.code === "not-a-project")) on = false;
       } else if (c.kind === "conversation") {
         if (c.data.originalId && imported.has(c.data.originalId)) exists = "same";
@@ -430,7 +534,14 @@ export class Importer {
       if (notes.some((n) => n.code === "disabled")) on = false;
       items.set(id, { ...c, id });
       const { data: _data, ...item } = c;
-      shown.push({ ...item, id, on, notes, ...(exists && { exists }) });
+      shown.push({
+        ...item,
+        ...(existing && item.project && { project: { ...item.project, existing } }),
+        id,
+        on,
+        notes,
+        ...(exists && { exists }),
+      });
     }
     const id = `pv_${randomUUID().slice(0, 12)}`;
     this.previews.set(id, { ownerId, at: Date.now(), items, ...(opened && { opened }) });
@@ -478,7 +589,7 @@ export class Importer {
       const real = await realpath(resolve(source.path)).catch(() => undefined);
       if (!real || !(await stat(real)).isDirectory())
         throw new BadRequestError(`"${source.path}" is not a folder`);
-      if (await insideForbidden(real, this.forbidden()))
+      if (await insideForbidden(real, this.forbidden(), this.allowed()))
         throw new BadRequestError(
           "That folder is Rasgeth's own data (its database, keychain and downloads are never read): choose another",
         );
@@ -487,7 +598,7 @@ export class Importer {
         throw new BadRequestError(
           "No Claude Code files in that folder: choose a home folder (with .claude.json or .claude/projects), a .claude folder, or Claude Code's projects folder",
         );
-      await checkLayout(layout, this.forbidden());
+      await checkLayout(layout, this.forbidden(), this.allowed());
       label = source.path;
     } else {
       let uploadId: string;
@@ -696,6 +807,8 @@ export class Importer {
     const sources = new Set<ImportSource>();
     const everyone: { item: Candidate & { id: string }; block: string }[] = [];
     let chatAgent: string | undefined;
+    const projectFacts = new Map<string, string[]>();
+    const orchestrators = new Map<string, string>();
     for (const [n, choice] of chosen.entries()) {
       h.progress(n, chosen.length);
       if (h.signal.aborted) break;
@@ -733,6 +846,17 @@ export class Importer {
           await this.core.setPrompt(agent, `${now.trimEnd()}\n\n${block}`);
           undo.push({ kind: "agent", agentId: agent.id, block });
           done.push(ok(agent.name));
+        } else if (item.kind === "memory" && choice.intoProject) {
+          // 3.20.10: into an existing project's memory (its Knowledge), not the person's shared one.
+          const text = (choice.text?.trim() || item.data.text).replace(/\s+/g, " ");
+          if (looksSecret(text, this.core.redactor)) {
+            done.push(fail("Looks like a secret: not kept"));
+            continue;
+          }
+          const list = projectFacts.get(choice.intoProject) ?? [];
+          list.push(text);
+          projectFacts.set(choice.intoProject, list);
+          done.push(ok(choice.intoProject, "into the project's notes"));
         } else if (item.kind === "memory") {
           const text = choice.text?.trim() || item.data.text;
           const r = await this.core.sharedMemory.add(ownerId, text, { by: "import" });
@@ -749,7 +873,29 @@ export class Importer {
           done.push(await this.project(ownerId, item, choice, importId, undo));
         } else if (item.kind === "conversation") {
           let agentId = choice.agentId;
-          if (agentId) {
+          if (choice.intoProject) {
+            // 3.20.10: the existing project's orchestrator (made the way projects get one when it has none).
+            const target = await this.core.projects.get(ownerId, choice.intoProject);
+            if (!target) {
+              done.push(fail("No such project"));
+              continue;
+            }
+            if (target.archivedAt) {
+              done.push(fail(`${target.name} is archived: restore it first`));
+              continue;
+            }
+            const known = orchestrators.get(target.id);
+            if (known) agentId = known;
+            else {
+              const o = await this.orchestratorOf(ownerId, target);
+              if (!o) {
+                done.push(fail("No God to put an orchestrator under"));
+                continue;
+              }
+              orchestrators.set(target.id, o.agent.id);
+              agentId = o.agent.id;
+            }
+          } else if (agentId) {
             const a = this.core.registry.get(agentId);
             if (!a || a.ownerId !== ownerId) agentId = undefined;
           }
@@ -765,6 +911,29 @@ export class Importer {
         }
       } catch (err) {
         done.push(fail((err as Error).message.slice(0, 300)));
+      }
+    }
+    // Memories chosen for an existing project: one note file in its Knowledge.
+    for (const [projectId, facts] of projectFacts) {
+      try {
+        const target = await this.core.projects.get(ownerId, projectId);
+        if (!target) continue;
+        const body = `# Memories imported (${importId})\n\n${facts.map((f) => `- ${f}`).join("\n")}\n`;
+        await this.notesInto(
+          ownerId,
+          target,
+          `${target.name} (import)`,
+          [{ name: `memories-${importId}.md`, text: body }],
+          undo,
+        );
+      } catch (err) {
+        done.push({
+          itemId: "memories",
+          kind: "memory",
+          name: projectId,
+          ok: false,
+          error: (err as Error).message.slice(0, 200),
+        });
       }
     }
     // Every agent's instructions change once, with every block chosen.
@@ -993,6 +1162,13 @@ export class Importer {
           });
         } else if (u.kind === "conversation") {
           await this.core.removeImportedConversation(ownerId, u.sessionId);
+        } else if (u.kind === "notes") {
+          const kb = this.core.knowledge;
+          if (kb) {
+            const dir = kb.importedNotesDir(u.collectionId);
+            for (const f of u.files) await rm(join(dir, basename(f)), { force: true });
+            await kb.rescan(ownerId, u.collectionId).catch(() => undefined);
+          }
         } else if (u.kind === "project") {
           // Nothing is deleted (archived projects): the project is archived, its folder stays.
           await this.core.archiveProject(ownerId, u.projectId, "import");
@@ -1029,6 +1205,7 @@ export class Importer {
     const base = { itemId: item.id, kind: item.kind, name: item.name };
     if (!mode || !modes.includes(mode))
       return { ...base, ok: false, error: "This project cannot come in that way" };
+    if (choice.intoProject) return this.projectInto(ownerId, item, choice, mode, importId, undo);
     const project =
       mode === "adopt"
         ? await this.core.projects.create(ownerId, p.name, p.path)
@@ -1111,6 +1288,147 @@ export class Importer {
     }
     if (p.secrets.length) notes.push(`${p.secrets.length} secret files left out`);
     return { ...base, ok: true, ref: project.id, ...(notes.length && { note: notes.join("; ") }) };
+  }
+
+  /** The orchestrator of a project, made under God when it has none (the way a new project gets one). */
+  private async orchestratorOf(
+    ownerId: string,
+    project: { id: string; name: string },
+  ): Promise<
+    { agent: ReturnType<RedGiantCore["registry"]["get"]> & object; created: boolean } | undefined
+  > {
+    const list = this.core.registry.list({ ownerId, activeOnly: true });
+    const have = list.find((a) => a.kind === "orchestrator" && a.projectId === project.id);
+    if (have) return { agent: have, created: false };
+    const god = list.find((a) => a.kind === "god");
+    if (!god) return undefined;
+    const agent = await this.core.registry.create(
+      { type: "human", ownerId },
+      {
+        kind: "orchestrator",
+        parentId: god.id,
+        projectId: project.id,
+        name: `${project.name} orchestrator`,
+      },
+    );
+    return { agent, created: true };
+  }
+
+  /**
+   * Notes written into a project's Knowledge, in a collection of its own by name (3.20.10: found again when it is
+   * there, made when not). Files already there with the same name are kept as they are.
+   */
+  private async notesInto(
+    ownerId: string,
+    project: { id: string },
+    collectionName: string,
+    files: { name: string; text: string }[],
+    undo: Undo[],
+  ): Promise<void> {
+    const kb = this.core.knowledge;
+    if (!kb || files.length === 0) return;
+    const now = await kb.collections(ownerId);
+    const collection =
+      now.find(
+        (c) =>
+          c.name === collectionName &&
+          c.scope.kind === "project" &&
+          c.scope.projectId === project.id,
+      ) ??
+      (await kb.createCollection(
+        ownerId,
+        { name: collectionName, scope: { kind: "project", projectId: project.id } },
+        "import",
+      ));
+    const dir = kb.importedNotesDir(collection.id);
+    await mkdir(dir, { recursive: true });
+    const written: string[] = [];
+    for (const f of files) {
+      const to = join(dir, basename(f.name));
+      if (await stat(to).catch(() => undefined)) continue;
+      await writeFile(to, f.text);
+      written.push(basename(f.name));
+    }
+    if ((await kb.sources(ownerId, collection.id)).length > 0)
+      await kb.rescan(ownerId, collection.id);
+    else await kb.addSource(ownerId, collection.id, { kind: "folder", path: dir }, "import");
+    if (written.length) undo.push({ kind: "notes", collectionId: collection.id, files: written });
+  }
+
+  /**
+   * A project item into a project that exists already (3.20.10): its files never overwrite anything (a folder with
+   * files is skipped and said; an empty or missing one is filled), its instructions join the orchestrator's (made
+   * when missing), its conversations become that orchestrator's, its notes and Claude's memory go to the project's
+   * Knowledge. Nothing is archived on undo: the project was not made here.
+   */
+  private async projectInto(
+    ownerId: string,
+    item: Candidate & { id: string; kind: "project" },
+    choice: ImportApply["choices"][number],
+    mode: "adopt" | "copy" | "clone" | "empty",
+    importId: string,
+    undo: Undo[],
+  ): Promise<ImportDone> {
+    const p = item.data;
+    const base = { itemId: item.id, kind: item.kind, name: item.name };
+    const target = await this.core.projects.get(ownerId, choice.intoProject ?? "");
+    if (!target) return { ...base, ok: false, error: "No such project" };
+    if (target.archivedAt)
+      return { ...base, ok: false, error: `${target.name} is archived: restore it first` };
+    const notes: string[] = [];
+    // Files: never over what is there.
+    if (mode === "adopt" || mode === "empty") {
+      if (mode === "adopt" && p.path !== target.path)
+        notes.push("files: not copied, the project keeps its own folder");
+    } else {
+      const state = await folderState(target.path);
+      const hasGit = await stat(join(target.path, ".git")).then(
+        () => true,
+        () => false,
+      );
+      if (state === "has-files") notes.push("files: its folder has files, none copied");
+      else if (mode === "clone" && hasGit)
+        notes.push("files: its folder has a repository already, not cloned");
+      else {
+        await mkdir(dirname(target.path), { recursive: true });
+        if (mode === "copy") await copyProject(p.path, target.path, hasGit);
+        else await this.clone(p.remote ?? "", target.path);
+        if (!hasGit) await this.routeProjectOrigin(target.path).catch(() => undefined);
+        notes.push("files: put in its empty folder");
+      }
+    }
+    const o = await this.orchestratorOf(ownerId, target);
+    if (!o) notes.push("no God to put an orchestrator under");
+    else {
+      const block = projectInstructions(p);
+      if (block) {
+        const now = (await this.core.promptOf(o.agent)).text;
+        if (!now.includes(block.trim())) {
+          await this.core.setPrompt(o.agent, `${now.trimEnd()}\n\n${block}`);
+          undo.push({ kind: "agent", agentId: o.agent.id, block });
+        }
+      }
+      const only = choice.conversationIds ? new Set(choice.conversationIds) : undefined;
+      if (p.claudeDir && (only ? only.size > 0 : choice.conversations))
+        notes.push(
+          await this.claudeConversations(ownerId, o.agent.id, p.claudeDir, importId, undo, only),
+        );
+    }
+    if ((choice.knowledge ?? true) && this.core.knowledge && (p.notes.length || p.memory.length)) {
+      try {
+        const files: { name: string; text: string }[] = [];
+        for (const n of p.notes) {
+          const text = await readFile(join(p.path, n.file), "utf8").catch(() => undefined);
+          if (text) files.push({ name: basename(n.file), text });
+        }
+        for (const m of p.memory) files.push({ name: basename(m.file), text: m.text });
+        await this.notesInto(ownerId, target, `${p.name} (Claude Code)`, files, undo);
+      } catch (err) {
+        notes.push(`Knowledge: ${(err as Error).message.slice(0, 120)}`);
+      }
+    }
+    if (p.secrets.length) notes.push(`${p.secrets.length} secret files left out`);
+    return { ...base, ok: true, ref: target.id, note: `into ${target.name}; ${notes.join("; ")}` };
   }
 
   /**
@@ -1404,7 +1722,9 @@ function projectCandidate(p: FoundProject): Candidate {
         ? []
         : p.fromRepo
           ? ["clone"]
-          : ["adopt", "copy", ...(p.remote ? (["clone"] as const) : [])];
+          : p.local
+            ? ["adopt"]
+            : ["adopt", "copy", ...(p.remote ? (["clone"] as const) : [])];
   const first = p.instructions[0]?.text.split(/\r?\n/).find((l) => l.trim()) ?? "";
   return {
     kind: "project",
@@ -1487,10 +1807,26 @@ export function rewriteOriginUrl(text: string, route: (url: string) => string | 
   return lines.join("");
 }
 
-async function copyProject(from: string, to: string): Promise<void> {
+async function copyProject(from: string, to: string, keepRepo = false): Promise<void> {
   await cp(from, to, {
     recursive: true,
+    // Existing files are never replaced (3.20.10: a folder that only holds its own repository).
+    force: false,
+    errorOnExist: false,
     // Secret files (.env…) come as they are: the person's decision of 2026-12-21 («col cazzo che mi escludi env»).
-    filter: (src) => !COPY_SKIP.has(basename(src)),
+    filter: (src) =>
+      !COPY_SKIP.has(basename(src)) && !(keepRepo && src !== from && basename(src) === ".git"),
   });
+}
+
+/** What a project's folder holds: nothing (missing, empty, or only its own `.git`) or files. */
+export async function folderState(path: string): Promise<"missing" | "empty" | "has-files"> {
+  const list = await readdir(path).catch(() => undefined);
+  if (!list) return "missing";
+  return list.filter((n) => n !== ".git").length === 0 ? "empty" : "has-files";
+}
+
+/** What an upload keeps: what the readers want, and Claude Code transcripts (`.jsonl`) as they are. */
+function wantedUpload(path: string): boolean {
+  return wanted(path) || /\.jsonl$/i.test(path);
 }

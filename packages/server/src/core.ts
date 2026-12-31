@@ -1119,6 +1119,10 @@ export class RedGiantCore implements OrchestrationHost {
   get dataDir(): string {
     return dirname(this.o.workspacesDir);
   }
+  /** Where the projects' folders live (`<data>/workspaces`). */
+  get workspacesRoot(): string {
+    return this.o.workspacesDir;
+  }
   /** Closed formats into open ones, beside the original (G34.3). */
   readonly converter: FileConverter;
   /** What the person's canvas shows, asked of their pages when an agent looks (G36.12). */

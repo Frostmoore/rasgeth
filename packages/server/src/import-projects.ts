@@ -89,6 +89,8 @@ export interface FoundProject {
   out?: "missing" | "worktree";
   /** Read from a clone of a repository address the person gave: it can only come as a clone. */
   fromRepo?: boolean;
+  /** A folder already inside Rasgeth's workspaces that no project holds yet: it can only be adopted (3.20.10). */
+  local?: boolean;
   remote?: string;
   git: boolean;
   instructions: { file: string; text: string }[];

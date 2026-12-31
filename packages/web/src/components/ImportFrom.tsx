@@ -27,7 +27,7 @@ import {
   IconUpload,
   IconUser,
 } from "../icons.js";
-import { agents, attempt, getApi, lastError } from "../state.js";
+import { agents, attempt, getApi, lastError, projects } from "../state.js";
 import { type ClaudePicked, ClaudeWindow } from "./ImportClaude.js";
 import { Acts, Head, Seg, Sub, Switch, SwitchRow, Tile, Tiles, WzPage } from "./SettingsKit.js";
 import { Advanced, DropChoice, Field, JobView, Modal, Progress, useJob } from "./ui.js";
@@ -109,6 +109,63 @@ function ProjectFacts({ p }: { p: NonNullable<ImportItem["project"]> }) {
   );
 }
 
+/** A project item: a new project, or one that exists already (3.20.10). */
+function WherePicker({
+  item,
+  choice,
+  set,
+  mode,
+}: {
+  item: ImportItem;
+  choice: Choice;
+  set: (c: Choice) => void;
+  mode: string;
+}) {
+  const have = projects.value.filter((p) => !p.archivedAt);
+  const existing = item.project?.existing;
+  if (have.length === 0) return null;
+  const into = choice.intoProject;
+  const folder = mode === "adopt" ? "adopt" : into === existing?.id ? existing?.folder : "other";
+  return (
+    <div class="imp-where">
+      {existing && <p class="imp-hint">{t("impWhereTaken", { name: existing.name })}</p>}
+      <Seg
+        label={t("impWhere")}
+        value={into ? "existing" : "new"}
+        options={[
+          ["new", t("impWhereNew")],
+          ["existing", t("impWhereExisting")],
+        ]}
+        onChange={(w) => {
+          if (w === "new") {
+            const { intoProject: _drop, ...rest } = choice;
+            set(rest);
+          } else set({ ...choice, intoProject: existing?.id ?? have[0]?.id ?? "" });
+        }}
+      />
+      {into && (
+        <>
+          <Field label={t("impWhereWhich")}>
+            <DropChoice
+              class="field"
+              label={t("impWhereWhich")}
+              value={into}
+              options={have.map((p) => ({ id: p.id, label: p.name }))}
+              onChange={(id) => set({ ...choice, intoProject: id })}
+            />
+          </Field>
+          <p class="ui-help">
+            {t("impWhereHelp", {
+              made: existing?.id === into && existing.orchestrator ? "" : t("impWhereMade"),
+              folder: t(`impWhereFolder_${folder ?? "other"}` as "impWhereFolder_empty"),
+            })}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** One thing found: its switch, where it comes from and, when on, what is still to choose. */
 function ItemRow({
   item,
@@ -164,6 +221,12 @@ function ItemRow({
         <div class="imp-item-more">
           {item.project && item.project.modes.length > 0 && (
             <>
+              <WherePicker
+                item={item}
+                choice={choice}
+                set={set}
+                mode={choice.mode ?? item.project.modes[0] ?? "copy"}
+              />
               <Seg
                 label={t("impProjMode")}
                 value={choice.mode ?? item.project.modes[0] ?? "copy"}
@@ -320,6 +383,8 @@ function PreviewWindow({
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [chatAgent, setChatAgent] = useState("");
+  // 3.20.10: every conversation and memory of this import into one existing project.
+  const [intoProject, setIntoProject] = useState("");
   const [busy, setBusy] = useState(false);
   const list = preview.items.filter(
     (i) =>
@@ -343,6 +408,7 @@ function PreviewWindow({
           id: i.id,
           ...(choices[i.id] as Choice),
           ...(i.kind === "conversation" && chatAgent && { agentId: chatAgent }),
+          ...((i.kind === "conversation" || i.kind === "memory") && intoProject && { intoProject }),
         })),
       }),
     );
@@ -418,6 +484,24 @@ function PreviewWindow({
               {t("impAllOff")}
             </button>
           </div>
+          {(kind === "all" || kind === "conversation" || kind === "memory") &&
+            preview.items.some((i) => i.kind === "conversation" || i.kind === "memory") &&
+            projects.value.some((p) => !p.archivedAt) && (
+              <Field label={t("impConvProject")} help={t("impConvProjectHelp")}>
+                <DropChoice
+                  class="field"
+                  label={t("impConvProject")}
+                  value={intoProject}
+                  options={[
+                    { id: "", label: t("impConvProjectNone") },
+                    ...projects.value
+                      .filter((p) => !p.archivedAt)
+                      .map((p) => ({ id: p.id, label: p.name })),
+                  ]}
+                  onChange={setIntoProject}
+                />
+              </Field>
+            )}
           {(kind === "all" || kind === "conversation") &&
             preview.items.some((i) => i.kind === "conversation") && (
               <Field label={t("impConvTo")} help={t("impConvHelp")}>
@@ -794,7 +878,7 @@ export function ImportFrom({ compact = false }: { compact?: boolean }) {
         type="file"
         class="imp-hidden"
         multiple
-        accept=".zip,.json,.jsonc,.md,.mdc,.toml,.yaml,.yml"
+        accept=".zip,.json,.jsonl,.jsonc,.md,.mdc,.toml,.yaml,.yml"
         onChange={(e) => {
           void upload((e.target as HTMLInputElement).files);
           (e.target as HTMLInputElement).value = "";

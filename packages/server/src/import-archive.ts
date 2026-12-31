@@ -442,17 +442,19 @@ function paxFields(text: string): Record<string, string> {
   return out;
 }
 
+/** A tar, gzipped or plain (3.20.10: a plain `.tar` opens too), read as a stream. */
 async function extractTarGz(
   file: string,
   dest: string,
   b: Budget,
   keep: (name: string) => boolean,
+  gzipped = true,
 ): Promise<void> {
   const gunzip = createGunzip();
   const src = createReadStream(file);
   src.on("error", (err) => gunzip.destroy(err));
-  src.pipe(gunzip);
-  const r = new TarReader(gunzip as unknown as AsyncIterable<Buffer>);
+  if (gzipped) src.pipe(gunzip);
+  const r = new TarReader((gzipped ? gunzip : src) as unknown as AsyncIterable<Buffer>);
   let longName: string | undefined;
   let pax: Record<string, string> = {};
   try {
@@ -517,12 +519,17 @@ export async function extractArchive(
   const zip = magic.length === 4 && magic.readUInt32LE(0) === 0x04034b50;
   const empty = magic.length === 4 && magic.readUInt32LE(0) === 0x06054b50;
   const gz = magic[0] === 0x1f && magic[1] === 0x8b;
-  if (!zip && !empty && !gz) throw new BadRequestError("The archive must be a .zip or a .tar.gz");
+  // A plain tar has no magic at the start: «ustar» sits at byte 257 of its first header.
+  const fh2 = await open(file, "r");
+  const ustar = await readAt(fh2, 257, 5).finally(() => fh2.close());
+  const tar = !gz && !zip && !empty && ustar.toString("latin1") === "ustar";
+  if (!zip && !empty && !gz && !tar)
+    throw new BadRequestError("The archive must be a .zip, a .tar.gz or a .tar");
   await mkdir(dest, { recursive: true });
   const budget = new Budget(limits, dest);
   try {
     await budget.start();
-    if (gz) await extractTarGz(file, dest, budget, keep);
+    if (gz || tar) await extractTarGz(file, dest, budget, keep, gz);
     else await extractZip(file, dest, budget, keep);
   } catch (err) {
     await rm(dest, { recursive: true, force: true });

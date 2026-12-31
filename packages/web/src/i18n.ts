@@ -107,7 +107,7 @@ const en = {
   impClArchiveHelp:
     "On the computer where you use Claude Code, compress the «.claude» folder of your home (or only «.claude/projects») and upload it here.",
   impClDrop: "Drop the archive here, or choose the file",
-  impClDropTypes: ".zip or .tar.gz",
+  impClDropTypes: ".zip, .tar.gz or .tar",
   impClSending: "Sending {name}",
   impClOpen: "Open",
   impClFound: "I recognised {what} in {label}.",
@@ -222,6 +222,26 @@ const en = {
   impConvTo: "Conversations go to",
   impConvHelp: "They open as conversations you can read and go on with.",
   impConvChat: "The Chat",
+  // 3.20.10: into a project that exists already
+  impWhere: "Where it goes",
+  impWhereNew: "New project",
+  impWhereExisting: "Put it in an existing project",
+  impWhereWhich: "Project",
+  impWhereTaken:
+    "A project called «{name}» is here already. As a new one it would be called «{name} 2»; or put everything in the one you have.",
+  impWhereHelp:
+    "Conversations go to its orchestrator{made}, notes and memory to its Knowledge, instructions are added to the orchestrator's. {folder}",
+  impWhereMade: " (made now, it has none)",
+  impWhereFolder_missing: "Files: its folder is not there, they are put in it.",
+  impWhereFolder_empty: "Files: its folder is empty, they are put in it.",
+  "impWhereFolder_has-files": "Files: its folder has files, none is copied or overwritten.",
+  impWhereFolder_adopt: "Files: the project keeps its own folder, none is copied.",
+  impWhereFolder_other: "Files: put only in an empty folder, never over other files.",
+  impConvProject: "Or put them in a project",
+  impConvProjectNone: "No project",
+  impConvProjectHelp:
+    "Conversations go to the project's orchestrator (made when it has none); memories to the project's notes, not to the shared memory.",
+  impWinZip: "Coming from Windows? Compress with «Compress to ZIP file»: Windows' «tar» stops at file names with emoji.",
   impLeftTitle: "What stays out",
   impLeftLead: "Found but not carried over: {product} has its own way for these, in Settings.",
   impUnreadable: "could not be read",
@@ -9884,7 +9904,7 @@ const it: Record<Key, string> = {
   impClArchiveHelp:
     "Sul computer dove usi Claude Code comprimi la cartella «.claude» della tua home (o solo «.claude/projects») e caricala qui.",
   impClDrop: "Trascina qui l'archivio, oppure scegli il file",
-  impClDropTypes: ".zip o .tar.gz",
+  impClDropTypes: ".zip, .tar.gz o .tar",
   impClSending: "Invio di {name}",
   impClOpen: "Apri",
   impClFound: "Ho riconosciuto {what} in {label}.",
@@ -10002,6 +10022,26 @@ const it: Record<Key, string> = {
   impConvTo: "Le conversazioni vanno a",
   impConvHelp: "Si aprono come conversazioni da leggere e da continuare.",
   impConvChat: "La Chat",
+  // 3.20.10: in un progetto che esiste già
+  impWhere: "Dove va",
+  impWhereNew: "Progetto nuovo",
+  impWhereExisting: "Mettilo in un progetto esistente",
+  impWhereWhich: "Progetto",
+  impWhereTaken:
+    "C'è già un progetto che si chiama «{name}». Come nuovo si chiamerebbe «{name} 2»; oppure metti tutto in quello che hai.",
+  impWhereHelp:
+    "Le conversazioni vanno al suo orchestratore{made}, note e memoria nella sua Conoscenza, le istruzioni si aggiungono a quelle dell'orchestratore. {folder}",
+  impWhereMade: " (si crea ora, non ne ha)",
+  impWhereFolder_missing: "File: la sua cartella non c'è, ci vengono messi.",
+  impWhereFolder_empty: "File: la sua cartella è vuota, ci vengono messi.",
+  "impWhereFolder_has-files": "File: la sua cartella ha già dei file, nessuno viene copiato né sovrascritto.",
+  impWhereFolder_adopt: "File: il progetto tiene la sua cartella, nessuno viene copiato.",
+  impWhereFolder_other: "File: messi solo in una cartella vuota, mai sopra altri file.",
+  impConvProject: "Oppure mettile in un progetto",
+  impConvProjectNone: "Nessun progetto",
+  impConvProjectHelp:
+    "Le conversazioni vanno all'orchestratore del progetto (si crea se non ne ha); le memorie alle note del progetto, non alla memoria condivisa.",
+  impWinZip: "Vieni da Windows? Comprimi con «Invia a > Cartella compressa»: il «tar» di Windows si ferma sui nomi di file con emoji.",
   impLeftTitle: "Cosa resta fuori",
   impLeftLead:
     "Trovato ma non portato: per queste cose {product} ha il suo modo, nelle Impostazioni.",

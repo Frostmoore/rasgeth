@@ -141,6 +141,11 @@ export interface FolderRules {
    * this one: there the folder must be inside it, and the data-folder rule gives way to it.
    */
   inside?: string | undefined;
+  /**
+   * 3.20.10: the owner's own folder of workspaces (`<data>/workspaces/<owner>`). A folder strictly inside it is a
+   * project's place by right, so the data-folder rule gives way to it (never the folder itself, nor another owner's).
+   */
+  workspaces?: string | undefined;
 }
 
 /** System folders: never a project, nor anything inside them. */
@@ -218,7 +223,10 @@ export function folderProblem(
     const inside = key(rules.inside);
     if (p === inside || !within(p, inside))
       return `Here projects live in the data volume: choose a folder inside ${rules.inside}`;
-  } else if (overlaps(p, key(rules.dataDir))) return `Not ${PRODUCT_NAME}'s own data folder`;
+  } else if (overlaps(p, key(rules.dataDir))) {
+    const ws = rules.workspaces ? key(rules.workspaces) : undefined;
+    if (!(ws && p !== ws && within(p, ws))) return `Not ${PRODUCT_NAME}'s own data folder`;
+  }
   const clash = others.find((o) => overlaps(p, key(o)));
   if (clash) return `It overlaps the folder of another project (${clash})`;
   return undefined;
@@ -355,7 +363,7 @@ export class ProjectStore {
     const path =
       folder === undefined
         ? join(this.workspacesDir, slug(ownerId) || "owner", id)
-        : await this.adoptable(folder.trim());
+        : await this.adoptable(folder.trim(), ownerId);
     try {
       await this.db.query(
         "INSERT INTO rg_projects (id, owner_id, name, path) VALUES ($1, $2, $3, $4)",
@@ -395,11 +403,13 @@ export class ProjectStore {
   }
 
   /** The folder as it really is (links followed), once every rule lets it be a project. */
-  private async adoptable(folder: string): Promise<string> {
+  private async adoptable(folder: string, ownerId: string): Promise<string> {
+    const ownerRoot = join(this.workspacesDir, slug(ownerId) || "owner");
     const rules: FolderRules = {
       dataDir: dirname(this.workspacesDir),
       home: homedir(),
       inside: this.foldersInside,
+      workspaces: ownerRoot,
     };
     const first = folderProblem(folder, rules, []);
     if (first) throw new ProjectError(first);
@@ -421,6 +431,7 @@ export class ProjectStore {
         dataDir: (await real_(rules.dataDir)) as string,
         home: await real_(rules.home),
         inside: await real_(rules.inside),
+        workspaces: await real_(ownerRoot),
       },
       others,
     );
