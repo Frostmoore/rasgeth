@@ -7,6 +7,8 @@ import 'dart:io' show Directory, Platform;
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'api/attachments.dart';
+
 import 'package:flutter/material.dart';
 
 import 'api/budgets.dart';
@@ -458,6 +460,9 @@ class AppController extends ChangeNotifier {
   /// The Chat's new conversation, started from the field over the bar: opened by the Chat screen.
   String? chatDraft;
 
+  /// The files attached in the field over the bar, for the same conversation as [chatDraft].
+  List<Attached> chatDraftAttached = const [];
+
   /// The projects of the RedGiant in use (Team's filter).
   List<Project> projects = const [];
 
@@ -596,10 +601,11 @@ class AppController extends ChangeNotifier {
   }
 
   /// The field over the bar: a new conversation with Chat, at once.
-  void startChat(String text) {
+  void startChat(String text, {List<Attached> attached = const []}) {
     final t = text.trim();
-    if (t.isEmpty) return;
+    if (t.isEmpty && attached.isEmpty) return;
     chatDraft = t;
+    chatDraftAttached = List.of(attached);
     tab = AppTab.chat;
     notifyListeners();
   }
@@ -608,6 +614,13 @@ class AppController extends ChangeNotifier {
     final d = chatDraft;
     chatDraft = null;
     return d;
+  }
+
+  /// The files that go with [takeChatDraft]'s text (taken once).
+  List<Attached> takeChatAttached() {
+    final a = chatDraftAttached;
+    chatDraftAttached = const [];
+    return a;
   }
 
   /// The device's name on the server (Settings › Devices).

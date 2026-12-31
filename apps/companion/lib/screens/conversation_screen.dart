@@ -42,27 +42,24 @@ import '../ui/metrics_line.dart';
 import '../ui/passage_selection.dart';
 import '../ui/found_widgets.dart';
 import '../ui/product_cards.dart';
-import '../ui/send_keys.dart';
 import '../ui/turn_progress.dart';
-import '../ui/paste_files.dart';
 import '../ui/words.dart';
 import '../ui/chat/chat_image.dart';
 import '../ui/chat/following_list.dart';
 import '../ui/chat/show_whole.dart';
 import '../ui/chat/chat_parts.dart';
+import '../ui/chat/composer.dart';
 import '../ui/chat/question_card.dart';
 import '../ui/chat/request_cards.dart';
 import '../ui/chat/tool_line.dart';
 import '../ui/dialogs.dart';
 import '../ui/turn_queue_view.dart';
 import '../api/image_shrink.dart';
-import '../api/pasted.dart';
 import '../api/secrets.dart';
 import '../settings/models/models_screen.dart' show openModelsSettings;
 import '../settings/vault/keychain_screen.dart' show VaultDraft, openCredentialWindow;
 import '../api/password_export.dart';
 import 'board_screen.dart';
-import 'talk_button.dart';
 
 export 'talk_button.dart' show TalkButton;
 import '../canvas/canvas_shell.dart';
@@ -156,6 +153,7 @@ class ConversationScreen extends StatefulWidget {
     required this.sessionId,
     this.agent,
     this.firstMessage,
+    this.firstAttached = const [],
     this.draft,
     this.jump,
     this.embedded = false,
@@ -188,6 +186,9 @@ class ConversationScreen extends StatefulWidget {
 
   /// Sent as soon as the conversation opens (the Chat's field over the bar).
   final String? firstMessage;
+
+  /// Files that go with [firstMessage] (the quick chat's attachments).
+  final List<Attached> firstAttached;
 
   /// Written in the field, for the person to finish (the advanced interface's «Ask…»).
   final String? draft;
@@ -262,8 +263,9 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
     _paused = _stoppedAgent() != null;
     app.addListener(_pauseChanged);
     final first = widget.firstMessage;
-    if (first != null && first.trim().isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _send(text: first));
+    if ((first != null && first.trim().isNotEmpty) || widget.firstAttached.isNotEmpty) {
+      _attached.addAll(widget.firstAttached);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _send(text: first ?? ''));
     }
   }
 
@@ -715,27 +717,9 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
     final now = _text.text;
     final before = _before;
     _before = now;
-    // Only a big insertion (many characters or many lines) can be a long paste.
-    if (now.length - before.length < 2 || now.length - before.length < kPasteLines) return;
-    var start = 0;
-    while (start < before.length && start < now.length && before[start] == now[start]) {
-      start++;
-    }
-    var end = 0;
-    while (end < before.length - start &&
-        end < now.length - start &&
-        before[before.length - 1 - end] == now[now.length - 1 - end]) {
-      end++;
-    }
-    final inserted = now.substring(start, now.length - end);
-    if (before.length - end < start) return;
-    final card = pastedAttachment(inserted);
+    final card = takeLongPaste(_text, before);
     if (card == null) return;
     _before = before;
-    _text.value = TextEditingValue(
-      text: before,
-      selection: TextSelection.collapsed(offset: start.clamp(0, before.length)),
-    );
     setState(() => _attached.add(card));
   }
 
@@ -1281,82 +1265,16 @@ class _ConversationScreenState extends State<ConversationScreen> with _Conversat
                         listenable: Listenable.merge([app, app.live]),
                         // At most 900 px wide and centred on a computer, as the page's composer.
                         builder: (context, _) => MaxWidthCenter(
-                          child: _Composer(
+                          child: Composer(
                             controller: _text,
                             sending: _sending,
                             attachments: _attached.isEmpty
                                 ? null
-                                : SizedBox(
-                                    key: const Key('composer-attachments'),
-                                    height: 40,
-                                    child: ListView(
-                                      scrollDirection: Axis.horizontal,
-                                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                                      children: [
-                                        for (final (i, a) in _attached.indexed)
-                                          if (a is AttachedPasted)
-                                            Padding(
-                                              padding: const EdgeInsets.only(right: 6),
-                                              child: _PastedChip(
-                                                key: Key('pasted-$i'),
-                                                file: a,
-                                                onRemove: () =>
-                                                    setState(() => _attached.removeAt(i)),
-                                                onAsText: () => setState(() {
-                                                  _attached.removeAt(i);
-                                                  final now = _text.text;
-                                                  final text =
-                                                      '$now${now.isNotEmpty && !now.endsWith('\n') ? '\n' : ''}${a.content}';
-                                                  _before = text;
-                                                  _text.value = TextEditingValue(
-                                                    text: text,
-                                                    selection: TextSelection.collapsed(
-                                                      offset: text.length,
-                                                    ),
-                                                  );
-                                                }),
-                                              ),
-                                            )
-                                          else
-                                            Padding(
-                                              padding: const EdgeInsets.only(right: 6),
-                                              child: InputChip(
-                                                visualDensity: VisualDensity.compact,
-                                                avatar: a is AttachedImage
-                                                    // A photo shows itself (the page's thumbnail).
-                                                    ? ClipRRect(
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        child: Image.memory(
-                                                          a.bytes,
-                                                          width: 22,
-                                                          height: 22,
-                                                          fit: BoxFit.cover,
-                                                          errorBuilder: (_, _, _) => RgIcon(
-                                                            RgIcons.image,
-                                                            size: 16,
-                                                            color: c.dim,
-                                                          ),
-                                                        ),
-                                                      )
-                                                    : RgIcon(RgIcons.file, size: 16, color: c.dim),
-                                                label: Text(
-                                                  a.name,
-                                                  overflow: TextOverflow.ellipsis,
-                                                ),
-                                                deleteButtonTooltipMessage: l.attachmentRemove,
-                                                deleteIcon: RgIcon(
-                                                  RgIcons.x,
-                                                  size: 14,
-                                                  color: c.dim,
-                                                ),
-                                                onDeleted: () {
-                                                  discardAttached([_attached[i]]);
-                                                  setState(() => _attached.removeAt(i));
-                                                },
-                                              ),
-                                            ),
-                                      ],
-                                    ),
+                                : AttachmentStrip(
+                                    attached: _attached,
+                                    controller: _text,
+                                    onChanged: () => setState(() {}),
+                                    onTextBack: (text) => _before = text,
                                   ),
                             onAttach: _attach,
                             onFiles: _take,
@@ -1514,286 +1432,6 @@ class _Header extends StatelessWidget {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-/// The composer, as Officina's: one rounded box (the accent's border while it has focus) with the text
-/// on the whole width, growing up to a limit and then scrolling, and under it, inside the same box,
-/// the row of buttons: attach and «…» on the left, the microphone and send on the right. The chips
-/// of the attachments sit at the top of the box.
-class _Composer extends StatefulWidget {
-  const _Composer({
-    required this.controller,
-    required this.sending,
-    required this.onAttach,
-    required this.onFiles,
-    required this.onSend,
-    required this.onMore,
-    required this.onTalkStart,
-    required this.onTalkEnd,
-    required this.onTalkCancel,
-    required this.onTalkTap,
-    this.attachments,
-    this.changed = false,
-    this.running = false,
-    this.onStop,
-    this.hint,
-    this.mentions,
-  });
-
-  /// The agent works: «Stop» beside «Send», and a message sent waits in line.
-  final bool running;
-  final VoidCallback? onStop;
-
-  /// «Scrivi a …» / «Scrivi a … mentre lavora» (the page's placeholder).
-  final String? hint;
-
-  /// Names to suggest after «@» (group chats).
-  final List<String>? mentions;
-
-  /// «Press and talk»: held down it records, let go it writes down (G40.10).
-  final VoidCallback onTalkStart;
-  final VoidCallback onTalkEnd;
-  final VoidCallback onTalkCancel;
-
-  /// A short tap: how to use it.
-  final VoidCallback onTalkTap;
-
-  /// The «…»: mode, model, meanwhile, summarise, add an agent.
-  final VoidCallback onMore;
-
-  /// Something is not as it starts: a mark on the «…».
-  final bool changed;
-
-  /// The chips of the attached files, inside the box above the text (null: none).
-  final Widget? attachments;
-
-  final TextEditingController controller;
-  final bool sending;
-  final VoidCallback onAttach;
-
-  /// Files or an image pasted into the field.
-  final ValueChanged<List<PickedFile>> onFiles;
-  final VoidCallback onSend;
-
-  @override
-  State<_Composer> createState() => _ComposerState();
-}
-
-class _ComposerState extends State<_Composer> {
-  final _focus = FocusNode(debugLabel: 'composer');
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_changed);
-    if (widget.mentions != null) widget.controller.addListener(_changed);
-  }
-
-  void _changed() => setState(() {});
-
-  @override
-  void didUpdateWidget(_Composer old) {
-    super.didUpdateWidget(old);
-    if (old.controller != widget.controller) {
-      old.controller.removeListener(_changed);
-      widget.controller.addListener(_changed);
-    }
-  }
-
-  @override
-  void dispose() {
-    _focus.removeListener(_changed);
-    widget.controller.removeListener(_changed);
-    _focus.dispose();
-    super.dispose();
-  }
-
-  /// «@» then the start of a name: the participants it may be.
-  List<String> _mentionOptions() {
-    final names = widget.mentions;
-    if (names == null) return const [];
-    final m = RegExp(r'(?:^|\s)@([^@\n]{0,30})$').firstMatch(widget.controller.text);
-    if (m == null) return const [];
-    final part = m.group(1)!.toLowerCase();
-    return names.where((n) => n.toLowerCase().startsWith(part)).toList();
-  }
-
-  void _mention(String name) {
-    final t = widget.controller.text;
-    final m = RegExp(r'(?:^|\s)@([^@\n]{0,30})$').firstMatch(t)!;
-    final text = '${t.substring(0, t.length - m.group(1)!.length)}$name ';
-    widget.controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    _focus.requestFocus();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final c = RgColors.of(context);
-    final w = widget;
-    final focused = _focus.hasFocus;
-    return Container(
-      color: c.bg,
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-      child: GestureDetector(
-        // A tap on the box (not on a button) puts the cursor in the text.
-        onTap: _focus.requestFocus,
-        behavior: HitTestBehavior.translucent,
-        child: AnimatedContainer(
-          key: const Key('composer-box'),
-          duration: const Duration(milliseconds: 120),
-          decoration: BoxDecoration(
-            color: c.panel2,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: focused ? c.accent : c.line, width: 1.5),
-          ),
-          padding: const EdgeInsets.fromLTRB(4, 4, 6, 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (w.attachments != null)
-                Padding(padding: const EdgeInsets.only(top: 4), child: w.attachments),
-              if (_mentionOptions() case final options when options.isNotEmpty)
-                Padding(
-                  key: const Key('mention-list'),
-                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      for (final n in options)
-                        ActionChip(
-                          key: Key('mention-$n'),
-                          label: Text('@$n'),
-                          onPressed: () => _mention(n),
-                        ),
-                    ],
-                  ),
-                ),
-              SendKeys(
-                onSend: w.sending ? null : w.onSend,
-                child: PasteFiles(
-                  onFiles: w.onFiles,
-                  child: TextField(
-                    key: const Key('composer-text'),
-                    controller: w.controller,
-                    focusNode: _focus,
-                    minLines: 1,
-                    maxLines: 8,
-                    textInputAction: TextInputAction.newline,
-                    contentInsertionConfiguration: contentInsertion(w.onFiles),
-                    style: TextStyle(color: c.text, fontSize: 15.5, height: 1.35),
-                    decoration: InputDecoration(
-                      hintText: w.hint ?? l.composerAgentHint,
-                      isDense: true,
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-                    ),
-                  ),
-                ),
-              ),
-              Row(
-                key: const Key('composer-buttons'),
-                children: [
-                  IconButton(
-                    key: const Key('composer-attach'),
-                    tooltip: l.attach,
-                    visualDensity: VisualDensity.compact,
-                    onPressed: w.onAttach,
-                    icon: RgIcon(RgIcons.paperclip, size: 20, color: c.dim),
-                  ),
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      IconButton(
-                        key: const Key('composer-more'),
-                        tooltip: w.changed ? l.moreChanged : l.more,
-                        visualDensity: VisualDensity.compact,
-                        onPressed: w.onMore,
-                        icon: RgIcon(RgIcons.more, size: 22, color: c.dim, filled: true),
-                      ),
-                      if (w.changed)
-                        Positioned(
-                          right: 6,
-                          top: 6,
-                          child: Container(
-                            key: const Key('composer-more-mark'),
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const Spacer(),
-                  TalkButton(
-                    onStart: w.onTalkStart,
-                    onEnd: w.onTalkEnd,
-                    onCancel: w.onTalkCancel,
-                    onTap: w.onTalkTap,
-                  ),
-                  const SizedBox(width: 6),
-                  if (w.running && w.onStop != null) ...[
-                    Tooltip(
-                      message: l.cvInterrupt,
-                      child: Material(
-                        color: c.panel,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          side: BorderSide(color: c.line),
-                        ),
-                        child: InkWell(
-                          key: const Key('composer-stop'),
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: w.onStop,
-                          child: SizedBox(
-                            width: 38,
-                            height: 38,
-                            child: Center(child: RgIcon(RgIcons.stop, size: 16, color: c.text)),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  Semantics(
-                    button: true,
-                    label: w.running ? l.cvSendQueued : l.composerSend,
-                    child: Tooltip(
-                      message: w.running ? l.cvSendQueued : l.composerSend,
-                      child: Material(
-                        color: w.sending ? c.dim : c.accent,
-                        borderRadius: BorderRadius.circular(10),
-                        child: InkWell(
-                          key: const Key('composer-send'),
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: w.sending ? null : w.onSend,
-                          child: const SizedBox(
-                            width: 38,
-                            height: 38,
-                            child: Center(
-                              child: RgIcon(RgIcons.send, size: 18, color: Colors.white),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -2378,92 +2016,6 @@ class _MsgAction extends StatelessWidget {
       label: Text(label, style: TextStyle(color: c.dim, fontSize: 12.5)),
     );
     return tooltip == null ? b : Tooltip(message: tooltip, child: b);
-  }
-}
-
-/// A long paste beside the message (the page's `PastedCard`): its name, lines and characters;
-/// open it, put it back in the box as text, or take it away.
-class _PastedChip extends StatelessWidget {
-  const _PastedChip({
-    super.key,
-    required this.file,
-    required this.onRemove,
-    required this.onAsText,
-  });
-
-  final AttachedPasted file;
-  final VoidCallback onRemove;
-  final VoidCallback onAsText;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = RgColors.of(context);
-    final l = AppLocalizations.of(context);
-    final lines = file.content.replaceFirst(RegExp(r'\n$'), '').split('\n').length;
-    return Container(
-      padding: const EdgeInsets.only(left: 8),
-      decoration: BoxDecoration(
-        color: c.panel,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: c.line),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RgIcon(RgIcons.file, size: 15, color: c.accent),
-          const SizedBox(width: 6),
-          InkWell(
-            key: const Key('pasted-open'),
-            onTap: () => showRgWindow<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: Text(file.name),
-                content: SizedBox(
-                  width: 640,
-                  child: SingleChildScrollView(
-                    child: SelectableText(
-                      file.content,
-                      style: TextStyle(fontFamily: 'monospace', fontSize: 12.5, color: c.text),
-                    ),
-                  ),
-                ),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cvClose)),
-                ],
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  file.name,
-                  style: TextStyle(color: c.text, fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                Text(
-                  l.cvPastedSize('$lines', '${file.content.length}'),
-                  style: TextStyle(color: c.dim, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            key: const Key('pasted-as-text'),
-            tooltip: l.cvPastedAsText,
-            visualDensity: VisualDensity.compact,
-            onPressed: onAsText,
-            icon: RgIcon(RgIcons.edit, size: 14, color: c.dim),
-          ),
-          IconButton(
-            key: const Key('pasted-remove'),
-            tooltip: l.cvRemove,
-            visualDensity: VisualDensity.compact,
-            onPressed: onRemove,
-            icon: RgIcon(RgIcons.x, size: 14, color: c.dim),
-          ),
-        ],
-      ),
-    );
   }
 }
 

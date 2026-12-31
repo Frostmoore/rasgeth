@@ -46,11 +46,13 @@ Future<void> showMoreSheet(
   required String sessionId,
   required Agent? agent,
   required SessionView view,
+  bool quick = false,
 }) => showModalBottomSheet<void>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  builder: (_) => MoreSheet(sessionId: sessionId, agent: agent, view: view, parent: context),
+  builder: (_) =>
+      MoreSheet(sessionId: sessionId, agent: agent, view: view, parent: context, quick: quick),
 );
 
 class MoreSheet extends StatefulWidget {
@@ -60,7 +62,12 @@ class MoreSheet extends StatefulWidget {
     required this.agent,
     required this.view,
     required this.parent,
+    this.quick = false,
   });
+
+  /// From the field over the bar, before any conversation exists: the Chat's mode and model only
+  /// (what needs an open conversation is left out).
+  final bool quick;
 
   final String sessionId;
   final Agent? agent;
@@ -105,7 +112,11 @@ class _MoreSheetState extends State<MoreSheet> {
         final model = own ?? a?.model ?? (a == null ? null : app.inheritedModelOf(a));
         final answered = v.events.any((e) => e.type == 'message.assistant');
         final items = v.items.length;
-        final canRoom = a != null && a.kind != AgentKind.demigod && a.kind != AgentKind.subagent;
+        final canRoom =
+            !widget.quick &&
+            a != null &&
+            a.kind != AgentKind.demigod &&
+            a.kind != AgentKind.subagent;
         return SafeArea(
           child: SingleChildScrollView(
             key: const Key('more-sheet'),
@@ -146,7 +157,7 @@ class _MoreSheetState extends State<MoreSheet> {
                   onTap: () => _pickModel(app, l, a, own),
                 ),
                 const SizedBox(height: 10),
-                _Section(l.moreSectionMore),
+                if (answered || items > 2 || canRoom) _Section(l.moreSectionMore),
                 if (answered)
                   _Item(
                     key: const Key('more-aside'),
@@ -202,12 +213,19 @@ class _MoreSheetState extends State<MoreSheet> {
       context,
       title: l.sessionModelTitle,
       models: models,
-      current: own,
+      current: widget.quick ? a?.model : own,
       inheritLabel: follows == null
           ? l.agentsModel
           : l.modelInheritOf(l.agentsModel, modelWords(l, models, follows)),
     );
     if (pick == null || !mounted) return;
+    if (widget.quick) {
+      // No conversation yet: the model is the Chat's, which the new one will use.
+      if (a == null) return;
+      final ok = await app.setAgentModel(a, pick.model);
+      if (mounted) setState(() => _note = ok ? null : l.sendFailed);
+      return;
+    }
     final err = await app.setSessionModel(widget.sessionId, pick.model);
     if (mounted)
       setState(() => _note = err == null ? null : (err == 'busy' ? l.sessionModelBusy : err));

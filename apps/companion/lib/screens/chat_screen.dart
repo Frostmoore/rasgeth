@@ -4,6 +4,8 @@
 // server has a title for it already. «Salvati» (G40.14) opens from its header.
 import 'dart:async';
 
+import '../api/attachments.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -152,11 +154,13 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     if (app.chatDraft != null && !_opening) {
       _opening = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openNew(app.takeChatDraft()));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _openNew(app.takeChatDraft(), app.takeChatAttached()),
+      );
     }
   }
 
-  Future<void> _openNew(String? first) async {
+  Future<void> _openNew(String? first, [List<Attached> attached = const []]) async {
     final app = AppScope.read(context);
     final nav = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -178,12 +182,17 @@ class _ChatScreenState extends State<ChatScreen> {
     // close), instead of being pushed over the list without them (3.8.4).
     final desk = mounted ? DeskScope.maybeRead(context) : null;
     if (desk != null) {
-      desk.show(PanelConversation(id, agent: agent, firstMessage: first));
+      desk.show(PanelConversation(id, agent: agent, firstMessage: first, firstAttached: attached));
       return;
     }
     await nav.push(
       MaterialPageRoute<void>(
-        builder: (_) => ConversationScreen(sessionId: id, agent: agent, firstMessage: first),
+        builder: (_) => ConversationScreen(
+          sessionId: id,
+          agent: agent,
+          firstMessage: first,
+          firstAttached: attached,
+        ),
       ),
     );
   }

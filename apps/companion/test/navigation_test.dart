@@ -78,7 +78,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(app.tab, tab);
       expect(find.text(title).hitTestable(), findsWidgets);
-      final field = tester.getRect(find.byKey(const Key('chat-field')));
+      final field = tester.getRect(find.byKey(const Key('quick-text')));
       final bar = tester.getRect(find.byKey(const Key('tab-team')));
       expect(field.bottom, lessThanOrEqualTo(bar.top));
     }
@@ -93,21 +93,21 @@ void main() {
     await _pump(tester, app);
     await tester.tap(find.byKey(const Key('tab-activity')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('chat-field')), 'Che tempo fa domani?');
-    await tester.tap(find.byKey(const Key('chat-send')));
+    await tester.enterText(find.byKey(const Key('quick-text')), 'Che tempo fa domani?');
+    await tester.tap(find.byKey(const Key('quick-send')));
     await tester.pumpAndSettle();
     expect(app.tab, AppTab.chat);
     // Taken by the Chat at once; without a Rasgeth it says where to connect one.
     expect(app.chatDraft, isNull);
     expect(find.text('Collegalo da Tu.'), findsWidgets);
-    final field = tester.widget<TextField>(find.byKey(const Key('chat-field')));
+    final field = tester.widget<TextField>(find.byKey(const Key('quick-text')));
     expect(field.controller!.text, isEmpty);
   });
 
   testWidgets('an empty field sends nothing', (tester) async {
     final app = _controller();
     await _pump(tester, app);
-    await tester.tap(find.byKey(const Key('chat-send')));
+    await tester.tap(find.byKey(const Key('quick-send')));
     await tester.pumpAndSettle();
     expect(app.tab, AppTab.team);
     expect(app.chatDraft, isNull);
@@ -141,13 +141,13 @@ void main() {
     await tester.tap(find.text('Scuro'));
     await tester.pumpAndSettle();
     expect(app.themeMode, ThemeMode.dark);
-    final ctx = tester.element(find.byKey(const Key('chat-field')));
+    final ctx = tester.element(find.byKey(const Key('quick-text')));
     expect(Theme.of(ctx).brightness, Brightness.dark);
     expect(Theme.of(ctx).scaffoldBackgroundColor, const Color(0xFF15171C));
     await tester.tap(find.text('Chiaro'));
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.byKey(const Key('chat-field')))).brightness,
+      Theme.of(tester.element(find.byKey(const Key('quick-text')))).brightness,
       Brightness.light,
     );
   });
