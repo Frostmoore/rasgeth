@@ -1,6 +1,6 @@
 // 3.20.10: importing into a project that exists, adopting a folder already in the workspaces, Claude Code
 // transcripts picked as they are, and a plain .tar.
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ImportRecord, Job } from "@redgiant/protocol";
@@ -245,7 +245,8 @@ describe("a folder already inside the workspaces (3.20.10)", () => {
       path: join(ws, "copywright"),
     });
     expect(ok.status).toBe(201);
-    expect(ok.body.path).toBe(join(ws, "copywright"));
+    // Windows: the temp folder may be a short name (RUNNER~1); the project keeps the real path.
+    expect(await realpath(ok.body.path)).toBe(await realpath(join(ws, "copywright")));
     const bad = async (folder: string) =>
       (await s.api<{ error: string }>("POST", "/api/projects", { name: "zzz", path: folder }))
         .status;
@@ -282,7 +283,8 @@ describe("a folder already inside the workspaces (3.20.10)", () => {
       importer.apply("me", { id: pv.id, choices: [{ id: item?.id ?? "", on: true }] }),
     );
     expect(rec.done[0]).toMatchObject({ ok: true, ref: "copywright" });
-    expect((await s.core.projects.get("me", "copywright"))?.path).toBe(join(ws, "copywright"));
+    const adopted = (await s.core.projects.get("me", "copywright"))?.path ?? "";
+    expect(await realpath(adopted)).toBe(await realpath(join(ws, "copywright")));
     expect(orchestratorOf(s, "copywright")).toBeTruthy();
   });
 
